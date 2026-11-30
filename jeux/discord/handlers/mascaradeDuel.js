@@ -25,6 +25,7 @@
 // jeux/services/mascaradeImage.js (route /api/mascarade/table).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agirDuel,
   agirPvp,
@@ -116,7 +117,7 @@ const urlMessage = (webhookUrl) => (webhookUrl.includes("/messages/") ? webhookU
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(versV2(payload)),
@@ -132,7 +133,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    const res = await fetch(urlMessage(webhookUrl), { method: "DELETE" });
+    const res = await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" });
     return res.ok;
   } catch (err) {
     console.error("[Mascarade] Échec DELETE:", err.message);
@@ -146,7 +147,7 @@ async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
     const v2 = versV2(payload);
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...v2, flags: v2.flags | EPHEMERE }),
@@ -169,7 +170,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -473,15 +474,15 @@ function vueFin(d, { moi, A, raison }) {
 
 // Vue d'un joueur : score dans le titre, récit, informations (carte adverse
 // connue, Gel), table et main en image, boutons. `ctx` : { moi, A, pvp,
-// echeance, raison, confirmerAbandon, choixCout, nomMoi }. Étape de fin de
+// limite (texte), raison, confirmerAbandon, choixCout, nomMoi }. Étape de fin de
 // manche (`d.etapeManche`) : texte et table de la manche terminée, sans
 // boutons.
 function buildVue(
   d,
-  { texte = null, moi = "joueur", A = BOT, pvp = false, echeance = null, raison = null, confirmerAbandon = false, choixCout = false } = {},
+  { texte = null, moi = "joueur", A = BOT, pvp = false, limite = null, raison = null, confirmerAbandon = false, choixCout = false } = {},
 ) {
   if (d.termine && !d.etapeManche) return vueFin(d, { moi, A, raison });
-  if (d.pauseManche && !d.etapeManche && !confirmerAbandon) return vuePause(d, { texte, moi, A, pvp, echeance });
+  if (d.pauseManche && !d.etapeManche && !confirmerAbandon) return vuePause(d, { texte, moi, A, pvp, limite });
   const monTour = !d.etapeManche && (d.attente ? d.attente.id === moi : d.actif === moi);
   const sfx = pvp ? ":pvp" : "";
   const titre = `${TITRE} · ${score(d, moi, A)}${pvp && monTour ? " · À toi !" : ""}`;
@@ -510,7 +511,7 @@ function buildVue(
   if (monTour && d.gele[moi]) infos.push(`🧊 ${ERREURS.gel}`);
   if (d.protege[moi]) infos.push("🛡️ Tu es protégé jusqu'à ton prochain tour.");
   const consigne = !monTour
-    ? `⏳ Au tour de ${A.Sujet}${echeance ? `, limite <t:${echeance}:R>` : ""}.`
+    ? `⏳ Au tour de ${A.Sujet}${limite ? ` (${limite})` : ""}.`
     : d.attente?.type === "squelettes"
       ? "Sommet de la pioche : le laisser (l'adversaire le piochera) ou le glisser dessous ?"
       : d.attente?.type === "mega"
@@ -518,8 +519,8 @@ function buildVue(
         : choixCout
           ? "🔥 Quel coût annonces-tu ? Si la carte adverse coûte autant, elle perd la manche."
           : "À toi : joue une de tes deux cartes.";
-  const limite = monTour && echeance ? [`⏰ Limite <t:${echeance}:R>`] : [];
-  const lignes = [`Manche **${d.numero}** · premier à ${MANCHES_GAGNANTES}`, ...(texte ? ["", texte] : []), ...(infos.length ? ["", ...infos] : []), "", consigne, ...limite];
+  const ligneLimite = monTour && limite ? [`⏰ Limite : ${limite}.`] : [];
+  const lignes = [`Manche **${d.numero}** · premier à ${MANCHES_GAGNANTES}`, ...(texte ? ["", texte] : []), ...(infos.length ? ["", ...infos] : []), "", consigne, ...ligneLimite];
   const embed = { title: titre, description: lignes.join("\n").slice(0, 4096), image: { url: urlTable(d, moi, A) }, color: MASCARADE_COLOR };
   // Contre Kévina, ce n'est jamais son tour qu'en pleine réflexion : pas d'abandon
   // Bouton Règles : sur le message public seulement (jamais en double)
@@ -530,15 +531,15 @@ function buildVue(
 // Pause de fin de manche (`d.pauseManche`) : récit du dernier coup, résultat
 // et table de la manche finie ; bouton « Manche suivante » pour celui qui la
 // lance (sa limite d'action court).
-function vuePause(d, { texte, moi, A, pvp, echeance }) {
+function vuePause(d, { texte, moi, A, pvp, limite }) {
   const lanceur = lanceurManche(d, moi);
   const sfx = pvp ? ":pvp" : "";
   const h = { ...d.historique[d.pauseManche - 1], numero: d.pauseManche };
   const attente = lanceur
-    ? echeance
-      ? [`⏰ Limite <t:${echeance}:R>`]
+    ? limite
+      ? [`⏰ Limite : ${limite}.`]
       : []
-    : [`⏳ ${A.Sujet} lance la manche suivante${echeance ? `, limite <t:${echeance}:R>` : ""}.`];
+    : [`⏳ ${A.Sujet} lance la manche suivante${limite ? ` (${limite})` : ""}.`];
   const lignes = [...(texte ? [texte, ""] : []), ligneManche(h, h.numero, (id) => (id === moi ? "toi" : A.Sujet)), ...(attente.length ? ["", ...attente] : [])];
   const suivante = { type: 2, style: 2, label: "Manche suivante", emoji: { name: "▶️" }, custom_id: `mascaradeduel_suivante:${d.vue}${sfx}` };
   return {
@@ -630,7 +631,7 @@ function messageSolo(d, pseudo, config, recitPub = null) {
     ? ligneManche(d.etapeManche, d.etapeManche.numero, nomDe)
     : (d.attente ? d.attente.id : d.actif) === "bot"
       ? "⏳ Kévina réfléchit…"
-      : `Au tour de **${pseudo}**, limite <t:${echeanceSolo(d, config)}:R>.`;
+      : `Au tour de **${pseudo}** (${dureeLimite(config)}).`;
   return {
     embeds: [
       {
@@ -798,11 +799,15 @@ async function executerSolo(webhookUrl, discordId, action, vue, { channelId, pse
   if (resultat.coup) await surveillerDelaiSolo(webhookUrl, discordId, duel, config, { channelId, pseudo });
 }
 
+// Limite d'une action en texte fixe (« 2 minutes ») : un horodatage relatif
+// <t:…:R> s'afficherait dans la langue du client Discord
+const dureeLimite = (config) => plural(config.delai_tour_minutes, "minute");
+
 // Échéance de l'action du joueur contre Kévina (secondes)
 const echeanceSolo = (d, config) => Math.floor(((d.tourDepuis ?? Date.now()) + config.delai_tour_minutes * 60_000) / 1000);
 
 // Vue du joueur contre Kévina : limite de l'action, raison de la fin.
-const vueSolo = (d, config, opts = {}) => buildVue(d, { ...opts, echeance: echeanceSolo(d, config), raison: d.delai ? "delai" : null });
+const vueSolo = (d, config, opts = {}) => buildVue(d, { ...opts, limite: dureeLimite(config), raison: d.delai ? "delai" : null });
 
 // Fin au délai sans attendre un clic : l'invocation attend l'échéance puis
 // clôt la partie si le joueur n'a pas joué (comme surveillerDelai() en 1v1).
@@ -853,8 +858,6 @@ async function abandonSolo(webhookUrl, discordId, { channelId, pseudo } = {}) {
 
 // ── 1v1 ──────────────────────────────────────────────────────────────
 
-const echeanceDe = (partie, config) => Math.floor((partie.dernierCoupAt + config.delai_tour_minutes * 60_000) / 1000);
-
 function memoriserWebhook(partie, discordId, webhookUrl) {
   if (webhookUrl) partie.webhooks[discordId] = { url: webhookUrl, at: Date.now() };
 }
@@ -888,7 +891,7 @@ function vuePvp(partie, config, discordId, texte = null, { confirmerAbandon = fa
     moi,
     A,
     pvp: true,
-    echeance: echeanceDe(partie, config),
+    limite: dureeLimite(config),
     raison: partie.raisonFin,
     confirmerAbandon,
     choixCout,
@@ -927,7 +930,7 @@ function messagePublic(partie, config, etat = null) {
           `Manche **${d.etapeManche?.numero ?? d.numero}** · Score : **${nomDe("joueur")} ${d.manches.joueur}** – ${d.manches.bot} ${nomDe("bot")}`,
           ...(d.dernier?.manche === d.numero && !d.etapeManche ? ["", recitPublic(d, nomDe)] : []),
           "",
-          d.etapeManche ? ligneManche(d.etapeManche, d.etapeManche.numero, nomDe) : `Au tour de **${nomDe(qui)}**, limite <t:${echeanceDe(partie, config)}:R>`,
+          d.etapeManche ? ligneManche(d.etapeManche, d.etapeManche.numero, nomDe) : `Au tour de **${nomDe(qui)}** (${dureeLimite(config)}).`,
         ].join("\n").slice(0, 4096),
         image: { url: urlTable(d, "joueur", { image: nomDe("bot") }, { avecMain: false, table: d.etapeManche ?? null, nomMoi: nomDe("joueur") }) },
         color: MASCARADE_COLOR,

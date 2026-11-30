@@ -1,6 +1,6 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
-import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lirePasseport, noterJeuSpecial, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
+import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets, noterJeuSpecial, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
 
 const base = { manches: [], victoiresKevina: 0, victoiresQuete: 0, quete: QUETES_DU_MOIS[0], speciauxJoueur: [], speciauxMois: [], moisTermine: false };
 const valides = (registre) => calculerTampons({ ...base, ...registre }).map((t) => t.valide);
@@ -73,6 +73,58 @@ if (Redis.isFake) {
   await noterVictoireDuel("1", "frise", "nul", novembre);
   await noterManche(null, "frame", "f002", novembre);
   assert.strictEqual((await lirePasseport("1", { now: novembre })).tampons[2].valeur, 2);
+
+  // ── Index des passeports complets (saison 141, février 2027, quête Bang!) ──
+  const fevrier = new Date("2027-02-10T12:00:00Z");
+  const redis = new Redis({});
+  // Compte les appels d'une commande du faux Redis pendant `fn`.
+  const compter = async (commande, fn) => {
+    const original = Redis.prototype[commande];
+    let n = 0;
+    Redis.prototype[commande] = function (...args) {
+      n++;
+      return original.apply(this, args);
+    };
+    try {
+      await fn();
+    } finally {
+      Redis.prototype[commande] = original;
+    }
+    return n;
+  };
+  const jeux = ["frame", "concept", "zoom2", "trivia"];
+  // Joueur 20 complet avant l'index (registre écrit à la main) : amorçage
+  await redis.sadd("passeport:141:20:manches", ...Array.from({ length: 10 }, (_, i) => `${jeux[i % 4]}:m${i}`));
+  await redis.hset("passeport:141:20:duels", { bot: "2", "bot:grille": "1" });
+  await redis.sadd("passeport:141:20:speciaux", "meow");
+  await redis.sadd("passeport:141:speciaux", "meow");
+  await redis.sadd("passeport:141:joueurs", "20");
+  assert.deepStrictEqual(await lirePasseportsComplets(141, { now: fevrier }), [{ discordId: "20", pseudo: "" }]);
+
+  // Joueur 21 : indexé par les écritures dès qu'il devient complet
+  for (let i = 0; i < 10; i++) await noterManche("21", jeux[i % 4], `m${i}`, fevrier);
+  await noterVictoireDuel("21", "grille", "bot", fevrier);
+  await noterVictoireDuel("21", "quatre", "bot", fevrier);
+  assert.strictEqual((await lirePasseportsComplets(141, { now: fevrier })).length, 1); // pas encore de jeu spécial
+  await noterJeuSpecial("21", "meow", fevrier);
+  // Manche ou jeu spécial déjà notés : une seule commande, sans pipeline
+  assert.strictEqual(await compter("pipeline", () => noterManche("21", "frame", "m0", fevrier)), 0);
+  assert.strictEqual(await compter("pipeline", () => noterJeuSpecial("21", "meow", fevrier)), 0);
+
+  // Clic : l'index seul, aucun passeport relu
+  let complets;
+  assert.strictEqual(await compter("smembers", async () => (complets = await lirePasseportsComplets(141, { now: fevrier }))), 0);
+  assert.deepStrictEqual(complets.map((c) => c.discordId), ["20", "21"]);
+  await memoriserPseudosComplets(141, { 20: "displaynone" });
+  assert.deepStrictEqual(await lirePasseportsComplets(141, { now: fevrier }), [
+    { discordId: "20", pseudo: "displaynone" },
+    { discordId: "21", pseudo: "" },
+  ]);
+  // Mois fini : calcul exact, pseudos de l'index conservés
+  assert.deepStrictEqual(
+    (await lirePasseportsComplets(141, { now: new Date("2027-03-02T12:00:00Z") })).map((c) => c.pseudo),
+    ["displaynone", ""],
+  );
 }
 
 console.log("passeport.test.js OK");

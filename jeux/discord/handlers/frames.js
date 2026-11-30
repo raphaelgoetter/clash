@@ -7,6 +7,7 @@
 // true) ; jeux/scripts/postFrame.js reste utile pour tester Frame seul.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadFrames,
   getCurrentSeasonId,
@@ -20,14 +21,12 @@ import {
   recordHintUsed,
   markSolved,
   archiveSolve,
-  computeArrivalOrder,
   computeSeasonRanking,
   getSeasonManches,
   getSeasonMancheNumber,
   getFrameTitle,
   previewSeasonManche,
   computeSeasonMancheTotal,
-  findRank,
   findTiedRank,
   alreadyPostedThisWeek,
 } from "../../services/frames.js";
@@ -138,7 +137,7 @@ export function buildAnswerModal(gameId) {
             custom_id: "frame_answer_input",
             style: 1,
             label: "Ta réponse",
-            placeholder: "Titre du film...",
+            placeholder: "Titre du film…",
             required: true,
             max_length: 100,
           },
@@ -178,7 +177,7 @@ function buildSeasonRecapEmbed(seasonRanking, endedSeasonId, newSeasonId, manche
   ];
   if (hiddenCount > 0) {
     lines.push(
-      `... et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`,
+      `… et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`,
     );
   }
   if (manchesPlayed?.length > 0) {
@@ -221,7 +220,9 @@ async function getSeasonManchesPlayed(seasonId) {
 // l'alternance avec Trivia (voir jeux/services/jeuxculture.js) — le jeu
 // qui reprend la main après une saison Trivia ne "verrait" sinon la
 // transition que 2 saisons plus tard (voir skipSeasonRecap sur postFrame).
-export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false } = {}) {
+export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false, isPublic = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   const token = process.env.DISCORD_TOKEN;
   const seasonRanking = await computeSeasonRanking(endedSeasonId);
   if (seasonRanking.length === 0) return; // rien à récapituler (saison sans le moindre point marqué)
@@ -235,7 +236,7 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
     manchesPlayed,
   );
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -258,7 +259,9 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
 
 // `force` ignore le garde-fou anti-double-post (alreadyPostedThisWeek) —
 // utile pour rattraper un créneau manqué à la main, jamais depuis le cron.
-export async function postFrame(channelId, { dryRun = false, noPing = false, force = false, skipSeasonRecap = false } = {}) {
+export async function postFrame(channelId, { dryRun = false, noPing = false, isPublic = false, force = false, skipSeasonRecap = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   if (dryRun) {
     const frames = await loadFrames();
     const state = await readState();
@@ -325,7 +328,7 @@ export async function postFrame(channelId, { dryRun = false, noPing = false, for
     newSeasonId != null &&
     previousState.seasonId !== newSeasonId
   ) {
-    await postSeasonRecap(channelId, previousState.seasonId, newSeasonId, { noPing });
+    await postSeasonRecap(channelId, previousState.seasonId, newSeasonId, { noPing, isPublic });
   }
 
   const { state, frameEntry } = await startNewGame(channelId);
@@ -339,7 +342,7 @@ export async function postFrame(channelId, { dryRun = false, noPing = false, for
   const components = buildFrameComponents(state.gameId);
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -389,7 +392,7 @@ export async function repostFrame(channelId) {
   });
   const components = buildFrameComponents(state.gameId);
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -418,7 +421,7 @@ export async function repostFrame(channelId) {
 async function postEphemeral(webhookUrl, content) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),
@@ -480,26 +483,18 @@ export async function handleHintButton(
 
 // ── DM de fin de manche ──────────────────────────────────────
 
-// Classement figé (l'ordre d'arrivée), jamais rafraîchi ensuite — contrairement
-// à un "classement : Xe/Y" affiché dans un DM déjà envoyé, qui deviendrait
-// faux dès qu'un joueur supplémentaire résout la partie après coup.
-function ordinal(n) {
-  return `${n}${n === 1 ? "ᵉʳ" : "ᵉ"}`;
-}
-
 function buildDmText({
   seasonId,
   seasonManche,
   seasonMancheTotal,
   titre,
   score,
-  gameRank,
   seasonScore,
 }) {
   return [
     `**Trouve le film : ${nomSaison(seasonId)} · Manche ${seasonManche}/${seasonMancheTotal}**`,
     "",
-    `🎬 **${titre}** : tu es le ${ordinal(gameRank)} à avoir trouvé !`,
+    `🎬 **${titre}**, bien trouvé !`,
     `Score de cette manche : **${score} pts**`,
     `Score total de la saison : **${seasonScore} pts**`,
   ].join("\n");
@@ -509,7 +504,7 @@ async function sendFrameDM(discordId, text) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) return false;
   try {
-    const dmRes = await fetch(
+    const dmRes = await fetchDiscord(
       "https://discord.com/api/v10/users/@me/channels",
       {
         method: "POST",
@@ -522,7 +517,7 @@ async function sendFrameDM(discordId, text) {
     );
     if (!dmRes.ok) return false;
     const { id: dmChannelId } = await dmRes.json();
-    await fetch(
+    await fetchDiscord(
       `https://discord.com/api/v10/channels/${dmChannelId}/messages`,
       {
         method: "POST",
@@ -589,11 +584,7 @@ export async function handleModalSubmit(
       participant.solvedAt,
     );
 
-    const [arrivalOrder, seasonRanking] = await Promise.all([
-      computeArrivalOrder(gameId),
-      computeSeasonRanking(state.seasonId),
-    ]);
-    const gameRank = findRank(arrivalOrder, discordId);
+    const seasonRanking = await computeSeasonRanking(state.seasonId);
     const seasonEntry = seasonRanking.find((e) => e.discordId === discordId);
 
     await postEphemeral(
@@ -609,7 +600,6 @@ export async function handleModalSubmit(
         seasonMancheTotal: state.seasonMancheTotal,
         titre: frameEntry.titre,
         score,
-        gameRank,
         seasonScore: seasonEntry?.totalScore ?? score,
       }),
     );

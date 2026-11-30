@@ -22,7 +22,7 @@
 // règles : jeux/services/friseRules.js.
 // ============================================================
 
-import { ligneChances } from "../../services/chancesKevina.js";
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agirDuel,
   agirPvp,
@@ -108,7 +108,7 @@ const urlMessage = (webhookUrl) => (webhookUrl.includes("/messages/") ? webhookU
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(versV2(payload)),
@@ -123,7 +123,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    const res = await fetch(urlMessage(webhookUrl), { method: "DELETE" });
+    const res = await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" });
     return res.ok;
   } catch (err) {
     console.error("[Frise] Échec DELETE:", err.message);
@@ -137,7 +137,7 @@ async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
     const v2 = versV2(payload);
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...v2, flags: v2.flags | EPHEMERE }),
@@ -160,7 +160,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -367,11 +367,11 @@ function vueFin(d, { moi, A, raison, texte = null }) {
 
 // Vue d'un joueur : récit, tour, image de la frise, puis menus de jeu à
 // son tour (sa main écrite en entier et le menu « Carte à placer » ; mains réduites à
-// leur nombre de cartes, dans le titre). `ctx` : { moi, A, pvp, echeance,
+// leur nombre de cartes, dans le titre). `ctx` : { moi, A, pvp, limite (texte),
 // raison, confirmerAbandon, attente (Kévina réfléchit : pas de menus) }.
 function buildVue(
   d,
-  { texte = null, moi = "joueur", A = BOT, pvp = false, echeance = null, raison = null, confirmerAbandon = false, attente = false } = {},
+  { texte = null, moi = "joueur", A = BOT, pvp = false, limite = null, raison = null, confirmerAbandon = false, attente = false } = {},
 ) {
   if (d.termine) return vueFin(d, { moi, A, raison, texte });
   const monTour = d.actif === moi && !attente;
@@ -385,8 +385,9 @@ function buildVue(
         "",
         ...(monTour ? [...lignesMain(d, moi), ""] : []),
         monTour
-          ? `👉 À toi : choisis une carte puis son créneau${d.dernierTour ? " (dernier tour !)" : ""}${echeance ? `, limite <t:${echeance}:R>` : ""}.`
-          : `⏳ ${attente ? `${A.Sujet} réfléchit…` : `Au tour de ${A.Sujet}`}${pvp && echeance && !attente ? `, limite <t:${echeance}:R>` : ""}.`,
+          ? `👉 À toi : choisis une carte puis son créneau${d.dernierTour ? " (dernier tour !)" : ""}.`
+          : `⏳ ${attente ? `${A.Sujet} réfléchit…` : `Au tour de ${A.Sujet}`}${pvp && limite && !attente ? ` (${limite})` : ""}.`,
+        ...(monTour && limite ? [`⏰ Limite : ${limite}.`] : []),
       ];
   const titre = `${TITRE} · Toi ${d.mains[moi].length} – ${d.mains[autre].length} ${A.Sujet}${pvp && monTour ? " · À toi !" : ""}`;
   const embed = { title: titre, description: lignes.join("\n").slice(0, 4096), color: FRISE_COLOR, image: imageFrise(d, moi) };
@@ -445,13 +446,13 @@ function corpsPublic(d, nom, tour) {
 // Message public d'une partie contre Kévina, en cours. Limite du coup rappelée.
 function messageSolo(d, pseudo, config, { attente = false } = {}) {
   const nom = (s) => (s === "bot" ? "🤖 Kévina" : pseudo);
-  const tour = attente || d.actif === "bot" ? "⏳ Kévina réfléchit…" : `Au tour de **${pseudo}**, limite <t:${echeanceSolo(d, config)}:R>.`;
+  const tour = attente || d.actif === "bot" ? "⏳ Kévina réfléchit…" : `Au tour de **${pseudo}** (${dureeLimite(config)}).`;
   const derniere = d.dernier ? [`${recit(d, "joueur", BOT).replace(/^Tu places/, `${pseudo} place`).replace(", tu pioches", ", et pioche")}`, ""] : [];
   return {
     embeds: [
       {
         title: `${TITRE} · ${pseudo} contre Kévina`,
-        description: [...derniere, ...corpsPublic(d, nom, tour), "", ligneChances("frise")]
+        description: [...derniere, ...corpsPublic(d, nom, tour)]
           .join("\n")
           .slice(0, 4096),
         color: FRISE_COLOR,
@@ -465,13 +466,17 @@ async function majSalonSolo(d, pseudo, config, opts) {
   if (d.salon) await messageSalon("PATCH", d.salon.channelId, d.salon.messageId, messageSolo(d, pseudo ?? "?", config, opts));
 }
 
+// Limite d'un tour en texte fixe (« 2 minutes ») : un horodatage relatif
+// <t:…:R> s'afficherait dans la langue du client Discord
+const dureeLimite = (config) => plural(config.delai_tour_minutes, "minute");
+
 // Échéance du tour du joueur contre Kévina (secondes)
 const echeanceSolo = (d, config) => Math.floor(((d.tourDepuis ?? Date.now()) + config.delai_tour_minutes * 60_000) / 1000);
 
 // Vue du joueur contre Kévina : limite de son tour (à son tour seulement),
 // raison de la fin.
 const vueSolo = (d, config, opts = {}) =>
-  buildVue(d, { ...opts, echeance: d.actif === "joueur" && !opts.attente ? echeanceSolo(d, config) : null, raison: d.delai ? "delai" : null });
+  buildVue(d, { ...opts, limite: d.actif === "joueur" && !opts.attente ? dureeLimite(config) : null, raison: d.delai ? "delai" : null });
 
 // Lance une nouvelle partie (remplace une éventuelle partie en cours) :
 // message public dans le salon, puis vue éphémère du joueur EN DESSOUS.
@@ -663,9 +668,6 @@ async function abandonSolo(webhookUrl, discordId, { channelId, pseudo } = {}) {
 
 // ── 1v1 ──────────────────────────────────────────────────────────────
 
-const echeanceDe = (partie, config) =>
-  Math.floor((partie.dernierCoupAt + config.delai_tour_minutes * 60_000) / 1000);
-
 function memoriserWebhook(partie, discordId, webhookUrl) {
   if (webhookUrl) partie.webhooks[discordId] = { url: webhookUrl, at: Date.now() };
 }
@@ -699,7 +701,7 @@ function vuePvp(partie, config, discordId, texte = null, { confirmerAbandon = fa
     moi,
     A,
     pvp: true,
-    echeance: echeanceDe(partie, config),
+    limite: dureeLimite(config),
     raison: partie.raisonFin,
     confirmerAbandon,
   });
@@ -737,7 +739,7 @@ function messagePublic(partie, config) {
         title: `${TITRE} · ${nom("joueur")} contre ${nom("bot")}`,
         description: [
           ...derniere,
-          ...corpsPublic(d, nom, `Au tour de **${nom(d.actif)}**${d.dernierTour ? " (dernier tour)" : ""}, limite <t:${echeanceDe(partie, config)}:R>`),
+          ...corpsPublic(d, nom, `Au tour de **${nom(d.actif)}** (${d.dernierTour ? "dernier tour, " : ""}${dureeLimite(config)}).`),
         ]
           .join("\n")
           .slice(0, 4096),

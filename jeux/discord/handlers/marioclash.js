@@ -17,6 +17,7 @@
 // (ensureJoueur()).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadMarioClashConfig,
   readState,
@@ -47,7 +48,7 @@ import {
   buildRolePingFields,
   MINI_JEUX_ROLE_NAME,
 } from "@clash/commun/discordRoles.js";
-import { formatUtcTimeAsParis } from "../../services/saison.js";
+import { heureCron } from "../../services/horairesCrons.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const MARIOCLASH_COLOR = 0xe74c3c;
@@ -109,7 +110,7 @@ function formatRankingLines(
           ? "🥈"
           : rang === 3
             ? "🥉"
-            : `${rang}.`;
+            : `${rang}\\.`; // point échappé : pas de liste renumérotée par Discord
     const arrivee = j.position >= config.case_arrivee ? " 🏁" : "";
     const coche = deLances?.has(j.discordId) ? " ✅" : "";
     const v = vehiculeDe(j, config);
@@ -441,7 +442,7 @@ function buildAnnonceEmbed(config) {
     ].join("\n"),
     color: MARIOCLASH_COLOR,
     image: { url: illustrationUrl() },
-    footer: { text: `La course commence demain à ${formatUtcTimeAsParis(8)}.` },
+    footer: { text: `La partie commence demain à ${heureCron("marioclash")}.` },
   };
 }
 
@@ -457,7 +458,7 @@ function buildJourEmbed(jour, config, resumeLignes) {
     image: { url: boardImageUrl(jour) },
     footer: {
       text: [
-        `Actions avant ${formatUtcTimeAsParis(8)} demain. Une seule fois chacune par jour.`,
+        `Actions avant ${heureCron("marioclash")} demain. Une seule fois chacune par jour.`,
         jour > 1 ? "Plateau à la clôture d'hier, positions en direct dans le Journal." : null,
       ]
         .filter(Boolean)
@@ -530,7 +531,7 @@ function buildFinEmbed(joueurs, config, manches, currentManche) {
       : `**${vainqueurs[0]?.username || "Personne"}** l'emporte !`;
 
   return {
-    title: "🏆 Mario Clash : course terminée !",
+    title: "🏁 Mario Clash : fin de partie",
     description: [
       `Après ${config.duree_jours} jours de course effrénée, le drapeau à damier tombe : ${titreVainqueur}`,
       "",
@@ -1006,7 +1007,7 @@ async function publishAndWriteState(
 
   if (previousState?.messageId && previousState?.channelId) {
     try {
-      const delRes = await fetch(
+      const delRes = await fetchDiscord(
         `https://discord.com/api/v10/channels/${previousState.channelId}/messages/${previousState.messageId}`,
         {
           method: "DELETE",
@@ -1029,7 +1030,7 @@ async function publishAndWriteState(
   // Ping @MINI-JEUX à chaque publication (annonce, chaque jour, fin)
   const roleId = !noPing ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -1067,7 +1068,7 @@ async function publishAndWriteState(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

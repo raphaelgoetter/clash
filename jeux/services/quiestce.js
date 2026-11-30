@@ -12,11 +12,11 @@
 // `quiestce:*`. Toute la partie tient dans une seule clé, lue et réécrite
 // sous verrou à chaque action.
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/jeux-speciaux.md (section
 // Qui est-ce ?), source de vérité.
 //
 // ⚠️ automaticDeserialization désactivée volontairement (IDs Discord
-// corrompus sinon, voir jeux/CONTRIBUTING.md) : JSON sérialisé/désérialisé nous-mêmes.
+// corrompus sinon, voir jeux/docs/mini-jeux.md) : JSON sérialisé/désérialisé nous-mêmes.
 // ============================================================
 
 import fs from "fs/promises";

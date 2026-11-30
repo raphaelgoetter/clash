@@ -4,15 +4,16 @@ permissions:
   contents: read
 
 on:
-  # Créneau réservé : minute 22 à 7h UTC (8h22 à Paris en hiver, 9h22 en
-  # été), juste après le bilan de 8h (heure de Paris), avant la première
-  # distribution de chats (8h30) ; jamais la même minute que les autres crons (voir
-  # jeux/CONTRIBUTING.md, section « Crons GitHub Actions (jeux spéciaux) »). Le cron passe --require-active : il
+  # Le cron passe --require-active : il
   # n'avance qu'une partie déjà lancée à la main (workflow_dispatch). Les
   # événements horaires (distributions, décompte, sieste) n'ont pas besoin
   # de cron : ils sont rattrapés à chaque action.
   schedule:
-    - cron: "22 7 * * *"
+    # 7h08 UTC = 8h08 à Paris en hiver (9h08 en été) : après le bilan de
+    # 8h (heure de Paris). Clôture des inscriptions calée sur cette heure.
+    # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
+    # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
+    - cron: "8 7 * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -28,16 +29,38 @@ jobs:
       KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
       KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
     steps:
+      # Run planifié sans partie lancée : le script ne ferait rien
+      # (--require-active), on saute donc l'installation et le script. Lit
+      # l'état dans Upstash (API REST) ; toute autre réponse que
+      # {"result":null} (erreur réseau, clé présente) exécute quand même.
+      # Jamais sauté en workflow_dispatch.
+      - name: Vérifie qu'une partie est lancée
+        id: etat
+        if: github.event_name == 'schedule'
+        run: |
+          reponse=$(curl -s --max-time 15 "$KV_REST_API_URL/get/meow:state" -H "Authorization: Bearer $KV_REST_API_TOKEN" || true)
+          if [ "$reponse" = '{"result":null}' ]; then
+            echo "actif=false" >> "$GITHUB_OUTPUT"
+            echo "Aucune partie en cours (meow:state absent) : rien à faire."
+          else
+            echo "actif=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repo
+        if: steps.etat.outputs.actif != 'false'
         uses: actions/checkout@v4
 
       - name: Use Node.js
+        if: steps.etat.outputs.actif != 'false'
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
+        if: steps.etat.outputs.actif != 'false'
         run: npm ci
 
       - name: Poste le jour de Meow (salon public)
+        if: steps.etat.outputs.actif != 'false'
         run: npm run meow:public -- ${{ github.event_name == 'schedule' && '--require-active' || '' }}

@@ -12,12 +12,14 @@ import {
   listParties,
   resetPilePoil,
   getHistoriqueEntry,
+  compteursJour,
 } from "./pilepoil.js";
-import { postPilePoil, heurePublication, lignesClassementJour, lignesClassementMois } from "../discord/handlers/pilepoil.js";
+import { postPilePoil, heurePublication, lignesClassementJour, lignesClassementMois, majCompteur } from "../discord/handlers/pilepoil.js";
+import { bilanJour } from "./pilepoilRules.js";
 
-test("heure de publication : 9 h en hiver, 10 h en été (cron à 8h02 UTC)", () => {
-  assert.equal(heurePublication(new Date(Date.UTC(2026, 11, 3))), "9h");
-  assert.equal(heurePublication(new Date(Date.UTC(2026, 6, 3))), "10h");
+test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
+  assert.equal(heurePublication(new Date(Date.UTC(2026, 11, 3))), "8h18");
+  assert.equal(heurePublication(new Date(Date.UTC(2026, 6, 3))), "9h18");
 });
 
 test("classements : jamais de mention, rang au point échappé", () => {
@@ -114,6 +116,54 @@ if (Redis.isFake) {
       else process.env.DISCORD_TOKEN = tokenAvant;
       await resetPilePoil("test");
       await resetPilePoil("public");
+    }
+  });
+
+  test("compteur public : HLEN/SCARD justes, trouvé compté une fois, un PATCH par 30 s (faux Redis)", async () => {
+    await resetPilePoil("test");
+    const vraiFetch = globalThis.fetch;
+    const tokenAvant = process.env.DISCORD_TOKEN;
+    process.env.DISCORD_TOKEN = "test";
+    const patchs = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      if (opts.method === "PATCH") patchs.push(JSON.parse(opts.body));
+      return new Response(JSON.stringify({ id: "m1" }), { status: 200 });
+    };
+    try {
+      const opts = { solution: "47+38=85", essaisMax: 6, seasonId: 140 };
+      await jouerEssai("test", 1, "u1", "123456", opts);
+      await jouerEssai("test", 1, "u1", "473885", opts);
+      await jouerEssai("test", 1, "u2", "123456", opts);
+      await jouerEssai("test", 1, "u3", "473885", opts);
+      // Saisie invalide : pas joueur ; déjà trouvé : pas recompté
+      await jouerEssai("test", 1, "u4", "12", opts);
+      assert.equal((await jouerEssai("test", 1, "u1", "473885", opts)).statut, "termine");
+      const attendu = { joueurs: 3, trouves: 2 };
+      assert.deepEqual(await compteursJour("test", 1), attendu);
+      const bilan = bilanJour(await listParties("test", 1));
+      assert.deepEqual({ joueurs: bilan.joueurs, trouves: bilan.trouves }, attendu, "mêmes compteurs que le récap");
+
+      const state = { jour: 1, channelId: "c", messageId: "m", embeds: [{ title: "t" }], components: [] };
+      assert.equal(await majCompteur("test", state), true);
+      assert.equal(patchs.length, 1);
+      assert.ok(JSON.stringify(patchs[0]).includes("3 joueurs · 2 ont trouvé"));
+      // Dans les 30 s : pas de PATCH, l'événement apparaîtra au suivant
+      await jouerEssai("test", 1, "u5", "473885", opts);
+      assert.equal(await majCompteur("test", state), false);
+      assert.equal(patchs.length, 1);
+      // Limiteur expiré (simulé) : compteurs relus, rien de perdu
+      await new Redis().del("pilepoil:test:maj_compteur:1");
+      assert.equal(await majCompteur("test", state), true);
+      assert.ok(JSON.stringify(patchs[1]).includes("4 joueurs · 3 ont trouvé"));
+      // Espace public indépendant
+      assert.deepEqual(await compteursJour("public", 1), { joueurs: 0, trouves: 0 });
+      await resetPilePoil("test");
+      assert.deepEqual(await compteursJour("test", 1), { joueurs: 0, trouves: 0 });
+    } finally {
+      globalThis.fetch = vraiFetch;
+      if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;
+      else process.env.DISCORD_TOKEN = tokenAvant;
+      await resetPilePoil("test");
     }
   });
 }

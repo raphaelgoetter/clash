@@ -7,6 +7,7 @@
 // (orchestrateur du groupe, seul à poster le récap de fin de saison).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadZoom2Catalog,
   resolveZoom2Entry,
@@ -47,6 +48,11 @@ function imageUrl(gameId, stage) {
   return `${URL_JEUX}/api/zoom2/image?gameId=${gameId}${stageParam}&v=${Date.now()}`;
 }
 
+// Coût affiché d'un indice (« -1 pt », « -3 pts ») : même format que Plat Pays.
+function formatCost(cost) {
+  return `-${cost} pt${cost > 1 ? "s" : ""}`;
+}
+
 // ── Embed / composants du post ────────────────────────────────
 
 function buildZoom2Embed({ seasonId, seasonManche, seasonMancheTotal, gameId }) {
@@ -60,8 +66,8 @@ function buildZoom2Embed({ seasonId, seasonManche, seasonMancheTotal, gameId }) 
       "**Barème**",
       "- Réponse exacte du 1er coup sans indice : **10 pts**",
       "- Chaque tentative incorrecte : **-2 pts**",
-      `- Indice 1 (domaine d'activité) : **-${HINT_COSTS.domaine} pt**`,
-      `- Indice 2 (logo moins zoomé) : **-${HINT_COSTS.image} pts**`,
+      `- Indice 1 (domaine d'activité) : **${formatCost(HINT_COSTS.domaine)}**`,
+      `- Indice 2 (logo moins zoomé) : **${formatCost(HINT_COSTS.image)}**`,
       "",
       "**Merci de ne pas spoiler, sinon c'est pas drôle !**",
     ].join("\n"),
@@ -131,7 +137,7 @@ function buildSeasonRecapEmbed(seasonRanking, endedSeasonId, newSeasonId, manche
     }),
   ];
   if (hiddenCount > 0) {
-    lines.push(`... et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`);
+    lines.push(`… et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`);
   }
   if (manchesPlayed?.length > 0) {
     lines.push("", "**Manches de la saison :**", ...manchesPlayed.map((m) => `Manche ${m.seasonManche} : ${m.label}`));
@@ -158,7 +164,9 @@ async function getSeasonManchesPlayed(seasonId) {
   return manches.filter((m) => m.seasonManche != null && m.label != null).sort((a, b) => a.seasonManche - b.seasonManche);
 }
 
-export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false } = {}) {
+export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false, isPublic = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   const seasonRanking = await computeSeasonRanking(endedSeasonId);
   if (seasonRanking.length === 0) return; // rien à récapituler
 
@@ -168,7 +176,7 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
   const manchesPlayed = await getSeasonManchesPlayed(endedSeasonId);
   const embed = buildSeasonRecapEmbed(resolvedRanking, endedSeasonId, newSeasonId, manchesPlayed);
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
@@ -183,7 +191,9 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
 // `force` ignore le garde-fou anti-double-post — rattrapage manuel
 // uniquement. `skipSeasonRecap` : accepté pour l'homogénéité avec
 // l'orchestrateur, ignoré (pas de logique de récap interne).
-export async function postZoom2(channelId, { dryRun = false, noPing = false, force = false, skipSeasonRecap = false } = {}) {
+export async function postZoom2(channelId, { dryRun = false, noPing = false, isPublic = false, force = false, skipSeasonRecap = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   void skipSeasonRecap;
 
   if (dryRun) {
@@ -219,7 +229,7 @@ export async function postZoom2(channelId, { dryRun = false, noPing = false, for
   });
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
 
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], components: buildZoom2Components(state.gameId), ...buildRolePingFields(roleId) }),
@@ -242,7 +252,7 @@ export async function postZoom2(channelId, { dryRun = false, noPing = false, for
 async function patchOriginal(webhookUrl, body) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -273,11 +283,11 @@ export async function handleHintButton(webhookUrl, gameId, discordId, username) 
     let suffix = "_Tu as déjà trouvé, cet indice ne change plus ton score._";
     if (!solved) {
       const { alreadyUsed } = await recordHintUsed(gameId, discordId, username);
-      suffix = alreadyUsed ? "_Indice déjà révélé._" : `_Indice révélé (-${HINT_COSTS.image} pts)._`;
+      suffix = alreadyUsed ? "_Indice déjà révélé._" : `_Indice révélé (${formatCost(HINT_COSTS.image)})._`;
     }
 
     await patchOriginal(webhookUrl, {
-      embeds: [{ description: `🔍 Un peu moins zoomé...\n${suffix}`, image: { url: imageUrl(gameId, "hint") }, color: ZOOM2_COLOR }],
+      embeds: [{ description: `🔍 Un peu moins zoomé…\n${suffix}`, image: { url: imageUrl(gameId, "hint") }, color: ZOOM2_COLOR }],
     });
   } catch (err) {
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
@@ -304,7 +314,7 @@ export async function handleDomaineButton(webhookUrl, gameId, discordId, usernam
     }
 
     const { alreadyUsed } = await recordDomaineHintUsed(gameId, discordId, username);
-    const suffix = alreadyUsed ? "_Indice déjà révélé._" : `_Indice révélé (-${HINT_COSTS.domaine} pt)._`;
+    const suffix = alreadyUsed ? "_Indice déjà révélé._" : `_Indice révélé (${formatCost(HINT_COSTS.domaine)})._`;
     await postEphemeral(webhookUrl, `${hintText}\n${suffix}`);
   } catch (err) {
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
@@ -332,14 +342,14 @@ async function sendZoom2DM(discordId, embed) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) return false;
   try {
-    const dmRes = await fetch("https://discord.com/api/v10/users/@me/channels", {
+    const dmRes = await fetchDiscord("https://discord.com/api/v10/users/@me/channels", {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ recipient_id: discordId }),
     });
     if (!dmRes.ok) return false;
     const { id: dmChannelId } = await dmRes.json();
-    await fetch(`https://discord.com/api/v10/channels/${dmChannelId}/messages`, {
+    await fetchDiscord(`https://discord.com/api/v10/channels/${dmChannelId}/messages`, {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed] }),

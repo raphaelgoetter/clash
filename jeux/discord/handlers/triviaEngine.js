@@ -22,6 +22,7 @@
 // à la révélation) et `explication`.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { nomSaison } from "../../services/saison.js";
 import {
   getRoleIdByName,
@@ -66,9 +67,11 @@ export function createTriviaHandlers(
         "",
         "**Barème** : bonne réponse = **1 pt**, mauvaise réponse = 0 pt.",
         "Réponds via les boutons ci-dessous : un seul essai possible, définitif.",
+        "",
+        "**Merci de ne pas spoiler, sinon c'est pas drôle !**",
       ].join("\n"),
       color,
-      footer: { text: `Nouvelle manche : ${jourSuivant} prochain !` },
+      footer: { text: `Nouvelle manche : ${jourSuivant} prochain. Bonne chance tout le monde !` },
     };
     // Cache-buster (?v=) : Discord met en cache l'aperçu d'un embed PAR URL,
     // y compris un échec de fetch (même piège que justecarte/frames/zoom).
@@ -117,7 +120,7 @@ export function createTriviaHandlers(
     ];
     if (hiddenCount > 0) {
       lines.push(
-        `... et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`,
+        `… et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`,
       );
     }
     if (manchesPlayed?.length > 0) {
@@ -154,7 +157,9 @@ export function createTriviaHandlers(
       .sort((a, b) => a.seasonManche - b.seasonManche);
   }
 
-  async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false } = {}) {
+  async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false, isPublic = false } = {}) {
+    // Verrou : jamais de ping hors salon public, quel que soit noPing
+    if (!isPublic) noPing = true;
     const seasonRanking = await svc.computeSeasonRanking(endedSeasonId);
     if (seasonRanking.length === 0) return; // rien à récapituler
 
@@ -167,7 +172,7 @@ export function createTriviaHandlers(
     const manchesPlayed = await getSeasonManchesPlayed(endedSeasonId);
     const embed = buildSeasonRecapEmbed(resolvedRanking, endedSeasonId, newSeasonId, manchesPlayed);
     const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-    const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+    const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
       headers: {
         Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
@@ -186,8 +191,10 @@ export function createTriviaHandlers(
   // créneau manqué à la main, jamais depuis le cron. `skipSeasonRecap` :
   // accepté pour rester homogène avec l'appel de l'orchestrateur, ignoré
   // (pas de logique de récap interne).
-  async function post(channelId, { dryRun = false, force = false, noPing = false, skipSeasonRecap = false } = {}) {
+  async function post(channelId, { dryRun = false, force = false, noPing = false, isPublic = false, skipSeasonRecap = false } = {}) {
     void skipSeasonRecap;
+    // Verrou : jamais de ping hors salon public, quel que soit noPing
+    if (!isPublic) noPing = true;
 
     if (dryRun) {
       const gameId = "preview";
@@ -241,7 +248,7 @@ export function createTriviaHandlers(
     });
     const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
 
-    const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+    const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
       headers: {
         Authorization: `Bot ${token}`,
@@ -291,7 +298,7 @@ export function createTriviaHandlers(
     if (participantCount === 0) return;
     if (!(await svc.claimErratumAnnouncement(gameId))) return;
 
-    const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+    const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
       headers: {
         Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
@@ -313,7 +320,7 @@ export function createTriviaHandlers(
   async function postEphemeral(webhookUrl, content) {
     if (!webhookUrl) return;
     try {
-      await fetch(`${webhookUrl}/messages/@original`, {
+      await fetchDiscord(`${webhookUrl}/messages/@original`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
@@ -326,7 +333,7 @@ export function createTriviaHandlers(
   async function postEphemeralEmbed(webhookUrl, embed, components = []) {
     if (!webhookUrl) return;
     try {
-      await fetch(`${webhookUrl}/messages/@original`, {
+      await fetchDiscord(`${webhookUrl}/messages/@original`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ embeds: [embed], components }),
@@ -343,7 +350,7 @@ export function createTriviaHandlers(
     try {
       const state = await svc.readState();
       if (!state || state.gameId !== gameId) {
-        await postEphemeral(webhookUrl, "⚠️ Cette manche est terminée, une nouvelle a peut-être déjà commencé !");
+        await postEphemeral(webhookUrl, "⚠️ Cette manche est terminée.");
         return;
       }
 

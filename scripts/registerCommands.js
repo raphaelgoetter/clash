@@ -535,7 +535,7 @@ const commands = [
   {
     name: "quatre",
     description:
-      "Quatre à la suite : aligne 4 pions avant Kévina ou un autre joueur — réservé au rôle MINI-JEUX.",
+      "Quatre à la suite : aligne 4 pions avant Kévina ou un autre joueur (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -552,7 +552,7 @@ const commands = [
   {
     name: "punto",
     description:
-      "Punto : aligne 4 tuiles d'une couleur avant Kévina ou un autre joueur — réservé au rôle MINI-JEUX.",
+      "Punto : aligne 4 tuiles d'une couleur avant Kévina ou un autre joueur (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -568,7 +568,7 @@ const commands = [
   },
   {
     name: "frise",
-    description: "Frise : place des événements dans l'ordre chronologique, contre Kévina ou un joueur (MINI-JEUX).",
+    description: "Frise : classe des événements par date, contre Kévina ou un joueur (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -584,7 +584,7 @@ const commands = [
   },
   {
     name: "potato",
-    description: "Potato : une patate chaude qui explose à une température secrète, contre Kévina ou un joueur.",
+    description: "Potato : patate chaude à température secrète, contre Kévina ou un joueur (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -601,7 +601,7 @@ const commands = [
   {
     name: "bac",
     description:
-      "Petit Bac : un thème, une lettre, une minute pour trouver un mot, contre Kévina ou un joueur.",
+      "Petit Bac : un thème, une lettre, une minute, contre Kévina ou un joueur (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -627,7 +627,7 @@ const commands = [
   },
   {
     name: "pendu",
-    description: "Pendu : trouve le mot seul, ou en 1v1 (le même mot pour les deux, chacun de son côté).",
+    description: "Pendu : trouve le mot seul ou en 1v1, le même mot pour les deux (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -643,7 +643,7 @@ const commands = [
   },
   {
     name: "pendu-generator",
-    description: "Pendu : génère l'image de fin d'une partie avec le mot de ton choix — réservé au rôle MINI-JEUX.",
+    description: "Pendu : génère l'image de fin d'une partie avec le mot de ton choix (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -668,7 +668,7 @@ const commands = [
   {
     name: "blackjack",
     description:
-      "Blackjack : approche-toi de 21 contre le Croupier ou un autre joueur, réservé au rôle MINI-JEUX.",
+      "Blackjack : approche-toi de 21 contre le Croupier ou un autre joueur (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING
@@ -695,7 +695,7 @@ const commands = [
   {
     name: "gobelet",
     description:
-      "Jeu du Gobelet : vise les meilleures combinaisons de dés, seul ou à 2 — réservé au rôle MINI-JEUX.",
+      "Jeu du Gobelet : vise les meilleures combinaisons de dés, seul ou à 2 (rôle MINI-JEUX).",
     options: [
       {
         type: 3, // STRING

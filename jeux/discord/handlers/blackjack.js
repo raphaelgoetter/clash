@@ -8,6 +8,7 @@
 // api/discord/interactions.js.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadBlackjackConfig,
   readState,
@@ -57,6 +58,7 @@ import {
   creneauJouable,
   creneauDepuis,
   messageHorsCreneau,
+  debutJournee,
 } from "../../services/creneaux.js";
 
 const BLACKJACK_COLOR = 0x2ecc71;
@@ -80,10 +82,12 @@ export const BLACKJACK_START_IMAGE_URL = `${URL_JEUX}/images/blackjack/blackjack
 const DAY1_INTRO =
   "**Table ouverte !** Le Croupier s'installe pour 7 jours. Bats-le deux fois par jour pour cumuler des points. Clique sur *Règles* pour les détails.";
 
-// Deux mains par jour (creneaux.js) : journée 8h30-20h, soir 20h-8h, chacune
-// contre son propre Croupier (state.dealer, state.dealerSoir)
+// Deux mains par jour (creneaux.js) : journée 8h30-20h (dès la publication
+// l'été, debutJournee()), soir 20h-8h, chacune contre son propre Croupier
+// (state.dealer, state.dealerSoir)
 const EMOJI_CRENEAU = { [JOURNEE]: "☀️", [SOIR]: "🌙" };
-const RENDEZ_VOUS = { [JOURNEE]: "rendez-vous ce soir à 20h", [SOIR]: "rendez-vous demain à 8h30" };
+const debut = () => debutJournee("blackjack");
+const rendezVous = (creneau) => (creneau === SOIR ? `rendez-vous demain à ${debut()}` : "rendez-vous ce soir à 20h");
 const dealerDuCreneau = (state, creneau) => (creneau === SOIR ? state.dealerSoir : state.dealer);
 
 // ── Cartes — rendu texte ────────────────────────────────────────────
@@ -159,7 +163,7 @@ function buildDealerTargetSection(dealer) {
     `## 🎩 Carte visible du Croupier : ${formatCard(dealer.cards[0])}`,
     "Sa seconde carte est cachée. Il jouera après toi (il pioche jusqu'à 17) et dévoilera sa main demain à la clôture.",
     "",
-    "☀️ Main de la journée de 8h30 à 20h, 🌙 main du soir de 20h à 8h contre un nouveau Croupier.",
+    `☀️ Main de la journée de ${debut()} à 20h, 🌙 main du soir de 20h à 8h contre un nouveau Croupier.`,
   ];
 }
 
@@ -171,13 +175,13 @@ function buildAnnonceEmbed(config) {
   return {
     title: "🃏 Blackjack : la table ouvre demain",
     description: [
-      `Le Croupier s'installe pour **${config.duree_jours} jours** : bats-le deux fois par jour (8h30-20h, puis 20h-8h) pour cumuler des points (2 par victoire, 1 en cas d'égalité).`,
+      `Le Croupier s'installe pour **${config.duree_jours} jours** : bats-le deux fois par jour (${debut()}-20h, puis 20h-8h) pour cumuler des points (2 par victoire, 1 en cas d'égalité).`,
       "",
       "Plus d'infos ? Clique sur *Règles* ci-dessous.",
     ].join("\n"),
     color: BLACKJACK_COLOR,
     image: { url: BLACKJACK_START_IMAGE_URL },
-    footer: { text: `La partie commence demain à 8h30.` },
+    footer: { text: `La partie commence demain à ${debut()}.` },
   };
 }
 
@@ -255,7 +259,7 @@ async function buildDayEmbed(
         : BLACKJACK_GAME_IMAGE_URL,
     },
     footer: {
-      text: "Deux mains par jour : de 8h30 à 20h, puis de 20h à 8h (décompte à 8h).",
+      text: `Deux mains par jour : de ${debut()} à 20h, puis de 20h à 8h (décompte à 8h).`,
     },
   };
 }
@@ -311,7 +315,7 @@ async function buildRevealEmbed(bilan, ranking, manchesHistory) {
   }
 
   return {
-    title: "🏁 Blackjack : révélation finale",
+    title: "🏁 Blackjack : fin de partie",
     description: lines.join("\n"),
     color: BLACKJACK_COLOR,
     image: { url: BLACKJACK_START_IMAGE_URL },
@@ -330,7 +334,7 @@ async function publishAndWriteState(
 
   if (previousState?.messageId && previousState?.channelId) {
     try {
-      const delRes = await fetch(
+      const delRes = await fetchDiscord(
         `https://discord.com/api/v10/channels/${previousState.channelId}/messages/${previousState.messageId}`,
         { method: "DELETE", headers: { Authorization: `Bot ${token}` } },
       );
@@ -352,7 +356,7 @@ async function publishAndWriteState(
   // à Robinson/Tamagoshi qui ne pingent qu'au lancement/à la fin.
   const roleId = !noPing ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -420,7 +424,7 @@ export async function postBlackjack(
   }
 
   // Garde-fou : une partie active sur un AUTRE salon ne doit JAMAIS être
-  // reprise ici (voir jeux/CONTRIBUTING.md, « Salon test / salon public »).
+  // reprise ici (voir jeux/docs/jeux-speciaux.md, « Salon test / salon public »).
   if (state && state.channelId !== channelId) {
     return { wrongChannel: true, activeChannelId: state.channelId };
   }
@@ -536,7 +540,7 @@ export async function postBlackjack(
     const ranking = buildRanking(points, await readUsernames(), cardsDrawn);
     // Jamais archivé en dry-run NI sur le salon de test (isPublic) — seule
     // une vraie publication publique compte comme une manche réelle (même
-    // principe que les autres jeux, voir jeux/CONTRIBUTING.md).
+    // principe que les autres jeux, voir jeux/docs/jeux-speciaux.md).
     let currentManche = null;
     if (isPublic) {
       const resolvedRanking = await Promise.all(
@@ -595,7 +599,7 @@ export async function postBlackjack(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -615,7 +619,7 @@ async function patchOriginal(webhookUrl, payload) {
 // la clôture, sauf s'il a un Blackjack (vérifié d'emblée, la main s'arrête
 // aussitôt). ⚠️ Rien d'autre de sa main ne doit fuiter.
 function handStatusMessage(hand, dealer, creneau) {
-  const rdv = RENDEZ_VOUS[creneau];
+  const rdv = rendezVous(creneau);
   if (dealerHasNatural(dealer) && hand.cards.length === 2 && hand.status !== "en_cours") {
     const result = compareToDealer(hand, dealer);
     return result === "push"
@@ -716,7 +720,7 @@ export async function handleJouer(webhookUrl, jour, discordId, username) {
     const creneau = creneauJouable(state.publishedAt);
     const dealer = creneau && dealerDuCreneau(state, creneau);
     if (!dealer) {
-      await patchOriginal(webhookUrl, messageSeul(messageHorsCreneau(state.publishedAt)));
+      await patchOriginal(webhookUrl, messageSeul(messageHorsCreneau("blackjack", state.publishedAt)));
       return;
     }
 
@@ -843,7 +847,7 @@ export async function handleJournal(webhookUrl, discordId) {
     }
     if (state.phase === "annonce") {
       await patchOriginal(webhookUrl, {
-        content: `La partie commence demain à 8h30, rien à consulter pour l'instant.`,
+        content: `La partie commence demain à ${debut()}, rien à consulter pour l'instant.`,
         embeds: [],
         components: [],
       });
@@ -922,7 +926,7 @@ function buildReglesEmbed(config) {
       "",
       "**Valeur des cartes :** 2 à 10 = leur valeur, Valet/Dame/Roi = 10, As = 11 ou 1 (automatiquement ramené à 1 si besoin pour éviter de dépasser 21).",
       "",
-      "**Deux mains par jour, définitives** (heure de Paris) : ☀️ une de 8h30 à 20h, 🌙 une de 20h à 8h, chacune contre son propre Croupier. Une main pas finie à la fin de son créneau est figée sur son score.",
+      `**Deux mains par jour, définitives** (heure de Paris) : ☀️ une de ${debut()} à 20h, 🌙 une de 20h à 8h, chacune contre son propre Croupier. Une main pas finie à la fin de son créneau est figée sur son score.`,
       "",
       "**Déroulement d'une main :**",
       "🃏 **Jouer** : reçois 2 cartes.",

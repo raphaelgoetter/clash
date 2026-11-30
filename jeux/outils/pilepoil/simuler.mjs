@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// simuler.mjs — Difficulté de Pile Poil (jeux/CONTRIBUTING.md, « Pile Poil »).
+// simuler.mjs — Difficulté de Pile Poil (jeux/docs/jeux-speciaux.md, « Pile Poil »).
 // Joueur « parfait » : chaque essai est une égalité encore compatible avec
 // ses retours (au hasard parmi elles). Stratégies comparées : essais justes
 // seulement, puis une ou deux « sondes » fausses au départ (essais libres).

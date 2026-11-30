@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // postJeuxClash.js
-// Point d'entrée UNIQUE en production pour le groupe « Curiosités » (Trivia /
-// Zoom carte, en alternance une saison sur deux à partir de la refonte —
-// voir jeux/services/jeuxclash.js). Même déroulé que postJeuxAveugle.js :
+// Point d'entrée UNIQUE en production pour le groupe « Curiosités » (Trivia,
+// puis Sékoidon à partir de janvier 2027 / Zoom truc, en alternance une saison
+// sur deux, voir jeux/services/jeuxclash.js). Même déroulé que postJeuxAveugle.js :
 //
 //   1. Changement de saison détecté via le suivi partagé
 //      (jeuxclash:last_season_id) → récap de fin de saison du jeu qui
@@ -14,7 +14,7 @@
 // sort sans rien poster ni écrire (Trivia et Zoom carte tournent encore dans
 // leurs anciens groupes).
 //
-// Jour : MARDI 18h UTC.
+// Jour : MARDI, cron 18h UTC (minute : voir le workflow).
 //
 // Usage :
 //   node jeux/scripts/postJeuxClash.js               — poste sur le salon de test
@@ -75,7 +75,7 @@ const LABEL_BY_GAME = { trivia: "Trivia", zoom: "Zoom truc", sekoidon: "Sékoido
         const recapFn = endedGame && getWiredGame("clash", lastKnown, endedGame) && RECAP_BY_GAME[endedGame];
         if (recapFn) {
           console.log(`Changement de saison détecté (${lastKnown} -> ${currentSeasonId}) — récap de fin de saison pour ${LABEL_BY_GAME[endedGame]}.`);
-          await recapFn(channelId, lastKnown, currentSeasonId, { noPing: NO_PING });
+          await recapFn(channelId, lastKnown, currentSeasonId, { noPing: NO_PING, isPublic: PUBLIC });
         } else {
           console.warn(`Changement de saison détecté (${lastKnown} -> ${currentSeasonId}) — pas de récap : jeu « ${endedGame} » pas prêt.`);
         }
@@ -101,7 +101,7 @@ const LABEL_BY_GAME = { trivia: "Trivia", zoom: "Zoom truc", sekoidon: "Sékoido
 
     console.log(`Jeu actif pour la saison ${currentSeasonId} : ${LABEL_BY_GAME[activeGame]}.`);
     const postFn = POST_BY_GAME[activeGame];
-    const result = await postFn(channelId, { dryRun: DRY_RUN, force: true, noPing: NO_PING, skipSeasonRecap: true });
+    const result = await postFn(channelId, { dryRun: DRY_RUN, force: true, noPing: NO_PING, isPublic: PUBLIC, skipSeasonRecap: true });
 
     if (DRY_RUN) {
       console.log(`DRY-RUN — prochaine manche (${LABEL_BY_GAME[activeGame]}, salon ${channelId}) :`);

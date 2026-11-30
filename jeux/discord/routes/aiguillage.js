@@ -1,0 +1,121 @@
+// ============================================================
+// aiguillage.js : table d'aiguillage des interactions Discord de Kévina.
+// Ne dépend d'aucun handler : jeux/api/discord.js la lit avant tout import,
+// puis ne charge (import dynamique, mis en cache) que la route concernée,
+// au lieu des 4 routes et de leurs ~165 modules (dont resvg) à chaque
+// démarrage à froid. Voir « Bot Discord : routes des jeux » dans
+// jeux/CONTRIBUTING.md.
+//
+// Tout nouveau nom de commande slash ou nouvelle famille de custom_id
+// s'ajoute ici (test : aiguillage.test.js). Une interaction inconnue de la
+// table reste servie par le repli (toutes les routes dans l'ordre).
+// ============================================================
+
+// Ordre du repli (ordre historique du routeur).
+export const ORDRE_ROUTES = ["boss", "miniJeux", "jeuxSpeciaux", "duels"];
+
+// Chargeurs des routes : chemins littéraux (repérables par le bundler Vercel).
+const CHARGEURS = {
+  boss: () => import("./boss.js").then((m) => m.routeBoss),
+  miniJeux: () => import("./miniJeux.js").then((m) => m.routeMiniJeux),
+  jeuxSpeciaux: () => import("./jeuxSpeciaux.js").then((m) => m.routeJeuxSpeciaux),
+  duels: () => import("./duels.js").then((m) => m.routeDuels),
+};
+
+// Commandes slash (body.type 2, data.name) → route.
+export const ROUTE_PAR_COMMANDE = {
+  "mini-jeux": "miniJeux",
+  "mini-jeux-history": "miniJeux",
+  blackjack: "duels",
+  gobelet: "duels",
+  bang: "duels",
+  grille: "duels",
+  quatre: "duels",
+  punto: "duels",
+  frise: "duels",
+  potato: "duels",
+  bac: "duels",
+  pendu: "duels",
+  "pendu-generator": "duels",
+};
+
+// Familles de custom_id (boutons, selects, modales : texte avant le premier
+// « _ » ou « : ») → route. `blackjack` (jeu spécial) et `blackjackduel`
+// (duel), `zoom` et `zoom2` sont des familles distinctes.
+export const ROUTE_PAR_FAMILLE = {
+  boss: "boss",
+  // Mini-jeux hebdomadaires, /mini-jeux, sondage d'idées
+  frame: "miniJeux",
+  synopsis: "miniJeux",
+  platpays: "miniJeux",
+  concept: "miniJeux",
+  zoom: "miniJeux",
+  zoom2: "miniJeux",
+  pelemele: "miniJeux",
+  trivia: "miniJeux",
+  triviageek: "miniJeux",
+  intrus: "miniJeux",
+  sekoidon: "miniJeux",
+  minijeux: "miniJeux",
+  poll: "miniJeux",
+  // Jeux spéciaux et Pile Poil
+  pilepoil: "jeuxSpeciaux",
+  coffre: "jeuxSpeciaux",
+  pont: "jeuxSpeciaux",
+  blackjack: "jeuxSpeciaux",
+  gobelet: "jeuxSpeciaux",
+  robinson: "jeuxSpeciaux",
+  goblinhunters: "jeuxSpeciaux",
+  marioclash: "jeuxSpeciaux",
+  quiestce: "jeuxSpeciaux",
+  meow: "jeuxSpeciaux",
+  // Duels
+  blackjackduel: "duels",
+  gobeletduel: "duels",
+  grilleduel: "duels",
+  quatreduel: "duels",
+  puntoduel: "duels",
+  friseduel: "duels",
+  mascaradeduel: "duels",
+  potatoduel: "duels",
+  bacduel: "duels",
+  penduduel: "duels",
+};
+
+// Famille d'un custom_id : texte avant le premier « _ » ou « : ».
+export const familleCustomId = (customId) => customId.split(/[_:]/)[0];
+
+// Bouton du Boss : seule interaction admise hors serveur (en MP).
+export const estBoutonBoss = (body) =>
+  body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("boss_");
+
+// Route attendue pour une interaction, ou null (repli).
+export function routePour(body) {
+  const nom = body?.data?.name;
+  if (body?.type === 2 && typeof nom === "string" && Object.hasOwn(ROUTE_PAR_COMMANDE, nom)) return ROUTE_PAR_COMMANDE[nom];
+  const customId = body?.data?.custom_id;
+  if ((body?.type === 3 || body?.type === 5) && typeof customId === "string") {
+    const famille = familleCustomId(customId);
+    if (Object.hasOwn(ROUTE_PAR_FAMILLE, famille)) return ROUTE_PAR_FAMILLE[famille];
+  }
+  return null;
+}
+
+// Charge une route une seule fois par instance (promesse mise en cache).
+const cache = new Map();
+export function chargerRoute(nom) {
+  if (!cache.has(nom)) {
+    const promesse = CHARGEURS[nom]();
+    // Échec d'import : pas de mise en cache, la prochaine interaction réessaie
+    promesse.catch(() => cache.delete(nom));
+    cache.set(nom, promesse);
+  }
+  return cache.get(nom);
+}
+
+// Routes à essayer, dans l'ordre : la route de la table d'abord, puis les
+// autres (repli identique à l'ancien routeur si la route visée ne répond pas).
+export function routesAEssayer(body) {
+  const visee = routePour(body);
+  return visee ? [visee, ...ORDRE_ROUTES.filter((r) => r !== visee)] : [...ORDRE_ROUTES];
+}

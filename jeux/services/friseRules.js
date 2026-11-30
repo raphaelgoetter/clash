@@ -10,7 +10,7 @@
 // Le premier à vider sa main gagne ; si c'est le premier joueur, le second
 // joue encore un tour (même nombre de tours) : les deux vides = match nul.
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Frise), source de vérité.
 // ============================================================
 

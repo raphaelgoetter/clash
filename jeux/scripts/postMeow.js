@@ -18,7 +18,7 @@
 //   node jeux/scripts/postMeow.js --force-close    — ignore la date de clôture des inscriptions (lance la partie si
 //                                               l'effectif minimum est atteint) ; implicite sur le salon de test
 //   node jeux/scripts/postMeow.js --distribution   — salon de test : avance jusqu'à la prochaine distribution (8h ou
-//                                               20h) au lieu du lendemain 8h22 (par défaut, un jour par lancement)
+//                                               20h) au lieu du lendemain à l'heure du cron (par défaut, un jour par lancement)
 
 import "../env.js";
 
@@ -38,7 +38,7 @@ const PNJ = !PUBLIC && !process.argv.includes("--sans-pnj");
 const AVANCER = PUBLIC ? null : process.argv.includes("--distribution") ? "distribution" : "jour";
 
 // Réutilise les salons du jeu Frame (même principe que les autres jeux
-// spéciaux, voir jeux/CONTRIBUTING.md) plutôt que de provisionner un salon dédié.
+// spéciaux, voir jeux/docs/jeux-speciaux.md) plutôt que de provisionner un salon dédié.
 const channelId = PUBLIC ? process.env.DISCORD_CHANNEL_JEUX_PUBLIC : process.env.DISCORD_CHANNEL_JEUX_TEST;
 
 if (!channelId) {

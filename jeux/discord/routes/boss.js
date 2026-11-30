@@ -1,14 +1,15 @@
 // ============================================================
 // boss.js (route) — Boutons du Boss de fin de saison (boss_*), cliqués en
 // MP (sans serveur : seule interaction admise hors serveur, voir
-// api/discord/jeux.js) ou depuis « 🛂 Mon passeport ».
+// jeux/api/discord.js) ou depuis « 🛂 Mon passeport ».
 // ============================================================
 
 import { buildDiscordWebhookUrl, runBackground } from "@clash/commun/discordInteractions.js";
 import { handleBossBouton } from "../handlers/boss.js";
+import { estBoutonBoss } from "./aiguillage.js";
 
-export const estBoutonBoss = (body) =>
-  body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("boss_");
+// Défini dans aiguillage.js (lu par jeux/api/discord.js sans charger les handlers)
+export { estBoutonBoss };
 
 export async function routeBoss(body, res) {
   if (!estBoutonBoss(body)) return;

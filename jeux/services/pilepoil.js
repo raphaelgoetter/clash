@@ -1,7 +1,7 @@
 // ============================================================
 // pilepoil.js — Pile Poil (calcul du jour, jeu quotidien sans fin) :
 // stockage Redis, essais, classement du mois, séries, PNJ du salon de test.
-// Règles pures : pilepoilRules.js. Règles du jeu : jeux/CONTRIBUTING.md,
+// Règles pures : pilepoilRules.js. Règles du jeu : jeux/docs/jeux-speciaux.md,
 // section « Pile Poil ».
 //
 // Deux espaces de clés indépendants : `pilepoil:*` (salon public, le jeu ne
@@ -82,6 +82,10 @@ const cle = {
   sorties: (e) => `${prefixe(e)}:sorties`,
   parties: (e, jour) => `${prefixe(e)}:parties:${jour}`,
   verrou: (e, jour, id) => `${prefixe(e)}:verrou:${jour}:${id}`,
+  // Joueurs ayant trouvé l'égalité du jour (ensemble : compteur idempotent)
+  trouves: (e, jour) => `${prefixe(e)}:trouves:${jour}`,
+  // Limiteur de mise à jour du compteur du message public (un PATCH / 30 s)
+  majCompteur: (e, jour) => `${prefixe(e)}:maj_compteur:${jour}`,
   usernames: (e) => `${prefixe(e)}:usernames`,
   series: (e) => `${prefixe(e)}:series`,
   moisPoints: (e, sid) => `${prefixe(e)}:mois:${sid}`,
@@ -90,8 +94,9 @@ const cle = {
   historique: (e) => `${prefixe(e)}:historique`,
 };
 
-// Parties et verrous d'un jour : plus utiles après le récap
+// Parties et trouvés d'un jour : plus utiles après le récap
 const TTL_PARTIES_SECONDES = 40 * 24 * 3600;
+export const MAJ_COMPTEUR_SECONDES = 30;
 
 // ── Config (statique) ─────────────────────────────────────────────
 
@@ -136,6 +141,22 @@ export async function readPartie(espace, jour, discordId) {
 
 export const listParties = (espace, jour) => hgetallJson(cle.parties(espace, jour));
 
+// Compteurs du message public sans relire les parties : joueurs (HLEN des
+// parties, une partie n'est écrite qu'au premier essai valide) et trouvés
+// (SCARD)
+export async function compteursJour(espace, jour) {
+  const [joueurs, trouves] = await Promise.all([
+    getRedis().hlen(cle.parties(espace, jour)),
+    getRedis().scard(cle.trouves(espace, jour)),
+  ]);
+  return { joueurs: Number(joueurs) || 0, trouves: Number(trouves) || 0 };
+}
+
+// true au plus une fois toutes les MAJ_COMPTEUR_SECONDES par jour (SET NX EX)
+export async function reserverMajCompteur(espace, jour) {
+  return Boolean(await getRedis().set(cle.majCompteur(espace, jour), "1", { nx: true, ex: MAJ_COMPTEUR_SECONDES }));
+}
+
 // Joue un essai (6 chiffres déjà lus par `lireSaisie`). Renvoie
 // { statut, partie, retour? } ; statut : "ok", "invalide", "termine"
 // (trouvé ou essais épuisés), "occupe" (envoi déjà en cours). Verrou par
@@ -161,6 +182,9 @@ export async function jouerEssai(espace, jour, discordId, chiffres, { solution, 
       await getRedis().hincrby(cle.moisPoints(espace, seasonId), discordId, 0);
     }
     if (partie.trouve) {
+      // Compteur de trouvés : SADD n'ajoute le joueur qu'une fois
+      await getRedis().sadd(cle.trouves(espace, jour), discordId);
+      await getRedis().expire(cle.trouves(espace, jour), TTL_PARTIES_SECONDES);
       await getRedis().hincrby(cle.moisPoints(espace, seasonId), discordId, partie.points);
       await writeSerie(espace, discordId, serieApresVictoire(await readSerie(espace, discordId), Number(jour)));
     }
@@ -229,5 +253,6 @@ export async function resetPilePoil(espace) {
   await getRedis().del(cle.state(espace), cle.solutions(espace), cle.sorties(espace), cle.usernames(espace), cle.series(espace), cle.historique(espace));
   await scanDelete(`${p}:parties:*`);
   await scanDelete(`${p}:verrou:*`);
+  await scanDelete(`${p}:trouves:*`);
   await scanDelete(`${p}:mois:*`);
 }

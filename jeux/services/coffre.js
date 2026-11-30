@@ -5,7 +5,7 @@
 // essai répond par le nombre de symboles bien placés et mal placés.
 // Coffre ouvert en N essais = 6 - N points (5 au premier essai, 1 au
 // cinquième). Classement cumulé : points, puis le moins d'essais utilisés.
-// Règles : jeux/CONTRIBUTING.md, section « Le Coffre ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Le Coffre ».
 //
 // Stockage : Upstash Redis, espace de clés `coffre:*`.
 // ⚠️ automaticDeserialization désactivée (IDs Discord > MAX_SAFE_INTEGER).
@@ -17,6 +17,7 @@ import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { noterJeuSpecial } from "./passeport.js";
 import { jourDeJeu } from "./creneaux.js";
+import { heureCron } from "./horairesCrons.js";
 import { parisParts } from "./meowRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -81,6 +82,11 @@ const MANCHES_KEY = "coffre:manches";
 const MANCHE_SEQ_KEY = "coffre:manche_seq";
 const partiesKey = (jour) => `coffre:parties:${jour}`;
 const verrouKey = (jour, discordId) => `coffre:verrou:${jour}:${discordId}`;
+// Joueurs ayant ouvert le coffre du jour (ensemble : compteur idempotent)
+const ouvertsKey = (jour) => `coffre:ouverts:${jour}`;
+// Limiteur de mise à jour du compteur du message public (un PATCH / 30 s)
+const majCompteurKey = (jour) => `coffre:maj_compteur:${jour}`;
+export const MAJ_COMPTEUR_SECONDES = 30;
 
 // ── Symboles ──────────────────────────────────────────────────────
 // Forme ET couleur distinctes (daltoniens), émoji Discord identique à la
@@ -123,14 +129,10 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
   return (now - new Date(publishedAt).getTime()) / 3_600_000 < MIN_HOURS_BETWEEN_CLOSURES;
 }
 
-// Heure d'ouverture du coffre, en heure de Paris du jour de `now` : le cron
-// tourne à heure UTC fixe (7h28 UTC), soit 8h28 en hiver et 9h28 en été.
-// Fermeture à minuit toute l'année. Pure.
-const HEURE_UTC_OUVERTURE = 7;
-export function heureOuverture(now = Date.now()) {
-  const d = new Date(now);
-  return parisParts(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), HEURE_UTC_OUVERTURE, 30)).h;
-}
+// Heure d'ouverture du coffre en texte, heure de Paris du jour de `now` :
+// celle du cron (horairesCrons.js, 7h16 UTC), soit 8h16 en hiver et 9h16 en
+// été. Fermeture à minuit toute l'année. Pure.
+export const heureOuverture = (now = Date.now()) => heureCron("coffre", now);
 
 // Coffre ouvert jusqu'à minuit (heure de Paris) le jour de jeu de sa
 // publication : de minuit au passage du cron, plus aucun essai.
@@ -308,6 +310,23 @@ export async function compterJoueurs(jour) {
   return Number(await getRedis().hlen(partiesKey(jour))) || 0;
 }
 
+export async function compterOuverts(jour) {
+  return Number(await getRedis().scard(ouvertsKey(jour))) || 0;
+}
+
+// Compteurs du message public sans relire les parties : joueurs (HLEN des
+// parties, une partie n'est écrite qu'au premier essai valide) et coffres
+// ouverts (SCARD)
+export async function compteursJour(jour) {
+  const [joueurs, ouverts] = await Promise.all([compterJoueurs(jour), compterOuverts(jour)]);
+  return { joueurs, ouverts };
+}
+
+// true au plus une fois toutes les MAJ_COMPTEUR_SECONDES par jour (SET NX EX)
+export async function reserverMajCompteur(jour) {
+  return Boolean(await getRedis().set(majCompteurKey(jour), "1", { nx: true, ex: MAJ_COMPTEUR_SECONDES }));
+}
+
 // Joue un essai. Renvoie { statut, partie, reponse? } ; statut : "ok",
 // "invalide", "termine" (coffre ouvert ou essais épuisés), "occupe" (essai
 // déjà en cours, double clic). Verrou par joueur (SET NX, 10 s).
@@ -325,6 +344,8 @@ export async function jouerEssai(jour, discordId, essai, { code, essaisMax, user
       partie.points = pointsOuverture(partie.essais.length, essaisMax);
     }
     await getRedis().hset(partiesKey(jour), { [discordId]: toJson(partie) });
+    // Compteur d'ouverts : SADD n'ajoute le joueur qu'une fois
+    if (partie.ouvert) await getRedis().sadd(ouvertsKey(jour), discordId);
     // Classement : tout joueur y entre dès son premier essai, même à 0 point
     await getRedis().hincrby(POINTS_KEY, discordId, partie.points);
     await getRedis().hincrby(ESSAIS_TOTAL_KEY, discordId, 1);
@@ -411,7 +432,9 @@ export async function listManches({ limit = 10 } = {}) {
 
 // Données d'une partie (au passage au Jour 1 et par resetCoffre)
 export async function resetPartie() {
-  await getRedis().del(CODES_KEY, POINTS_KEY, ESSAIS_TOTAL_KEY, USERNAMES_KEY, HISTORIQUE_KEY);
+  const { duree_jours: duree } = await loadCoffreConfig();
+  const ouverts = Array.from({ length: duree }, (_, i) => ouvertsKey(i + 1));
+  await getRedis().del(CODES_KEY, POINTS_KEY, ESSAIS_TOTAL_KEY, USERNAMES_KEY, HISTORIQUE_KEY, ...ouverts);
   await scanDelete("coffre:parties:*");
   await scanDelete("coffre:verrou:*");
 }

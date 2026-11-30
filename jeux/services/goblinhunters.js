@@ -105,6 +105,8 @@ const INDICES_KEY = "goblinhunters:indices";
 const MANCHES_KEY = "goblinhunters:manches";
 const MANCHE_SEQ_KEY = "goblinhunters:manche_seq";
 const MESSAGES_KEY = "goblinhunters:messages";
+// Annulation faute d'inscrits déjà publiée (cron ou premier clic)
+const ANNULATION_KEY = "goblinhunters:annulation";
 
 function actionsKey(jour) {
   return `goblinhunters:actions:${jour}`;
@@ -144,6 +146,16 @@ export async function readState() {
 
 export async function writeState(state) {
   await getRedis().set(STATE_KEY, toJson(state));
+}
+
+// Annulation faute d'inscrits : un seul des deux chemins (cron, premier clic
+// après la clôture) la publie. SET NX ; libérée si la publication échoue.
+export async function prendreAnnulation() {
+  return !!(await getRedis().set(ANNULATION_KEY, "1", { nx: true, ex: 3 * 86400 }));
+}
+
+export async function libererAnnulation() {
+  await getRedis().del(ANNULATION_KEY);
 }
 
 // ── Inscriptions (phase "inscription") ─────────────────────────────
@@ -1418,6 +1430,7 @@ export async function resetGoblinHunters({ clearManches = false } = {}) {
     HISTORIQUE_KEY,
     INDICES_KEY,
     MESSAGES_KEY,
+    ANNULATION_KEY,
   );
   await scanDelete("goblinhunters:actions:*");
   await scanDelete("goblinhunters:action_usernames:*");

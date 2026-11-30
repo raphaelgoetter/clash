@@ -1,6 +1,6 @@
 // ============================================================
 // refonte.js — Bascule des 4 groupes de mini-jeux hebdomadaires vers leurs
-// nouvelles paires, sans lien avec Clash Royale (voir jeux/CONTRIBUTING.md,
+// nouvelles paires, sans lien avec Clash Royale (voir jeux/docs/mini-jeux.md,
 // « Refonte hors Clash Royale »), et ouverture d'un 5e groupe,
 // « Curiosités » (clé technique `clash`, historique : Trivia, puis
 // Sékoidon, / Zoom truc, rien avant sa saison de bascule).

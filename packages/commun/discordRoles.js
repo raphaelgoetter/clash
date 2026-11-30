@@ -14,6 +14,8 @@
 // getRoleIdByName ci-dessous).
 export const MINI_JEUX_ROLE_NAME = "MINI-JEUX";
 
+import { fetchDiscord } from "./discordFetch.js";
+
 let rolesCache = null; // Role[] | null
 
 function normalizeRoleName(value) {
@@ -31,7 +33,7 @@ async function loadGuildRoles() {
   }
 
   try {
-    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+    const res = await fetchDiscord(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
       headers: { Authorization: `Bot ${token}` },
     });
     rolesCache = res.ok ? await res.json() : [];

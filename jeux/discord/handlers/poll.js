@@ -16,6 +16,7 @@
 // stockées dans `poll:ideas` (voir jeux/services/poll.js).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadPollConfig,
   readState,
@@ -36,7 +37,7 @@ function sleep(ms) {
 
 async function deleteMessage(token, channelId, messageId) {
   try {
-    const res = await fetch(
+    const res = await fetchDiscord(
       `https://discord.com/api/v10/channels/${channelId}/messages/${messageId}`,
       { method: "DELETE", headers: { Authorization: `Bot ${token}` } },
     );
@@ -47,7 +48,7 @@ async function deleteMessage(token, channelId, messageId) {
 }
 
 async function postMessage(token, channelId, body) {
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -138,7 +139,7 @@ export function buildIdeaModal() {
 async function postEphemeral(webhookUrl, content) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),

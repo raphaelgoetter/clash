@@ -15,9 +15,11 @@
 // de la colonne visée, puis grille. ◀️ ▶️ déplacent le pion (seul le
 // bandeau change), ⬇️ le lâche dans la colonne.
 //
-// custom_id : quatreduel_poser:<colonne> (contre Kévina),
-// quatreduel_poser:<colonne>:pvp (1v1), quatreduel_gauche:<colonne>[:pvp] /
-// quatreduel_droite:<colonne>[:pvp] (pion déplacé vers cette colonne),
+// custom_id : quatreduel_poser:<colonne>:<coup> (contre Kévina),
+// quatreduel_poser:<colonne>:<coup>:pvp (1v1), quatreduel_gauche:<colonne>:<coup>[:pvp] /
+// quatreduel_droite:<colonne>:<coup>[:pvp] (pion déplacé vers cette colonne) ;
+// <coup> = d.coups à l'affichage : un clic sur une vue dépassée, double clic
+// compris, est refusé (sans <coup>, ancien bouton accepté),
 // quatreduel_ouvrir (bouton Jouer du message public), quatreduel_regles,
 // quatreduel_abandon[:pvp] (🏳️, demande confirmation),
 // quatreduel_abandon_ok[:pvp] / quatreduel_abandon_non[:pvp].
@@ -26,7 +28,7 @@
 // règles : jeux/services/quatreRules.js, images : jeux/services/quatreImage.js.
 // ============================================================
 
-import { ligneChances } from "../../services/chancesKevina.js";
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agirDuel,
   agirPvp,
@@ -116,7 +118,7 @@ const urlMessage = (webhookUrl) => (webhookUrl.includes("/messages/") ? webhookU
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(versV2(payload)),
@@ -132,7 +134,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    const res = await fetch(urlMessage(webhookUrl), { method: "DELETE" });
+    const res = await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" });
     return res.ok;
   } catch (err) {
     console.error("[Quatre] Échec DELETE:", err.message);
@@ -147,7 +149,7 @@ async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
     const v2 = versV2(payload);
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...v2, flags: v2.flags | EPHEMERE }),
@@ -170,7 +172,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -281,6 +283,7 @@ const ERREURS = {
   termine: "La partie est terminée.",
   pasTonTour: "Ce n'est pas ton tour.",
   pleine: "Cette colonne est pleine.",
+  perime: "Le plateau a changé depuis : rejoue sur celui-ci.",
   pasJoueur: "Tu ne joues pas dans ce duel.",
   lobby: "En attente d'un adversaire.",
 };
@@ -360,7 +363,7 @@ function vueFin(d, { moi, A, raison }) {
 
 // Vue d'un joueur : résultat de la dernière action (`texte`), bandeau du
 // pion à jouer et grille, ◀️ ⬇️ ▶️ 🏳️ (à son tour), attente (1v1) ou fin.
-// `ctx` : { moi (siège du moteur), A (adversaire), pvp, echeance, raison,
+// `ctx` : { moi (siège du moteur), A (adversaire), pvp, limite (texte), raison,
 // confirmerAbandon (question à la place des boutons de jeu), curseur
 // (colonne du pion à jouer, centrale par défaut) }
 function buildVue(
@@ -370,7 +373,7 @@ function buildVue(
     moi = "joueur",
     A = BOT,
     pvp = false,
-    echeance = null,
+    limite = null,
     raison = null,
     confirmerAbandon = false,
     curseur = null,
@@ -388,20 +391,21 @@ function buildVue(
     description: lignes.join("\n"),
     images: colonne === null ? [grille] : [urlBandeau(colonne), grille],
     apres: monTour
-      ? echeance
-        ? `⏰ Limite <t:${echeance}:R>.`
+      ? limite
+        ? `⏰ Limite : ${limite}.`
         : null
-      : `⏳ Au tour de ${A.Sujet}${echeance ? `, limite <t:${echeance}:R>` : ""}.`,
+      : `⏳ Au tour de ${A.Sujet}${limite ? ` (${limite})` : ""}.`,
     color: QUATRE_COLOR,
   };
   if (confirmerAbandon) return { embeds: [embed], components: boutonsConfirmation(sfx) };
   // Contre Kévina, ce n'est jamais son tour qu'en pleine réflexion : pas d'abandon
   // Bouton Règles : sur le message public seulement (jamais en double)
   if (!monTour) return { embeds: [embed], components: pvp ? [{ type: 1, components: [boutonAbandon(sfx)] }] : [] };
+  // Numéro du coup affiché : un clic sur une vue dépassée est refusé
   const ids = {
-    gauche: (c) => `quatreduel_gauche:${c}${sfx}`,
-    droite: (c) => `quatreduel_droite:${c}${sfx}`,
-    poser: (c) => `quatreduel_poser:${c}${sfx}`,
+    gauche: (c) => `quatreduel_gauche:${c}:${d.coups}${sfx}`,
+    droite: (c) => `quatreduel_droite:${c}:${d.coups}${sfx}`,
+    poser: (c) => `quatreduel_poser:${c}:${d.coups}${sfx}`,
   };
   return { embeds: [embed], components: boutonsCurseur(d, colonne, ids, [boutonAbandon(sfx)]) };
 }
@@ -425,7 +429,12 @@ function buildReglesEmbed(config) {
 
 // ── Coups (communs aux deux modes) ───────────────────────────────────
 
-function actionPoser(d, moi, colonne) {
+// Vue cliquée dépassée : `coup` (d.coups à l'affichage) ne correspond plus.
+// null pour un ancien bouton sans numéro (accepté).
+const vuePerimee = (d, coup) => !d.termine && coup !== null && coup !== d.coups;
+
+function actionPoser(d, moi, colonne, coup = null) {
+  if (vuePerimee(d, coup)) return { erreur: "perime" };
   const r = poser(d, moi, colonne);
   if (r.erreur) {
     return { erreur: d.termine ? "termine" : d.actif !== moi ? "pasTonTour" : "pleine" };
@@ -441,13 +450,17 @@ export async function handleQuatreRoleRejected(webhookUrl) {
   });
 }
 
+// Limite d'un coup en texte fixe (« 2 minutes ») : un horodatage relatif
+// <t:…:R> s'afficherait dans la langue du client Discord
+const dureeLimite = (config) => plural(config.delai_tour_minutes, "minute");
+
 // Échéance du coup du joueur contre Kévina (secondes)
 const echeanceSolo = (d, config) => Math.floor(((d.tourDepuis ?? Date.now()) + config.delai_tour_minutes * 60_000) / 1000);
 
 // Vue du joueur contre Kévina : limite de son coup (à son tour seulement),
 // raison de la fin.
 const vueSolo = (d, config, opts = {}) =>
-  buildVue(d, { ...opts, echeance: d.actif === "joueur" ? echeanceSolo(d, config) : null, raison: d.delai ? "delai" : null });
+  buildVue(d, { ...opts, limite: d.actif === "joueur" ? dureeLimite(config) : null, raison: d.delai ? "delai" : null });
 
 // Plateau public d'une partie contre Kévina, en cours : suivi par le salon,
 // le joueur joue depuis sa vue éphémère. Limite du coup rappelée.
@@ -456,9 +469,8 @@ function messageSolo(d, pseudo, config) {
     embeds: [
       {
         title: `${TITRE} · ${pseudo} contre Kévina`,
-        description: d.actif === "bot" ? "⏳ Kévina réfléchit…" : `Au tour de **${pseudo}**, limite <t:${echeanceSolo(d, config)}:R>.`,
+        description: d.actif === "bot" ? "⏳ Kévina réfléchit…" : `Au tour de **${pseudo}** (${dureeLimite(config)}).`,
         images: [grillePublique(d, pseudo, "Kévina")],
-        apres: ligneChances("quatre"),
         color: QUATRE_COLOR,
       },
     ],
@@ -556,12 +568,12 @@ function messageFinalSolo(d, pseudo) {
   };
 }
 
-async function executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo } = {}) {
+async function executerSolo(webhookUrl, discordId, colonne, coup, { channelId, pseudo } = {}) {
   const config = await loadDuelConfig();
   // Réflexion de Kévina tirée d'avance : le chrono du joueur repart après
   const reflexion = REFLEXION_MS.min + Math.random() * (REFLEXION_MS.max - REFLEXION_MS.min);
   const { duel, resultat } = await agirDuel(discordId, (d) => {
-    const r = actionPoser(d, "joueur", colonne);
+    const r = actionPoser(d, "joueur", colonne, coup);
     if (r.erreur) return r;
     const lignes = [r.texte];
     // Plateau après le coup du joueur, affiché pendant la réflexion de Kévina
@@ -663,9 +675,6 @@ async function abandonSolo(webhookUrl, discordId, { channelId, pseudo } = {}) {
 
 // ── 1v1 ──────────────────────────────────────────────────────────────
 
-const echeanceDe = (partie, config) =>
-  Math.floor((partie.dernierCoupAt + config.delai_tour_minutes * 60_000) / 1000);
-
 function memoriserWebhook(partie, discordId, webhookUrl) {
   if (webhookUrl) partie.webhooks[discordId] = { url: webhookUrl, at: Date.now() };
 }
@@ -703,7 +712,7 @@ function vuePvp(partie, config, discordId, texte = null, { confirmerAbandon = fa
     moi,
     A,
     pvp: true,
-    echeance: echeanceDe(partie, config),
+    limite: dureeLimite(config),
     raison: partie.raisonFin,
     confirmerAbandon,
     curseur,
@@ -745,7 +754,7 @@ function messagePublic(partie, config) {
         title: `${TITRE} · ${nom("joueur")} contre ${nom("bot")}`,
         // Plateau neutre, suivi par le salon ; chaque joueur joue depuis sa
         // vue éphémère
-        description: `Au tour de **${nom(d.actif)}**, limite <t:${echeanceDe(partie, config)}:R>`,
+        description: `Au tour de **${nom(d.actif)}** (${dureeLimite(config)}).`,
         images: [grillePublique(d, nom("joueur"), nom("bot"))],
         color: QUATRE_COLOR,
       },
@@ -843,7 +852,7 @@ async function rattraperPvp(partie, config) {
 }
 
 // Fin au délai sans attendre un clic : sinon le message public reste figé
-// « au tour de X, limite il y a … » jusqu'à la prochaine interaction. Après
+// « au tour de X » jusqu'à la prochaine interaction. Après
 // un coup, l'invocation attend l'échéance (+1 s) puis clôt la partie si
 // personne n'a joué entre-temps (`verifierDelai()` dans `agirPvp`).
 async function surveillerDelai(partie, config, discordId, webhookUrl) {
@@ -949,13 +958,13 @@ export async function handleQuatreOuvrir(webhookUrl, body) {
   }
 }
 
-async function executerPvp(webhookUrl, discordId, colonne) {
+async function executerPvp(webhookUrl, discordId, colonne, coup) {
   const { partie, config, resultat } = await agirPvp((p) => {
     const moi = siegeDe(p, discordId);
     if (!moi) return { erreur: p.statut === "lobby" ? "lobby" : "pasJoueur" };
     memoriserWebhook(p, discordId, webhookUrl);
     if (p.statut !== "enCours") return { erreur: "termine" };
-    const r = actionPoser(p.duel, moi, colonne);
+    const r = actionPoser(p.duel, moi, colonne, coup);
     return r.erreur ? r : { ...r, coup: true };
   });
   if (!partie) {
@@ -1035,20 +1044,27 @@ export async function handleQuatreAbandon(webhookUrl, discordId, etape, { pvp = 
 
 // ◀️ ▶️ : pion à jouer déplacé vers `colonne`, sans rien écrire (la
 // colonne est dans le custom_id) ; seul le bandeau change d'image. La vue
-// rappelle le dernier coup adverse.
-export async function handleQuatreCurseur(webhookUrl, discordId, colonne, { pvp = false } = {}) {
+// rappelle le dernier coup adverse. Vue dépassée (`coup` ≠ d.coups) :
+// refusée comme un coup, pion remis au centre.
+export async function handleQuatreCurseur(webhookUrl, discordId, colonne, { pvp = false, coup = null } = {}) {
   try {
     if (!pvp) {
       const duel = await readDuel(discordId);
       if (!duel) return await patchOriginal(webhookUrl, AUCUNE_PARTIE_SOLO);
+      const config = await loadDuelConfig();
+      if (vuePerimee(duel, coup)) return await patchOriginal(webhookUrl, vueSolo(duel, config, { texte: avertissement("perime") }));
       const texte = duel.dernier?.id === "bot" ? coupAdverse(duel.dernier, BOT) : null;
-      await patchOriginal(webhookUrl, vueSolo(duel, await loadDuelConfig(), { texte, curseur: colonne }));
+      await patchOriginal(webhookUrl, vueSolo(duel, config, { texte, curseur: colonne }));
       return;
     }
     const partie = await readPvp();
     if (!partie) return await patchOriginal(webhookUrl, AUCUNE_PARTIE_PVP);
     if (!siegeDe(partie, discordId)) return await patchOriginal(webhookUrl, { content: avertissement("pasJoueur") });
-    await patchOriginal(webhookUrl, vuePvp(partie, await loadDuelConfig(), discordId, null, { curseur: colonne }));
+    const config = await loadDuelConfig();
+    if (partie.duel && vuePerimee(partie.duel, coup)) {
+      return await patchOriginal(webhookUrl, vuePvp(partie, config, discordId, avertissement("perime")));
+    }
+    await patchOriginal(webhookUrl, vuePvp(partie, config, discordId, null, { curseur: colonne }));
   } catch (err) {
     console.error("[Quatre] Échec déplacement du pion:", err.message);
   }
@@ -1056,10 +1072,12 @@ export async function handleQuatreCurseur(webhookUrl, discordId, colonne, { pvp 
 
 // ── Points d'entrée des composants ───────────────────────────────────
 
-export async function handleQuatrePoser(webhookUrl, discordId, colonne, { pvp = false, channelId, pseudo } = {}) {
+// `coup` : numéro du coup affiché par la vue cliquée (d.coups), null pour
+// un ancien bouton sans numéro.
+export async function handleQuatrePoser(webhookUrl, discordId, colonne, { pvp = false, coup = null, channelId, pseudo } = {}) {
   try {
-    if (pvp) await executerPvp(webhookUrl, discordId, colonne);
-    else await executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo });
+    if (pvp) await executerPvp(webhookUrl, discordId, colonne, coup);
+    else await executerSolo(webhookUrl, discordId, colonne, coup, { channelId, pseudo });
   } catch (err) {
     console.error("[Quatre] Échec poser:", err.message);
   }

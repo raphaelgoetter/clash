@@ -34,6 +34,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { noterManche } from "./passeport.js";
+import { clesArchives, cleIndexArchives, indexerSaisonArchivee } from "./archivesIndex.js";
 import { Redis } from "@upstash/redis";
 import { countRemainingWeekdayOccurrences, getCurrentSeasonId } from "./saison.js";
 import { normalizeAnswer } from "@clash/commun/textNormalize.js";
@@ -446,6 +447,7 @@ export async function resetGame() {
   await scanDelete("pelemele:attempts:*");
   await scanDelete("pelemele:season:*");
   await scanDelete("pelemele:archived:*");
+  await getRedis().del(cleIndexArchives("pelemele"));
 }
 
 // ── Saison en cours (mois calendaire, voir saison.js) ──────────
@@ -688,9 +690,11 @@ export async function submitWord(gameId, discordId, username, entry, length, max
 // n'est qu'un instantané pour l'historique détaillé (getAllArchivedResults).
 async function finalizeRound(previousState) {
   const archKey = archivedKey(previousState.seasonId);
-  for (const [field, result] of await roundResults(previousState)) {
+  const results = await roundResults(previousState);
+  for (const [field, result] of results) {
     await getRedis().hsetnx(archKey, field, toJson(result));
   }
+  if (results.length) await indexerSaisonArchivee(getRedis(), "pelemele", previousState.seasonId);
 }
 
 // Résultats d'une manche, au format archivé : [champ, résultat] par joueur
@@ -732,7 +736,7 @@ export async function getPlayerSeasonResults(seasonId, discordId) {
 // remplacée) : elle n'est archivée qu'à son remplacement, qui n'arrive qu'à
 // la prochaine saison de Pêle-mêle sous l'alternance.
 export async function getAllArchivedResults() {
-  const keys = await scanKeys("pelemele:archived:*");
+  const keys = await clesArchives(getRedis(), "pelemele");
   const hashes = await Promise.all(keys.map((key) => hgetallJson(key)));
   const archived = hashes.flatMap((hash) => Object.values(hash));
 

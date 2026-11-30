@@ -9,10 +9,11 @@ on:
   # en pause, npm run pilepoil:pause), il ne se passe rien. Un lancement
   # manuel relance un jeu en pause.
   schedule:
-    # 9h02 à Paris en hiver (10h02 en été) : récap de la veille et égalité du
-    # jour, après tous les jeux spéciaux. Minute distincte des autres crons,
-    # voir jeux/CONTRIBUTING.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "2 8 * * *"
+    # 7h18 UTC = 8h18 à Paris en hiver (9h18 en été) : récap de la veille
+    # et égalité du jour.
+    # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
+    # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
+    - cron: "18 7 * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -28,16 +29,38 @@ jobs:
       KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
       KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
     steps:
+      # Run planifié sans partie lancée : le script ne ferait rien
+      # (--require-active), on saute donc l'installation et le script. Lit
+      # l'état dans Upstash (API REST) ; toute autre réponse que
+      # {"result":null} (erreur réseau, clé présente) exécute quand même.
+      # Jamais sauté en workflow_dispatch.
+      - name: Vérifie qu'une partie est lancée
+        id: etat
+        if: github.event_name == 'schedule'
+        run: |
+          reponse=$(curl -s --max-time 15 "$KV_REST_API_URL/get/pilepoil:state" -H "Authorization: Bearer $KV_REST_API_TOKEN" || true)
+          if [ "$reponse" = '{"result":null}' ]; then
+            echo "actif=false" >> "$GITHUB_OUTPUT"
+            echo "Aucune partie en cours (pilepoil:state absent) : rien à faire."
+          else
+            echo "actif=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repo
+        if: steps.etat.outputs.actif != 'false'
         uses: actions/checkout@v4
 
       - name: Use Node.js
+        if: steps.etat.outputs.actif != 'false'
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
+        if: steps.etat.outputs.actif != 'false'
         run: npm ci
 
       - name: Publie le jour de Pile Poil (salon public)
+        if: steps.etat.outputs.actif != 'false'
         run: npm run pilepoil:public -- ${{ github.event_name == 'schedule' && '--require-active' || '' }}

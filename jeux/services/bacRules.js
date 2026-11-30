@@ -13,7 +13,7 @@
 // l'article de tête et au pluriel ; une réponse composée est acceptée si
 // son mot principal est dans la liste (« merle de Lawrence » : « merle »).
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Petit Bac), source de vérité.
 // ============================================================
 

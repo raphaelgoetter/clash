@@ -16,7 +16,7 @@
 //      d'un jeu, comparé à SON état à lui, redéclencherait à tort un récap
 //      déjà posté à l'étape 1).
 //
-// Jour de publication : VENDREDI 18h UTC.
+// Jour de publication : VENDREDI, cron 18h UTC (minute : voir le workflow).
 //
 // Usage :
 //   node jeux/scripts/postJeuxVisuels.js               — poste sur le salon de test
@@ -71,7 +71,7 @@ const LABEL_BY_GAME = { zoom2: "Zoom logo", platpays: "Plat Pays" };
         const recapFn = getWiredGame("visuels", lastKnown, endedGame) && RECAP_BY_GAME[endedGame];
         if (recapFn) {
           console.log(`Changement de saison détecté (${lastKnown} -> ${currentSeasonId}) — récap de fin de saison pour ${LABEL_BY_GAME[endedGame]}.`);
-          await recapFn(channelId, lastKnown, currentSeasonId, { noPing: NO_PING });
+          await recapFn(channelId, lastKnown, currentSeasonId, { noPing: NO_PING, isPublic: PUBLIC });
         } else {
           console.warn(`Changement de saison détecté (${lastKnown} -> ${currentSeasonId}) — pas de récap : jeu « ${endedGame} » pas prêt.`);
         }
@@ -100,7 +100,7 @@ const LABEL_BY_GAME = { zoom2: "Zoom logo", platpays: "Plat Pays" };
 
     console.log(`Jeu actif pour la saison ${currentSeasonId} : ${LABEL_BY_GAME[activeGame]}.`);
     const postFn = POST_BY_GAME[activeGame];
-    const result = await postFn(channelId, { dryRun: DRY_RUN, force: true, noPing: NO_PING, skipSeasonRecap: true });
+    const result = await postFn(channelId, { dryRun: DRY_RUN, force: true, noPing: NO_PING, isPublic: PUBLIC, skipSeasonRecap: true });
 
     if (DRY_RUN) {
       console.log(`DRY-RUN — prochaine manche (${LABEL_BY_GAME[activeGame]}, salon ${channelId}) :`);

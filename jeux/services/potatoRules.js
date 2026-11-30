@@ -13,7 +13,7 @@
 //
 // Sièges du moteur : "joueur" et "bot" (en 1v1, deux joueurs).
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Potato), source de vérité.
 // ============================================================
 

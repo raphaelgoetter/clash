@@ -30,7 +30,7 @@ if (!channelId) {
 
 (async () => {
   try {
-    const result = await postSynopsis(channelId, { dryRun: DRY_RUN, noPing: NO_PING, force: FORCE });
+    const result = await postSynopsis(channelId, { dryRun: DRY_RUN, noPing: NO_PING, isPublic: PUBLIC, force: FORCE });
 
     if (DRY_RUN) {
       console.log(`DRY-RUN — prochaine manche (salon ${channelId}) : ${result.entry.variante} → ${result.entry.titre}`);

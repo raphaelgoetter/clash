@@ -1,12 +1,16 @@
-name: Ciné-club — Synopsis éclaté / Trouve le film (alternance saisonnière)
+name: Ciné-club — Synopsis éclaté / Trouve le film (alternance mensuelle)
 
 permissions:
   contents: read
 
 on:
-  # Mercredi 18:00 UTC (19h à Paris en hiver), comme les autres groupes
+  # Mercredi 18:06 UTC (19h06 à Paris en hiver, 20h06 en été).
+  # Mini-jeux : 18:02 à 18:10 UTC, une minute paire distincte par groupe
+  # (jamais d'heure ronde), voir jeux/docs/jeux-speciaux.md, « Crons GitHub Actions ».
+  # L'orchestrateur choisit le jeu actif du mois (jeux/services/refonte.js)
+  # et poste le récap de fin de saison du jeu qui se termine, le cas échéant.
   schedule:
-    - cron: "0 18 * * 3"
+    - cron: "6 18 * * 3"
   workflow_dispatch: {}
 
 jobs:
@@ -30,6 +34,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
         run: npm ci

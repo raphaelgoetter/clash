@@ -1,16 +1,16 @@
-name: Curiosités — Trivia / Zoom truc (alternance saisonnière)
+name: Curiosités — Sékoidon (Trivia jusqu'en novembre 2026) / Zoom truc (alternance mensuelle)
 
 permissions:
   contents: read
 
 on:
-  # Mardi 18:00 UTC. Le script décide lui-même, à chaque déclenchement,
-  # quel jeu est actif cette saison (voir jeux/services/jeuxclash.js) et
-  # poste le récap de fin de saison du jeu qui vient de se terminer, le cas
-  # échéant. Avant la saison de bascule (décembre 2026), il sort sans rien
-  # poster.
+  # Mardi 18:04 UTC (19h04 à Paris en hiver, 20h04 en été).
+  # Mini-jeux : 18:02 à 18:10 UTC, une minute paire distincte par groupe
+  # (jamais d'heure ronde), voir jeux/docs/jeux-speciaux.md, « Crons GitHub Actions ».
+  # L'orchestrateur choisit le jeu actif du mois (jeux/services/refonte.js)
+  # et poste le récap de fin de saison du jeu qui se termine, le cas échéant.
   schedule:
-    - cron: "0 18 * * 2"
+    - cron: "4 18 * * 2"
   workflow_dispatch: {}
 
 jobs:
@@ -34,6 +34,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
         run: npm ci

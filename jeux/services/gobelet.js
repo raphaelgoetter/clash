@@ -200,7 +200,7 @@ function containsRun(uniqueSet, run) {
 // `description` est affichée entre parenthèses dans les règles.
 // Valeurs calibrées le 25/10 sur la partie complète en jeu optimal (5, 7 et
 // 10 manches, Joker compris) : une combinaison plus facile est marquée au
-// moins aussi souvent qu'une plus difficile (voir jeux/CONTRIBUTING.md).
+// moins aussi souvent qu'une plus difficile (voir jeux/docs/jeux-speciaux.md).
 export const COMBINATIONS = [
   { label: "Double quelconque", description: "2 dés identiques", points: 10 },
   { label: "Brelan", description: "3 dés identiques", points: 20 },
@@ -299,7 +299,7 @@ export function listMatchingCombinations(dice) {
   return labels;
 }
 
-// Barème (voir jeux/CONTRIBUTING.md) : on retient la catégorie la plus valorisée
+// Barème (voir jeux/docs/jeux-speciaux.md) : on retient la catégorie la plus valorisée
 // parmi celles présentes dans les dés ET pas encore réalisées par le joueur
 // lors des jours/manches précédents (`used`) — chaque combinaison ne
 // rapporte qu'une seule fois par partie (règle du 26/09). Si toutes les

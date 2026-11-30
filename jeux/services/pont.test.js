@@ -43,7 +43,7 @@ import {
   readState,
   horaires,
 } from "./pont.js";
-import { postPont, versV2, lignesClassement, maPosition } from "../discord/handlers/pont.js";
+import { postPont, versV2, lignesClassement, maPosition, majCompteur } from "../discord/handlers/pont.js";
 import { lignesMatin, lignesResultat, positionsPassants } from "./pontImage.js";
 
 const choix = (pierre, cordes) => {
@@ -429,6 +429,46 @@ if (Redis.isFake) {
       assert.equal(points.u2, 0);
       assert.ok(JSON.stringify(posts[3]).includes("(et 1 pièce bonus)"));
       assert.deepEqual(ids(posts[3]), ["pont_vf:2:vrai", "pont_vf:2:faux"]);
+    } finally {
+      globalThis.fetch = vraiFetch;
+      if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;
+      else process.env.DISCORD_TOKEN = tokenAvant;
+      await resetPont({ clearManches: true });
+    }
+  });
+}
+
+if (Redis.isFake) {
+  test("compteur du message public : un PATCH toutes les 30 s au plus, rien de perdu (faux Redis)", async () => {
+    await resetPont({ clearManches: true });
+    await new Redis().del("pont:maj_compteur:2");
+    const vraiFetch = globalThis.fetch;
+    const tokenAvant = process.env.DISCORD_TOKEN;
+    process.env.DISCORD_TOKEN = "test";
+    const patchs = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      if (opts.method === "PATCH") patchs.push(JSON.parse(opts.body));
+      return new Response(JSON.stringify({ id: "m1" }), { status: 200 });
+    };
+    try {
+      const state = { jour: 2, channelId: "c", messageId: "m", embeds: [{ title: "t" }], components: [] };
+      await enregistrerChoix(2, "u1", PIERRE, {});
+      await enregistrerChoix(2, "u2", CORDES, {});
+      assert.equal(await majCompteur(state), true);
+      assert.equal(patchs.length, 1);
+      assert.ok(JSON.stringify(patchs[0]).includes("2 joueurs aujourd'hui"));
+      // Dans les 30 s : pas de PATCH, le passant apparaîtra au suivant
+      await enregistrerChoix(2, "u3", PIERRE, {});
+      assert.equal(await majCompteur(state), false);
+      assert.equal(patchs.length, 1);
+      // force (PNJ du salon de test) ignore le limiteur
+      assert.equal(await majCompteur(state, { force: true }), true);
+      assert.ok(JSON.stringify(patchs[1]).includes("3 joueurs aujourd'hui"));
+      // Limiteur expiré (simulé) : compteur relu
+      await new Redis().del("pont:maj_compteur:2");
+      await enregistrerChoix(2, "u4", CORDES, {});
+      assert.equal(await majCompteur(state), true);
+      assert.ok(JSON.stringify(patchs[2]).includes("4 joueurs aujourd'hui"));
     } finally {
       globalThis.fetch = vraiFetch;
       if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;

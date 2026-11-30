@@ -38,7 +38,7 @@ if (!channelId) {
 
 (async () => {
   try {
-    const result = await postZoom(channelId, { dryRun: DRY_RUN, noPing: NO_PING, force: FORCE });
+    const result = await postZoom(channelId, { dryRun: DRY_RUN, noPing: NO_PING, isPublic: PUBLIC, force: FORCE });
 
     if (DRY_RUN) {
       if (result.seasonRecapEmbed) {

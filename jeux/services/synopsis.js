@@ -18,6 +18,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { noterManche } from "./passeport.js";
+import { clesArchives, cleIndexArchives, indexerSaisonArchivee } from "./archivesIndex.js";
 import { Redis } from "@upstash/redis";
 import { countRemainingWeekdayOccurrences, getCurrentSeasonId } from "./saison.js";
 
@@ -172,6 +173,7 @@ export async function resetGame() {
   await scanDelete("synopsis:attempts:*");
   await scanDelete("synopsis:season:*");
   await scanDelete("synopsis:archived:*");
+  await getRedis().del(cleIndexArchives("synopsis"));
 }
 
 // ── Saison en cours (mois calendaire, voir saison.js) ──────────
@@ -325,6 +327,7 @@ export async function archiveSolve(state, entry, discordId, username, score, sol
   if (!wasSet) {
     return fromJson(await getRedis().hget(archKey, field)) ?? result; // déjà archivé par un appel concurrent
   }
+  await indexerSaisonArchivee(getRedis(), "synopsis", state.seasonId);
 
   await getRedis().zincrby(seasonKey(state.seasonId), score, discordId);
   await getRedis().hset(seasonPseudosKey(state.seasonId), { [discordId]: username });
@@ -334,7 +337,7 @@ export async function archiveSolve(state, entry, discordId, username, score, sol
 // Tous les résultats archivés, toutes saisons confondues — pour
 // miniJeuxHistory.js et miniJeuxStats.js.
 export async function getAllArchivedResults() {
-  const keys = await scanKeys("synopsis:archived:*");
+  const keys = await clesArchives(getRedis(), "synopsis");
   if (keys.length === 0) return [];
   const hashes = await Promise.all(keys.map((key) => hgetallJson(key)));
   return hashes.flatMap((hash) => Object.values(hash));

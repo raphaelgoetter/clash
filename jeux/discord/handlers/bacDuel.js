@@ -23,6 +23,7 @@
 // Service : jeux/services/bacDuel.js (Redis), règles : jeux/services/bacRules.js.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agirDuel,
   agirPvp,
@@ -134,7 +135,7 @@ const urlMessage = (webhookUrl) =>
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(versV2(payload)),
@@ -152,7 +153,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    return (await fetch(urlMessage(webhookUrl), { method: "DELETE" })).ok;
+    return (await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" })).ok;
   } catch (err) {
     console.error("[Petit Bac] Échec DELETE:", err.message);
     return false;
@@ -164,7 +165,7 @@ async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
     const v2 = versV2(payload);
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...v2, flags: v2.flags | EPHEMERE }),
@@ -190,7 +191,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -232,6 +233,12 @@ const fp = formatPoints;
 const plural = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 const intitule = (m) => `${THEMES[m.theme]} en ${m.lettre}`;
+// Durée d'une manche en texte fixe (« 1 minute ») : un horodatage relatif
+// <t:…:R> s'afficherait dans la langue du client Discord
+const dureeManche = (config) => {
+  const s = config.delai_manche_secondes;
+  return s % 60 === 0 ? plural(s / 60, "minute") : plural(s, "seconde");
+};
 const echeanceDe = (m, config) =>
   Math.floor((m.debut + config.delai_manche_secondes * 1000) / 1000);
 const score = (d, moi, A) =>
@@ -454,7 +461,7 @@ function buildVue(
     ...consigne,
     ...(texte ? [texte] : []),
     ...etat,
-    `⏰ Fin de la manche <t:${echeanceDe(m, config)}:R>`,
+    `⏰ Limite : ${dureeManche(config)}.`,
   ];
   const actions = m.fige[moi]
     ? []
@@ -622,7 +629,7 @@ function messageTable(d, nomDe, config) {
   const m = mancheCourante(d);
   const etat = mancheOuverte(d)
     ? [
-        `⏳ Manche en cours, fin <t:${echeanceDe(m, config)}:R>.`,
+        `⏳ Manche en cours (${dureeManche(config)}).`,
         ...["joueur", "bot"]
           .filter((id) => m.fige[id])
           .map((id) => `✔️ ${nomDe(id)} a répondu.`),

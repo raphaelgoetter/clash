@@ -10,7 +10,7 @@
 // Joueurs : "joueur" (commence toujours contre Kévina, tiré au sort en 1v1)
 // et "bot" (Kévina, ou le second joueur en 1v1).
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Quatre à la suite), source de vérité.
 // ============================================================
 

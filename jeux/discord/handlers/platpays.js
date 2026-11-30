@@ -10,6 +10,7 @@
 // le récap de fin de saison).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadPlats,
   resolvePlat,
@@ -79,7 +80,7 @@ function buildPlatEmbed({ entry, gameId, seasonId, seasonManche, seasonMancheTot
     color: PLATPAYS_COLOR,
     // Licence seule : le nom de l'auteur (écriture, langue) pourrait trahir le
     // pays ; il est cité à la résolution (voir creditLine).
-    footer: { text: `Photo : Wikimedia Commons (${entry.credit.licence}) · Nouvelle manche : vendredi prochain !` },
+    footer: { text: `Photo : Wikimedia Commons (${entry.credit.licence}) · Nouvelle manche : vendredi prochain. Bonne chance tout le monde !` },
   };
 }
 
@@ -149,7 +150,7 @@ function buildSeasonRecapEmbed(seasonRanking, endedSeasonId, newSeasonId, manche
     }),
   ];
   if (hiddenCount > 0) {
-    lines.push(`... et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`);
+    lines.push(`… et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`);
   }
   if (manchesPlayed?.length > 0) {
     lines.push("", "**Manches de la saison :**", ...manchesPlayed.map((m) => `Manche ${m.seasonManche} : ${m.label}`));
@@ -176,7 +177,9 @@ async function getSeasonManchesPlayed(seasonId) {
   return manches.filter((m) => m.seasonManche != null && m.label != null).sort((a, b) => a.seasonManche - b.seasonManche);
 }
 
-export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false } = {}) {
+export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false, isPublic = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   const seasonRanking = await computeSeasonRanking(endedSeasonId);
   if (seasonRanking.length === 0) return; // rien à récapituler
 
@@ -186,7 +189,7 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
   const manchesPlayed = await getSeasonManchesPlayed(endedSeasonId);
   const embed = buildSeasonRecapEmbed(resolvedRanking, endedSeasonId, newSeasonId, manchesPlayed);
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
@@ -201,7 +204,9 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
 // `force` ignore le garde-fou anti-double-post — rattrapage manuel
 // uniquement. `skipSeasonRecap` : accepté pour l'homogénéité avec
 // l'orchestrateur, ignoré (pas de logique de récap interne).
-export async function postPlatPays(channelId, { dryRun = false, noPing = false, force = false, skipSeasonRecap = false } = {}) {
+export async function postPlatPays(channelId, { dryRun = false, noPing = false, isPublic = false, force = false, skipSeasonRecap = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   void skipSeasonRecap;
 
   if (dryRun) {
@@ -241,7 +246,7 @@ export async function postPlatPays(channelId, { dryRun = false, noPing = false, 
   });
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
 
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], components: buildPlatComponents(state.gameId), ...buildRolePingFields(roleId) }),
@@ -264,7 +269,7 @@ export async function postPlatPays(channelId, { dryRun = false, noPing = false, 
 async function postEphemeral(webhookUrl, content) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),
@@ -318,14 +323,14 @@ async function sendPlatPaysDM(discordId, text) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) return false;
   try {
-    const dmRes = await fetch("https://discord.com/api/v10/users/@me/channels", {
+    const dmRes = await fetchDiscord("https://discord.com/api/v10/users/@me/channels", {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ recipient_id: discordId }),
     });
     if (!dmRes.ok) return false;
     const { id: dmChannelId } = await dmRes.json();
-    await fetch(`https://discord.com/api/v10/channels/${dmChannelId}/messages`, {
+    await fetchDiscord(`https://discord.com/api/v10/channels/${dmChannelId}/messages`, {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ content: text }),

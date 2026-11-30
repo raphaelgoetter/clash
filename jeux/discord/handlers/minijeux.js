@@ -14,6 +14,7 @@
 // Imports en namespace : /mini-jeux n'a besoin que de readState(), mais le
 // bouton "Mon passeport" lit aussi la progression du joueur
 // (readParticipant, computeSeasonRanking...) — même interface sur les 8 jeux.
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import * as frameSvc from "../../services/frames.js";
 import * as zoomSvc from "../../services/zoom.js";
 import * as zoom2Svc from "../../services/zoom2.js";
@@ -137,14 +138,14 @@ async function participantsDuJour(listHands, jour) {
 import { deMois, getCurrentSeasonBounds, seasonIdForDate } from "../../services/saison.js";
 import { getWiredGame } from "../../services/refonte.js";
 import { computeMiniJeuxStats } from "../../services/miniJeuxStats.js";
-import { lireCompteurs, lirePasseport, listerPasseportsComplets } from "../../services/passeport.js";
-import { resolveDisplayName } from "@clash/commun/discordUsers.js";
+import { lireCompteurs, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets } from "../../services/passeport.js";
+import { resolveDiscordUsername } from "@clash/commun/discordUsers.js";
 import { bossEnCours } from "../../services/boss.js";
 import { boutonLancer } from "./boss.js";
 
 const MINIJEUX_COLOR = 0x5865f2;
 
-// Duels à la demande (voir « Duels à la demande » dans jeux/CONTRIBUTING.md),
+// Duels à la demande (voir « Duels à la demande » dans jeux/docs/duels.md),
 // affichés par /mini-jeux avec le record contre Kévina (ou solo) et son
 // détenteur, une ligne par format (5 et 10 manches) ou difficulté (Petit Bac). `precision` : mode affiché entre parenthèses après « Record ».
 // À tenir à jour à chaque ajout ou archivage.
@@ -153,7 +154,7 @@ const DUEL_COMMANDS = [
   { commande: "/blackjack", precision: "10 manches", record: () => blackjackDuelSvc.lireHighScore(10) },
   { commande: "/gobelet", precision: "5 manches", record: () => gobeletDuelSvc.lireHighScore(5) },
   { commande: "/gobelet", precision: "10 manches", record: () => gobeletDuelSvc.lireHighScore(10) },
-  { commande: "/bang", record: () => grilleDuelSvc.lireHighScore() },
+  { commande: "/bang", record: () => grilleDuelSvc.lireRecord("bot") },
   { commande: "/quatre", record: () => quatreDuelSvc.lireRecord("bot") },
   { commande: "/punto", record: () => puntoDuelSvc.lireRecord("bot") },
   { commande: "/frise", record: () => friseDuelSvc.lireRecord("bot") },
@@ -216,7 +217,7 @@ const LETTRES_GAMES = {
 };
 // 🎬 Ciné-club (mercredi).
 const CULTURE_GAMES = {
-  frame: { title: "🎬 Trouve le film !", svc: frameSvc },
+  frame: { title: "🎬 Trouve le film", svc: frameSvc },
   synopsis: { title: "🎬 Synopsis éclaté", svc: synopsisSvc },
 };
 // 🧐 Curiosités (mardi, voir jeuxclash.js).
@@ -255,7 +256,7 @@ async function resolvePairGame(games, getSeasonId, getActiveKey, fallbackKey) {
     })),
   );
   const running = states
-    .filter(({ state }) => state?.channelId === PUBLIC_CHANNEL_ID)
+    .filter(({ state }) => state && state.channelId === PUBLIC_CHANNEL_ID)
     .filter(({ key, state }) => state?.seasonId == null || getActiveKey(state.seasonId) === key)
     // Une manche d'avant la saison précédente est forcément terminée (seule
     // la dernière manche de la saison précédente peut encore courir) : sans
@@ -751,15 +752,13 @@ async function buildRegularGamesBlock(now) {
   return `## Les Mini-jeux hebdomadaires\n*(classés par ordre de fin la plus proche)*\n\n${lines.join("\n\n")}`;
 }
 
+// États lus en parallèle (un aller-retour), premier jeu en cours dans
+// l'ordre de SPECIAL_GAMES.
 async function findActiveSpecialGame() {
-  for (const game of SPECIAL_GAMES) {
-    if (game.archived) continue;
-    const state = await game.readState();
-    if (isLiveOnPublicChannel(state)) {
-      return { game, state };
-    }
-  }
-  return null;
+  const games = SPECIAL_GAMES.filter((game) => !game.archived);
+  const states = await Promise.all(games.map((game) => game.readState()));
+  const index = states.findIndex((state) => isLiveOnPublicChannel(state));
+  return index === -1 ? null : { game: games[index], state: states[index] };
 }
 
 // Bloc intégré à la description (pas un field séparé) : un field name ne
@@ -898,14 +897,20 @@ function buildTamponsBlock({ seasonId, tampons, complet }) {
   return `## 🛂 Tampons de la saison ${deMois(seasonId)} (${valides}/${tampons.length})\n${lines.join("\n")}`;
 }
 
-// Passeports complets de la saison à ce jour (pseudos Discord actuels)
+// Passeports complets de la saison à ce jour, depuis l'index du passeport
+// (une commande Redis). Pseudo Discord demandé une seule fois par joueur et
+// par mois, puis mémorisé dans l'index (seulement s'il a été résolu).
 const MAX_COMPLETS = 40;
 async function ligneComplets(seasonId, now) {
-  const ids = await listerPasseportsComplets(seasonId, { now });
-  if (!ids.length) return "Aucun passeport complet pour l'instant.";
-  const noms = await Promise.all(ids.slice(0, MAX_COMPLETS).map((id) => resolveDisplayName(id, null)));
-  const reste = ids.length > MAX_COMPLETS ? ` et ${ids.length - MAX_COMPLETS} autres` : "";
-  return `**Passeports complets (${ids.length})** : ${noms.join(", ")}${reste}`;
+  const complets = await lirePasseportsComplets(seasonId, { now });
+  if (!complets.length) return "Aucun passeport complet pour l'instant.";
+  const affiches = complets.slice(0, MAX_COMPLETS);
+  const resolus = await Promise.all(affiches.map((c) => (c.pseudo ? null : resolveDiscordUsername(c.discordId))));
+  const nouveaux = Object.fromEntries(affiches.flatMap((c, i) => (resolus[i] ? [[c.discordId, resolus[i]]] : [])));
+  if (seasonIdForDate(now) === seasonId) await memoriserPseudosComplets(seasonId, nouveaux);
+  const noms = affiches.map((c, i) => c.pseudo || resolus[i] || "Inconnu");
+  const reste = complets.length > MAX_COMPLETS ? ` et ${complets.length - MAX_COMPLETS} autres` : "";
+  return `**Passeports complets (${complets.length})** : ${noms.join(", ")}${reste}`;
 }
 
 function ligneCompteurs({ passeports, boss }) {
@@ -1036,7 +1041,7 @@ export async function handleMiniJeuxStats(webhookUrl) {
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

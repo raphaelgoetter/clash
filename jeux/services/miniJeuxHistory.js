@@ -96,8 +96,13 @@ const GAME_ORDER = [
 // groupe en alternance a réellement tourné (voir subGames plus bas), sans
 // dépendre de la logique de parité de jeuxdelettres.js/jeuxvisuels.js (qui
 // raisonne en saison technique CR, non en saison calendaire mini-jeux).
-function tagSubGame(fetchFn, subGame) {
-  return async () => (await fetchFn()).map((r) => ({ ...r, subGame }));
+async function tagSubGame(resultsPromise, subGame) {
+  return (await resultsPromise).map((r) => ({ ...r, subGame }));
+}
+
+// Résultats de plusieurs sources lues en parallèle, concaténés dans l'ordre.
+async function concat(promises) {
+  return (await Promise.all(promises)).flat();
 }
 
 // Trivia et Zoom (carte, puis truc) rejoignent le groupe Curiosités (`clash`) à la refonte : leurs
@@ -106,16 +111,15 @@ function tagSubGame(fetchFn, subGame) {
 // (la dernière manche d'une saison peut se résoudre au début de la
 // suivante), par date à défaut ; les anciens seasonId calés sur Clash
 // Royale sont tous antérieurs à la bascule.
-function splitAtClash(fetchFn, { clash }) {
-  return async () =>
-    (await fetchFn()).filter((r) => {
-      const dateStr = r.solvedAt || r.postedAt;
-      const seasonId =
-        r.seasonId ?? (dateStr ? seasonIdForDate(new Date(dateStr)) : null);
-      return (
-        seasonId != null && isRefonteSeason("clash", Number(seasonId)) === clash
-      );
-    });
+async function splitAtClash(resultsPromise, { clash }) {
+  return (await resultsPromise).filter((r) => {
+    const dateStr = r.solvedAt || r.postedAt;
+    const seasonId =
+      r.seasonId ?? (dateStr ? seasonIdForDate(new Date(dateStr)) : null);
+    return (
+      seasonId != null && isRefonteSeason("clash", Number(seasonId)) === clash
+    );
+  });
 }
 
 // Une manche hebdomadaire court 7 jours après sa publication (même durée que
@@ -164,6 +168,9 @@ function openRound(readStateFn, { clash } = {}) {
 // pour cette période de transition, contrairement aux saisons suivantes où
 // un seul des deux aura tourné.
 //
+// fetch(lire) : `lire(getXxxResults)` lit les archives d'un jeu une seule
+// fois par calcul (Trivia et Zoom servent deux groupes), en parallèle.
+//
 // openRounds : manche en cours de chaque jeu du groupe. Tant que l'une court
 // encore, le groupe n'a pas de vainqueur pour la saison de cette manche (la
 // dernière manche d'un mois déborde sur le suivant).
@@ -177,14 +184,12 @@ const SCORE_GAMES = [
     ],
     // Libellé selon la saison : ancien nom avant la refonte (voir refonte.js).
     labelFor: (seasonStart) => groupLabelForDate("culture", seasonStart),
-    fetch: async () => [
-      ...(await tagSubGame(getFrameResults, "Trouve le film")()),
-      ...(await tagSubGame(
-        splitAtClash(getTriviaResults, { clash: false }),
-        "Trivia",
-      )()),
-      ...(await tagSubGame(getSynopsisResults, "Synopsis éclaté")()),
-    ],
+    fetch: (lire) =>
+      concat([
+        tagSubGame(lire(getFrameResults), "Trouve le film"),
+        tagSubGame(splitAtClash(lire(getTriviaResults), { clash: false }), "Trivia"),
+        tagSubGame(lire(getSynopsisResults), "Synopsis éclaté"),
+      ]),
   },
   {
     key: "lettres",
@@ -193,11 +198,12 @@ const SCORE_GAMES = [
       openRound(readConceptState),
     ],
     labelFor: (seasonStart) => groupLabelForDate("lettres", seasonStart),
-    fetch: async () => [
-      ...(await tagSubGame(getAnagramResults, "Anagram")()),
-      ...(await tagSubGame(getPeleMeleResults, "Pêle-mêle")()),
-      ...(await tagSubGame(getConceptResults, "Concept")()),
-    ],
+    fetch: (lire) =>
+      concat([
+        tagSubGame(lire(getAnagramResults), "Anagram"),
+        tagSubGame(lire(getPeleMeleResults), "Pêle-mêle"),
+        tagSubGame(lire(getConceptResults), "Concept"),
+      ]),
   },
   {
     key: "visuels",
@@ -207,15 +213,13 @@ const SCORE_GAMES = [
       openRound(readPlatPaysState),
     ],
     labelFor: (seasonStart) => groupLabelForDate("visuels", seasonStart),
-    fetch: async () => [
-      ...(await tagSubGame(
-        splitAtClash(getZoomResults, { clash: false }),
-        "Zoom carte",
-      )()),
-      ...(await tagSubGame(getPaletteResults, "Palette")()),
-      ...(await tagSubGame(getZoom2Results, "Zoom logo")()),
-      ...(await tagSubGame(getPlatPaysResults, "Plat Pays")()),
-    ],
+    fetch: (lire) =>
+      concat([
+        tagSubGame(splitAtClash(lire(getZoomResults), { clash: false }), "Zoom carte"),
+        tagSubGame(lire(getPaletteResults), "Palette"),
+        tagSubGame(lire(getZoom2Results), "Zoom logo"),
+        tagSubGame(lire(getPlatPaysResults), "Plat Pays"),
+      ]),
   },
   {
     key: "aveugle",
@@ -224,12 +228,13 @@ const SCORE_GAMES = [
       openRound(readIntrusState),
     ],
     labelFor: (seasonStart) => groupLabelForDate("aveugle", seasonStart),
-    fetch: async () => [
-      ...(await tagSubGame(getBlindRoyaleResults, "Blind Royale")()),
-      ...(await tagSubGame(getLaJusteCarteResults, "La Juste Carte")()),
-      ...(await tagSubGame(getTriviaGeekResults, "Trivia Geek")()),
-      ...(await tagSubGame(getIntrusResults, "Intrus de l'inventaire")()),
-    ],
+    fetch: (lire) =>
+      concat([
+        tagSubGame(lire(getBlindRoyaleResults), "Blind Royale"),
+        tagSubGame(lire(getLaJusteCarteResults), "La Juste Carte"),
+        tagSubGame(lire(getTriviaGeekResults), "Trivia Geek"),
+        tagSubGame(lire(getIntrusResults), "Intrus de l'inventaire"),
+      ]),
   },
   {
     key: "clash",
@@ -239,17 +244,12 @@ const SCORE_GAMES = [
       openRound(readSekoidonState),
     ],
     labelFor: (seasonStart) => groupLabelForDate("clash", seasonStart),
-    fetch: async () => [
-      ...(await tagSubGame(
-        splitAtClash(getTriviaResults, { clash: true }),
-        "Trivia",
-      )()),
-      ...(await tagSubGame(
-        splitAtClash(getZoomResults, { clash: true }),
-        "Zoom truc",
-      )()),
-      ...(await tagSubGame(getSekoidonResults, "Sékoidon")()),
-    ],
+    fetch: (lire) =>
+      concat([
+        tagSubGame(splitAtClash(lire(getTriviaResults), { clash: true }), "Trivia"),
+        tagSubGame(splitAtClash(lire(getZoomResults), { clash: true }), "Zoom truc"),
+        tagSubGame(lire(getSekoidonResults), "Sékoidon"),
+      ]),
   },
 ];
 
@@ -336,9 +336,30 @@ function addToTotal(entry, id, name, amount) {
   entry.totals.set(id, current);
 }
 
+// Lecture mémoïsée le temps d'un calcul : une source = une lecture.
+function lecteurUnique() {
+  const lues = new Map();
+  return (fetchFn) => {
+    if (!lues.has(fetchFn)) lues.set(fetchFn, fetchFn());
+    return lues.get(fetchFn);
+  };
+}
+
+// Lectures (archives et manches en cours) en parallèle, puis regroupement
+// dans l'ordre de SCORE_GAMES (le dernier pseudo connu et l'ordre des
+// sous-jeux en dépendent).
 async function bucketScoreGames(seasonMap, now) {
-  for (const game of SCORE_GAMES) {
-    const results = await game.fetch();
+  const lire = lecteurUnique();
+  const lectures = await Promise.all(
+    SCORE_GAMES.map((game) =>
+      Promise.all([
+        game.fetch(lire),
+        Promise.all(game.openRounds.map((open) => open(now))),
+      ]),
+    ),
+  );
+  SCORE_GAMES.forEach((game, index) => {
+    const [results, openSeasonIds] = lectures[index];
     for (const r of results) {
       const dateStr = r.solvedAt || r.postedAt;
       if (!dateStr) continue;
@@ -349,22 +370,19 @@ async function bucketScoreGames(seasonMap, now) {
       if (r.subGame) entry.subGames.add(r.subGame);
       addToTotal(entry, r.discordId, r.pseudo, Number(r.score) || 0);
     }
-    const openSeasonIds = await Promise.all(
-      game.openRounds.map((open) => open(now)),
-    );
     for (const seasonId of openSeasonIds) {
       if (seasonId == null) continue;
       seasonMap
         .get(getSeasonBoundsById(seasonId).start.toISOString())
         ?.games.delete(game.key);
     }
-  }
+  });
 }
 
 async function bucketMancheScoreGames(seasonMap) {
-  for (const game of MANCHE_SCORE_GAMES) {
-    const manches = await game.fetch();
-    for (const m of manches) {
+  const lectures = await Promise.all(MANCHE_SCORE_GAMES.map((game) => game.fetch()));
+  MANCHE_SCORE_GAMES.forEach((game, index) => {
+    for (const m of lectures[index]) {
       if (!m.resolvedAt || !Array.isArray(m.ranking)) continue;
       const entry = getOrCreateGameEntry(
         getOrCreateSeason(seasonMap, m.resolvedAt),
@@ -376,13 +394,13 @@ async function bucketMancheScoreGames(seasonMap) {
         addToTotal(entry, r.discordId || r.username, r.username, amount);
       }
     }
-  }
+  });
 }
 
 async function bucketMancheWinGames(seasonMap) {
-  for (const game of MANCHE_WIN_GAMES) {
-    const manches = await game.fetch();
-    for (const m of manches) {
+  const lectures = await Promise.all(MANCHE_WIN_GAMES.map((game) => game.fetch()));
+  MANCHE_WIN_GAMES.forEach((game, index) => {
+    for (const m of lectures[index]) {
       if (!m.resolvedAt || !m.vainqueur || m.vainqueur === "Personne") continue;
       const entry = getOrCreateGameEntry(
         getOrCreateSeason(seasonMap, m.resolvedAt),
@@ -390,7 +408,7 @@ async function bucketMancheWinGames(seasonMap) {
       );
       addToTotal(entry, m.vainqueur, m.vainqueur, 1);
     }
-  }
+  });
 }
 
 function pickWinners(entry) {

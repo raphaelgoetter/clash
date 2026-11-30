@@ -11,11 +11,11 @@
 // clés `meow:*`. Toute la partie tient dans une seule clé, lue et réécrite
 // sous verrou à chaque action.
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/jeux-speciaux.md (section
 // Meow), source de vérité.
 //
 // ⚠️ automaticDeserialization désactivée volontairement (IDs Discord
-// corrompus sinon, voir jeux/CONTRIBUTING.md) : JSON sérialisé/désérialisé nous-mêmes.
+// corrompus sinon, voir jeux/docs/mini-jeux.md) : JSON sérialisé/désérialisé nous-mêmes.
 // ============================================================
 
 import fs from "fs/promises";
@@ -23,7 +23,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { noterJeuSpecial } from "./passeport.js";
 import { Redis } from "@upstash/redis";
-import { creerPartie, inscrire, desinscrire, demarrer, rattraper, nbInscrits, classementBandes, classementCaid, horloge, parisParts, parisInstant, ajouterJours, prochaineDistribution } from "./meowRules.js";
+import { creerPartie, inscrire, desinscrire, demarrer, rattraper, nbInscrits, classementBandes, classementCaid, horloge, parisParts, ajouterJours, prochaineDistribution } from "./meowRules.js";
+import { instantCron } from "./horairesCrons.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_JSON_PATH = path.resolve(__dirname, "..", "data", "meow", "meow.json");
@@ -35,6 +36,8 @@ const PARTIE_KEY = "meow:partie";
 const MANCHES_KEY = "meow:manches";
 const MANCHE_SEQ_KEY = "meow:manche_seq";
 const LOCK_KEY = "meow:lock";
+// Annulation faute d'inscrits déjà publiée (cron ou premier clic)
+const ANNULATION_KEY = "meow:annulation";
 
 let _redis = null;
 function getRedis() {
@@ -92,6 +95,16 @@ export async function readState() {
 
 export async function writeState(state) {
   await getRedis().set(STATE_KEY, toJson(state));
+}
+
+// Annulation faute d'inscrits : un seul des deux chemins (cron, premier clic
+// après la clôture) la publie. SET NX ; libérée si la publication échoue.
+export async function prendreAnnulation() {
+  return !!(await getRedis().set(ANNULATION_KEY, "1", { nx: true, ex: 3 * 86400 }));
+}
+
+export async function libererAnnulation() {
+  await getRedis().del(ANNULATION_KEY);
 }
 
 // ── Partie ──────────────────────────────────────────────────────────
@@ -194,8 +207,8 @@ export async function rattraperPartie({ dryRun = false } = {}) {
   });
 }
 
-// Salon de test uniquement : avance l'horloge de la partie au lendemain
-// 8h22 (`jusqua: "jour"`, comme le cron) ou 5 minutes après la prochaine
+// Salon de test uniquement : avance l'horloge de la partie au lendemain à
+// l'heure du cron (`jusqua: "jour"`, horairesCrons.js) ou 5 minutes après la prochaine
 // distribution (`"distribution"`), puis rattrape les événements sautés
 // (distributions, PNJ, décomptes, sieste).
 export async function avancerHorloge(jusqua = "jour") {
@@ -205,7 +218,7 @@ export async function avancerHorloge(jusqua = "jour") {
     const cible =
       jusqua === "distribution"
         ? prochaineDistribution(h, config).t + 5 * 60_000
-        : parisInstant(parisParts(h).date, 24 + 8) + 22 * 60_000;
+        : instantCron("meow", ajouterJours(parisParts(h).date, 1));
     partie.decalage = (partie.decalage ?? 0) + (cible - h);
     rattraper(partie, { config });
     await writePartie(partie);
@@ -245,6 +258,6 @@ export async function listManches({ limit = 10 } = {}) {
 // ── Remise à zéro ────────────────────────────────────────────────────
 
 export async function resetMeow({ clearManches = false } = {}) {
-  await getRedis().del(STATE_KEY, PARTIE_KEY, LOCK_KEY);
+  await getRedis().del(STATE_KEY, PARTIE_KEY, LOCK_KEY, ANNULATION_KEY);
   if (clearManches) await getRedis().del(MANCHES_KEY, MANCHE_SEQ_KEY);
 }

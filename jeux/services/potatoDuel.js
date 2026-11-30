@@ -11,11 +11,11 @@
 // `INACTIVITE_SECONDES`, la partie disparaît. Seules les séries de
 // victoires (et leurs records) sont conservées, une par mode.
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Potato), source de vérité.
 //
 // ⚠️ automaticDeserialization désactivée volontairement (IDs Discord
-// corrompus sinon, voir jeux/CONTRIBUTING.md) : JSON sérialisé/désérialisé nous-mêmes.
+// corrompus sinon, voir jeux/docs/mini-jeux.md) : JSON sérialisé/désérialisé nous-mêmes.
 // ============================================================
 
 import { noterVictoireDuel } from "./passeport.js";

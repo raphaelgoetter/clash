@@ -6,7 +6,7 @@
 // décide lui-même si c'est Anagram ou Pêle-mêle qui doit poster). Utile pour
 // tester ou rattraper un créneau manqué de Pêle-mêle spécifiquement, une
 // fois que c'est bien sa saison. Réutilise DISCORD_CHANNEL_JEUX_PUBLIC/TEST
-// (voir jeux/CONTRIBUTING.md) plutôt que de nouvelles variables dédiées.
+// (voir jeux/docs/mini-jeux.md) plutôt que de nouvelles variables dédiées.
 //
 // Usage :
 //   node jeux/scripts/postPeleMele.js               — poste sur le salon de test
@@ -35,7 +35,7 @@ if (!channelId) {
 
 (async () => {
   try {
-    const result = await postPeleMele(channelId, { dryRun: DRY_RUN, force: FORCE, noPing: NO_PING });
+    const result = await postPeleMele(channelId, { dryRun: DRY_RUN, force: FORCE, noPing: NO_PING, isPublic: PUBLIC });
 
     if (DRY_RUN) {
       console.log(`DRY-RUN — prochaine manche (salon ${channelId}) :`);

@@ -17,6 +17,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { noterManche } from "./passeport.js";
+import { clesArchives, cleIndexArchives, indexerSaisonArchivee } from "./archivesIndex.js";
 import { Redis } from "@upstash/redis";
 import { countRemainingWeekdayOccurrences, getCurrentSeasonId, seasonIdForDate } from "./saison.js";
 import { publicationWeekday } from "./jeuxclash.js";
@@ -173,6 +174,7 @@ export async function resetGame() {
   await scanDelete("zoom:attempts:*");
   await scanDelete("zoom:season:*");
   await scanDelete("zoom:archived:*");
+  await getRedis().del(cleIndexArchives("zoom"));
 }
 
 // ── Saison en cours (mois calendaire, voir saison.js) ──────────
@@ -379,6 +381,7 @@ export async function archiveSolve(state, entry, discordId, username, score, sol
   if (!wasSet) {
     return fromJson(await getRedis().hget(archKey, field)) ?? result; // déjà archivé par un appel concurrent
   }
+  await indexerSaisonArchivee(getRedis(), "zoom", state.seasonId);
 
   await getRedis().zincrby(seasonKey(state.seasonId), score, discordId);
   await getRedis().hset(seasonPseudosKey(state.seasonId), { [discordId]: username });
@@ -389,7 +392,7 @@ export async function archiveSolve(state, entry, discordId, username, score, sol
 // getAllArchivedResults() de frames.js pour le détail (même patron, utilisé
 // par /mini-jeux-history).
 export async function getAllArchivedResults() {
-  const keys = await scanKeys("zoom:archived:*");
+  const keys = await clesArchives(getRedis(), "zoom");
   if (keys.length === 0) return [];
   const hashes = await Promise.all(keys.map((key) => hgetallJson(key)));
   return hashes.flatMap((hash) => Object.values(hash));
@@ -433,16 +436,6 @@ export async function computeGameRanking(gameId) {
     .sort((a, b) => b.score - a.score || new Date(a.solvedAt) - new Date(b.solvedAt));
 }
 
-// Ordre chronologique pur (arrivée), utilisé pour le DM "tu es le Nᵉ à
-// trouver" — voir le même distinguo que Frame (computeGameRanking trie par
-// score, pas par ordre d'arrivée).
-export async function computeArrivalOrder(gameId) {
-  const all = await hgetallJson(participantsKey(gameId));
-  return Object.values(all)
-    .filter((p) => p?.solved)
-    .map((p) => ({ discordId: p.discordId, username: p.username, score: p.score, solvedAt: p.solvedAt }))
-    .sort((a, b) => new Date(a.solvedAt) - new Date(b.solvedAt));
-}
 
 export async function listGamePlayersInProgress(gameId) {
   const [participants, usernames] = await Promise.all([

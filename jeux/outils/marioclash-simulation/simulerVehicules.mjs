@@ -1,6 +1,6 @@
 // ============================================================
 // Simulation : équilibrage des véhicules de Mario Clash (projet).
-// Règles : jeux/CONTRIBUTING.md, section « Mario Clash ». La clôture réelle
+// Règles : jeux/docs/jeux-speciaux.md, section « Mario Clash ». La clôture réelle
 // (computeCloture) est réutilisée ; les effets de véhicule sont ajoutés
 // autour (dé, sorts, cases spéciales, boutique, bouclier).
 //

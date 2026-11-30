@@ -1,3 +1,5 @@
+import { fetchDiscord } from "./discordFetch.js";
+
 // Suppression du post de la manche précédente d'un mini-jeu hebdomadaire,
 // pour ne garder qu'une seule manche visible dans le salon. Best-effort :
 // un échec (message déjà supprimé à la main, permissions…) est seulement
@@ -7,7 +9,7 @@ export async function deletePreviousRoundMessage(previousState, label) {
   const { channelId, messageId } = previousState ?? {};
   if (!token || !channelId || !messageId) return;
   try {
-    const res = await fetch(
+    const res = await fetchDiscord(
       `https://discord.com/api/v10/channels/${channelId}/messages/${messageId}`,
       { method: "DELETE", headers: { Authorization: `Bot ${token}` } },
     );

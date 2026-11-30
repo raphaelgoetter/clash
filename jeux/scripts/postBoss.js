@@ -19,6 +19,7 @@
 //   node jeux/scripts/postBoss.js --dry-run          — affiche seulement, sans écrire ni poster
 
 import "../env.js";
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 
 import {
   BOSS_JEUX,
@@ -62,7 +63,7 @@ async function posterSalon(embed) {
     console.log(`\n[dry-run] ${embed.title}\n${embed.description}\n`);
     return true;
   }
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } }),

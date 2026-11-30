@@ -4,7 +4,7 @@
 // (Concept / Pêle-mêle, en alternance une saison sur deux, voir
 // jeux/services/jeuxdelettres.js) :
 //
-//   1. Vérifie le jour (samedi, créneau unique 18h UTC) et l'anti-double-post.
+//   1. Vérifie le jour (samedi, cron 18h UTC) et l'anti-double-post.
 //   2. Détecte un changement de saison depuis le dernier passage (suivi
 //      PARTAGÉ, indépendant de l'état interne de chaque jeu — voir
 //      getLastKnownSeasonId/setLastKnownSeasonId) et poste le récap de fin
@@ -76,7 +76,7 @@ const LABEL_BY_GAME = { pelemele: "Pêle-mêle", concept: "Concept" };
         const recapFn = getWiredGame("lettres", lastKnown, endedGame) && RECAP_BY_GAME[endedGame];
         if (recapFn) {
           console.log(`Changement de saison détecté (${lastKnown} -> ${currentSeasonId}) — récap de fin de saison pour ${LABEL_BY_GAME[endedGame]}.`);
-          await recapFn(channelId, lastKnown, currentSeasonId, { noPing: NO_PING });
+          await recapFn(channelId, lastKnown, currentSeasonId, { noPing: NO_PING, isPublic: PUBLIC });
         } else {
           console.warn(`Changement de saison détecté (${lastKnown} -> ${currentSeasonId}) — pas de récap : jeu « ${endedGame} » pas prêt.`);
         }
@@ -105,7 +105,7 @@ const LABEL_BY_GAME = { pelemele: "Pêle-mêle", concept: "Concept" };
 
     console.log(`Jeu actif pour la saison ${currentSeasonId} : ${LABEL_BY_GAME[activeGame]}.`);
     const postFn = POST_BY_GAME[activeGame];
-    const result = await postFn(channelId, { dryRun: DRY_RUN, force: true, noPing: NO_PING, skipSeasonRecap: true });
+    const result = await postFn(channelId, { dryRun: DRY_RUN, force: true, noPing: NO_PING, isPublic: PUBLIC, skipSeasonRecap: true });
 
     if (DRY_RUN) {
       console.log(`DRY-RUN — prochaine manche (${LABEL_BY_GAME[activeGame]}, salon ${channelId}) :`);

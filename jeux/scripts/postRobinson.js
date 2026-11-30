@@ -42,7 +42,7 @@ const NO_PING = process.argv.includes("--no-ping") || !PUBLIC;
 const PNJ = !PUBLIC && !process.argv.includes("--sans-pnj");
 
 // Réutilise les salons du jeu Frame (même principe qu'Anagram/Tamagoshi,
-// voir jeux/CONTRIBUTING.md) plutôt que de provisionner de nouveaux salons
+// voir jeux/docs/jeux-speciaux.md) plutôt que de provisionner de nouveaux salons
 // Discord dédiés à Robinson.
 const channelId = PUBLIC
   ? process.env.DISCORD_CHANNEL_JEUX_PUBLIC

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creneauA, creneauJouable, jourDeJeu, creneauDepuis, JOURNEE, SOIR } from "./creneaux.js";
+import { creneauA, creneauJouable, jourDeJeu, creneauDepuis, debutJournee, messageHorsCreneau, JOURNEE, SOIR } from "./creneaux.js";
 import { parisInstant } from "./meowRules.js";
 
 const a = (date, h, min = 0) => parisInstant(date, h) + min * 60_000;
@@ -36,4 +36,12 @@ test("creneauJouable : le soir appartient au jour publié le matin, rien après 
 test("creneauDepuis : custom_id sans créneau = journée", () => {
   assert.equal(creneauDepuis(undefined), JOURNEE);
   assert.equal(creneauDepuis("2"), SOIR);
+});
+
+test("debutJournee : 8h30 l'hiver, publication du cron l'été (heure calculée)", () => {
+  assert.equal(debutJournee("blackjack", a("2026-11-16", 12)), "8h30");
+  assert.equal(debutJournee("blackjack", a("2026-07-16", 12)), "9h04");
+  assert.equal(debutJournee("gobelet", a("2026-07-16", 12)), "9h06");
+  const hier = new Date(a("2026-11-15", 9)).toISOString();
+  assert.match(messageHorsCreneau("gobelet", hier, a("2026-11-16", 8, 2)), /vers 8h06\.$/);
 });

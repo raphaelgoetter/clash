@@ -7,15 +7,16 @@
 // Stockage : Upstash Redis. Contre Kévina : une clé par joueur
 // (`grilleduel:<discordId>`), plusieurs parties en même temps possibles.
 // 1v1 : une seule partie à la fois (`grilleduel:pvp`).
-// Chaque écriture relance l'expiration : sans action pendant
-// `INACTIVITE_SECONDES`, la partie disparaît. Seul le high score contre
-// Kévina est conservé (`grilleduel:highscore`).
+// Délai par coup (`delai_tour_minutes`) dans les deux modes, dépassé =
+// défaite. Chaque écriture relance aussi l'expiration (nettoyage) : sans
+// action pendant `INACTIVITE_SECONDES`, la partie disparaît. Seules les séries de
+// victoires (et leurs records) sont conservées, une par mode.
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Bang!), source de vérité.
 //
 // ⚠️ automaticDeserialization désactivée volontairement (IDs Discord
-// corrompus sinon, voir jeux/CONTRIBUTING.md) : JSON sérialisé/désérialisé nous-mêmes.
+// corrompus sinon, voir jeux/docs/mini-jeux.md) : JSON sérialisé/désérialisé nous-mêmes.
 // ============================================================
 
 import fs from "fs/promises";
@@ -95,6 +96,9 @@ async function withLock(discordId, fn) {
 export async function nouveauDuel(discordId) {
   return withLock(discordId, async () => {
     const ancien = await readDuel(discordId);
+    const s = await lireSerie("bot", discordId);
+    // Partie précédente abandonnée ou remplacée : comptée comme une défaite
+    await ecrireSerie("bot", discordId, { serie: s.enCours ? 0 : s.serie, enCours: true });
     const duel = creerDuel({ commence: "joueur" });
     duel.tourDepuis = Date.now();
     await writeDuel(discordId, duel);
@@ -114,9 +118,11 @@ export function verifierDelaiSolo(duel, config, now = Date.now()) {
 // grilleRules.js) et renvoie un résultat.
 // Le délai est vérifié avant (`resultat` vaut alors { delai: true } sans
 // appeler fn) ; un coup joué (`resultat.coup`) relance le chrono, décalé de
-// `resultat.decalageMs` (réflexion de Kévina affichée).
+// `resultat.decalageMs` (réflexion de Kévina affichée). En fin de partie, la
+// série est mise à jour et jointe au duel (`duel.series`). `nom` : pseudo
+// du record, `now` : date de la victoire au passeport et du record.
 // Renvoie { duel, resultat } ou { duel: null } sans partie en cours.
-export async function agirDuel(discordId, fn) {
+export async function agirDuel(discordId, fn, { nom = null, now = new Date() } = {}) {
   const config = await loadDuelConfig();
   return withLock(discordId, async () => {
     const duel = await readDuel(discordId);
@@ -128,39 +134,87 @@ export async function agirDuel(discordId, fn) {
       resultat = (await fn(duel)) || {};
       if (resultat.coup) duel.tourDepuis = Date.now() + (resultat.decalageMs ?? 0);
     }
-    if (!finiAvant && duel.termine && duel.gagnant === "joueur") await noterVictoireDuel(discordId, "grille", "bot");
+    if (!finiAvant && duel.termine) duel.series = await finSerieSolo(discordId, nom, duel.gagnant, now);
     await writeDuel(discordId, duel);
     return { duel, resultat };
   });
 }
 
-// ── High score (contre Kévina seulement) ──────────────────────────────────
-// Meilleur total final de tous les temps, que la partie soit gagnée ou non.
-// Pas en 1v1 : deux joueurs pourraient s'entendre pour gonfler un score.
-// JAMAIS effacé (même modèle que le Gobelet Duel).
+// ── Séries de victoires ───────────────────────────────────────────────────
+// Une série par joueur et par mode (contre Kévina, 1v1) : +1 par victoire,
+// remise à 0 par une défaite, intacte sur un match nul. Contre Kévina, une
+// partie abandonnée ou remplacée compte comme une défaite (`enCours` encore
+// vrai au lancement suivant). Record de chaque mode : plus longue série,
+// JAMAIS effacé. L'ancien high score (`grilleduel:highscore`) n'est plus lu.
 
-const CLE_HIGHSCORE = "grilleduel:highscore";
+const CLE_SERIES = { bot: "grilleduel:series:bot", pvp: "grilleduel:series:pvp" };
+const CLE_RECORDS = "grilleduel:records";
 
-// Pure : strictement supérieur à l'ancien record (une égalité ne détrône
-// pas le détenteur), jamais un score nul.
-export function isNewHighScore(actuel, points) {
-  return points > 0 && (!actuel || points > actuel.points);
+// Pure : série après une partie (issue "victoire" | "defaite" | "nul").
+export function serieApres(serie, issue) {
+  if (issue === "victoire") return serie + 1;
+  return issue === "defaite" ? 0 : serie;
 }
 
-// Record contre Kévina, null s'il n'y en a pas (/mini-jeux).
-export async function lireHighScore() {
-  return fromJson(await getRedis().get(CLE_HIGHSCORE));
+// Pure : strictement plus longue que le record (une égalité ne détrône pas
+// le détenteur), jamais une série nulle.
+export function isNewRecord(actuel, serie) {
+  return serie > 0 && (!actuel || serie > actuel.serie);
 }
 
-// Renvoie le record à jour (nouveau ou inchangé), null s'il n'y en a pas.
-export async function majHighScore(discordId, username, points, now = new Date()) {
-  return withLock("highscore", async () => {
-    const actuel = fromJson(await getRedis().get(CLE_HIGHSCORE));
-    if (!isNewHighScore(actuel, points)) return actuel;
-    const record = { discordId, username: username || null, points, at: now.toISOString() };
-    await getRedis().set(CLE_HIGHSCORE, JSON.stringify(record));
+const issueDe = (gagnant, siege) => (gagnant === "nul" ? "nul" : gagnant === siege ? "victoire" : "defaite");
+
+async function lireSerie(mode, discordId) {
+  return fromJson(await getRedis().hget(CLE_SERIES[mode], discordId)) ?? { serie: 0 };
+}
+
+async function ecrireSerie(mode, discordId, serie) {
+  await getRedis().hset(CLE_SERIES[mode], { [discordId]: JSON.stringify(serie) });
+}
+
+// Record du mode (/mini-jeux), null s'il n'y en a pas.
+export async function lireRecord(mode) {
+  return fromJson(await getRedis().hget(CLE_RECORDS, mode));
+}
+
+// Renvoie le record du mode à jour (nouveau ou inchangé), null sans record.
+async function majRecord(mode, discordId, username, serie, now) {
+  return withLock(`record:${mode}`, async () => {
+    const actuel = await lireRecord(mode);
+    if (!isNewRecord(actuel, serie)) return actuel;
+    const record = { discordId, username: username || null, serie, at: now.toISOString() };
+    await getRedis().hset(CLE_RECORDS, { [mode]: JSON.stringify(record) });
     return record;
   });
+}
+
+// Fin d'une partie contre Kévina : { avant, serie, record }.
+async function finSerieSolo(discordId, nom, gagnant, now) {
+  if (gagnant === "joueur") await noterVictoireDuel(discordId, "grille", "bot", now);
+  const { serie: avant } = await lireSerie("bot", discordId);
+  const serie = serieApres(avant, issueDe(gagnant, "joueur"));
+  await ecrireSerie("bot", discordId, { serie, enCours: false });
+  return { avant, serie, record: await majRecord("bot", discordId, nom, serie, now) };
+}
+
+// Fin d'une partie 1v1 : { joueur: { avant, serie }, bot: { … }, record }
+// (sièges du moteur).
+async function finSeriesPvp(partie, now) {
+  const vainqueur = partie.duel.gagnant;
+  if (vainqueur !== "nul") await noterVictoireDuel(partie.sieges[vainqueur], "grille", "pvp", now);
+  const series = {};
+  for (const [siege, id] of Object.entries(partie.sieges)) {
+    const { serie: avant } = await lireSerie("pvp", id);
+    const serie = serieApres(avant, issueDe(partie.duel.gagnant, siege));
+    await ecrireSerie("pvp", id, { serie });
+    series[siege] = { avant, serie };
+  }
+  const g = partie.duel.gagnant;
+  series.record =
+    g === "nul"
+      ? await lireRecord("pvp")
+      : await majRecord("pvp", partie.sieges[g], partie.noms[partie.sieges[g]], series[g].serie, now);
+  return series;
 }
 
 // ── 1v1 (`/bang adversaire:1v1`) ─────────────────────────────────────────
@@ -168,7 +222,8 @@ export async function majHighScore(discordId, username, points, now = new Date()
 // lanceur, noms: { discordId: pseudo }, sieges: { joueur, bot } (siège du
 // moteur → discordId ; "joueur" commence), duel, webhooks: { discordId:
 // { url, at } } (vue éphémère de chaque joueur, rééditée après chaque coup
-// adverse), dernierCoupAt, raisonFin: "plein" | "delai" }.
+// adverse), dernierCoupAt, raisonFin: "plein" | "delai" | "abandon", series
+// (en fin de partie, voir finSeriesPvp()) }.
 
 const CLE_PVP = "grilleduel:pvp";
 const VERROU_PVP = "pvp";
@@ -213,6 +268,8 @@ export async function ouvrirPvp({ channelId, lanceur, nom }) {
       return { dejaEnCours: enCours };
     }
     const ancienne = enCours && enCours.statut !== "fini" ? enCours : null;
+    // Partie remplacée au délai dépassé : séries mises à jour (sans message)
+    if (ancienne?.statut === "enCours" && ancienne.duel?.termine) await finSeriesPvp(ancienne, new Date());
     const partie = {
       statut: "lobby",
       channelId,
@@ -242,9 +299,10 @@ export async function enregistrerMessagePvp(messageId) {
 // Action sous verrou : `fn(partie, config)` modifie la partie et renvoie un
 // résultat. Le délai du tour est vérifié avant (`resultat` vaut alors
 // { delai: true } sans appeler fn). Un coup joué (`resultat.coup`) remet le
-// chrono à zéro.
+// chrono à zéro. En fin de partie, les séries sont mises à jour
+// (`partie.series`). `now` : date de la victoire au passeport et du record.
 // Renvoie { partie, config, resultat } ou { partie: null }.
-export async function agirPvp(fn) {
+export async function agirPvp(fn, { now = new Date() } = {}) {
   const config = await loadDuelConfig();
   return withLock(VERROU_PVP, async () => {
     const partie = await readPvp();
@@ -261,10 +319,7 @@ export async function agirPvp(fn) {
       partie.raisonFin ??= "plein";
     }
     resultat.vientDeFinir = !finiAvant && partie.statut === "fini";
-    const vainqueur = partie.duel?.gagnant;
-    if (resultat.vientDeFinir && vainqueur && vainqueur !== "nul") {
-      await noterVictoireDuel(partie.sieges[vainqueur], "grille", "pvp");
-    }
+    if (resultat.vientDeFinir) partie.series = await finSeriesPvp(partie, now);
     await writePvp(partie);
     return { partie, config, resultat };
   });

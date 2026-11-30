@@ -4,6 +4,7 @@
 // embed paginé, un bloc par saison, pagination par boutons.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { getSeasonWinnersHistory } from "../../services/miniJeuxHistory.js";
 import { libelleMoisAnnee } from "../../services/saison.js";
 
@@ -27,7 +28,7 @@ export async function handleMiniJeuxHistory(webhookUrl) {
     const embed = buildHistoryEmbed(seasons, 0);
     const components = buildHistoryPaginationRow(0, seasons.length);
 
-    await fetch(webhookUrl, {
+    await fetchDiscord(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed], components }),
@@ -47,13 +48,13 @@ export async function handleMiniJeuxHistoryPage(originalWebhookUrl, offset) {
     const embed = buildHistoryEmbed(seasons, offset);
     const components = buildHistoryPaginationRow(offset, seasons.length);
 
-    await fetch(originalWebhookUrl, {
+    await fetchDiscord(originalWebhookUrl, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed], components }),
     });
   } catch (err) {
-    await fetch(originalWebhookUrl, {
+    await fetchDiscord(originalWebhookUrl, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: `⚠️ Erreur : ${err.message}` }),
@@ -126,7 +127,7 @@ function buildHistoryPaginationRow(offset, total) {
 async function postError(webhookUrl, message) {
   if (!webhookUrl) return;
   try {
-    await fetch(webhookUrl, {
+    await fetchDiscord(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content: `⚠️ ${message}`, flags: 64 }),

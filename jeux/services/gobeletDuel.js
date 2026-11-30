@@ -528,7 +528,8 @@ export function isMancheReady(state, hands) {
 // Appelée après CHAQUE action qui termine une main (3ᵉ tirage atteint) :
 // vérifie si tous les joueurs inscrits ont fini leur main pour la manche en
 // cours, et résout si c'est le cas.
-export async function checkAndResolveManche(gid) {
+// `now` : date de la victoire au passeport (fin de partie).
+export async function checkAndResolveManche(gid, { now = new Date() } = {}) {
   const state = await readState(gid);
   if (!state || state.termine) return { inactive: true };
 
@@ -539,7 +540,7 @@ export async function checkAndResolveManche(gid) {
   const claimed = await claimResolution(gid, manche);
   if (!claimed) return { resolved: false, alreadyResolving: true, state };
 
-  const outcome = await resolveManche(gid, state, hands);
+  const outcome = await resolveManche(gid, state, hands, now);
   return { resolved: true, ...outcome };
 }
 
@@ -562,7 +563,7 @@ export function computeMancheOutcome(state, hands, currentPoints) {
   return { results, pointsAfter, history, mancheSuivante, estFinDePartie, ranking };
 }
 
-async function resolveManche(gid, state, hands) {
+async function resolveManche(gid, state, hands, now = new Date()) {
   const currentPoints = await readPoints(gid);
   const outcome = computeMancheOutcome(state, hands, currentPoints);
 
@@ -581,7 +582,7 @@ async function resolveManche(gid, state, hands) {
     // pas de victoire définie contre Kévina.
     const [premier, second] = outcome.ranking;
     if (state.maxPlayers === 2 && premier && second && premier.points > second.points) {
-      await noterVictoireDuel(premier.discordId, "gobelet", "pvp");
+      await noterVictoireDuel(premier.discordId, "gobelet", "pvp", now);
     }
     return {
       final: true,

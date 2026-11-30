@@ -2,7 +2,7 @@
 // robinson.js — Robinson, survie insulaire collaborative (7 jours)
 // Couche métier : config, météo et prévision, résolution de la nuit
 // (récoltes, repas, départ du Radeau à l'aube), votes, embarquement,
-// jours joués (badge), manches. Règles : jeux/CONTRIBUTING.md, section
+// jours joués (badge), manches. Règles : jeux/docs/jeux-speciaux.md, section
 // « Robinson ».
 //
 // Stockage : Upstash Redis, espace `robinson:*`. Rien n'est appliqué au

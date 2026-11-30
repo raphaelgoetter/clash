@@ -88,6 +88,24 @@ if (!salon.some((m) => m.method === "PATCH" && m.embeds?.[0]?.description.includ
   console.log("Délai contre Kévina : défaite publiée");
 }
 
+// ── Abandon contre Kévina : confirmation, défaite et série perdue ──
+{
+  await h.handleGrilleCommand(W, lancement);
+  if (!salon.filter((m) => m.method === "POST").at(-1).embeds[0].description.includes("(2 minutes), dé à poser")) {
+    throw new Error("limite absente du plateau public");
+  }
+  await h.handleGrilleAbandon(W, ID, "demande");
+  const ids = vues.at(-1).components.flatMap((r) => r.components.map((c) => c.custom_id));
+  if (ids.join() !== "grilleduel_abandon_ok,grilleduel_abandon_non") throw new Error("confirmation d'abandon absente");
+  await h.handleGrilleAbandon(W, ID, "non");
+  if (!vues.at(-1).components[0].components.some((c) => c.custom_id === "grilleduel_abandon")) throw new Error("🏳️ absent de la vue");
+  await h.handleGrilleAbandon(W, ID, "ok", { channelId: "salon", pseudo: "Testeur" });
+  const fin = await readDuel(ID);
+  if (fin.abandon !== "joueur" || fin.gagnant !== "bot" || fin.series?.serie !== 0) throw new Error("abandon contre Kévina non appliqué");
+  if (!salon.at(-1).embeds?.[0]?.description?.includes("🏳️ Testeur abandonne face à Kévina.")) throw new Error("abandon non publié");
+  console.log("Abandon contre Kévina : défaite publiée");
+}
+
 // ── 1v1 ──
 const body = (id, nom) => ({ member: { user: { id, username: nom } }, channel_id: "salon" });
 await h.handleGrillePvpCommand("https://discord.test/a", body("A", "Alice"));
@@ -99,6 +117,9 @@ for (let k = 0; ; k++) {
   const p = await readPvp();
   if (p.statut === "fini") {
     console.log(`1v1 : fini (${p.raisonFin}), gagnant ${p.duel.gagnant}`);
+    if (p.duel.gagnant !== "nul" && !salon.filter((m) => m.method === "POST").at(-1).embeds[0].description.includes("🔥 Série")) {
+      throw new Error("série absente du récapitulatif 1v1");
+    }
     if (!editionsFollowup) throw new Error("vue du lanceur (followup) jamais mise à jour");
     break;
   }
@@ -109,13 +130,30 @@ for (let k = 0; ; k++) {
   await h.handleGrillePoser(`https://discord.test/${actif === "A" ? "a" : "b"}`, actif, libres[0], { pvp: true });
 }
 
+// ── Abandon en 1v1 : l'adversaire remporte le duel ──
+{
+  await h.handleGrillePvpCommand("https://discord.test/a", body("A", "Alice"));
+  await h.handleGrilleOuvrir("https://discord.test/b", body("B", "Bob"));
+  const p = await readPvp();
+  const attente = p.sieges[p.duel.actif === "joueur" ? "bot" : "joueur"];
+  // Hors de son tour, 🏳️ reste proposé
+  await h.handleGrilleAbandon(`https://discord.test/${attente}`, attente, "demande", { pvp: true });
+  if (!vues.at(-1).components[0].components.some((c) => c.custom_id === "grilleduel_abandon_ok:pvp")) throw new Error("confirmation 1v1 absente");
+  await h.handleGrilleAbandon(`https://discord.test/${attente}`, attente, "ok", { pvp: true });
+  const fin = await readPvp();
+  if (fin.raisonFin !== "abandon" || fin.sieges[fin.duel.gagnant] === attente) throw new Error("abandon 1v1 non appliqué");
+  if (!salon.filter((m) => m.method === "POST").at(-1).embeds[0].description.includes("abandonne : ")) throw new Error("abandon 1v1 non publié");
+  console.log("Abandon 1v1 : récapitulatif publié");
+}
+
+for (const m of [...vues, ...salon]) if (JSON.stringify(m).includes("<t:")) throw new Error("horodatage relatif <t:…> affiché");
 vues.forEach(verifier);
 salon.forEach(verifier);
 await h.handleGrilleRegles(W);
 verifier(vues.at(-1));
 console.log(`${vues.length} vues et ${salon.length} messages de salon conformes`);
 
-const exemple = vues.find((v) => v.components?.[0]?.components?.length === 3 && v.embeds?.[0]?.description?.includes("Kévina pose"));
+const exemple = vues.find((v) => v.components?.[0]?.components?.length === 4 && v.embeds?.[0]?.description?.includes("Kévina pose"));
 console.log("\n--- Vue contre Kévina ---\n" + exemple.embeds[0].title + "\n" + exemple.embeds[0].description);
-console.log("Boutons :", exemple.components.map((r) => r.components.map((c) => `${c.label}${c.disabled ? " (grisé)" : ""}`).join(" | ")).join(" / "));
+console.log("Boutons :", exemple.components.map((r) => r.components.map((c) => `${c.label ?? c.emoji?.name}${c.disabled ? " (grisé)" : ""}`).join(" | ")).join(" / "));
 console.log("\n--- Récap 1v1 ---\n" + salon.filter((m) => m.method === "POST").at(-1).embeds[0].description);

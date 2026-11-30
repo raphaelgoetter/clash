@@ -21,6 +21,7 @@
 // direct de CE jeu précis (test, rattrapage manuel).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   DRAW_SIZE,
   loadEligiblePool,
@@ -94,9 +95,9 @@ function buildPeleMeleEmbed({
       `**${nomSaison(seasonId)} · Manche ${seasonManche}/${seasonMancheTotal}**\n\n` +
       // Nombre de solutions inconnu en dry-run (aucun tirage généré).
       `${totalValidWords != null ? `**${totalValidWords}**` : "Plusieurs"} ${t.caches} derrière ces ${DRAW_SIZE} lettres. Sauras-tu ${t.tous} les retrouver ?\n\n` +
-      `🏆 **1 point** par ${t.unTrouve}, **5 points** s'il s'agit du nom le plus long.\n` +
+      `🏆 **1 pt** par ${t.unTrouve}, **5 pts** s'il s'agit du nom le plus long.\n` +
       "♾️ Tu as autant d'essais que tu veux !\n\n" +
-      "📜 Détails (orthographe, accents, ponctuation...) dans le bouton **Règles**.\n\n" +
+      "📜 Détails (orthographe, accents, ponctuation…) dans le bouton **Règles**.\n\n" +
       "**Merci de ne pas spoiler ni tricher, sinon c'est pas drôle !**",
     color: PELEMELE_COLOR,
     // Cache-buster (?v=) — même pattern que frames.js/zoom.js :
@@ -109,7 +110,7 @@ function buildPeleMeleEmbed({
         }
       : {}),
     footer: {
-      text: "Nouvelle manche : samedi prochain.",
+      text: "Nouvelle manche : samedi prochain. Bonne chance tout le monde !",
     },
   };
 }
@@ -122,8 +123,8 @@ export function buildRulesEmbed() {
     description:
       `${DRAW_SIZE} lettres sont tirées au sort à chaque manche. Selon la manche, retrouve des **Pokémon de la 1re génération** (les 151 premiers du Pokédex) ou des **capitales du monde** que tu peux former avec ces lettres, autant de fois que tu veux, aucune limite d'essais.\n\n` +
       "**Barème**\n" +
-      "🏆 **5 points** pour le (ou les) nom(s) le(s) plus long(s) possible(s) sur ce tirage.\n" +
-      "✨ **+1 point** pour chaque autre nom trouvé.\n" +
+      "🏆 **5 pts** pour le (ou les) nom(s) le(s) plus long(s) possible(s) sur ce tirage.\n" +
+      "✨ **+1 pt** pour chaque autre nom trouvé.\n" +
       "Reproposer un nom déjà trouvé ne rapporte rien : seuls les noms **distincts** comptent.\n\n" +
       "**Orthographe**\n" +
       "• Les accents ne sont pas obligatoires (é/e, à/a… acceptés indifféremment).\n" +
@@ -179,7 +180,7 @@ function buildSeasonRecapEmbed(
   ];
   if (hiddenCount > 0) {
     lines.push(
-      `... et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`,
+      `… et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`,
     );
   }
   if (manchesPlayed?.length > 0) {
@@ -246,8 +247,10 @@ export async function postSeasonRecap(
   channelId,
   endedSeasonId,
   newSeasonId,
-  { noPing = false } = {},
+  { noPing = false, isPublic = false } = {},
 ) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   const token = process.env.DISCORD_TOKEN;
   const seasonRanking = await computeSeasonRanking(endedSeasonId);
   if (seasonRanking.length === 0) return; // rien à récapituler
@@ -261,7 +264,7 @@ export async function postSeasonRecap(
     manchesPlayed,
   );
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -338,13 +341,17 @@ export function buildAnswerModal(gameId) {
 // Appelée par jeux/scripts/postJeuxDeLettres.js (production, avec force:true —
 // le gating jour/créneau est déjà fait par l'orchestrateur, voir
 // jeux/services/jeuxdelettres.js) ou par jeux/scripts/postPeleMele.js
-// (test/rattrapage manuel direct de ce jeu précis). skipSeasonRecap n'existe
-// PAS ici (contrairement à postAnagram) : ce jeu n'a aucune logique de récap
-// interne, seul l'orchestrateur en décide (voir postSeasonRecap ci-dessus).
+// (test/rattrapage manuel direct de ce jeu précis). `skipSeasonRecap` :
+// accepté pour rester homogène avec l'appel de l'orchestrateur, ignoré (aucune
+// logique de récap interne, seul l'orchestrateur en décide, voir
+// postSeasonRecap ci-dessus).
 export async function postPeleMele(
   channelId,
-  { dryRun = false, force = false, noPing = false } = {},
+  { dryRun = false, force = false, noPing = false, isPublic = false, skipSeasonRecap = false } = {},
 ) {
+  void skipSeasonRecap;
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   if (dryRun) {
     const theme = nextTheme(await readState());
     const pool = await loadEligiblePool(theme);
@@ -383,7 +390,7 @@ export async function postPeleMele(
   const components = buildAnswerComponents(state.gameId);
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -417,7 +424,7 @@ export async function postPeleMele(
 async function postEphemeral(webhookUrl, content) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),
@@ -430,7 +437,7 @@ async function postEphemeral(webhookUrl, content) {
 async function postEphemeralEmbed(webhookUrl, embed, components = []) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed], components }),
@@ -505,7 +512,7 @@ export async function handleJournalButton(webhookUrl, discordId) {
         previousSection =
           lines.join("\n") +
           (hiddenCount > 0
-            ? `\n_... et ${hiddenCount} manche${hiddenCount > 1 ? "s" : ""} plus ancienne${hiddenCount > 1 ? "s" : ""}_`
+            ? `\n_… et ${hiddenCount} manche${hiddenCount > 1 ? "s" : ""} plus ancienne${hiddenCount > 1 ? "s" : ""}_`
             : "") +
           `\n\nTotal cumulé : **${total} pts** sur ${results.length} manche${results.length > 1 ? "s" : ""}.`;
       }
@@ -569,7 +576,9 @@ export async function handleModalSubmit(
       return;
     }
 
-    const seasonId = await getCurrentSeasonId();
+    // Saison de la manche (pas celle du jour) : une manche commencée en fin de
+    // mois reste créditée à sa saison.
+    const seasonId = state.seasonId ?? (await getCurrentSeasonId());
     const { isNew, points, foundCount, participant } = await submitWord(
       gameId,
       discordId,

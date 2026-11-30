@@ -16,10 +16,13 @@
 // sont rattrapés à chaque action (voir rattraper() dans meowRules.js).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadMeowConfig,
   readState,
   writeState,
+  prendreAnnulation,
+  libererAnnulation,
   readPartie,
   initPartie,
   demarrerPartie,
@@ -83,6 +86,8 @@ import {
   MINI_JEUX_ROLE_NAME,
 } from "@clash/commun/discordRoles.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { dateCloture as dateClotureCron } from "../../services/horairesCrons.js";
+import { rangExAequo } from "@clash/commun/classement.js";
 
 const MEOW_COLOR = 0xe8812a;
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -115,14 +120,10 @@ function addDays(date, days) {
   return d;
 }
 
-// Clôture des inscriptions calée sur le cron quotidien du jeu (7h22 UTC),
-// `jours` jours après l'ouverture : c'est ce passage qui annule la partie ou
-// lance le Jour 1.
-function dateCloture(jours) {
-  const d = addDays(new Date(), jours);
-  d.setUTCHours(7, 22, 0, 0);
-  return d.toISOString();
-}
+// Clôture des inscriptions calée sur le cron quotidien du jeu
+// (horairesCrons.js), `jours` jours après l'ouverture : c'est ce passage qui
+// annule la partie ou lance le Jour 1.
+const dateCloture = (jours) => dateClotureCron("meow", jours);
 
 function formatDateFr(iso) {
   return new Date(iso).toLocaleString("fr-FR", {
@@ -321,7 +322,7 @@ function buildFinEmbed(bandes, caids, manches, currentManche, resume = [], activ
       ? "🤝 Égalité parfaite en tête !"
       : `👑 Les **${nomBande(premier.b)}** remportent la partie avec ${plural(premier.points, "pt")} !`;
   return {
-    title: "🏆 Meow : partie terminée !",
+    title: "🏁 Meow : fin de partie",
     description: [
       titre,
       "",
@@ -337,7 +338,7 @@ function buildFinEmbed(bandes, caids, manches, currentManche, resume = [], activ
             "**🐾 Actions cumulées par bande**",
             ...activite.map(
               (r, i) =>
-                `${i + 1}. **${nomBande(r.b)}** : ${i === 0 ? plural(r.actions, "action") + " au total" : r.actions}${i > 0 && r.ecart > 0 ? ` (${r.ecart} % de moins)` : ""}`,
+                `${rangExAequo(activite, i, "actions")}\\. **${nomBande(r.b)}** : ${i === 0 ? plural(r.actions, "action") + " au total" : r.actions}${i > 0 && r.ecart > 0 ? ` (${r.ecart} % de moins)` : ""}`,
             ),
             "",
           ]
@@ -379,7 +380,7 @@ function buildFinEmbed(bandes, caids, manches, currentManche, resume = [], activ
 
 function buildReglesEmbed(config) {
   return {
-    title: "📖 Règles : Meow",
+    title: "📖 Règles de Meow",
     description: [
       "Trois bandes de chats (🟠 Roux, ⚫ Chats noirs, 🔵 Chartreux) se disputent les 20 territoires de la maison. Ta bande est tirée au sort.",
       `🕐 **Tu peux jouer ${config.distributions.length} fois par jour**, à chaque distribution (${horairesDistribution(config)}) : appeler tes chats, ${plural(config.squats_par_distribution, "squat")} et ${plural(config.deplacements_par_distribution, "déplacement")} à chaque fois.`,
@@ -471,7 +472,7 @@ async function discordFetch(url, init) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
   const multipart = init?.body instanceof FormData;
-  return fetch(`https://discord.com/api/v10${url}`, {
+  return fetchDiscord(`https://discord.com/api/v10${url}`, {
     ...init,
     headers: {
       Authorization: `Bot ${token}`,
@@ -664,16 +665,40 @@ export async function cloturerInscriptions({ dryRun = false } = {}) {
     ? buildAnnulationEmbed(config, count, state)
     : buildClotureEmbed(config, partie, state);
   if (dryRun) return { dryRun: true, annulation, inscrits: count, embed };
-  await editerMessage(
-    state,
-    embed,
-    annulation ? [] : [{ type: 1, components: [reglesButton()] }],
-  );
-  await writeState({
-    ...state,
-    ...(annulation ? { termine: true } : { cloture: true }),
-  });
+  if (annulation) {
+    // Même publication qu'au passage du cron : nouveau message avec ping
+    // (une édition sur place ne notifie personne)
+    const r = await publierAnnulation(state.channelId, state, embed, {
+      isPublic: state.isPublic,
+      noPing: state.noPing,
+    });
+    return { annulation, inscrits: count, ...(r.dejaPubliee ? { dejaPubliee: true } : {}) };
+  }
+  await editerMessage(state, embed, [{ type: 1, components: [reglesButton()] }]);
+  await writeState({ ...state, cloture: true });
   return { annulation, inscrits: count };
+}
+
+// Annulation faute d'inscrits, au passage du cron ou au premier clic après
+// la clôture : nouveau message avec ping du rôle, publié une seule fois
+// (verrou `meow:annulation`, libéré si la publication échoue).
+async function publierAnnulation(channelId, state, embed, { isPublic, noPing }) {
+  if (!(await prendreAnnulation())) return { dejaPubliee: true };
+  try {
+    return await publishAndWriteState(channelId, state, {
+      phase: "annonce",
+      jour: null,
+      embed,
+      components: [],
+      ping: true,
+      termine: true,
+      isPublic,
+      noPing,
+    });
+  } catch (err) {
+    await libererAnnulation();
+    throw err;
+  }
 }
 
 // Fin de partie : manche archivée (salon public), message final avec ping.
@@ -875,16 +900,8 @@ export async function postMeow(
       const embed = buildAnnulationEmbed(config, count, state);
       if (dryRun)
         return { dryRun: true, phase: "annonce", annulation: true, embed };
-      const r = await publishAndWriteState(channelId, state, {
-        phase: "annonce",
-        jour: null,
-        embed,
-        components: [],
-        ping: true,
-        termine: true,
-        isPublic,
-        noPing,
-      });
+      const r = await publierAnnulation(channelId, state, embed, { isPublic, noPing });
+      if (r.dejaPubliee) return { skipped: true, reason: "annulationDejaPubliee" };
       return { ...r, annulation: true };
     }
     if (dryRun)
@@ -948,7 +965,7 @@ export async function postMeow(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

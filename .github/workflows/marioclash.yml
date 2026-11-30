@@ -4,11 +4,13 @@ permissions:
   contents: read
 
 on:
-  # Créneau réservé : minute 14 (goblinhunters=4, quiz=6, blackjack=12 :
-  # jamais la même minute que les autres crons de 8h UTC, voir
-  # jeux/CONTRIBUTING.md, section « Crons GitHub Actions (jeux spéciaux) »).
+  # Le lancement se fait à la main (workflow_dispatch) ; le cron passe
+  # --require-active et n'avance qu'une course déjà lancée.
   schedule:
-    - cron: "14 8 * * *"
+    # 7h12 UTC = 8h12 à Paris en hiver (9h12 en été).
+    # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
+    # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
+    - cron: "12 7 * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -24,16 +26,38 @@ jobs:
       KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
       KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
     steps:
+      # Run planifié sans partie lancée : le script ne ferait rien
+      # (--require-active), on saute donc l'installation et le script. Lit
+      # l'état dans Upstash (API REST) ; toute autre réponse que
+      # {"result":null} (erreur réseau, clé présente) exécute quand même.
+      # Jamais sauté en workflow_dispatch.
+      - name: Vérifie qu'une partie est lancée
+        id: etat
+        if: github.event_name == 'schedule'
+        run: |
+          reponse=$(curl -s --max-time 15 "$KV_REST_API_URL/get/marioclash:state" -H "Authorization: Bearer $KV_REST_API_TOKEN" || true)
+          if [ "$reponse" = '{"result":null}' ]; then
+            echo "actif=false" >> "$GITHUB_OUTPUT"
+            echo "Aucune partie en cours (marioclash:state absent) : rien à faire."
+          else
+            echo "actif=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repo
+        if: steps.etat.outputs.actif != 'false'
         uses: actions/checkout@v4
 
       - name: Use Node.js
+        if: steps.etat.outputs.actif != 'false'
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
+        if: steps.etat.outputs.actif != 'false'
         run: npm ci
 
       - name: Poste le jour de Mario Clash (salon public)
+        if: steps.etat.outputs.actif != 'false'
         run: npm run marioclash:public -- ${{ github.event_name == 'schedule' && '--require-active' || '' }}

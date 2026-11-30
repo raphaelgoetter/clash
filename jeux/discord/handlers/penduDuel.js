@@ -23,6 +23,7 @@
 // jeux/services/penduRules.js, images : jeux/services/penduImage.js.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agir,
   enregistrerMessage,
@@ -113,7 +114,7 @@ const urlMessage = (webhookUrl) => (webhookUrl.includes("/messages/") ? webhookU
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(versV2(payload)),
@@ -127,7 +128,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    return (await fetch(urlMessage(webhookUrl), { method: "DELETE" })).ok;
+    return (await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" })).ok;
   } catch (err) {
     console.error("[Pendu] Échec DELETE:", err.message);
     return false;
@@ -139,7 +140,7 @@ async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
     const v2 = versV2(payload);
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...v2, flags: v2.flags | EPHEMERE }),
@@ -162,7 +163,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       // Jamais de ping dans ce jeu
@@ -247,7 +248,7 @@ const boutonsConfirmation = (sfx) => [
 
 const boutonVoyelle = (l, jouee, sfx) => ({ type: 2, style: 2, label: l, custom_id: `penduduel_lettre:${l}${sfx}`, disabled: jouee });
 
-// Voyelles A E I O U en boutons, puis Y, Proposer le mot, Règles, abandon ;
+// Voyelles A E I O U en boutons, puis Y, Proposer le mot, abandon ;
 // consonnes restantes dans un menu (au plus 20 options, sous la limite de 25).
 function boutonsJeu(j, sfx) {
   const jouee = (l) => j.lettres.includes(l);
@@ -350,7 +351,10 @@ function buildVue(partie, discordId, { texte = null, config, confirmerAbandon = 
       components: [],
     };
   }
-  const limite = Math.floor(echeance(d, moi, config.delai_action_secondes * 1000) / 1000);
+  // Limite en texte fixe : un horodatage relatif <t:…:R> s'afficherait
+  // dans la langue du client Discord
+  const s = config.delai_action_secondes;
+  const limite = s % 60 === 0 ? plural(s / 60, "minute") : plural(s, "seconde");
   return {
     embeds: [
       {
@@ -359,7 +363,7 @@ function buildVue(partie, discordId, { texte = null, config, confirmerAbandon = 
           `Mot de **${d.cible.length} lettres** · ${plural(j.erreurs, "erreur")} sur ${ERREURS_MAX}`,
           ...(texte ? [texte] : []),
           ...faux,
-          `⏰ Prochaine lettre avant <t:${limite}:R>`,
+          `⏰ Limite : ${limite}.`,
         ].join("\n"),
         image: { url: urlVue(d, moi) },
         color: PENDU_COLOR,
@@ -504,6 +508,11 @@ export async function handlePenduRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, { content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie." });
 }
 
+// `/pendu-generator` sans le rôle : message propre au générateur.
+export async function handlePenduGeneratorRoleRejected(webhookUrl) {
+  await patchOriginal(webhookUrl, { content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour générer une image." });
+}
+
 function memoriserWebhook(partie, discordId, webhookUrl) {
   if (webhookUrl) partie.webhooks[discordId] = { url: webhookUrl, at: Date.now() };
 }
@@ -562,7 +571,7 @@ const PAS_TA_PARTIE = {
 const aucunePartie = (solo) => ({
   embeds: [
     {
-      description: solo ? "⏰ Aucune partie solo en cours. Relance `/pendu` !" : "⏰ Aucun duel en cours. Lance-en un avec `/pendu` (1v1) !",
+      description: solo ? "⏰ Aucune partie solo en cours. Relance `/pendu` !" : "⏰ Aucun duel 1v1 en cours. Lance-en un avec `/pendu` (1v1) !",
       color: PENDU_COLOR,
     },
   ],
@@ -600,7 +609,7 @@ export async function handlePenduPvpCommand(webhookUrl, body) {
     const { discordId, username } = extractMember(body);
     const r = await ouvrirPvp({ channelId: body.channel_id, lanceur: discordId, nom: username });
     if (r.dejaEnCours) {
-      await patchOriginal(webhookUrl, { content: `Un duel de Pendu est déjà en cours dans <#${r.dejaEnCours.channelId}> : attends qu'il se termine.` });
+      await patchOriginal(webhookUrl, { content: `Un duel 1v1 est déjà en cours dans <#${r.dejaEnCours.channelId}> : attends qu'il se termine.` });
       return;
     }
     if (r.ancienne?.messageId) await messageSalon("DELETE", r.ancienne.channelId, r.ancienne.messageId);

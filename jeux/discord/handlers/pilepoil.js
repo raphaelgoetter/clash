@@ -4,9 +4,10 @@
 // uniquement par jeux/scripts/postPilePoil.js) : récap de la veille, puis
 // égalité du jour. Le bouton Jouer ouvre le plateau privé en éphémère ; le
 // bouton Proposer ouvre une modale (6 chiffres).
-// Règles : jeux/CONTRIBUTING.md, section « Pile Poil ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Pile Poil ».
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadPilePoilConfig,
   readState,
@@ -16,6 +17,8 @@ import {
   readSorties,
   readPartie,
   listParties,
+  compteursJour,
+  reserverMajCompteur,
   jouerEssai,
   jouerPnj,
   readSerie,
@@ -41,7 +44,8 @@ import {
   PRESENT,
 } from "../../services/pilepoilRules.js";
 import { encodePlateau } from "../../services/pilepoilImage.js";
-import { seasonIdForDate, deMois, formatUtcTimeAsParis } from "../../services/saison.js";
+import { seasonIdForDate, deMois } from "../../services/saison.js";
+import { heureCron } from "../../services/horairesCrons.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
@@ -56,10 +60,10 @@ const GRILLES_RECAP_MAX = 12;
 const NOMS_PAR_LIGNE_MAX = 15;
 const CLASSEMENT_FINAL_MAX = 20;
 
-// Heure de publication en heure de Paris (cron à 8h02 UTC : 9 h en hiver,
-// 10 h en été) : jamais d'heure en dur dans un texte joueur. Pure.
-const HEURE_UTC_PUBLICATION = 8;
-export const heurePublication = (now = new Date()) => formatUtcTimeAsParis(HEURE_UTC_PUBLICATION, 0, now).replace("h00", "h");
+// Heure de publication en heure de Paris (cron de horairesCrons.js, 7h18
+// UTC : 8h18 en hiver, 9h18 en été) : jamais d'heure en dur dans un texte
+// joueur. Pure.
+export const heurePublication = (now = new Date()) => heureCron("pilepoil", now);
 
 // Garde-fou anti-double-publication : un jour publié depuis moins de 8 h
 // n'est pas clos (cron en retard après une relance manuelle)
@@ -146,7 +150,7 @@ const buildJourComponents = (espace, jour) => [
 async function discordFetch(chemin, options = {}) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
-  return fetch(`https://discord.com/api/v10${chemin}`, {
+  return fetchDiscord(`https://discord.com/api/v10${chemin}`, {
     ...options,
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", ...(options.headers || {}) },
   });
@@ -296,7 +300,7 @@ export async function postPilePoil(
 // PNJ du salon de test : égalité du jour, puis compteur du message public
 async function faireJouerPnj(espace, config, jour, solution, seasonId) {
   await jouerPnj(espace, jour, { solution, essaisMax: config.essais, seasonId });
-  await majCompteur(espace, await readState(espace));
+  await majCompteur(espace, await readState(espace), { force: true });
 }
 
 // Met le jeu en pause : le cron ne publie plus, rien n'est effacé
@@ -312,7 +316,7 @@ export async function mettreEnPause(espace = "public") {
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -335,10 +339,14 @@ async function etatJouable(webhookUrl, espace, jour) {
   return state;
 }
 
-// Compteurs du message public (pied du dernier embed)
-async function majCompteur(espace, state) {
-  if (!state?.embeds?.length || !state.messageId) return;
-  const { joueurs, trouves } = bilanJour(await listParties(espace, state.jour));
+// Compteurs du message public (pied du dernier embed), lus par HLEN/SCARD.
+// Un PATCH toutes les 30 s au plus par jour : un événement sauté apparaît
+// à la mise à jour suivante (compteurs relus) ou disparaît avec le message
+// au passage du cron. `force` (PNJ du cron) ignore le limiteur.
+export async function majCompteur(espace, state, { force = false } = {}) {
+  if (!state?.embeds?.length || !state.messageId) return false;
+  if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
+  const { joueurs, trouves } = await compteursJour(espace, state.jour);
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer: footerJour(joueurs, trouves) } : e));
   try {
     const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, {
@@ -349,6 +357,7 @@ async function majCompteur(espace, state) {
   } catch (err) {
     console.warn("[Pile Poil] Erreur réseau à la mise à jour du compteur:", err.message);
   }
+  return true;
 }
 
 // Position du joueur au classement du mois : « 📊 Novembre : tu es 3e avec 12 points. »

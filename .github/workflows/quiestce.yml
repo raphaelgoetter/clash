@@ -5,7 +5,7 @@ permissions:
 
 on:
   # Créneau réservé : minute 20 (jamais la même minute que les autres crons
-  # de 8h UTC, voir jeux/CONTRIBUTING.md). Le cron passe --require-active :
+  # de 8h UTC, voir jeux/docs/jeux-speciaux.md). Le cron passe --require-active :
   # il n'avance qu'une partie déjà lancée à la main (workflow_dispatch).
   #
   # 📦 Jeu archivé (cartes Clash Royale) : schedule volontairement commenté,

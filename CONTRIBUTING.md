@@ -2,7 +2,7 @@
 
 Documentation développeurs de **TrustRoyale** (analyse de fiabilité GDC Clash Royale) et organisation du monorepo. Ce fichier est la source de vérité des règles métier GDC (formules, barèmes, seuils). La documentation utilisateur reste dans `README.md`.
 
-➡️ Tout ce qui concerne les jeux Discord (mini-jeux hebdomadaires, jeux spéciaux, duels) est dans [`jeux/CONTRIBUTING.md`](jeux/CONTRIBUTING.md).
+➡️ Tout ce qui concerne les jeux Discord (mini-jeux hebdomadaires, jeux spéciaux, duels) est dans [`jeux/CONTRIBUTING.md`](jeux/CONTRIBUTING.md) (point d'entrée) et `jeux/docs/` (un fichier par type de jeu).
 
 ---
 
@@ -14,7 +14,7 @@ Le dépôt sépare TrustRoyale (GDC) et les jeux Discord, avec deux packages par
 | --- | --- | --- |
 | `backend/`, `api/`, `frontend/`, `scripts/`, `data/` | (racine) | TrustRoyale : analyse GDC, site, commandes et notifications GDC |
 | `jeux/` | `@clash/jeux` | Mini-jeux, jeux spéciaux et duels : `services/`, `discord/handlers/`, `discord/routes/`, `server/imageRoutes.js` (images servies en HTTP), `scripts/`, `data/` |
-| `packages/commun/` | `@clash/commun` | Infrastructure générique : cache mémoire, Blob, helpers Discord (`discordUsers`, `discordRoles`, `discordInteractions`, `discordChannels`…), `classement`, `textNormalize` |
+| `packages/commun/` | `@clash/commun` | Infrastructure générique : cache mémoire, Blob, helpers Discord (`discordFetch` : réessai sur 429, `discordUsers`, `discordRoles`, `discordInteractions`, `discordChannels`…), `classement`, `textNormalize` |
 | `packages/clash-royale/` | `@clash/clash-royale` | Domaine Clash Royale : `clashApi`, `dateUtils` (saisons/semaines), `cardImage`, `cardArt`, `collectionConstants`, `famille` (`FAMILY_CLAN_TAGS`) |
 
 Règles de dépendance :
@@ -29,7 +29,7 @@ Les imports vers un package utilisent le nom du workspace (`import { getOrSet } 
 
 ## Scripts utiles
 
-Scripts TrustRoyale (`package.json` racine ; les scripts des jeux sont listés dans `jeux/CONTRIBUTING.md`). Les variantes `:dry` passent `--dry-run` (rien n'est posté ni écrit).
+Scripts TrustRoyale (`package.json` racine ; les scripts des jeux sont listés dans `jeux/docs/`). Les variantes `:dry` passent `--dry-run` (rien n'est posté ni écrit).
 
 | Script npm | Fichier | Rôle |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ npm run discord-links:remove -- "#TAG" [...]
 
 ### Planification (GitHub Actions)
 
-Horaires en UTC (`.github/workflows/`) ; Paris = UTC+2 en été, UTC+1 en hiver. Workflows des jeux : voir `jeux/CONTRIBUTING.md`.
+Horaires en UTC (`.github/workflows/`) ; Paris = UTC+2 en été, UTC+1 en hiver. Workflows des jeux : voir `jeux/docs/jeux-speciaux.md` (« Crons GitHub Actions ») et `jeux/docs/mini-jeux.md`.
 
 | Workflow | Cron (UTC) | Scripts | Salon |
 | --- | --- | --- | --- |

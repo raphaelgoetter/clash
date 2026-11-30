@@ -40,6 +40,7 @@ import {
   handleGrilleOuvrir,
   handleGrillePoser,
   handleGrilleRegles,
+  handleGrilleAbandon,
 } from "../handlers/grilleDuel.js";
 import {
   memberHasMiniJeuxRole as quatreMemberHasMiniJeuxRole,
@@ -77,11 +78,7 @@ import {
   handleFriseAbandon,
 } from "../handlers/friseDuel.js";
 import {
-  memberHasMiniJeuxRole as mascaradeMemberHasMiniJeuxRole,
   extractMember as mascaradeExtractMember,
-  handleMascaradeRoleRejected,
-  handleMascaradeCommand,
-  handleMascaradePvpCommand,
   handleMascaradeOuvrir,
   handleMascaradeAction,
   handleMascaradeRegles,
@@ -115,6 +112,7 @@ import {
   memberHasMiniJeuxRole as penduMemberHasMiniJeuxRole,
   buildModalMot as buildPenduModalMot,
   handlePenduRoleRejected,
+  handlePenduGeneratorRoleRejected,
   handlePenduSoloCommand,
   handlePenduPvpCommand,
   handlePenduOuvrir,
@@ -134,6 +132,15 @@ function nombreDeJoueurs(body) {
   if (adversaire) return adversaire === "1v1" ? 2 : 1;
   const joueurs = body.data.options?.find((o) => o.name === "joueurs")?.value;
   return Math.min(Number(joueurs) || 1, 2);
+}
+
+// Fin d'un custom_id de coup (Bang!, Quatre à la suite) après la colonne :
+// `<coup>[:pvp]`, ou `[:pvp]` seul pour un ancien bouton sans numéro de
+// coup (coup null : accepté sans contrôle de vue dépassée).
+export function lireCoupEtMode(suite) {
+  const pvp = suite.includes("pvp");
+  const brut = suite[0] !== undefined && suite[0] !== "pvp" ? Number(suite[0]) : null;
+  return { coup: Number.isInteger(brut) ? brut : null, pvp };
 }
 
 export async function routeDuels(body, res) {
@@ -181,11 +188,12 @@ export async function routeDuels(body, res) {
     return;
   }
 
-  // ── Bang! : composants. grilleduel_poser:<colonne>[:pvp] édite la vue en
-  // place ; grilleduel_ouvrir (Jouer du message public 1v1) et
+  // ── Bang! : composants. grilleduel_poser:<colonne>:<coup>[:pvp] et
+  // grilleduel_abandon*[:pvp] éditent la vue en place ; grilleduel_ouvrir (Jouer du message public 1v1) et
   // grilleduel_regles : nouvel éphémère.
   if (body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("grilleduel_")) {
-    const [action, colonne, mode] = body.data.custom_id.split(":");
+    const [action, colonne, ...suite] = body.data.custom_id.split(":");
+    const { coup, pvp } = lireCoupEtMode(suite);
     if (action === "grilleduel_regles" || action === "grilleduel_ouvrir") {
       res.status(200).json({ type: 5, data: { flags: 64 } });
       const webhookUrl = buildDiscordWebhookUrl(body);
@@ -198,8 +206,20 @@ export async function routeDuels(body, res) {
       res.status(200).json({ type: 6 });
       const webhookUrl = buildDiscordWebhookUrl(body);
       // Contre Kévina, le résultat final est publié dans le salon du clic
-      const opts = { pvp: mode === "pvp", channelId: body.channel_id, pseudo: grilleExtractMember(body).username };
+      const opts = { pvp, coup, channelId: body.channel_id, pseudo: grilleExtractMember(body).username };
       runBackground(() => handleGrillePoser(webhookUrl, discordId, Number(colonne), opts));
+      return;
+    }
+    // [🏳️] : grilleduel_abandon[:pvp] (confirmation), grilleduel_abandon_ok /
+    // grilleduel_abandon_non[:pvp], tous édités en place
+    const ETAPES_ABANDON = { grilleduel_abandon: "demande", grilleduel_abandon_ok: "ok", grilleduel_abandon_non: "non" };
+    if (ETAPES_ABANDON[action]) {
+      const discordId = body.member?.user?.id;
+      res.status(200).json({ type: 6 });
+      const webhookUrl = buildDiscordWebhookUrl(body);
+      // Le suffixe :pvp est en 2ᵉ position (pas de colonne)
+      const opts = { pvp: colonne === "pvp", channelId: body.channel_id, pseudo: grilleExtractMember(body).username };
+      runBackground(() => handleGrilleAbandon(webhookUrl, discordId, ETAPES_ABANDON[action], opts));
       return;
     }
   }
@@ -224,11 +244,12 @@ export async function routeDuels(body, res) {
     return;
   }
 
-  // ── Quatre à la suite : composants. quatreduel_poser:<colonne>[:pvp]
+  // ── Quatre à la suite : composants. quatreduel_poser:<colonne>:<coup>[:pvp]
   // édite la vue en place ; quatreduel_ouvrir (Jouer du message public 1v1)
   // et quatreduel_regles : nouvel éphémère.
   if (body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("quatreduel_")) {
-    const [action, colonne, mode] = body.data.custom_id.split(":");
+    const [action, colonne, ...suite] = body.data.custom_id.split(":");
+    const { coup, pvp } = lireCoupEtMode(suite);
     if (action === "quatreduel_regles" || action === "quatreduel_ouvrir") {
       res.status(200).json({ type: 5, data: { flags: 64 } });
       const webhookUrl = buildDiscordWebhookUrl(body);
@@ -236,12 +257,12 @@ export async function routeDuels(body, res) {
       else runBackground(() => handleQuatreOuvrir(webhookUrl, body));
       return;
     }
-    // ◀️ ▶️ : quatreduel_gauche|droite:<colonne>[:pvp], pion déplacé en place
+    // ◀️ ▶️ : quatreduel_gauche|droite:<colonne>:<coup>[:pvp], pion déplacé en place
     if (action === "quatreduel_gauche" || action === "quatreduel_droite") {
       const discordId = body.member?.user?.id;
       res.status(200).json({ type: 6 });
       const webhookUrl = buildDiscordWebhookUrl(body);
-      runBackground(() => handleQuatreCurseur(webhookUrl, discordId, Number(colonne), { pvp: mode === "pvp" }));
+      runBackground(() => handleQuatreCurseur(webhookUrl, discordId, Number(colonne), { pvp, coup }));
       return;
     }
     if (action === "quatreduel_poser") {
@@ -249,7 +270,7 @@ export async function routeDuels(body, res) {
       res.status(200).json({ type: 6 });
       const webhookUrl = buildDiscordWebhookUrl(body);
       // Contre Kévina, le résultat final est publié dans le salon du clic
-      const opts = { pvp: mode === "pvp", channelId: body.channel_id, pseudo: quatreExtractMember(body).username };
+      const opts = { pvp, coup, channelId: body.channel_id, pseudo: quatreExtractMember(body).username };
       runBackground(() => handleQuatrePoser(webhookUrl, discordId, Number(colonne), opts));
       return;
     }
@@ -381,25 +402,6 @@ export async function routeDuels(body, res) {
       runBackground(() => handleFriseAbandon(webhookUrl, discordId, ETAPES_ABANDON[action], opts));
       return;
     }
-  }
-
-  // ── /mascarade adversaire:bot : Mascarade contre Kévina (table publique,
-  // main et boutons dans une vue éphémère) ; adversaire:1v1 : contre un
-  // joueur (message public). Réservé au rôle MINI-JEUX pour lancer.
-  if (body.type === 2 && body.data?.name === "mascarade") {
-    const pvp = body.data.options?.find((o) => o.name === "adversaire")?.value === "1v1";
-    res.status(200).json({ type: 5, data: { flags: 64 } });
-    const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(async () => {
-      const allowed = await mascaradeMemberHasMiniJeuxRole(body);
-      if (!allowed) {
-        await handleMascaradeRoleRejected(webhookUrl);
-        return;
-      }
-      if (pvp) await handleMascaradePvpCommand(webhookUrl, body);
-      else await handleMascaradeCommand(webhookUrl, body);
-    });
-    return;
   }
 
   // ── Mascarade : composants. mascaradeduel_<jouer|bdf|choix>:<arg>:<vue>[:pvp]
@@ -578,7 +580,7 @@ export async function routeDuels(body, res) {
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(async () => {
       if (!(await penduMemberHasMiniJeuxRole(body))) {
-        await handlePenduRoleRejected(webhookUrl);
+        await handlePenduGeneratorRoleRejected(webhookUrl);
         return;
       }
       await handlePenduGeneratorCommand(webhookUrl, body);

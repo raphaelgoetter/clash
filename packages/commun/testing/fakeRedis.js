@@ -9,6 +9,20 @@ export class Redis {
   // Permet à un test de vérifier qu'il ne tourne pas sur l'Upstash de production.
   static isFake = true;
   async get(k) { const v = store.get(k); return typeof v === "string" ? v : null; }
+  async mget(...ks) { return ks.flat().map((k) => { const v = store.get(k); return typeof v === "string" ? v : null; }); }
+  // Pipeline : commandes enregistrées puis jouées dans l'ordre par exec(), qui renvoie leurs résultats.
+  pipeline() {
+    const ops = [];
+    const p = new Proxy({}, {
+      get: (_, name) => {
+        if (name === "then") return undefined;
+        if (name === "exec") return async () => { const out = []; for (const [n, a] of ops) out.push(await this[n](...a)); return out; };
+        if (typeof this[name] !== "function") throw new Error(`fakeRedis : commande ${String(name)} non supportée`);
+        return (...args) => { ops.push([name, args]); return p; };
+      },
+    });
+    return p;
+  }
   async set(k, v, opts = {}) { if (opts.nx && store.has(k)) return null; store.set(k, v); return "OK"; }
   async setnx(k, v) { if (store.has(k)) return 0; store.set(k, String(v)); return 1; }
   async del(...ks) { let n = 0; for (const k of ks) n += store.delete(k) | zsets.delete(k) ? 1 : 0; return n; }
@@ -26,6 +40,7 @@ export class Redis {
   async sadd(k, ...ms) { if (!store.has(k)) store.set(k, new Set()); const s = store.get(k); const n = s.size; ms.forEach((m) => s.add(String(m))); return s.size - n; }
   async scard(k) { const s = store.get(k); return s instanceof Set ? s.size : 0; }
   async smembers(k) { const s = store.get(k); return s instanceof Set ? [...s] : []; }
+  async srem(k, ...ms) { const s = store.get(k); if (!(s instanceof Set)) return 0; let n = 0; ms.forEach((m) => { if (s.delete(String(m))) n++; }); return n; }
   async sismember(k, m) { const s = store.get(k); return s instanceof Set && s.has(String(m)) ? 1 : 0; }
   async incr(k) { const n = Number(store.get(k) || 0) + 1; store.set(k, String(n)); return n; }
   async incrby(k, d) { const n = Number(store.get(k) || 0) + Number(d); store.set(k, String(n)); return n; }

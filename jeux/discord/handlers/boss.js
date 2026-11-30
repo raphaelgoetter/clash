@@ -15,6 +15,7 @@
 // boss/quatre.js).
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { BOSS_JEUX, demarrer, jouer, lireBoss, lireJeu, lireTentative, statutJoueur } from "../../services/boss.js";
 import { deMois } from "../../services/saison.js";
 import { VUE_QUATRE } from "./boss/quatre.js";
@@ -122,7 +123,7 @@ const MESSAGES = {
 async function patchOriginal(webhookUrl, boss, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(`${webhookUrl}/messages/@original`, {
+    const res = await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ allowed_mentions: { parse: [] }, ...enV2(boss, payload) }),
@@ -140,14 +141,14 @@ export async function envoyerMp(discordId, payload, boss = null) {
   if (!token) return false;
   const headers = { Authorization: `Bot ${token}`, "Content-Type": "application/json" };
   try {
-    const canal = await fetch("https://discord.com/api/v10/users/@me/channels", {
+    const canal = await fetchDiscord("https://discord.com/api/v10/users/@me/channels", {
       method: "POST",
       headers,
       body: JSON.stringify({ recipient_id: discordId }),
     });
     if (!canal.ok) return false;
     const { id } = await canal.json();
-    const res = await fetch(`https://discord.com/api/v10/channels/${id}/messages`, {
+    const res = await fetchDiscord(`https://discord.com/api/v10/channels/${id}/messages`, {
       method: "POST",
       headers,
       body: JSON.stringify({ allowed_mentions: { parse: [] }, ...enV2(boss, payload) }),

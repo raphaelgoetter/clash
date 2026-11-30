@@ -114,27 +114,27 @@ await h.handleQuatreCommand(W, lancement);
 const depart = vues.at(-1);
 if (!bandeau(depart)?.includes("c=3&")) throw new Error("pion pas au centre");
 const droite = boutons(depart).find((b) => b.custom_id.startsWith("quatreduel_droite:"));
-if (droite.custom_id !== "quatreduel_droite:4") throw new Error(`flèche droite inattendue : ${droite.custom_id}`);
+if (droite.custom_id !== "quatreduel_droite:4:0") throw new Error(`flèche droite inattendue : ${droite.custom_id}`);
 await h.handleQuatreCurseur(W, ID, 4);
 const deplace = vues.at(-1);
 if (!bandeau(deplace).includes("c=4&")) throw new Error("bandeau non déplacé");
 if (grille(deplace) !== grille(depart)) throw new Error("grille modifiée par un simple déplacement");
-if (!boutons(deplace).some((b) => b.custom_id === "quatreduel_poser:4")) throw new Error("⬇️ ne vise pas la colonne du pion");
+if (!boutons(deplace).some((b) => b.custom_id === "quatreduel_poser:4:0")) throw new Error("⬇️ ne vise pas la colonne du pion");
 // Colonne 5 pleine : ▶️ depuis la 4 saute à la 6
 const { agirDuel } = await import("../../services/quatreDuel.js");
 await agirDuel(ID, (d) => {
   for (let k = 0; k < 6; k++) poser(d, d.actif, 5);
 });
 await h.handleQuatreCurseur(W, ID, 4);
-if (!boutons(vues.at(-1)).some((b) => b.custom_id === "quatreduel_droite:6")) throw new Error("colonne pleine non sautée");
+if (!boutons(vues.at(-1)).some((b) => b.custom_id === "quatreduel_droite:6:6")) throw new Error("colonne pleine non sautée");
 // ▶️ depuis la 6 : tour de la grille vers la 0
 await h.handleQuatreCurseur(W, ID, 6);
-if (!boutons(vues.at(-1)).some((b) => b.custom_id === "quatreduel_droite:0")) throw new Error("pas de tour de la grille");
+if (!boutons(vues.at(-1)).some((b) => b.custom_id === "quatreduel_droite:0:6")) throw new Error("pas de tour de la grille");
 console.log("Pion à jouer : déplacé sans changer la grille, colonnes pleines sautées");
 
 // ── Délai contre Kévina : coup trop tard = défaite publiée ──
 await h.handleQuatreCommand(W, lancement);
-if (!texte(salon.filter((m) => m.method === "POST").at(-1)).includes("limite <t:")) throw new Error("limite absente du plateau public");
+if (!texte(salon.filter((m) => m.method === "POST").at(-1)).includes("(2 minutes).")) throw new Error("limite absente du plateau public");
 await agirDuel(ID, (d) => {
   d.tourDepuis = Date.now() - 3 * 60_000;
 });

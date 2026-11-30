@@ -20,6 +20,7 @@
 
 import fs from "fs/promises";
 import { noterManche } from "./passeport.js";
+import { clesArchives, cleIndexArchives, indexerSaisonArchivee } from "./archivesIndex.js";
 import { Redis } from "@upstash/redis";
 import { countRemainingWeekdayOccurrences, getCurrentSeasonId, seasonIdForDate } from "./saison.js";
 
@@ -211,6 +212,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
     await scanDelete(`${prefix}:participants:*`);
     await scanDelete(`${prefix}:season:*`);
     await scanDelete(`${prefix}:archived:*`);
+    await getRedis().del(cleIndexArchives(prefix));
     await scanDelete(`${prefix}:erratum_posted:*`);
   }
 
@@ -355,6 +357,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
     if (!wasSet) {
       return fromJson(await getRedis().hget(archKey, field)) ?? result; // déjà archivé par un appel concurrent
     }
+    await indexerSaisonArchivee(getRedis(), prefix, state.seasonId);
 
     await getRedis().zincrby(seasonKey(state.seasonId), score, discordId);
     await getRedis().hset(seasonPseudosKey(state.seasonId), { [discordId]: username });
@@ -382,7 +385,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
   // Tous les résultats archivés, toutes saisons confondues — pour
   // miniJeuxHistory.js et miniJeuxStats.js.
   async function getAllArchivedResults() {
-    const keys = await scanKeys(`${prefix}:archived:*`);
+    const keys = await clesArchives(getRedis(), prefix);
     if (keys.length === 0) return [];
     const hashes = await Promise.all(keys.map((key) => hgetallJson(key)));
     return hashes.flatMap((hash) => Object.values(hash));
@@ -394,7 +397,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
   // manche passe à 1 pt. Idempotent : un résultat déjà marqué `erratum`
   // n'est plus touché. Renvoie le nombre total de participants.
   async function grantErratumPoint(gameId, correctedAnswer) {
-    const keys = await scanKeys(`${prefix}:archived:*`);
+    const keys = await clesArchives(getRedis(), prefix);
     let participantCount = 0;
 
     for (const key of keys) {

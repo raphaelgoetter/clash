@@ -2,10 +2,11 @@
 // robinson.js — Handlers Discord de Robinson (survie collaborative,
 // 7 jours). Publication quotidienne (postRobinson, appelée uniquement par
 // jeux/scripts/postRobinson.js), boutons du message public (Pêcher, Eau,
-// Bois, Radeau, Embarquer, Règles). Règles : jeux/CONTRIBUTING.md, section
+// Bois, Radeau, Embarquer, Règles). Règles : jeux/docs/jeux-speciaux.md, section
 // « Robinson ».
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   RESSOURCES,
   RECOLTES,
@@ -44,7 +45,7 @@ import { encodePlateau } from "../../services/robinsonImage.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
-import { formatUtcTimeAsParis } from "../../services/saison.js";
+import { heureCron, heureRondeCron, formatHeure } from "../../services/horairesCrons.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const ROBINSON_COLOR = 0x1abc9c;
@@ -54,9 +55,10 @@ const NOM_RESSOURCE = { poisson: "du poisson", eau: "de l’eau", bois: "du bois
 export const versV2 = (embeds, components = [], roleId = null) =>
   versV2Commun(embeds, components, roleId, ROBINSON_COLOR);
 
-// Heure de Paris du réveil de l'île : publication du cron (7h08 UTC), soit
-// 8h en hiver et 9h en été. « Minuit » reste minuit toute l'année.
-const heureReveil = () => formatUtcTimeAsParis(7).replace("h00", " h");
+// Heure de Paris du réveil de l'île : heure ronde du cron (horairesCrons.js,
+// 7h02 UTC), soit 8h en hiver et 9h en été. « Minuit » reste minuit toute
+// l'année.
+const heureReveil = () => formatHeure(heureRondeCron("robinson"));
 
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const listeNoms = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}` : noms[0] ?? "");
@@ -273,7 +275,7 @@ async function lignesBadge(victoire) {
 async function buildFinEmbed(config, res, bilan, manches, currentManche) {
   const narratifs = await loadNarratifs();
   const victoire = res.issue === "victoire_radeau";
-  const titre = victoire
+  const issue = victoire
     ? "🛶 Le Radeau a pris la mer !"
     : res.cause === "famine"
       ? "💀 Naufrage : le camp n’a pas tenu"
@@ -285,8 +287,8 @@ async function buildFinEmbed(config, res, bilan, manches, currentManche) {
       : narratifs.fin.pas_de_depart.replaceAll("{jour_tsunami}", config.duree_jours + 1);
   const badge = await lignesBadge(victoire);
   return {
-    title: titre,
-    description: ["**🌙 Cette nuit**", ...bilan, "", recit].join("\n"),
+    title: "🏁 Robinson : fin de partie",
+    description: ["**🌙 Cette nuit**", ...bilan, "", `**${issue}**`, recit].join("\n"),
     color: victoire ? 0xf1c40f : 0x2c3e50,
     image: { url: robinsonImageUrl(victoire ? 10 : 4) },
     apres: [...badge, ...lignesManches(manches, config, currentManche)].join("\n"),
@@ -305,7 +307,7 @@ function buildAnnonceEmbed(config) {
     ].join("\n"),
     color: ROBINSON_COLOR,
     image: { url: robinsonImageUrl(1) },
-    footer: { text: `La partie commence demain à ${heureReveil()}.` },
+    footer: { text: `La partie commence demain à ${heureCron("robinson")}.` },
   };
 }
 
@@ -314,7 +316,7 @@ function buildAnnonceEmbed(config) {
 async function discordFetch(chemin, options = {}) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
-  return fetch(`https://discord.com/api/v10${chemin}`, {
+  return fetchDiscord(`https://discord.com/api/v10${chemin}`, {
     ...options,
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", ...(options.headers || {}) },
   });
@@ -352,6 +354,8 @@ export async function postRobinson(
   channelId,
   { dryRun = false, noPing = false, isPublic = false, requireActiveState = false, force = false, pnj = false } = {},
 ) {
+  // ⚠️ Jamais de ping hors salon public, quel que soit l'appelant
+  if (!isPublic) noPing = true;
   const config = await loadRobinsonConfig();
   const ping = isPublic && !noPing;
   const avecPnj = pnj && !isPublic;
@@ -471,7 +475,7 @@ export async function postRobinson(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -490,7 +494,7 @@ export async function refreshPublicMessage(state, config, botToken) {
   if (!state?.messageId || state.phase !== "jour" || state.termine) return;
   const vue = await vueJour(config, state);
   try {
-    const res = await fetch(`https://discord.com/api/v10/channels/${state.channelId}/messages/${state.messageId}`, {
+    const res = await fetchDiscord(`https://discord.com/api/v10/channels/${state.channelId}/messages/${state.messageId}`, {
       method: "PATCH",
       headers: { Authorization: `Bot ${botToken}`, "Content-Type": "application/json" },
       body: JSON.stringify(versV2(vue.embeds, vue.components)),
@@ -509,7 +513,7 @@ async function etatJouable(webhookUrl, jour) {
     return null;
   }
   if (!journeeOuverte(state.publishedAt)) {
-    await patchOriginal(webhookUrl, messageSeul(`🌙 Toute l’île dort : le nouveau jour arrive vers ${heureReveil()}.`));
+    await patchOriginal(webhookUrl, messageSeul(`🌙 Toute l’île dort : le nouveau jour arrive vers ${heureCron("robinson")}.`));
     return null;
   }
   return state;
@@ -591,7 +595,7 @@ function buildReglesEmbed(config) {
       `${m.emoji} **${m.nom}** : ${RESSOURCES.map((r) => `${EMOJI_RESSOURCE[r]} ${m.rendements[r]}`).join(" · ")}${m.depart ? " (départ possible)" : ""}`,
   );
   return {
-    title: "📖 Règles du jeu Robinson",
+    title: "📖 Règles de Robinson",
     description: [
       `Naufragés sur une île, personne ne viendra vous chercher : vous avez **${config.duree_jours} jours** pour construire un Radeau et partir avant le tsunami.`,
       "",

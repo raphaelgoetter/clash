@@ -9,12 +9,9 @@ import {
   readRawBody,
   verifyDiscordSignature,
 } from "@clash/commun/discordInteractions.js";
-import { routeMiniJeux } from "../discord/routes/miniJeux.js";
-import { routeJeuxSpeciaux } from "../discord/routes/jeuxSpeciaux.js";
-import { routeDuels } from "../discord/routes/duels.js";
-import { estBoutonBoss, routeBoss } from "../discord/routes/boss.js";
-
-const ROUTES = [routeBoss, routeMiniJeux, routeJeuxSpeciaux, routeDuels];
+// Routes chargées à la demande (table d'aiguillage) : une instance froide
+// n'importe que la route de l'interaction reçue, pas les 4 et leurs handlers.
+import { chargerRoute, estBoutonBoss, routesAEssayer } from "../discord/routes/aiguillage.js";
 
 export default async function handler(req, res) {
   // Tant que le bot des jeux n'est pas configuré, l'endpoint n'existe pas.
@@ -54,7 +51,10 @@ export default async function handler(req, res) {
     });
   }
 
-  for (const route of ROUTES) {
+  // Signature et serveur vérifiés avant tout import : la route visée par la
+  // table d'abord, puis les autres dans l'ordre historique (repli).
+  for (const nom of routesAEssayer(body)) {
+    const route = await chargerRoute(nom);
     await route(body, res);
     if (res.headersSent) return;
   }

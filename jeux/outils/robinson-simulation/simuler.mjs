@@ -3,7 +3,7 @@
 // fonctions pures de jeux/services/robinson.js (resoudreNuit, météo,
 // prévision) et la config réelle (jeux/data/robinson/robinson.json). À
 // relancer après tout changement de météo, de rendements, de repas ou de
-// planches (cibles : jeux/CONTRIBUTING.md, section Robinson).
+// planches (cibles : jeux/docs/jeux-speciaux.md, section Robinson).
 //
 // Usage : node jeux/outils/robinson-simulation/simuler.mjs [--n 3000] [--v 6,10,15,22]
 //   [--fiab 0.75] [--soleil 45] [--planches 2]   (surcharges, la config n'est jamais modifiée)

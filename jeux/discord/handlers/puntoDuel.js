@@ -21,7 +21,7 @@
 // règles : jeux/services/puntoRules.js, cartes : jeux/services/puntoCartes.js.
 // ============================================================
 
-import { ligneChances } from "../../services/chancesKevina.js";
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agirDuel,
   agirPvp,
@@ -110,7 +110,7 @@ const urlMessage = (webhookUrl) => (webhookUrl.includes("/messages/") ? webhookU
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(versV2(payload)),
@@ -126,7 +126,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    const res = await fetch(urlMessage(webhookUrl), { method: "DELETE" });
+    const res = await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" });
     return res.ok;
   } catch (err) {
     console.error("[Punto] Échec DELETE:", err.message);
@@ -141,7 +141,7 @@ async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
     const v2 = versV2(payload);
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...v2, flags: v2.flags | EPHEMERE }),
@@ -164,7 +164,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -421,11 +421,11 @@ export function ligneCarte(d, moi, A) {
 
 // Vue d'un joueur : résultat de la dernière action (`texte`), carte à
 // poser et plateau en boutons (grisés hors de son tour), ou fin.
-// `ctx` : { moi (siège du moteur), A (adversaire), pvp, echeance, raison,
+// `ctx` : { moi (siège du moteur), A (adversaire), pvp, limite (texte), raison,
 // confirmerAbandon (question et plateau en texte à la place des boutons) }
 function buildVue(
   d,
-  { texte = null, moi = "joueur", A = BOT, pvp = false, echeance = null, raison = null, confirmerAbandon = false } = {},
+  { texte = null, moi = "joueur", A = BOT, pvp = false, limite = null, raison = null, confirmerAbandon = false } = {},
 ) {
   if (d.termine) return vueFin(d, { moi, A, raison });
   // Étape d'explosion : ni tour ni carte à poser, plateau seul
@@ -444,10 +444,10 @@ function buildVue(
           : [
               "",
               ...(monTour
-                ? echeance
-                  ? [`⏰ Limite <t:${echeance}:R>.`]
+                ? limite
+                  ? [`⏰ Limite : ${limite}.`]
                   : []
-                : [`⏳ Au tour de ${A.Sujet}${echeance ? `, limite <t:${echeance}:R>` : ""}.`]),
+                : [`⏳ Au tour de ${A.Sujet}${limite ? ` (${limite})` : ""}.`]),
               ligneCarte(d, moi, A),
             ]),
       ].filter((l) => l !== null);
@@ -512,11 +512,9 @@ function messageSolo(d, pseudo, config) {
         description: [
           d.actif === "bot"
             ? "⏳ Kévina réfléchit…"
-            : `Au tour de **${pseudo}**, tuile à poser : ${carteVue(d.carte, d.actif, "joueur")}, limite <t:${echeanceSolo(d, config)}:R>`,
+            : `Au tour de **${pseudo}** (${dureeLimite(config)}), tuile à poser : ${carteVue(d.carte, d.actif, "joueur")}.`,
           "",
           ...plateauPublic(d, pseudo, "🤖 Kévina"),
-          "",
-          ligneChances("punto"),
         ]
           .join("\n")
           .slice(0, 4096),
@@ -532,13 +530,17 @@ async function majSalonSolo(d, pseudo, config) {
   if (d.salon) await messageSalon("PATCH", d.salon.channelId, d.salon.messageId, messageSolo(d, pseudo ?? "?", config));
 }
 
+// Limite d'un coup en texte fixe (« 2 minutes ») : un horodatage relatif
+// <t:…:R> s'afficherait dans la langue du client Discord
+const dureeLimite = (config) => plural(config.delai_tour_minutes, "minute");
+
 // Échéance du coup du joueur contre Kévina (secondes)
 const echeanceSolo = (d, config) => Math.floor(((d.tourDepuis ?? Date.now()) + config.delai_tour_minutes * 60_000) / 1000);
 
 // Vue du joueur contre Kévina : limite de son coup (à son tour seulement),
 // raison de la fin.
 const vueSolo = (d, config, opts = {}) =>
-  buildVue(d, { ...opts, echeance: d.actif === "joueur" ? echeanceSolo(d, config) : null, raison: d.delai ? "delai" : null });
+  buildVue(d, { ...opts, limite: d.actif === "joueur" ? dureeLimite(config) : null, raison: d.delai ? "delai" : null });
 
 // Lance une nouvelle partie (remplace une éventuelle partie en cours) :
 // plateau public dans le salon, puis vue éphémère du joueur EN DESSOUS. La
@@ -743,9 +745,6 @@ async function abandonSolo(webhookUrl, discordId, { channelId, pseudo } = {}) {
 
 // ── 1v1 ──────────────────────────────────────────────────────────────
 
-const echeanceDe = (partie, config) =>
-  Math.floor((partie.dernierCoupAt + config.delai_tour_minutes * 60_000) / 1000);
-
 function memoriserWebhook(partie, discordId, webhookUrl) {
   if (webhookUrl) partie.webhooks[discordId] = { url: webhookUrl, at: Date.now() };
 }
@@ -782,7 +781,7 @@ function vuePvp(partie, config, discordId, texte = null, { confirmerAbandon = fa
     moi,
     A,
     pvp: true,
-    echeance: echeanceDe(partie, config),
+    limite: dureeLimite(config),
     raison: partie.raisonFin,
     confirmerAbandon,
   });
@@ -824,7 +823,7 @@ function messagePublic(partie, config) {
         // Plateau neutre, suivi par le salon ; chaque joueur joue depuis sa
         // vue éphémère
         description: [
-          `Au tour de **${nom(d.actif)}**, tuile à poser : ${carteVue(d.carte, d.actif, "joueur")}, limite <t:${echeanceDe(partie, config)}:R>`,
+          `Au tour de **${nom(d.actif)}** (${dureeLimite(config)}), tuile à poser : ${carteVue(d.carte, d.actif, "joueur")}.`,
           "",
           ...plateauPublic(d, nom("joueur"), nom("bot")),
         ].join("\n").slice(0, 4096),
@@ -934,7 +933,7 @@ async function rattraperPvp(partie, config) {
 }
 
 // Fin au délai sans attendre un clic : sinon le message public reste figé
-// « au tour de X, limite il y a … » jusqu'à la prochaine interaction. Après
+// « au tour de X » jusqu'à la prochaine interaction. Après
 // un coup, l'invocation attend l'échéance (+1 s) puis clôt la partie si
 // personne n'a joué entre-temps (`verifierDelai()` dans `agirPvp`).
 async function surveillerDelai(partie, config, discordId, webhookUrl) {

@@ -18,6 +18,7 @@
 // carte démasquée ne l'est pas ; toutes les cartes sont révélées à la fin.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadQuiEstCeConfig,
   readState,
@@ -301,7 +302,7 @@ async function buildFinEmbed(ranking, partie, manches, currentManche) {
     ? `👑 **${top.username}** remporte la partie avec ${plural(top.score, "pt")} !`
     : "Personne n'a participé.";
   return {
-    title: "🏆 Qui est-ce ? Partie terminée !",
+    title: "🏁 Qui est-ce ? : fin de partie",
     description: [
       titre,
       "",
@@ -436,7 +437,7 @@ async function discordFetch(url, init) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
   const multipart = init?.body instanceof FormData;
-  return fetch(`https://discord.com/api/v10${url}`, {
+  return fetchDiscord(`https://discord.com/api/v10${url}`, {
     ...init,
     headers: {
       Authorization: `Bot ${token}`,
@@ -876,7 +877,7 @@ export async function postQuiEstCe(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

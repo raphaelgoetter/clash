@@ -57,6 +57,10 @@ const cleSpeciauxJoueur = (seasonId, discordId) => `passeport:${seasonId}:${disc
 const cleSpeciauxMois = (seasonId) => `passeport:${seasonId}:speciaux`;
 // Joueurs ayant au moins une entrée dans le mois (qualifiés du Boss).
 const cleJoueursMois = (seasonId) => `passeport:${seasonId}:joueurs`;
+// Index des passeports complets du mois : discordId → pseudo ("" tant
+// qu'il n'est pas résolu), plus le champ `_amorce` une fois l'index amorcé.
+const cleComplets = (seasonId) => `passeport:${seasonId}:complets`;
+const CHAMP_AMORCE = "_amorce";
 // Compteurs permanents (jamais effacés) : discordId → { passeports, boss }.
 const CLE_COMPTEURS = "passeport:compteurs";
 
@@ -72,9 +76,21 @@ function getRedis() {
   return _redis;
 }
 
-async function indexer(seasonId, discordId) {
-  await getRedis().sadd(cleJoueursMois(seasonId), discordId);
-  await getRedis().expire(cleJoueursMois(seasonId), TTL_SECONDES);
+// Ajoute au pipeline l'inscription du joueur au registre du mois.
+function indexer(pipeline, seasonId, discordId) {
+  return pipeline.sadd(cleJoueursMois(seasonId), discordId).expire(cleJoueursMois(seasonId), TTL_SECONDES);
+}
+
+// Après une écriture effective : inscrit le joueur à l'index des passeports
+// complets s'il vient de compléter le sien. Les tampons ne font que
+// progresser dans le mois (sauf le jeu spécial validé d'office, qui ne joue
+// qu'une fois le mois fini, voir lirePasseportsComplets()) : un joueur
+// indexé le reste.
+async function verifierComplet(seasonId, discordId, now) {
+  const redis = getRedis();
+  if ((await redis.hget(cleComplets(seasonId), discordId)) != null) return;
+  if (!(await lirePasseport(discordId, { now, seasonId })).complet) return;
+  await redis.pipeline().hsetnx(cleComplets(seasonId), discordId, "").expire(cleComplets(seasonId), TTL_SECONDES).exec();
 }
 
 async function sansErreur(libelle, fn) {
@@ -92,9 +108,11 @@ export async function noterManche(discordId, jeu, gameId, now = new Date()) {
   await sansErreur("noterManche", async () => {
     const seasonId = seasonIdForDate(now);
     const cle = cleManches(seasonId, discordId);
-    await getRedis().sadd(cle, `${jeu}:${gameId}`);
-    await getRedis().expire(cle, TTL_SECONDES);
-    await indexer(seasonId, discordId);
+    // Manche déjà notée (cas courant : chaque tentative passe par ici) : une
+    // seule commande.
+    if (Number(await getRedis().sadd(cle, `${jeu}:${gameId}`)) === 0) return;
+    await indexer(getRedis().pipeline().expire(cle, TTL_SECONDES), seasonId, discordId).exec();
+    await verifierComplet(seasonId, discordId, now);
   });
 }
 
@@ -104,10 +122,10 @@ export async function noterVictoireDuel(discordId, jeu, mode, now = new Date()) 
   await sansErreur("noterVictoireDuel", async () => {
     const seasonId = seasonIdForDate(now);
     const cle = cleDuels(seasonId, discordId);
-    await getRedis().hincrby(cle, mode, 1);
-    await getRedis().hincrby(cle, `${mode}:${jeu}`, 1);
-    await getRedis().expire(cle, TTL_SECONDES);
-    await indexer(seasonId, discordId);
+    // Compteurs (non idempotents) : un seul aller-retour.
+    const pipeline = getRedis().pipeline().hincrby(cle, mode, 1).hincrby(cle, `${mode}:${jeu}`, 1).expire(cle, TTL_SECONDES);
+    await indexer(pipeline, seasonId, discordId).exec();
+    await verifierComplet(seasonId, discordId, now);
   });
 }
 
@@ -117,11 +135,15 @@ export async function noterJeuSpecial(discordId, jeu, now = new Date()) {
   await sansErreur("noterJeuSpecial", async () => {
     const seasonId = seasonIdForDate(now);
     const cleJoueur = cleSpeciauxJoueur(seasonId, discordId);
-    await getRedis().sadd(cleJoueur, jeu);
-    await getRedis().expire(cleJoueur, TTL_SECONDES);
-    await getRedis().sadd(cleSpeciauxMois(seasonId), jeu);
-    await getRedis().expire(cleSpeciauxMois(seasonId), TTL_SECONDES);
-    await indexer(seasonId, discordId);
+    // Jeu déjà noté pour ce joueur (donc aussi pour le mois) : une commande.
+    if (Number(await getRedis().sadd(cleJoueur, jeu)) === 0) return;
+    const pipeline = getRedis()
+      .pipeline()
+      .expire(cleJoueur, TTL_SECONDES)
+      .sadd(cleSpeciauxMois(seasonId), jeu)
+      .expire(cleSpeciauxMois(seasonId), TTL_SECONDES);
+    await indexer(pipeline, seasonId, discordId).exec();
+    await verifierComplet(seasonId, discordId, now);
   });
 }
 
@@ -173,16 +195,17 @@ export function calculerTampons({ objectifs = OBJECTIFS, manches, victoiresKevin
 /** Registre et tampons d'un joueur pour la saison `seasonId` (par défaut
  * celle de `now`). */
 export async function lirePasseport(discordId, { now = new Date(), seasonId = seasonIdForDate(now) } = {}) {
-  const redis = getRedis();
   const quete = queteDuMois(seasonId);
-  const [manches, victoires, queteBot, quetePvp, speciauxJoueur, speciauxMois] = await Promise.all([
-    redis.smembers(cleManches(seasonId, discordId)),
-    redis.hget(cleDuels(seasonId, discordId), "bot"),
-    redis.hget(cleDuels(seasonId, discordId), `bot:${quete.jeu}`),
-    redis.hget(cleDuels(seasonId, discordId), `pvp:${quete.jeu}`),
-    redis.smembers(cleSpeciauxJoueur(seasonId, discordId)),
-    redis.smembers(cleSpeciauxMois(seasonId)),
-  ]);
+  // Un seul aller-retour (pipeline) pour les 6 lectures.
+  const [manches, victoires, queteBot, quetePvp, speciauxJoueur, speciauxMois] = await getRedis()
+    .pipeline()
+    .smembers(cleManches(seasonId, discordId))
+    .hget(cleDuels(seasonId, discordId), "bot")
+    .hget(cleDuels(seasonId, discordId), `bot:${quete.jeu}`)
+    .hget(cleDuels(seasonId, discordId), `pvp:${quete.jeu}`)
+    .smembers(cleSpeciauxJoueur(seasonId, discordId))
+    .smembers(cleSpeciauxMois(seasonId))
+    .exec();
   const tampons = calculerTampons({
     objectifs: objectifsDe(seasonId),
     manches: manches ?? [],
@@ -201,12 +224,53 @@ export async function listerJoueursSaison(seasonId) {
   return (await getRedis().smembers(cleJoueursMois(seasonId))) ?? [];
 }
 
-/** Joueurs au passeport complet pour la saison, à `now` (un passeport
- * lu par joueur indexé : à garder hors des chemins fréquents). */
+/** Joueurs au passeport complet pour la saison, à `now`, calcul exact (un
+ * passeport lu par joueur indexé : à garder hors des chemins fréquents ;
+ * clic « 🛂 Mon passeport » : lirePasseportsComplets()). */
 export async function listerPasseportsComplets(seasonId, { now = new Date() } = {}) {
   const ids = await listerJoueursSaison(seasonId);
   const passeports = await Promise.all(ids.map((id) => lirePasseport(id, { now, seasonId })));
   return ids.filter((_, i) => passeports[i].complet);
+}
+
+/** Passeports complets de la saison à `now`, depuis l'index (une commande) :
+ * [{ discordId, pseudo }], pseudo "" tant que pas mémorisé
+ * (memoriserPseudosComplets()). Index amorcé au premier appel par le calcul
+ * exact (registre antérieur à l'index) ; mois fini : calcul exact, le
+ * tampon « jeu spécial » pouvant alors être validé d'office. */
+export async function lirePasseportsComplets(seasonId, { now = new Date() } = {}) {
+  const redis = getRedis();
+  const index = pairsToObject((await redis.hgetall(cleComplets(seasonId))) ?? []);
+  const amorce = CHAMP_AMORCE in index;
+  delete index[CHAMP_AMORCE];
+  let ids = Object.keys(index);
+  if (!amorce || seasonIdForDate(now) > seasonId) {
+    const exacts = await listerPasseportsComplets(seasonId, { now });
+    if (!amorce && seasonIdForDate(now) === seasonId) {
+      const pipeline = redis.pipeline().hset(cleComplets(seasonId), { [CHAMP_AMORCE]: "1" });
+      for (const id of exacts) pipeline.hsetnx(cleComplets(seasonId), id, "");
+      await pipeline.expire(cleComplets(seasonId), TTL_SECONDES).exec();
+    }
+    ids = [...ids.filter((id) => exacts.includes(id)), ...exacts.filter((id) => !(id in index))];
+  }
+  return ids.map((discordId) => ({ discordId, pseudo: index[discordId] || "" }));
+}
+
+/** Mémorise les pseudos ({ discordId: pseudo }) de joueurs de l'index des
+ * passeports complets, pour ne plus les demander à Discord. */
+export async function memoriserPseudosComplets(seasonId, pseudos) {
+  if (!Object.keys(pseudos).length) return;
+  await sansErreur("memoriserPseudosComplets", () =>
+    getRedis().pipeline().hset(cleComplets(seasonId), pseudos).expire(cleComplets(seasonId), TTL_SECONDES).exec(),
+  );
+}
+
+// HGETALL sans désérialisation : tableau plat [champ1, valeur1, …].
+function pairsToObject(flat) {
+  if (!Array.isArray(flat)) return { ...flat };
+  const obj = {};
+  for (let i = 0; i + 1 < flat.length; i += 2) obj[flat[i]] = flat[i + 1];
+  return obj;
 }
 
 /** Compteurs permanents d'un joueur : { passeports, boss }. */

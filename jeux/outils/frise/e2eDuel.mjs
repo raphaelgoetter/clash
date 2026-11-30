@@ -196,7 +196,7 @@ console.log("\n--- Vue contre Kévina ---\n" + texte(exemple) + "\n[image] " + i
 console.log("Menus :\n" + menus(exemple).map((m) => `[${m.placeholder}] ${m.options.map((o) => o.label).join(" | ")}`).join("\n"));
 const recapSolo = salon.find((m) => m.method === "POST" && /bat (Kévina|Testeur)/.test(texte(m)));
 // Récapitulatifs : frise décorative, jamais la frise de la partie ; erreurs listées
-// Messages en cours exclus : leur ligne « 🎯 Un bon joueur bat Kévina… » n'est pas un récapitulatif
+// Messages en cours (« Au tour de ») exclus : ce ne sont pas des récapitulatifs
 for (const m of salon.filter((m) => m.method === "POST" && !texte(m).includes("Au tour de") && /bat |Match nul|abandonne|à temps/.test(texte(m)))) {
   if (images(m)[0] !== "https://kevina-jeux.vercel.app/api/frise/decor") throw new Error("récapitulatif sans frise décorative");
 }

@@ -13,6 +13,7 @@
 // est reposté dans un nouveau message et l'original supprimé.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   writeState,
   startGame,
@@ -73,7 +74,7 @@ export async function memberHasMiniJeuxRole(body) {
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(`${webhookUrl}/messages/@original`, {
+    const res = await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -89,7 +90,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function deleteOriginal(webhookUrl) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, { method: "DELETE" });
+    await fetchDiscord(`${webhookUrl}/messages/@original`, { method: "DELETE" });
   } catch (err) {
     console.error("[BlackjackDuel] Échec DELETE:", err.message);
   }
@@ -99,7 +100,7 @@ async function patchPublicMessage(state, payload) {
   const token = process.env.DISCORD_TOKEN;
   if (!token || !state?.channelId || !state?.messageId) return;
   try {
-    const res = await fetch(
+    const res = await fetchDiscord(
       `https://discord.com/api/v10/channels/${state.channelId}/messages/${state.messageId}`,
       {
         method: "PATCH",
@@ -148,12 +149,13 @@ async function postFinalMessage(state, payload) {
   if (!token || !state?.channelId) return;
   const headers = { Authorization: `Bot ${token}` };
   try {
-    const res = await fetch(
+    const res = await fetchDiscord(
       `https://discord.com/api/v10/channels/${state.channelId}/messages`,
       {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        // Jamais de ping, même si une mention se glissait
+        body: JSON.stringify({ allowed_mentions: { parse: [] }, ...payload }),
       },
     );
     if (!res.ok) {
@@ -176,7 +178,7 @@ async function deletePublicMessage(state) {
   if (!token || !state?.channelId || !state?.messageId) return;
   const headers = { Authorization: `Bot ${token}` };
   try {
-    const res = await fetch(
+    const res = await fetchDiscord(
       `https://discord.com/api/v10/channels/${state.channelId}/messages/${state.messageId}`,
       { method: "DELETE", headers },
     );
@@ -440,7 +442,7 @@ export async function handleBlackjackCommand(webhookUrl, body, { maxPlayers, tot
 
     if (result.alreadyActive) {
       await patchOriginal(webhookUrl, {
-        content: `Une partie de Blackjack Duel à 2 joueurs est déjà en cours dans <#${result.state.channelId}>, attends qu'elle se termine (ou qu'elle soit abandonnée après ${DELAI_INACTIVITE} sans action).`,
+        content: `Un duel 1v1 est déjà en cours dans <#${result.state.channelId}> : attends qu'il se termine (ou qu'il soit abandonné après ${DELAI_INACTIVITE} sans action).`,
         embeds: [],
         components: [],
       });
@@ -452,7 +454,7 @@ export async function handleBlackjackCommand(webhookUrl, body, { maxPlayers, tot
     const components = buildJoinComponents(result.state);
 
     const token = process.env.DISCORD_TOKEN;
-    const res = await fetch(
+    const res = await fetchDiscord(
       `https://discord.com/api/v10/channels/${channelId}/messages`,
       {
         method: "POST",
@@ -460,7 +462,7 @@ export async function handleBlackjackCommand(webhookUrl, body, { maxPlayers, tot
           Authorization: `Bot ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ embeds: [embed], components }),
+        body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [embed], components }),
       },
     );
     if (!res.ok) {

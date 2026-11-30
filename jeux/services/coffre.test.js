@@ -25,6 +25,8 @@ import {
   readState,
   listParties,
   resetCoffre,
+  writeState,
+  compteursJour,
 } from "./coffre.js";
 import { encodePlateau, decodePlateau } from "./coffreImage.js";
 import {
@@ -34,6 +36,7 @@ import {
   composantsPlateau,
   lireBrouillon,
   ecrireBrouillon,
+  majCompteur,
 } from "../discord/handlers/coffre.js";
 
 // Instants fixes (heure de Paris en hiver = UTC+1, en été = UTC+2)
@@ -102,9 +105,9 @@ test("bilan du jour : joueurs, ouvertures, meilleur", () => {
   assert.deepEqual(b.parEssais, { 2: 1, 3: 1 });
 });
 
-test("horaires : coffre fermé de minuit au cron, ouverture 8h30 l'hiver, 9h30 l'été", () => {
-  assert.equal(heureOuverture(A(12)), 8);
-  assert.equal(heureOuverture(E(12)), 9);
+test("horaires : coffre fermé de minuit au cron, ouverture 8h16 l'hiver, 9h16 l'été", () => {
+  assert.equal(heureOuverture(A(12)), "8h16");
+  assert.equal(heureOuverture(E(12)), "9h16");
   const publie = new Date(A(8)).toISOString();
   assert.ok(jourOuvert(publie, A(23)));
   assert.ok(!jourOuvert(publie, A(1, 21)), "après minuit");
@@ -214,6 +217,56 @@ if (Redis.isFake) {
       await postCoffre("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });
       await postCoffre("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });
       assert.equal(Object.keys(await listParties(1)).length, 0);
+    } finally {
+      globalThis.fetch = vraiFetch;
+      if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;
+      else process.env.DISCORD_TOKEN = tokenAvant;
+      await resetCoffre({ clearManches: true });
+    }
+  });
+
+  test("compteur public : HLEN/SCARD justes, ouverture comptée une fois, un PATCH par 30 s (faux Redis)", async () => {
+    await resetCoffre({ clearManches: true });
+    const vraiFetch = globalThis.fetch;
+    const tokenAvant = process.env.DISCORD_TOKEN;
+    process.env.DISCORD_TOKEN = "test";
+    const patchs = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      if (opts.method === "PATCH") patchs.push(JSON.parse(opts.body));
+      return new Response(JSON.stringify({ id: "m1" }), { status: 200 });
+    };
+    try {
+      const code = ["etoile", "coeur", "triangle", "losange"];
+      const opts = { code, essaisMax: 5, pnj: true };
+      const rate = ["rond", "carre", "etoile", "coeur"];
+      await jouerEssai(1, "u1", rate, opts);
+      await jouerEssai(1, "u1", code, opts);
+      await jouerEssai(1, "u2", rate, opts);
+      await jouerEssai(1, "u3", code, opts);
+      // Essai invalide : pas joueur ; coffre déjà ouvert : pas recompté
+      await jouerEssai(1, "u4", ["rond", "rond", "carre", "etoile"], opts);
+      assert.equal((await jouerEssai(1, "u1", code, opts)).statut, "termine");
+      const attendu = { joueurs: 3, ouverts: 2 };
+      assert.deepEqual(await compteursJour(1), attendu);
+      const bilan = bilanJour(await listParties(1));
+      assert.deepEqual({ joueurs: bilan.joueurs, ouverts: bilan.ouverts }, attendu, "mêmes compteurs que le bilan du cron");
+
+      const state = { phase: "jour", jour: 1, channelId: "c", messageId: "m", embeds: [{ title: "t" }], components: [] };
+      await writeState(state);
+      assert.equal(await majCompteur(state), true);
+      assert.equal(patchs.length, 1);
+      assert.ok(JSON.stringify(patchs[0]).includes("3 joueurs · 2 coffres ouverts"));
+      // Dans les 30 s : pas de PATCH, l'événement apparaîtra au suivant
+      await jouerEssai(1, "u5", code, opts);
+      assert.equal(await majCompteur(state), false);
+      assert.equal(patchs.length, 1);
+      // Limiteur expiré (simulé) : compteurs relus, rien de perdu
+      await new Redis().del("coffre:maj_compteur:1");
+      assert.equal(await majCompteur(state), true);
+      assert.ok(JSON.stringify(patchs[1]).includes("4 joueurs · 3 coffres ouverts"));
+      // Remise à zéro : compteurs effacés
+      await resetCoffre({ clearManches: true });
+      assert.deepEqual(await compteursJour(1), { joueurs: 0, ouverts: 0 });
     } finally {
       globalThis.fetch = vraiFetch;
       if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;

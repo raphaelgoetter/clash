@@ -10,6 +10,7 @@
 // api/discord/interactions.js.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadGobeletConfig,
   readState,
@@ -60,12 +61,15 @@ import {
   creneauJouable,
   creneauDepuis,
   messageHorsCreneau,
+  debutJournee,
 } from "../../services/creneaux.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
-// Deux mains par jour (creneaux.js) : journée 8h30-20h, soir 20h-8h, chacune
-// avec ses propres combinaisons réalisées et son Joker
+// Deux mains par jour (creneaux.js) : journée 8h30-20h (dès la publication
+// l'été, debutJournee()), soir 20h-8h, chacune avec ses propres combinaisons
+// réalisées et son Joker
 const EMOJI_CRENEAU = { [JOURNEE]: "☀️", [SOIR]: "🌙" };
+const debut = () => debutJournee("gobelet");
 const DE_CRENEAU = { [JOURNEE]: "de la journée", [SOIR]: "du soir" };
 
 const GOBELET_COLOR = 0x9b59b6;
@@ -151,7 +155,7 @@ async function formatBilanJour({ results, resultsSoir }) {
 
 // ── Embed / composants du jour d'annonce ───────────────────────────
 // Tous les jeux spéciaux ont au moins un jour de présentation avant le
-// Jour 1 (voir jeux/CONTRIBUTING.md) : le lancement manuel publie cette annonce,
+// Jour 1 (voir jeux/docs/jeux-speciaux.md) : le lancement manuel publie cette annonce,
 // le cron du lendemain publie le Jour 1.
 
 function buildAnnonceEmbed(config) {
@@ -160,14 +164,14 @@ function buildAnnonceEmbed(config) {
     description: [
       "Un nouveau jeu arrive sur l'Arène : lance tes dés façon Yahtzee et réalise les meilleures combinaisons !",
       "",
-      `📅 **${config.duree_jours} jours de jeu**, à partir de demain : deux mains par jour (8h30-20h, puis 20h-8h), 5 dés et jusqu'à 2 relances pour marquer un maximum de points.`,
+      `📅 **${config.duree_jours} jours de jeu**, à partir de demain : deux mains par jour (${debut()}-20h, puis 20h-8h), 5 dés et jusqu'à 2 relances pour marquer un maximum de points.`,
       "",
       "Plus d'infos ? Clique sur *Règles* ci-dessous.",
     ].join("\n"),
     color: GOBELET_COLOR,
     image: { url: GOBELET_START_IMAGE_URL },
     footer: {
-      text: "La partie commence demain à 8h30.",
+      text: `La partie commence demain à ${debut()}.`,
     },
   };
 }
@@ -227,7 +231,7 @@ function buildTodaySection() {
     "## 🎲 À toi de jouer",
     "Clique sur **Jouer** pour lancer tes 5 dés. Tu pourras ensuite conserver les dés de ton choix et relancer les autres, deux fois de suite.",
     "",
-    "☀️ Main de la journée de 8h30 à 20h, 🌙 main du soir de 20h à 8h.",
+    `☀️ Main de la journée de ${debut()} à 20h, 🌙 main du soir de 20h à 8h.`,
     "",
     "Consulte **Règles** pour le barème complet des combinaisons.",
   ];
@@ -254,7 +258,7 @@ async function buildDayEmbed(
       url: estPremierJour ? GOBELET_START_IMAGE_URL : GOBELET_GAME_IMAGE_URL,
     },
     footer: {
-      text: "Deux mains par jour : de 8h30 à 20h, puis de 20h à 8h (décompte à 8h).",
+      text: `Deux mains par jour : de ${debut()} à 20h, puis de 20h à 8h (décompte à 8h).`,
     },
   };
 }
@@ -313,7 +317,7 @@ async function buildRevealEmbed(bilan, ranking, manchesHistory, config) {
   }
 
   return {
-    title: "🏁 Jeu du Gobelet : révélation finale",
+    title: "🏁 Jeu du Gobelet : fin de partie",
     description: lines.join("\n"),
     color: GOBELET_COLOR,
     image: { url: GOBELET_START_IMAGE_URL },
@@ -332,7 +336,7 @@ async function publishAndWriteState(
 
   if (previousState?.messageId && previousState?.channelId) {
     try {
-      const delRes = await fetch(
+      const delRes = await fetchDiscord(
         `https://discord.com/api/v10/channels/${previousState.channelId}/messages/${previousState.messageId}`,
         { method: "DELETE", headers: { Authorization: `Bot ${token}` } },
       );
@@ -353,7 +357,7 @@ async function publishAndWriteState(
   // Comme Blackjack, une action est attendue CHAQUE jour (lancer ses dés).
   const roleId = !noPing ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -419,7 +423,7 @@ export async function postGobelet(
   }
 
   // Garde-fou : une partie active sur un AUTRE salon ne doit JAMAIS être
-  // reprise ici (voir jeux/CONTRIBUTING.md, « Salon test / salon public »).
+  // reprise ici (voir jeux/docs/jeux-speciaux.md, « Salon test / salon public »).
   if (state && state.channelId !== channelId) {
     return { wrongChannel: true, activeChannelId: state.channelId };
   }
@@ -584,7 +588,7 @@ export async function postGobelet(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -773,7 +777,7 @@ async function jouer(webhookUrl, jour, discordId, username) {
     // Le créneau se décide à l'heure du clic (heure de Paris)
     const creneau = creneauJouable(state.publishedAt);
     if (!creneau) {
-      await patchOriginal(webhookUrl, messageSeul(messageHorsCreneau(state.publishedAt)));
+      await patchOriginal(webhookUrl, messageSeul(messageHorsCreneau("gobelet", state.publishedAt)));
       return;
     }
     const used = await readUsedCategories(discordId, creneau);
@@ -969,7 +973,7 @@ export async function handleJournal(webhookUrl, discordId) {
     }
     if (state.phase === "annonce") {
       await patchOriginal(webhookUrl, {
-        content: "La partie commence demain à 8h30 !",
+        content: `La partie commence demain à ${debut()} !`,
         embeds: [],
         components: [],
       });
@@ -1048,7 +1052,7 @@ function buildReglesEmbed(config) {
     description: [
       "Lance tes dés deux fois par jour pendant 7 jours pour cumuler des points.",
       "",
-      "**Deux mains par jour, définitives** (heure de Paris) : ☀️ une de 8h30 à 20h, 🌙 une de 20h à 8h. Une main pas finie à la fin de son créneau est jugée sur ses dés.",
+      `**Deux mains par jour, définitives** (heure de Paris) : ☀️ une de ${debut()} à 20h, 🌙 une de 20h à 8h. Une main pas finie à la fin de son créneau est jugée sur ses dés.`,
       "",
       "**Déroulement d'une main :**",
       "🎲 **Jouer** : lance tes 5 dés.",

@@ -7,11 +7,14 @@
 // gérés par api/discord/interactions.js.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadGoblinHuntersConfig,
   loadNarratifs,
   readState,
   writeState,
+  prendreAnnulation,
+  libererAnnulation,
   registerPlayer,
   unregisterPlayer,
   countInscriptions,
@@ -44,6 +47,7 @@ import {
   MINI_JEUX_ROLE_NAME,
 } from "@clash/commun/discordRoles.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { dateCloture as dateClotureCron } from "../../services/horairesCrons.js";
 
 const GOBLINHUNTERS_COLOR = 0x16a34a;
 
@@ -61,14 +65,10 @@ function addDays(date, days) {
   return d;
 }
 
-// Clôture des inscriptions calée sur le cron quotidien du jeu (8h04 UTC),
-// `jours` jours après l'ouverture : c'est ce passage qui annule la partie ou
-// lance le Jour 1.
-function dateCloture(jours) {
-  const d = addDays(new Date(), jours);
-  d.setUTCHours(8, 4, 0, 0);
-  return d.toISOString();
-}
+// Clôture des inscriptions calée sur le cron quotidien du jeu
+// (horairesCrons.js), `jours` jours après l'ouverture : c'est ce passage qui
+// annule la partie ou lance le Jour 1.
+const dateCloture = (jours) => dateClotureCron("goblinhunters", jours);
 
 function formatDateFr(iso) {
   return new Date(iso).toLocaleString("fr-FR", {
@@ -194,7 +194,16 @@ export async function cloturerInscriptions({ dryRun = false } = {}) {
     ? buildAnnulationEmbed(config, count, state)
     : buildClotureEmbed(config, count, state);
   if (dryRun) return { dryRun: true, annulation, inscrits: count, embed };
-  const res = await fetch(
+  if (annulation) {
+    // Même publication qu'au passage du cron : nouveau message avec ping
+    // (une édition sur place ne notifie personne)
+    const r = await publierAnnulation(state.channelId, state, embed, {
+      isPublic: state.isPublic === true,
+      noPing: state.noPing === true,
+    });
+    return { annulation, inscrits: count, ...(r.dejaPubliee ? { dejaPubliee: true } : {}) };
+  }
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${state.channelId}/messages/${state.messageId}`,
     {
       method: "PATCH",
@@ -204,18 +213,33 @@ export async function cloturerInscriptions({ dryRun = false } = {}) {
       },
       body: JSON.stringify({
         embeds: [embed],
-        components: annulation
-          ? []
-          : [{ type: 1, components: [buildInscriptionComponents()[0].components[2]] }],
+        components: [{ type: 1, components: [buildInscriptionComponents()[0].components[2]] }],
       }),
     },
   );
   if (!res.ok) throw new Error(`Erreur édition salon Discord (${res.status})`);
-  await writeState({
-    ...state,
-    ...(annulation ? { termine: true } : { cloture: true }),
-  });
+  await writeState({ ...state, cloture: true });
   return { annulation, inscrits: count };
+}
+
+// Annulation faute d'inscrits, au passage du cron ou au premier clic après
+// la clôture : nouveau message avec ping du rôle, publié une seule fois
+// (verrou `goblinhunters:annulation`, libéré si la publication échoue).
+async function publierAnnulation(channelId, state, embed, { isPublic, noPing }) {
+  if (!(await prendreAnnulation())) return { dejaPubliee: true };
+  try {
+    return await publishAndWriteState(channelId, state, {
+      embed,
+      components: [],
+      noPing,
+      isPublic,
+      estAnnonce: false,
+      termine: true,
+    });
+  } catch (err) {
+    await libererAnnulation();
+    throw err;
+  }
 }
 
 async function desinscrirePartis() {
@@ -562,7 +586,7 @@ function buildOutcomeEmbed(
     : [];
 
   return {
-    title: "🏆 Goblin Hunters : partie terminée !",
+    title: "🏁 Goblin Hunters : fin de partie",
     description: [
       victoireTexte,
       "",
@@ -685,7 +709,7 @@ async function sendGoblinHuntersDM(discordId, embed) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) return false;
   try {
-    const dmRes = await fetch(
+    const dmRes = await fetchDiscord(
       "https://discord.com/api/v10/users/@me/channels",
       {
         method: "POST",
@@ -698,7 +722,7 @@ async function sendGoblinHuntersDM(discordId, embed) {
     );
     if (!dmRes.ok) return false;
     const { id: dmChannelId } = await dmRes.json();
-    await fetch(
+    await fetchDiscord(
       `https://discord.com/api/v10/channels/${dmChannelId}/messages`,
       {
         method: "POST",
@@ -890,7 +914,7 @@ export async function postGoblinHunters(
   }
 
   // Garde-fou : une partie active sur un AUTRE salon ne doit jamais être
-  // reprise ici (même incident/principe que Boss Raid, voir jeux/CONTRIBUTING.md).
+  // reprise ici (même incident/principe que Boss Raid, voir jeux/docs/jeux-speciaux.md).
   if (state && state.channelId !== channelId) {
     return { wrongChannel: true, activeChannelId: state.channelId };
   }
@@ -902,7 +926,7 @@ export async function postGoblinHunters(
   // 1) Aucun état -> ouverture de la fenêtre d'inscription. Interroge le
   // vrai compteur (pas 0 en dur) : en production personne n'est encore
   // inscrit à ce stade, mais le flux de test recommandé seed le faux pool
-  // AVANT d'ouvrir (voir goblinhunters:seed-test-pool, jeux/CONTRIBUTING.md).
+  // AVANT d'ouvrir (voir goblinhunters:seed-test-pool, jeux/docs/jeux-speciaux.md).
   if (!state) {
     const closingAt = dateCloture(config.fenetre_inscription_jours);
     const initialCount = await countInscriptions();
@@ -926,6 +950,7 @@ export async function postGoblinHunters(
       embed,
       components,
       noPing,
+      isPublic,
       estAnnonce: true,
       extraState: {
         phase: "inscription",
@@ -958,7 +983,8 @@ export async function postGoblinHunters(
       return publishAndWriteState(channelId, state, {
         embed,
         components,
-        noPing: true,
+        noPing,
+        isPublic,
         estAnnonce: false,
         extraState: {},
       });
@@ -968,13 +994,8 @@ export async function postGoblinHunters(
       const embed = buildAnnulationEmbed(config, count, state);
       if (dryRun)
         return { dryRun: true, phase: "inscription", annulation: true, embed };
-      const r = await publishAndWriteState(channelId, state, {
-        embed,
-        components: [],
-        noPing,
-        estAnnonce: false,
-        termine: true,
-      });
+      const r = await publierAnnulation(channelId, state, embed, { isPublic, noPing });
+      if (r.dejaPubliee) return { skipped: true, reason: "annulationDejaPubliee" };
       return { ...r, annulation: true };
     }
 
@@ -1020,6 +1041,7 @@ export async function postGoblinHunters(
       embed,
       components,
       noPing,
+      isPublic,
       estAnnonce: false,
       mentions: joueurs.map((j) => j.discordId),
       extraState: {},
@@ -1101,6 +1123,7 @@ export async function postGoblinHunters(
       embed,
       components: [],
       noPing,
+      isPublic,
       estAnnonce: false,
       termine: true,
       extraState: { termine: true },
@@ -1123,6 +1146,7 @@ export async function postGoblinHunters(
     embed,
     components,
     noPing,
+    isPublic,
     estAnnonce: false,
     estJour: true,
     extraState: {},
@@ -1142,6 +1166,7 @@ async function publishAndWriteState(
     embed,
     components,
     noPing,
+    isPublic = false,
     estAnnonce,
     // Jours 2 et suivants : ping du rôle (le Jour 1 mentionne les inscrits)
     estJour = false,
@@ -1151,12 +1176,14 @@ async function publishAndWriteState(
     mentions = null,
   },
 ) {
+  // ⚠️ Jamais de ping hors salon public (annulation déclenchée par un clic comprise)
+  if (!isPublic) noPing = true;
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
 
   if (previousState?.messageId && previousState?.channelId) {
     try {
-      const delRes = await fetch(
+      const delRes = await fetchDiscord(
         `https://discord.com/api/v10/channels/${previousState.channelId}/messages/${previousState.messageId}`,
         { method: "DELETE", headers: { Authorization: `Bot ${token}` } },
       );
@@ -1178,7 +1205,7 @@ async function publishAndWriteState(
       ? await getRoleIdByName(MINI_JEUX_ROLE_NAME)
       : null;
 
-  const res = await fetch(
+  const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
       method: "POST",
@@ -1209,6 +1236,9 @@ async function publishAndWriteState(
     messageId: message.id,
     publishedAt: new Date().toISOString(),
     termine,
+    // Relus par l'annulation au premier clic après la clôture
+    isPublic,
+    noPing,
   });
 
   return { embed, message, termine };
@@ -1219,7 +1249,7 @@ async function publishAndWriteState(
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -1255,7 +1285,7 @@ async function refreshInscriptionMessage(botToken, config) {
     // variante est postée, et le compteur à jour prime sur le texte exact.
     const embed = buildInscriptionRappelEmbed(config, count, state.closingAt);
     const components = buildInscriptionComponents(count);
-    await fetch(
+    await fetchDiscord(
       `https://discord.com/api/v10/channels/${state.channelId}/messages/${state.messageId}`,
       {
         method: "PATCH",
@@ -1906,7 +1936,7 @@ function buildMessagerieComponents({ alive, alreadySent }) {
 }
 
 // Contenu de la Modal ouverte par le bouton "Écrire un message" — voir
-// jeux/CONTRIBUTING.md (« Interactions Discord ») pour le mécanisme (réponse synchrone type:9).
+// jeux/docs/mini-jeux.md (« Interactions Discord ») pour le mécanisme (réponse synchrone type:9).
 export function buildMessagerieModal() {
   return {
     custom_id: "goblinhunters_messagerie_modal",

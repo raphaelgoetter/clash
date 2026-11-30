@@ -12,23 +12,27 @@
 //   fois.
 // Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
-// custom_id : grilleduel_poser:<colonne> (contre Kévina),
-// grilleduel_poser:<colonne>:pvp (1v1), grilleduel_ouvrir (bouton Jouer du
-// message public), grilleduel_regles.
+// custom_id : grilleduel_poser:<colonne>:<coup> (contre Kévina),
+// grilleduel_poser:<colonne>:<coup>:pvp (1v1 ; <coup> = d.coups à
+// l'affichage : un clic sur une vue dépassée, double clic compris, est
+// refusé ; sans <coup>, ancien bouton accepté), grilleduel_ouvrir (bouton
+// Jouer du message public), grilleduel_regles, grilleduel_abandon[:pvp]
+// (🏳️, demande confirmation), grilleduel_abandon_ok[:pvp] /
+// grilleduel_abandon_non[:pvp].
 //
 // Service : jeux/services/grilleDuel.js (Redis),
 // règles : jeux/services/grilleRules.js.
 // ============================================================
 
-import { ligneChances } from "../../services/chancesKevina.js";
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   agirDuel,
   agirPvp,
   enregistrerMessagePvp,
   loadDuelConfig,
-  majHighScore,
   nouveauDuel,
   ouvrirPvp,
+  readDuel,
   readPvp,
   rejoindrePvp,
   siegeDe,
@@ -55,8 +59,6 @@ const WEBHOOK_VALIDITE_MS = 14 * 60_000;
 export const MOI = "bleu";
 export const ADV = "rouge";
 const CASE_VIDE = "⬛";
-// Même emoji que le high score du Gobelet Duel
-const EMOJI_HIGHSCORE = "<:topplayers:1563107730397601792>";
 // Dés détruits : affichés 💥, encore à leur place, le temps d'une étape
 // avant leur disparition (plus lisible qu'un effacement brutal)
 const EXPLOSION = "💥";
@@ -97,7 +99,7 @@ const urlMessage = (webhookUrl) => (webhookUrl.includes("/messages/") ? webhookU
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    const res = await fetch(urlMessage(webhookUrl), {
+    const res = await fetchDiscord(urlMessage(webhookUrl), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -118,7 +120,7 @@ async function patchOriginal(webhookUrl, payload) {
 async function supprimerOriginal(webhookUrl) {
   if (!webhookUrl) return false;
   try {
-    const res = await fetch(urlMessage(webhookUrl), { method: "DELETE" });
+    const res = await fetchDiscord(urlMessage(webhookUrl), { method: "DELETE" });
     return res.ok;
   } catch (err) {
     console.error("[Bang] Échec DELETE:", err.message);
@@ -132,7 +134,7 @@ async function supprimerOriginal(webhookUrl) {
 async function envoyerEphemere(webhookUrl, payload) {
   if (!webhookUrl) return null;
   try {
-    const res = await fetch(`${webhookUrl}?wait=true`, {
+    const res = await fetchDiscord(`${webhookUrl}?wait=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, flags: 64 }),
@@ -155,7 +157,7 @@ async function messageSalon(method, channelId, messageId, payload) {
   if (!token || !channelId) return null;
   const url = `https://discord.com/api/v10/channels/${channelId}/messages${messageId ? `/${messageId}` : ""}`;
   try {
-    const res = await fetch(url, {
+    const res = await fetchDiscord(url, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -253,6 +255,7 @@ const ERREURS = {
   termine: "La partie est terminée.",
   pasTonTour: "Ce n'est pas ton tour.",
   pleine: "Cette colonne est pleine.",
+  perime: "Le plateau a changé depuis : rejoue sur celui-ci.",
   pasJoueur: "Tu ne joues pas dans ce duel.",
   lobby: "En attente d'un adversaire.",
 };
@@ -271,7 +274,23 @@ const BOUTON_REGLES = {
 
 const boutonsFin = () => [{ type: 1, components: [BOUTON_REGLES] }];
 
+// 🏳️ : abandon, après confirmation (défaite, la série est perdue)
+const boutonAbandon = (sfx) => ({ type: 2, style: 2, emoji: { name: "🏳️" }, custom_id: `grilleduel_abandon${sfx}` });
+
+function boutonsConfirmation(sfx) {
+  return [
+    {
+      type: 1,
+      components: [
+        { type: 2, style: 4, label: "Abandonner", emoji: { name: "🏳️" }, custom_id: `grilleduel_abandon_ok${sfx}` },
+        { type: 2, style: 2, label: "Annuler", custom_id: `grilleduel_abandon_non${sfx}` },
+      ],
+    },
+  ];
+}
+
 function titreFin(d, moi, A, raison) {
+  if (d.abandon) return d.gagnant === moi ? `🏆 Victoire ! ${A.Sujet} abandonne.` : "🏳️ Tu abandonnes.";
   const s = { moi: scoreGrille(d.grilles[moi]), adv: scoreGrille(d.grilles[adversaire(moi)]) };
   if (d.gagnant === "nul") return `🤝 Match nul (${s.moi} à ${s.adv})`;
   if (raison === "delai") {
@@ -283,8 +302,11 @@ function titreFin(d, moi, A, raison) {
 // Vue de fin : une phrase seulement, le plateau final et les scores sont
 // déjà dans le message public posté au même moment.
 function vueFin(d, { moi, A, raison }) {
-  const fin =
-    raison === "delai"
+  const fin = d.abandon
+    ? d.gagnant === moi
+      ? `${A.Sujet} abandonne.`
+      : "Tu abandonnes."
+    : raison === "delai"
       ? d.gagnant === moi
         ? `${A.Sujet} n'a pas joué à temps.`
         : "Tu n'as pas joué à temps."
@@ -311,45 +333,64 @@ function vueFin(d, { moi, A, raison }) {
 }
 
 // Vue d'un joueur : résultat de la dernière action (`texte`), plateau, dé à
-// poser et une colonne par bouton (à son tour), attente (1v1) ou fin.
-// `ctx` : { moi (siège du moteur), A (adversaire), pvp, echeance, raison,
+// poser et une colonne par bouton puis 🏳️ (à son tour), attente (1v1) ou fin.
+// `ctx` : { moi (siège du moteur), A (adversaire), pvp, limite (texte), raison,
 // grilles (étape d'explosion : plateau affiché à la place de d.grilles,
-// dé à poser masqué et boutons grisés) }
+// dé à poser masqué et boutons grisés), confirmerAbandon (question à la
+// place du dé et des boutons de jeu) }
 function buildVue(
   d,
-  { texte = null, moi = "joueur", A = BOT, pvp = false, echeance = null, raison = null, grilles = null } = {},
+  {
+    texte = null,
+    moi = "joueur",
+    A = BOT,
+    pvp = false,
+    limite = null,
+    raison = null,
+    grilles = null,
+    confirmerAbandon = false,
+  } = {},
 ) {
   if (d.termine) return vueFin(d, { moi, A, raison });
   const monTour = d.actif === moi;
-  const lignes = [
-    ...(texte ? [texte, ""] : []),
-    ...plateau(grilles ? { ...d, grilles } : d, moi, { moi: "Toi", adv: `${A.emoji} ${A.Sujet}` }),
-    "",
-    ...(monTour
-      ? [`# Ton dé : ${grilles ? "⏳" : formatDie(d.de, MOI)}`, ...(echeance && !grilles ? [`⏰ Limite <t:${echeance}:R>.`] : [])]
-      : [
-          `⏳ Au tour ${A.de}${echeance ? `, limite <t:${echeance}:R>` : ""}.`,
-          // Dé adverse connu avant qu'il ne le pose (comme la carte dans Punto)
-          ...(d.de && !grilles ? [`Dé ${A.de} : ${formatDie(d.de, ADV)}`] : []),
-        ]),
-  ];
+  const sfx = pvp ? ":pvp" : "";
+  const vuePlateau = plateau(grilles ? { ...d, grilles } : d, moi, { moi: "Toi", adv: `${A.emoji} ${A.Sujet}` });
+  const lignes = confirmerAbandon
+    ? ["🏳️ **Abandonner la partie ?** Ce sera une défaite.", "", ...vuePlateau]
+    : [
+        ...(texte ? [texte, ""] : []),
+        ...vuePlateau,
+        "",
+        ...(monTour
+          ? [`# Ton dé : ${grilles ? "⏳" : formatDie(d.de, MOI)}`, ...(limite && !grilles ? [`⏰ Limite : ${limite}.`] : [])]
+          : [
+              `⏳ Au tour ${A.de}${limite ? ` (${limite})` : ""}.`,
+              // Dé adverse connu avant qu'il ne le pose (comme la carte dans Punto)
+              ...(d.de && !grilles ? [`Dé ${A.de} : ${formatDie(d.de, ADV)}`] : []),
+            ]),
+      ];
   const titre = `💣 Bang! · ${pvp ? (monTour ? "À toi !" : `contre ${A.Sujet}`) : "contre Kévina"}`;
   const embed = { title: titre, description: lignes.join("\n").slice(0, 4096), color: GRILLE_COLOR };
+  if (confirmerAbandon) return { embeds: [embed], components: boutonsConfirmation(sfx) };
+  // Contre Kévina, ce n'est jamais son tour qu'en pleine réflexion : pas d'abandon
   // Bouton Règles : sur le message public seulement (jamais en double)
-  if (!monTour) return { embeds: [embed], components: [] };
-  const sfx = pvp ? ":pvp" : "";
+  if (!monTour) return { embeds: [embed], components: pvp ? [{ type: 1, components: [boutonAbandon(sfx)] }] : [] };
   return {
     embeds: [embed],
     components: [
       {
         type: 1,
-        components: COLONNES.map((col, c) => ({
+        components: [
+          ...COLONNES.map((col, c) => ({
           type: 2,
           style: 1,
           label: col.nom,
-          custom_id: `grilleduel_poser:${c}${sfx}`,
+          // Numéro du coup affiché : un clic sur une vue dépassée est refusé
+          custom_id: `grilleduel_poser:${c}:${d.coups}${sfx}`,
           disabled: Boolean(grilles) || d.grilles[moi][c].length >= HAUTEUR,
-        })),
+          })),
+          boutonAbandon(sfx),
+        ],
       },
     ],
   };
@@ -365,6 +406,8 @@ function buildReglesEmbed(config) {
       "**✖️ Combos** : dans une colonne, des dés identiques se multiplient. Chaque valeur compte valeur × nombre de dés × nombre de dés : deux 4 valent (4 + 4) × 2 = 16, trois 3 valent 9 × 3 = 27.",
       "**💥 Destruction** : poser un dé détruit tous les dés de même valeur dans la colonne d'en face de ton adversaire. Les dés restants se resserrent vers le centre.",
       "**🏁 Fin** : dès qu'une grille est pleine. Le plus haut total gagne.",
+      "**🤝 Match nul** : les deux totaux sont égaux.",
+      "**🏳️ Abandon** : défaite immédiate (après confirmation).",
       "",
       `⏰ ${plural(config.delai_tour_minutes, "minute")} par coup, sinon défaite.`,
     ].join("\n"),
@@ -386,7 +429,10 @@ function poserAvecExplosion(d, id, colonne) {
   return { r, explosion };
 }
 
-function actionPoser(d, moi, colonne, A) {
+// `coup` : numéro du coup affiché par la vue cliquée (d.coups), null pour
+// un ancien bouton sans numéro (accepté).
+function actionPoser(d, moi, colonne, A, coup = null) {
+  if (!d.termine && coup !== null && coup !== d.coups) return { erreur: "perime" };
   const { r, explosion } = poserAvecExplosion(d, moi, colonne);
   if (r.erreur) {
     return { erreur: d.termine ? "termine" : d.actif !== moi ? "pasTonTour" : "pleine" };
@@ -413,11 +459,9 @@ function messageSolo(d, pseudo, config, { grilles = null, actif = d.actif } = {}
         description: [
           actif === "bot"
             ? `⏳ Kévina réfléchit…${d.de && !grilles ? ` Dé à poser : ${formatDie(d.de, ADV)}` : ""}`
-            : `Au tour de **${pseudo}**${grilles ? "." : `, dé à poser : ${formatDie(d.de, MOI)}, limite <t:${echeanceSolo(d, config)}:R>`}`,
+            : `Au tour de **${pseudo}**${grilles ? "." : ` (${dureeLimite(config)}), dé à poser : ${formatDie(d.de, MOI)}.`}`,
           "",
           ...plateauPublic(grilles ? { ...d, grilles } : d, pseudo, "🤖 Kévina"),
-          "",
-          ligneChances("grille"),
         ]
           .join("\n")
           .slice(0, 4096),
@@ -433,13 +477,17 @@ async function majSalonSolo(d, pseudo, config, etape) {
   if (d.salon) await messageSalon("PATCH", d.salon.channelId, d.salon.messageId, messageSolo(d, pseudo ?? "?", config, etape));
 }
 
+// Limite d'un coup en texte fixe (« 2 minutes ») : un horodatage relatif
+// <t:…:R> s'afficherait dans la langue du client Discord
+const dureeLimite = (config) => plural(config.delai_tour_minutes, "minute");
+
 // Échéance du coup du joueur contre Kévina (secondes)
 const echeanceSolo = (d, config) => Math.floor(((d.tourDepuis ?? Date.now()) + config.delai_tour_minutes * 60_000) / 1000);
 
 // Vue du joueur contre Kévina : limite de son coup (à son tour seulement),
 // raison de la fin.
 const vueSolo = (d, config, opts = {}) =>
-  buildVue(d, { ...opts, echeance: d.actif === "joueur" ? echeanceSolo(d, config) : null, raison: d.delai ? "delai" : null });
+  buildVue(d, { ...opts, limite: d.actif === "joueur" ? dureeLimite(config) : null, raison: d.delai ? "delai" : null });
 
 // Lance une nouvelle partie (remplace une éventuelle partie en cours) :
 // plateau public dans le salon, puis vue éphémère du joueur EN DESSOUS. La
@@ -482,12 +530,44 @@ function recitFin(d, nom) {
   return `${fin}${issue} ${s(g)} à ${s(adversaire(g))}`;
 }
 
+// ── Séries de victoires (messages de fin) ────────────────────────────
+
+// Série cassée signalée à partir de 2 victoires (« 💔 Fin de la série… »)
+const SERIE_CASSEE_MIN = 2;
+const victoires = (n) => (n > 1 ? `${n} victoires d'affilée` : `${n} victoire`);
+const deNom = (pseudo) => (/^[aeiouyhàâéèêëîïôûAEIOUYHÀÂÉÈÊËÎÏÔÛ]/.test(pseudo) ? `d'${pseudo}` : `de ${pseudo}`);
+
+// « 🔥 Série de X : 4 victoires d'affilée · Record : Y (7) », puis
+// « 💔 Fin de la série de Z (5) ». `gagnant` : { nom, serie } ou null,
+// `perdant` : { nom, avant } ou null, `libelleSerie(nom)`.
+function lignesSeries({ gagnant, perdant, record, libelleSerie, libelleRecord }) {
+  const rec = record ? `${libelleRecord} : ${record.username ?? "?"} (${record.serie})` : null;
+  const lignes = [];
+  if (gagnant) lignes.push([`🔥 ${libelleSerie(gagnant.nom)} : ${victoires(gagnant.serie)}`, rec].filter(Boolean).join(" · "));
+  else if (rec) lignes.push(rec);
+  if (perdant && perdant.avant >= SERIE_CASSEE_MIN) lignes.push(`💔 Fin de la série ${deNom(perdant.nom)} (${perdant.avant})`);
+  return lignes;
+}
+
 // Fin d'une partie contre Kévina : message public (non éphémère) dans le
-// salon, plateau final compris, seul message de fin (la vue éphémère est
-// supprimée), high score compris. Pseudo en clair, jamais de mention.
-function messageFinalSolo(d, pseudo, highScore = null) {
+// salon, plateau final et série compris, seul message de fin (la vue
+// éphémère est supprimée). Pseudo en clair, jamais de mention.
+function messageFinalSolo(d, pseudo) {
+  const s = d.series;
+  const series = s
+    ? lignesSeries({
+        // Match nul : série intacte, rappelée si elle est en cours
+        gagnant: d.gagnant !== "bot" && s.serie > 0 ? { nom: pseudo, serie: s.serie } : null,
+        perdant: d.gagnant === "bot" ? { nom: pseudo, avant: s.avant } : null,
+        record: s.record,
+        libelleSerie: () => "Série",
+        libelleRecord: "Record",
+      })
+    : [];
   const recit = recitFin(d, (siege) => (siege === "bot" ? "Kévina" : pseudo));
-  const resultat = d.delai
+  const resultat = d.abandon
+    ? `🏳️ ${pseudo} abandonne face à Kévina.`
+    : d.delai
     ? `⏰ ${pseudo} n'a pas joué à temps : Kévina gagne.`
     : d.gagnant === "nul"
       ? `🤝 ${recit}.`
@@ -502,7 +582,7 @@ function messageFinalSolo(d, pseudo, highScore = null) {
           resultat,
           "",
           ...plateauPublic(d, pseudo, "🤖 Kévina"),
-          ...(highScore ? ["", `${EMOJI_HIGHSCORE} High score : ${highScore.username ?? "?"} (${plural(highScore.points, "pt")})`] : []),
+          ...(series.length ? ["", ...series] : []),
         ].join("\n").slice(0, 4096),
         color: GRILLE_COLOR,
       },
@@ -511,13 +591,13 @@ function messageFinalSolo(d, pseudo, highScore = null) {
   };
 }
 
-async function executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo } = {}) {
+async function executerSolo(webhookUrl, discordId, colonne, coup, { channelId, pseudo } = {}) {
   const config = await loadDuelConfig();
   // Réflexion de Kévina tirée d'avance : le chrono du joueur repart après
   // les étapes affichées (explosions, réflexion)
   const reflexion = REFLEXION_MS.min + Math.random() * (REFLEXION_MS.max - REFLEXION_MS.min);
   const { duel, resultat } = await agirDuel(discordId, (d) => {
-    const r = actionPoser(d, "joueur", colonne, BOT);
+    const r = actionPoser(d, "joueur", colonne, BOT, coup);
     if (r.erreur) return r;
     const lignes = [r.texte];
     // Étapes avant la vue finale : explosion du coup du joueur, réflexion
@@ -535,17 +615,9 @@ async function executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo 
     }
     const decalageMs = etapes.reduce((t, e) => t + (e.reflexion ? reflexion : DELAI_EXPLOSION_MS), 0);
     return { texte: lignes.join("\n"), vientDeFinir: d.termine, etapes, coup: true, decalageMs };
-  });
+  }, { nom: pseudo });
   if (!duel) {
-    await patchOriginal(webhookUrl, {
-      embeds: [
-        {
-          description: "⏰ Aucune partie en cours. Relance `/bang` !",
-          color: GRILLE_COLOR,
-        },
-      ],
-      components: [],
-    });
+    await patchOriginal(webhookUrl, AUCUNE_PARTIE_SOLO);
     return;
   }
   for (const etape of resultat.etapes ?? []) {
@@ -561,7 +633,7 @@ async function executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo 
     await Promise.all([patchOriginal(webhookUrl, buildVue(duel, etape)), majSalonSolo(duel, pseudo, config, etape)]);
     await pause(DELAI_EXPLOSION_MS);
   }
-  if ((resultat.vientDeFinir || resultat.delai) && (await publierFinSolo(webhookUrl, channelId, discordId, duel, pseudo))) return;
+  if ((resultat.vientDeFinir || resultat.delai) && (await publierFinSolo(webhookUrl, channelId, duel, pseudo))) return;
   await Promise.all([
     patchOriginal(webhookUrl, vueSolo(duel, config, { texte: resultat.erreur ? avertissement(resultat.erreur) : resultat.texte })),
     // Fin (repli) : plateau public déjà remplacé par le récapitulatif
@@ -573,11 +645,9 @@ async function executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo 
 // Fin contre Kévina : récapitulatif dans un NOUVEAU message (visible en bas
 // du salon), plateau public supprimé (repli : édité en récapitulatif), vue
 // éphémère supprimée. Faux si le POST ou la suppression de la vue a échoué
-// (l'appelant affiche alors la vue de fin). High score : grille pleine
-// seulement, pas sur un délai dépassé.
-async function publierFinSolo(webhookUrl, channelId, discordId, duel, pseudo) {
-  const highScore = duel.delai ? null : await majHighScore(discordId, pseudo, scoreGrille(duel.grilles.joueur));
-  const final = messageFinalSolo(duel, pseudo ?? "?", highScore);
+// (l'appelant affiche alors la vue de fin).
+async function publierFinSolo(webhookUrl, channelId, duel, pseudo) {
+  const final = messageFinalSolo(duel, pseudo ?? "?");
   const { salon } = duel;
   const ok = await messageSalon("POST", salon?.channelId ?? channelId, null, final);
   if (salon) {
@@ -592,16 +662,42 @@ async function publierFinSolo(webhookUrl, channelId, discordId, duel, pseudo) {
 async function surveillerDelaiSolo(webhookUrl, discordId, d, config, { channelId, pseudo }) {
   if (d.termine) return;
   await pause(Math.max(0, echeanceSolo(d, config) * 1000 - Date.now()) + 1000);
-  const { duel, resultat } = await agirDuel(discordId, () => ({}));
-  if (duel && resultat.delai && !(await publierFinSolo(webhookUrl, channelId, discordId, duel, pseudo))) {
+  const { duel, resultat } = await agirDuel(discordId, () => ({}), { nom: pseudo });
+  if (duel && resultat.delai && !(await publierFinSolo(webhookUrl, channelId, duel, pseudo))) {
     await patchOriginal(webhookUrl, vueSolo(duel, config));
   }
 }
 
-// ── 1v1 ──────────────────────────────────────────────────────────────
+const AUCUNE_PARTIE_SOLO = {
+  embeds: [
+    {
+      description: "⏰ Aucune partie en cours. Relance `/bang` !",
+      color: GRILLE_COLOR,
+    },
+  ],
+  components: [],
+};
 
-const echeanceDe = (partie, config) =>
-  Math.floor((partie.dernierCoupAt + config.delai_tour_minutes * 60_000) / 1000);
+// [🏳️] confirmé contre Kévina : défaite, série perdue.
+async function abandonSolo(webhookUrl, discordId, { channelId, pseudo } = {}) {
+  const { duel, resultat } = await agirDuel(
+    discordId,
+    (d) => {
+      if (d.termine) return { erreur: "termine" };
+      Object.assign(d, { termine: true, gagnant: "bot", abandon: "joueur" });
+      return {};
+    },
+    { nom: pseudo },
+  );
+  if (!duel) {
+    await patchOriginal(webhookUrl, AUCUNE_PARTIE_SOLO);
+    return;
+  }
+  if (!resultat.erreur && (await publierFinSolo(webhookUrl, channelId, duel, pseudo))) return;
+  await patchOriginal(webhookUrl, vueSolo(duel, await loadDuelConfig()));
+}
+
+// ── 1v1 ──────────────────────────────────────────────────────────────
 
 function memoriserWebhook(partie, discordId, webhookUrl) {
   if (webhookUrl) partie.webhooks[discordId] = { url: webhookUrl, at: Date.now() };
@@ -614,7 +710,7 @@ function webhookValide(partie, discordId) {
 
 // Vue éphémère d'un joueur du 1v1 (lobby, partie, fin). Sans `texte`, le
 // dernier coup adverse est raconté. `grilles` : étape d'explosion.
-function vuePvp(partie, config, discordId, texte = null, grilles = null) {
+function vuePvp(partie, config, discordId, texte = null, grilles = null, { confirmerAbandon = false } = {}) {
   if (partie.statut === "lobby") {
     return {
       embeds: [
@@ -640,9 +736,10 @@ function vuePvp(partie, config, discordId, texte = null, grilles = null) {
     moi,
     A,
     pvp: true,
-    echeance: echeanceDe(partie, config),
+    limite: dureeLimite(config),
     raison: partie.raisonFin,
     grilles,
+    confirmerAbandon,
   });
 }
 
@@ -683,7 +780,7 @@ function messagePublic(partie, config, grilles = null) {
         // Plateau neutre à petits dés, suivi par le salon ; chaque joueur
         // joue depuis sa vue éphémère
         description: [
-          `Au tour de **${nom(d.actif)}**${grilles ? "" : `, dé à poser : ${formatDie(d.de, d.actif === "joueur" ? MOI : ADV)}`}, limite <t:${echeanceDe(partie, config)}:R>`,
+          `Au tour de **${nom(d.actif)}** (${dureeLimite(config)})${grilles ? "" : `, dé à poser : ${formatDie(d.de, d.actif === "joueur" ? MOI : ADV)}`}.`,
           "",
           ...plateauPublic(grilles ? { ...d, grilles } : d, nom("joueur"), nom("bot")),
         ].join("\n").slice(0, 4096),
@@ -708,16 +805,30 @@ function messageFinal(partie) {
   const nom = (siege) => partie.noms?.[partie.sieges[siege]] ?? "?";
   const g = d.gagnant;
   const resultat =
-    partie.raisonFin === "delai"
+    partie.raisonFin === "abandon"
+      ? `🏳️ ${nom(adversaire(g))} abandonne : ${nom(g)} remporte le duel.`
+      : partie.raisonFin === "delai"
       ? `🏆 ${nom(g)} remporte le duel : ${nom(adversaire(g))} n'a pas joué à temps.`
       : g === "nul"
         ? `🤝 ${recitFin(d, nom)}.`
         : `🏆 ${recitFin(d, nom)} !`;
+  const s = partie.series;
+  const series = s
+    ? lignesSeries({
+        gagnant: g !== "nul" ? { nom: nom(g), serie: s[g].serie } : null,
+        perdant: g !== "nul" ? { nom: nom(adversaire(g)), avant: s[adversaire(g)].avant } : null,
+        record: s.record,
+        libelleSerie: (n) => `Série ${deNom(n)}`,
+        libelleRecord: "Record 1v1",
+      })
+    : [];
   return {
     embeds: [
       {
         title: `💣 Bang! · ${titreGagnant(g, nom)}`,
-        description: [resultat, "", ...plateauPublic(d, nom("joueur"), nom("bot"))].join("\n").slice(0, 4096),
+        description: [resultat, "", ...plateauPublic(d, nom("joueur"), nom("bot")), ...(series.length ? ["", ...series] : [])]
+          .join("\n")
+          .slice(0, 4096),
         color: GRILLE_COLOR,
       },
     ],
@@ -778,7 +889,7 @@ async function rattraperPvp(partie, config) {
 }
 
 // Fin au délai sans attendre un clic : sinon le message public reste figé
-// « au tour de X, limite il y a … » jusqu'à la prochaine interaction. Après
+// « au tour de X » jusqu'à la prochaine interaction. Après
 // un coup, l'invocation attend l'échéance (+1 s) puis clôt la partie si
 // personne n'a joué entre-temps (`verifierDelai()` dans `agirPvp`).
 async function surveillerDelai(partie, config, discordId, webhookUrl) {
@@ -884,13 +995,13 @@ export async function handleGrilleOuvrir(webhookUrl, body) {
   }
 }
 
-async function executerPvp(webhookUrl, discordId, colonne) {
+async function executerPvp(webhookUrl, discordId, colonne, coup) {
   const { partie, config, resultat } = await agirPvp((p) => {
     const moi = siegeDe(p, discordId);
     if (!moi) return { erreur: p.statut === "lobby" ? "lobby" : "pasJoueur" };
     memoriserWebhook(p, discordId, webhookUrl);
     if (p.statut !== "enCours") return { erreur: "termine" };
-    const r = actionPoser(p.duel, moi, colonne, nomsAdv(p, moi));
+    const r = actionPoser(p.duel, moi, colonne, nomsAdv(p, moi), coup);
     return r.erreur ? r : { ...r, coup: true };
   });
   if (!partie) {
@@ -910,12 +1021,72 @@ async function executerPvp(webhookUrl, discordId, colonne) {
   await patchOriginal(webhookUrl, vuePvp(partie, config, discordId, texte));
 }
 
+// [🏳️] confirmé en 1v1 : défaite, l'adversaire remporte le duel.
+async function abandonPvp(webhookUrl, discordId) {
+  const { partie, config, resultat } = await agirPvp((p) => {
+    const moi = siegeDe(p, discordId);
+    if (!moi) return { erreur: "pasJoueur" };
+    memoriserWebhook(p, discordId, webhookUrl);
+    if (p.statut !== "enCours") return { erreur: "termine" };
+    Object.assign(p.duel, { termine: true, gagnant: adversaire(moi), abandon: moi });
+    p.raisonFin = "abandon";
+    return {};
+  });
+  if (!partie) {
+    await patchOriginal(webhookUrl, AUCUNE_PARTIE_PVP);
+    return;
+  }
+  if (resultat.erreur === "pasJoueur") {
+    await patchOriginal(webhookUrl, { content: avertissement("pasJoueur") });
+    return;
+  }
+  // Fin par abandon (ou par délai dépassé constaté au même moment)
+  if (resultat.vientDeFinir) {
+    await diffuserPvp(partie, config, discordId, webhookUrl, null);
+    return;
+  }
+  await patchOriginal(webhookUrl, vuePvp(partie, config, discordId, avertissement("termine")));
+}
+
 // ── Points d'entrée des composants ───────────────────────────────────
 
-export async function handleGrillePoser(webhookUrl, discordId, colonne, { pvp = false, channelId, pseudo } = {}) {
+// [🏳️] (`etape` "demande") : question de confirmation à la place des
+// boutons de jeu ; "non" : retour à la vue ; "ok" : abandon.
+export async function handleGrilleAbandon(webhookUrl, discordId, etape, { pvp = false, channelId, pseudo } = {}) {
   try {
-    if (pvp) await executerPvp(webhookUrl, discordId, colonne);
-    else await executerSolo(webhookUrl, discordId, colonne, { channelId, pseudo });
+    if (etape === "ok") {
+      if (pvp) await abandonPvp(webhookUrl, discordId);
+      else await abandonSolo(webhookUrl, discordId, { channelId, pseudo });
+      return;
+    }
+    const confirmerAbandon = etape === "demande";
+    if (!pvp) {
+      const duel = await readDuel(discordId);
+      await patchOriginal(webhookUrl, duel ? vueSolo(duel, await loadDuelConfig(), { confirmerAbandon }) : AUCUNE_PARTIE_SOLO);
+      return;
+    }
+    const partie = await readPvp();
+    if (!partie) {
+      await patchOriginal(webhookUrl, AUCUNE_PARTIE_PVP);
+      return;
+    }
+    if (!siegeDe(partie, discordId)) {
+      await patchOriginal(webhookUrl, { content: avertissement("pasJoueur") });
+      return;
+    }
+    const config = await loadDuelConfig();
+    await patchOriginal(webhookUrl, vuePvp(partie, config, discordId, null, null, { confirmerAbandon }));
+  } catch (err) {
+    console.error("[Bang] Échec abandon:", err.message);
+  }
+}
+
+// `coup` : numéro du coup affiché par la vue cliquée (d.coups), null pour
+// un ancien bouton sans numéro.
+export async function handleGrillePoser(webhookUrl, discordId, colonne, { pvp = false, coup = null, channelId, pseudo } = {}) {
+  try {
+    if (pvp) await executerPvp(webhookUrl, discordId, colonne, coup);
+    else await executerSolo(webhookUrl, discordId, colonne, coup, { channelId, pseudo });
   } catch (err) {
     console.error("[Bang] Échec poser:", err.message);
   }

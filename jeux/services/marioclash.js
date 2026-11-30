@@ -17,7 +17,7 @@
 // rapport à l'immunité Étoile du jour doit être déterministe.
 //
 // ⚠️ Ordre de résolution à la clôture (décision explicite, voir
-// jeux/CONTRIBUTING.md) : 1) objets déjà actifs (Étoile → immunité du jour)
+// jeux/docs/jeux-speciaux.md) : 1) objets déjà actifs (Étoile → immunité du jour)
 // 2) sorts 3) objets appliqués (Accélérateur/Bombe/Banane, puis Carapace
 // bleue) : l'objet, payé, a le dernier mot sur le sort, aléatoire. L'Étoile
 // protège ainsi contre TOUT le reste de la journée : elle RENVOIE les
@@ -31,7 +31,7 @@
 // Tamagoshi (ressource individuelle, effet immédiat, capée).
 //
 // ⚠️ automaticDeserialization désactivée volontairement (IDs Discord
-// corrompus sinon, voir jeux/CONTRIBUTING.md) : JSON sérialisé/désérialisé nous-mêmes.
+// corrompus sinon, voir jeux/docs/mini-jeux.md) : JSON sérialisé/désérialisé nous-mêmes.
 // ============================================================
 
 import fs from "fs/promises";

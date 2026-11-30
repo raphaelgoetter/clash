@@ -4,9 +4,11 @@ permissions:
   contents: read
 
 on:
-  # Chaque jour 08:26 UTC : ouverture le 1er, clôture le 8 (script idempotent)
   schedule:
-    - cron: "26 8 * * *"
+    # Chaque jour 7h20 UTC : ouverture le 1er, clôture le 8 (script idempotent).
+    # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
+    # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
+    - cron: "20 7 * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -30,6 +32,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
         run: npm ci

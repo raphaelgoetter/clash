@@ -4,7 +4,7 @@
 // résultat de 10 à 99), 6 chiffres à retrouver en 6 essais. Un essai est
 // une suite de 6 chiffres quelconques (le total n'a pas à être juste).
 // Retour chiffre par chiffre : bien placé, présent ailleurs, absent.
-// Règles : jeux/CONTRIBUTING.md, section « Pile Poil ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Pile Poil ».
 // Aucune dépendance (ni Redis ni Discord) : testé par pilepoilRules.test.js.
 // ============================================================
 

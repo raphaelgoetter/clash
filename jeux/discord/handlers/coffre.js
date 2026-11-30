@@ -4,9 +4,10 @@
 // uniquement par jeux/scripts/postCoffre.js) : résultat de la veille (code
 // révélé) et nouveau coffre. Le bouton Jouer ouvre le plateau privé en
 // éphémère : image du plateau, 4 menus (un par place) et bouton Essayer.
-// Règles : jeux/CONTRIBUTING.md, section « Le Coffre ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Le Coffre ».
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   SYMBOLES,
   IDS_SYMBOLES,
@@ -28,7 +29,8 @@ import {
   readCode,
   readPartie,
   listParties,
-  compterJoueurs,
+  compteursJour,
+  reserverMajCompteur,
   jouerEssai,
   jouerPnj,
   estPnj,
@@ -47,6 +49,7 @@ import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { heureCron } from "../../services/horairesCrons.js";
 
 const COFFRE_COLOR = 0xc9952b;
 // À incrémenter après remplacement de l'illustration d'annonce (cache Discord)
@@ -84,7 +87,7 @@ function buildAnnonceEmbed(config) {
     ].join("\n"),
     color: COFFRE_COLOR,
     image: { url: COFFRE_ILLUSTRATION_URL },
-    footer: { text: "La partie commence demain matin." },
+    footer: { text: `La partie commence demain à ${heureCron("coffre")}.` },
   };
 }
 
@@ -185,7 +188,7 @@ const buildJourComponents = (jour) => [
 async function discordFetch(chemin, options = {}) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
-  return fetch(`https://discord.com/api/v10${chemin}`, {
+  return fetchDiscord(`https://discord.com/api/v10${chemin}`, {
     ...options,
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", ...(options.headers || {}) },
   });
@@ -350,7 +353,7 @@ export async function postCoffre(
 // PNJ du salon de test : coffre du jour, puis compteur du message public
 async function faireJouerPnj(config, jour, code, partieId) {
   await jouerPnj(jour, { code, essaisMax: config.essais_par_jour, partieId });
-  await majCompteur(await readState());
+  await majCompteur(await readState(), { force: true });
 }
 
 // ── Interactions ──────────────────────────────────────────────────
@@ -358,7 +361,7 @@ async function faireJouerPnj(config, jour, code, partieId) {
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -381,18 +384,21 @@ async function etatJouable(webhookUrl, jour) {
   if (!jourOuvert(state.publishedAt)) {
     await patchOriginal(
       webhookUrl,
-      messageSeul(`Le coffre est fermé depuis minuit. Code révélé et nouveau coffre vers ${heureOuverture()}h30.`),
+      messageSeul(`Le coffre est fermé depuis minuit. Code révélé et nouveau coffre vers ${heureOuverture()}.`),
     );
     return null;
   }
   return state;
 }
 
-// Compteurs du message public (pied du dernier embed)
-async function majCompteur(state) {
-  if (!state?.embeds?.length || !state.messageId) return;
-  const parties = await listParties(state.jour);
-  const { joueurs, ouverts } = bilanJour(parties);
+// Compteurs du message public (pied du dernier embed), lus par HLEN/SCARD.
+// Un PATCH toutes les 30 s au plus par jour : un événement sauté apparaît
+// à la mise à jour suivante (compteurs relus) ou disparaît avec le message
+// au passage du cron. `force` (PNJ du cron) ignore le limiteur.
+export async function majCompteur(state, { force = false } = {}) {
+  if (!state?.embeds?.length || !state.messageId) return false;
+  if (!force && !(await reserverMajCompteur(state.jour))) return false;
+  const { joueurs, ouverts } = await compteursJour(state.jour);
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer: footerJour(joueurs, ouverts) } : e));
   try {
     const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, {
@@ -403,11 +409,17 @@ async function majCompteur(state) {
   } catch (err) {
     console.warn("[Coffre] Erreur réseau à la mise à jour du compteur:", err.message);
   }
+  return true;
 }
 
 // Position du joueur au classement : « 📊 Tu es 3e : 9 points, 11 essais. »
+// Deux HGETALL de hashes numériques (un champ par joueur) : appelé une fois
+// à l'ouverture puis à chaque réouverture du plateau, le passage en ZSET
+// coûterait un ZINCRBY de plus à chaque essai pour le même nombre de
+// commandes ici.
 export async function maPosition(discordId) {
-  const ranking = buildRanking(await readPoints(), await readEssaisTotal());
+  const [pts, essais] = await Promise.all([readPoints(), readEssaisTotal()]);
+  const ranking = buildRanking(pts, essais);
   const i = ranking.findIndex((r) => r.discordId === discordId);
   if (i === -1) return null;
   const rang = rangExAequo(ranking, i, memeRang);
@@ -567,7 +579,7 @@ function buildReglesEmbed(config) {
   return {
     title: "📖 Règles du Coffre",
     description: [
-      `Pendant ${config.duree_jours} jours, un nouveau coffre chaque matin (vers ${heureOuverture()}h30), ouvert jusqu'à minuit.`,
+      `Pendant ${config.duree_jours} jours, un nouveau coffre chaque matin (vers ${heureOuverture()}), ouvert jusqu'à minuit.`,
       "",
       `🔐 **Le code** : ${config.longueur_code} symboles tous différents parmi ${TOUS_SYMBOLES}.`,
       `🔑 **Tes essais** : ${config.essais_par_jour} par jour. Après chaque essai, tu vois combien de symboles sont 🟢 bien placés et combien sont 🟡 dans le code mais mal placés. Le jeu ne dit pas lesquels !`,

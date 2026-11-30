@@ -4,9 +4,10 @@
 // jeux/scripts/postPont.js) : le matin, la question Vrai/Faux (pièce bonus) ;
 // l'après-midi, les boutons du message public (Pont de pierre, Pont de
 // cordes, Rumeurs ou Indice, Règles) et le menu des rumeurs.
-// Règles : jeux/CONTRIBUTING.md, section « Pont du Troll ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Pont du Troll ».
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   PIERRE,
   CORDES,
@@ -33,6 +34,7 @@ import {
   readChoix,
   listChoix,
   compterPassants,
+  reserverMajCompteur,
   lancerRumeur,
   readRumeur,
   listRumeurs,
@@ -70,6 +72,7 @@ import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { heureCron } from "../../services/horairesCrons.js";
 
 const PONT_COLOR = 0x6b8f3a;
 // À incrémenter après remplacement de l'illustration d'annonce (cache Discord)
@@ -117,7 +120,7 @@ function buildAnnonceEmbed(config) {
     ].join("\n"),
     color: PONT_COLOR,
     image: { url: PONT_ILLUSTRATION_URL },
-    footer: { text: "La partie commence demain matin." },
+    footer: { text: `La partie commence demain à ${heureCron("pont")}.` },
   };
 }
 
@@ -284,7 +287,6 @@ async function buildFinalEmbed(ranking, manches) {
     );
   }
   return {
-    title: "🏁 Pont du Troll : classement final",
     description: lines.join("\n"),
     color: PONT_COLOR,
     image: { url: PONT_ILLUSTRATION_URL },
@@ -387,7 +389,7 @@ function buildJourComponents(config, jour) {
 async function discordFetch(chemin, options = {}) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) throw new Error("DISCORD_TOKEN manquant.");
-  return fetch(`https://discord.com/api/v10${chemin}`, {
+  return fetchDiscord(`https://discord.com/api/v10${chemin}`, {
     ...options,
     headers: {
       Authorization: `Bot ${token}`,
@@ -517,6 +519,8 @@ export async function postPont(
     pnj = false,
   } = {},
 ) {
+  // ⚠️ Jamais de ping hors salon public, quel que soit l'appelant
+  if (!isPublic) noPing = true;
   const config = await loadPontConfig();
   const vraiFaux = await loadVraiFaux();
   const ping = isPublic && !noPing;
@@ -697,7 +701,7 @@ export async function postPont(
 // PNJ du salon de test : choix du jour, puis compteur du message public
 async function faireJouerPnj(config, jour) {
   await jouerPnj(jour, { rumeurs: rumeursDisponibles(config, jour) });
-  await majCompteur(await readState());
+  await majCompteur(await readState(), { force: true });
 }
 
 // ── Interactions ──────────────────────────────────────────────────
@@ -705,7 +709,7 @@ async function faireJouerPnj(config, jour) {
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -741,7 +745,7 @@ async function etatJouable(webhookUrl, jour, phase = APRES_MIDI) {
     await patchOriginal(
       webhookUrl,
       messageSeul(
-        `Les ponts sont fermés depuis minuit : le troll compte les joueurs, résultat vers ${horaires().matin}h30.`,
+        `Les ponts sont fermés depuis minuit : le troll compte les joueurs, résultat vers ${heureCron("pont")}.`,
       ),
     );
     return null;
@@ -749,9 +753,13 @@ async function etatJouable(webhookUrl, jour, phase = APRES_MIDI) {
   return state;
 }
 
-// Compteur de passants du message public (pied du dernier embed)
-async function majCompteur(state) {
-  if (!state.embeds?.length || !state.messageId) return;
+// Compteur de passants du message public (pied du dernier embed). Un PATCH
+// toutes les 30 s au plus par jour : un passant sauté apparaît à la mise à
+// jour suivante (compteur relu) ou disparaît avec le message au passage du
+// cron. `force` (PNJ du salon de test) ignore le limiteur.
+export async function majCompteur(state, { force = false } = {}) {
+  if (!state?.embeds?.length || !state.messageId) return false;
+  if (!force && !(await reserverMajCompteur(state.jour))) return false;
   const n = await compterPassants(state.jour);
   const embeds = state.embeds.map((e, i) =>
     i === state.embeds.length - 1 ? { ...e, footer: footerJour(n) } : e,
@@ -772,6 +780,7 @@ async function majCompteur(state) {
       err.message,
     );
   }
+  return true;
 }
 
 // Position du joueur au classement (jours déjà résolus), pour la

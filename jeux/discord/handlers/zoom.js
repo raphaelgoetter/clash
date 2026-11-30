@@ -8,6 +8,7 @@
 // est donc un embed éphémère avec image, jamais un simple texte.
 // ============================================================
 
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   loadZoomCatalog,
   resolveZoomEntry,
@@ -22,14 +23,12 @@ import {
   recordHintUsed,
   markSolved,
   archiveSolve,
-  computeArrivalOrder,
   computeSeasonRanking,
   getSeasonManches,
   getSeasonMancheNumber,
   getZoomRoundLabel,
   previewSeasonManche,
   computeSeasonMancheTotal,
-  findRank,
   findTiedRank,
   alreadyPostedThisWeek,
 } from "../../services/zoom.js";
@@ -106,7 +105,7 @@ export function buildAnswerModal(gameId) {
             custom_id: "zoom_answer_input",
             style: 1,
             label: "Ta réponse",
-            placeholder: "Nom de l'objet...",
+            placeholder: "Nom de l'objet…",
             required: true,
             max_length: 60,
           },
@@ -138,7 +137,7 @@ function buildSeasonRecapEmbed(seasonRanking, endedSeasonId, newSeasonId, manche
     }),
   ];
   if (hiddenCount > 0) {
-    lines.push(`... et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`);
+    lines.push(`… et ${hiddenCount} autre${hiddenCount > 1 ? "s" : ""} joueur${hiddenCount > 1 ? "s" : ""}`);
   }
   if (manchesPlayed?.length > 0) {
     lines.push("", "**Manches de la saison :**", ...manchesPlayed.map((m) => `Manche ${m.seasonManche} : ${m.label}`));
@@ -169,7 +168,9 @@ async function getSeasonManchesPlayed(seasonId) {
 // l'alternance avec Trivia (voir jeux/services/jeuxclash.js) — le jeu
 // qui reprend la main après la saison de l'autre ne "verrait" sinon la
 // transition que 2 saisons plus tard (voir skipSeasonRecap sur postZoom).
-export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false } = {}) {
+export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { noPing = false, isPublic = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   const token = process.env.DISCORD_TOKEN;
   const seasonRanking = await computeSeasonRanking(endedSeasonId);
   if (seasonRanking.length === 0) return;
@@ -178,7 +179,7 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
   const manchesPlayed = await getSeasonManchesPlayed(endedSeasonId);
   const embed = buildSeasonRecapEmbed(resolvedRanking, endedSeasonId, newSeasonId, manchesPlayed);
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
@@ -193,7 +194,9 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
 
 // `force` ignore le garde-fou anti-double-post (alreadyPostedThisWeek) —
 // utile pour rattraper un créneau manqué à la main, jamais depuis le cron.
-export async function postZoom(channelId, { dryRun = false, noPing = false, force = false, skipSeasonRecap = false } = {}) {
+export async function postZoom(channelId, { dryRun = false, noPing = false, isPublic = false, force = false, skipSeasonRecap = false } = {}) {
+  // Verrou : jamais de ping hors salon public, quel que soit noPing
+  if (!isPublic) noPing = true;
   if (dryRun) {
     const catalog = await loadZoomCatalog();
     const state = await readState();
@@ -245,7 +248,7 @@ export async function postZoom(channelId, { dryRun = false, noPing = false, forc
     newSeasonId != null &&
     previousState.seasonId !== newSeasonId
   ) {
-    await postSeasonRecap(channelId, previousState.seasonId, newSeasonId, { noPing });
+    await postSeasonRecap(channelId, previousState.seasonId, newSeasonId, { noPing, isPublic });
   }
 
   const { state, entry } = await startNewGame(channelId);
@@ -259,7 +262,7 @@ export async function postZoom(channelId, { dryRun = false, noPing = false, forc
   const components = buildZoomComponents(state.gameId);
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
 
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], components, ...buildRolePingFields(roleId) }),
@@ -297,7 +300,7 @@ export async function repostZoom(channelId) {
   });
   const components = buildZoomComponents(state.gameId);
 
-  const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+  const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ embeds: [embed], components }),
@@ -320,7 +323,7 @@ export async function repostZoom(channelId) {
 async function postEphemeral(webhookUrl, content) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content }),
@@ -333,7 +336,7 @@ async function postEphemeral(webhookUrl, content) {
 async function postEphemeralEmbed(webhookUrl, embed, components = []) {
   if (!webhookUrl) return;
   try {
-    await fetch(`${webhookUrl}/messages/@original`, {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed], components }),
@@ -357,17 +360,17 @@ export async function handleHintButton(webhookUrl, gameId, discordId, username) 
       return;
     }
 
-    const existing = await readParticipant(gameId, discordId);
-    if (existing?.solved) {
-      await postEphemeral(webhookUrl, "🔍 Tu as déjà trouvé la réponse !");
-      return;
+    // Score déjà figé : l'indice reste visible mais ne coûte plus rien, le
+    // message le dit (même parcours que Zoom logo).
+    const solved = (await readParticipant(gameId, discordId))?.solved;
+    let suffix = "_Tu as déjà trouvé, cet indice ne change plus ton score._";
+    if (!solved) {
+      const { alreadyUsed } = await recordHintUsed(gameId, discordId, username);
+      suffix = alreadyUsed ? "_Indice déjà révélé._" : "_Indice révélé (-3 pts)._";
     }
 
-    const { alreadyUsed } = await recordHintUsed(gameId, discordId, username);
-    const suffix = alreadyUsed ? "_Indice déjà révélé._" : "_Indice révélé (-3 pts)._";
-
     await postEphemeralEmbed(webhookUrl, {
-      description: `🔍 Un peu moins zoomé...\n${suffix}`,
+      description: `🔍 Un peu moins zoomé…\n${suffix}`,
       image: { url: `${URL_JEUX}/api/zoom/image?gameId=${gameId}&stage=hint&v=${Date.now()}` },
       color: ZOOM_COLOR,
     });
@@ -378,18 +381,14 @@ export async function handleHintButton(webhookUrl, gameId, discordId, username) 
 
 // ── DM de fin de manche ──────────────────────────────────────
 
-function ordinal(n) {
-  return `${n}${n === 1 ? "ᵉʳ" : "ᵉ"}`;
-}
-
 // Embed (pas un simple texte) pour pouvoir inclure l'image de révélation de
 // l'objet — un DM classique { content } ne permet pas d'image.
-function buildDmEmbed({ seasonId, seasonManche, seasonMancheTotal, gameId, answer, score, gameRank, seasonScore }) {
+function buildDmEmbed({ seasonId, seasonManche, seasonMancheTotal, gameId, answer, score, seasonScore }) {
   return {
     description: [
       `**Zoom truc : ${nomSaison(seasonId)} · Manche ${seasonManche}/${seasonMancheTotal}**`,
       "",
-      `🔍 **${answer}** : tu es le ${ordinal(gameRank)} à avoir trouvé !`,
+      `🔍 **${answer}**, bien trouvé !`,
       `Score de cette manche : **${score} pts**`,
       `Score total de la saison : **${seasonScore} pts**`,
     ].join("\n"),
@@ -402,14 +401,14 @@ async function sendZoomDM(discordId, embed) {
   const token = process.env.DISCORD_TOKEN;
   if (!token) return false;
   try {
-    const dmRes = await fetch("https://discord.com/api/v10/users/@me/channels", {
+    const dmRes = await fetchDiscord("https://discord.com/api/v10/users/@me/channels", {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ recipient_id: discordId }),
     });
     if (!dmRes.ok) return false;
     const { id: dmChannelId } = await dmRes.json();
-    await fetch(`https://discord.com/api/v10/channels/${dmChannelId}/messages`, {
+    await fetchDiscord(`https://discord.com/api/v10/channels/${dmChannelId}/messages`, {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ embeds: [embed] }),
@@ -450,11 +449,7 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
     const { participant, score } = await markSolved(gameId, discordId, username);
     await archiveSolve(state, entry, discordId, username, score, participant.solvedAt);
 
-    const [arrivalOrder, seasonRanking] = await Promise.all([
-      computeArrivalOrder(gameId),
-      computeSeasonRanking(state.seasonId),
-    ]);
-    const gameRank = findRank(arrivalOrder, discordId);
+    const seasonRanking = await computeSeasonRanking(state.seasonId);
     const seasonEntry = seasonRanking.find((e) => e.discordId === discordId);
 
     await postEphemeral(webhookUrl, `🎉 Bravo, c'était bien **${entry.answer}** !`);
@@ -468,7 +463,6 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
         gameId,
         answer: entry.answer,
         score,
-        gameRank,
         seasonScore: seasonEntry?.totalScore ?? score,
       }),
     );

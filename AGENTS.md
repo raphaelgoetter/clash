@@ -28,7 +28,7 @@ Utiliser les outils `codegraph_*` (context, explore, search, trace, impact) pour
 **Avant de modifier ou d'implémenter une formule de scoring, un calcul de niveau, ou toute logique métier, consulter d'abord la source de vérité concernée**, et la mettre à jour dans le même changement :
 
 - `CONTRIBUTING.md` (racine) : TrustRoyale et monorepo (formules de score, matchup, projection GDC, niveau de Tour du Roi, paliers de ligue, seuils de verdict, scripts et crons GDC) ;
-- `jeux/CONTRIBUTING.md` : jeux Discord (règles, barèmes, données, clés Redis, scripts et crons de chaque jeu).
+- `jeux/CONTRIBUTING.md` et `jeux/docs/` (un fichier par type de jeu) : jeux Discord (règles, barèmes, données, clés Redis, scripts et crons de chaque jeu) ; consignes de travail propres à Kévina dans `jeux/AGENTS.md`.
 
 Ces documents ne décrivent que l'état actuel : pas d'historique daté ni de récit d'incident (git les conserve) ; une contrainte issue d'un incident s'écrit comme une règle.
 
@@ -106,7 +106,9 @@ Ne pas confondre `description` (4096) et `field.value` (1024) — pour une longu
 - Ne pas importer les services backend directement depuis un handler Discord → passer par les endpoints HTTP
 - Pas de backtick littéral multiligne dans une string (`'```\n'` correct, pas de vrai saut de ligne)
 
-### Commandes disponibles
+### Commandes disponibles (TrustRoyale)
+
+Commandes de Kévina (mini-jeux, duels) : voir `jeux/AGENTS.md`.
 
 | Commande | Description |
 |---|---|
@@ -133,14 +135,6 @@ Ne pas confondre `description` (4096) et `field.value` (1024) — pour une longu
 | `/champion-history clan:N` | Historique des vrais champions GDC passés d'un clan |
 | `/recap [saison:-1\|-2]` | Bottom 10 La Resistance / top 10 Les Resistants (saison passée) |
 | `/blacklist ajoute tag:#TAG [raison]` / `retire tag:#TAG` / `/blacklist consulte` | Liste Noire (rôle commençant par `STAFF`) |
-| `/bang adversaire:bot\|1v1` | Bang! (Knucklebones) contre Kévina, le bot (plateau suivi dans le salon) ou 1v1 contre un joueur (salon), rôle MINI-JEUX |
-| `/quatre adversaire:bot\|1v1` | Quatre à la suite (Puissance 4) contre Kévina, le bot (plateau suivi dans le salon) ou 1v1 contre un joueur (salon), rôle MINI-JEUX |
-| `/punto adversaire:bot\|1v1` | Punto (aligner 4 tuiles de même couleur) contre Kévina, le bot (plateau suivi dans le salon) ou 1v1 contre un joueur (salon), rôle MINI-JEUX |
-| `/frise adversaire:bot\|1v1` | Frise (classer des événements par année sur une frise commune en image : choisir une carte de sa main et son créneau, erreur = carte rangée et pioche, premier à vider sa main) contre Kévina, le bot (frise suivie dans le salon) ou 1v1 contre un joueur (salon), rôle MINI-JEUX |
-| `/potato adversaire:bot\|1v1` | Potato (patate chaude : la chauffer de +5, +10 ou +15 °C à son tour, elle explose à une température secrète entre 70 et 130 °C, indices fume / siffle et événements, celui qui la fait exploser perd la manche, premier à 2 manches) contre Kévina, le bot (partie suivie dans le salon) ou 1v1 contre un joueur (salon), rôle MINI-JEUX |
-| `/bac adversaire:bot\|1v1 [difficulte:normal\|difficile]` | Petit Bac (8 manches de difficulté croissante, mode normal ou difficile, un thème et une lettre par manche, 1 minute pour trouver un mot, 2 propositions) contre Kévina, le bot (table suivie dans le salon) ou 1v1 contre un joueur (salon), rôle MINI-JEUX |
-| `/pendu mode:solo\|1v1` | Pendu seul (série de mots trouvés) ou en 1v1 contre un joueur (salon) : le même mot pour les deux, chacun de son côté sans voir l'avancement de l'autre, mot et potences dévoilés à la fin, rôle MINI-JEUX |
-| `/pendu-generator mot resultat:gagne\|perdu\|temps` | Image de fin du Pendu (solo, à son pseudo) avec le mot choisi (espaces et ponctuation admis), gagné ou perdu, postée par Kévina dans le salon, rôle MINI-JEUX |
 
 ## Sous-agents
 

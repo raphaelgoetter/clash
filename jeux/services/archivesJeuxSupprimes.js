@@ -9,6 +9,7 @@
 // ============================================================
 
 import { Redis } from "@upstash/redis";
+import { clesArchives } from "./archivesIndex.js";
 
 // Construction paresseuse : les imports ES s'exécutent avant le
 // dotenv.config() du script appelant.
@@ -42,22 +43,22 @@ async function hgetallValues(key) {
   return values.filter(Boolean);
 }
 
-async function scanKeys(pattern) {
-  const keys = [];
-  let cursor = "0";
-  do {
-    const [next, batch] = await getRedis().scan(cursor, { match: pattern, count: 200 });
-    cursor = next;
-    keys.push(...batch);
-  } while (cursor !== "0");
-  return keys;
+// Archives figées (plus aucune écriture) : lues une fois par instance, puis
+// servies depuis la mémoire du module. Index des saisons au lieu d'un SCAN
+// (archivesIndex.js, amorcé au premier appel).
+const cache = new Map();
+function memo(cle, fn) {
+  if (!cache.has(cle)) cache.set(cle, fn().catch((err) => { cache.delete(cle); throw err; }));
+  return cache.get(cle);
 }
 
 // Jeux hebdomadaires : tous les résultats de `<prefixe>:archived:<seasonId>`.
-async function resultatsArchives(prefixe) {
-  const keys = await scanKeys(`${prefixe}:archived:*`);
-  const parCle = await Promise.all(keys.map(hgetallValues));
-  return parCle.flat();
+function resultatsArchives(prefixe) {
+  return memo(prefixe, async () => {
+    const keys = await clesArchives(getRedis(), prefixe);
+    const parCle = await Promise.all(keys.map(hgetallValues));
+    return parCle.flat();
+  });
 }
 
 export const getAnagramResults = () => resultatsArchives("anagram");
@@ -69,6 +70,6 @@ export const getLaJusteCarteResults = () => resultatsArchives("lajustecarte");
 // plus ancienne ({ manche, mancheId, theme, resolvedAt, ranking, winners,
 // maxScore }, score de manche dans `ranking[].score`).
 export async function listQuizManches({ limit = 10 } = {}) {
-  return (await hgetallValues("quiz:manches")).sort((a, b) => b.manche - a.manche).slice(0, limit);
+  return [...(await memo("quiz:manches", () => hgetallValues("quiz:manches")))].sort((a, b) => b.manche - a.manche).slice(0, limit);
 }
 

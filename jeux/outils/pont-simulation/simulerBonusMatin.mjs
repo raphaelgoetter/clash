@@ -1,6 +1,6 @@
 // ============================================================
 // Simulation : poids de la pièce bonus du matin (Vrai/Faux) au Pont du Troll.
-// Règles : jeux/CONTRIBUTING.md, section « Pont du Troll ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Pont du Troll ».
 //
 // Bonus : bonne réponse le matin = 1 pièce, gardée (+1 fixe, sans
 // multiplicateur) si le joueur passe l'après-midi ; perdue s'il ne traverse

@@ -10,7 +10,7 @@
 // Journée en deux phases : le matin (8h-14h en hiver, 9h-15h en été), une
 // question Vrai/Faux dont la bonne réponse rapporte une pièce bonus à
 // emporter au marché ; l'après-midi (jusqu'à minuit), la traversée.
-// Règles : jeux/CONTRIBUTING.md, section « Pont du Troll ».
+// Règles : jeux/docs/jeux-speciaux.md, section « Pont du Troll ».
 //
 // Stockage : Upstash Redis, espace de clés `pont:*`.
 // ⚠️ automaticDeserialization désactivée (IDs Discord > MAX_SAFE_INTEGER).
@@ -23,6 +23,7 @@ import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { noterJeuSpecial } from "./passeport.js";
 import { jourDeJeu } from "./creneaux.js";
+import { heureRondeCron } from "./horairesCrons.js";
 import { parisParts } from "./meowRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,6 +93,10 @@ const choixKey = (jour) => `pont:choix:${jour}`;
 const indicesKey = (jour) => `pont:indices:${jour}`;
 const rumeursKey = (jour) => `pont:rumeurs:${jour}`;
 const vfKey = (jour) => `pont:vf:${jour}`;
+const majCompteurKey = (jour) => `pont:maj_compteur:${jour}`;
+
+// Mise à jour du compteur du message public : au plus une toutes les 30 s par jour
+export const MAJ_COMPTEUR_SECONDES = 30;
 
 export const PIERRE = "pierre";
 export const CORDES = "cordes";
@@ -148,18 +153,15 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
   return (now - new Date(publishedAt).getTime()) / 3_600_000 < MIN_HOURS_BETWEEN_CLOSURES;
 }
 
-// Horaires des phases, en heure de Paris du jour de `now`. Les crons
-// tournent à heure UTC fixe (7h24 et 13h04 UTC) : matin à 8h et ponts à 14h
-// en hiver, 9h et 15h en été. Fin de la traversée à minuit dans les deux cas.
-// Indice : chiffres exacts les 3 premières heures des ponts, fourchette les
-// 3 suivantes, tendance ensuite. Pure.
-const HEURE_UTC_MATIN = 7;
-const HEURE_UTC_PONTS = 13;
+// Horaires des phases (heures rondes), en heure de Paris du jour de `now`.
+// Les crons tournent à heure UTC fixe (horairesCrons.js : 7h14 et 13h04
+// UTC) : matin à 8h et ponts à 14h en hiver, 9h et 15h en été. Fin de la
+// traversée à minuit dans les deux cas. Indice : chiffres exacts les 3
+// premières heures des ponts, fourchette les 3 suivantes, tendance ensuite.
+// Pure.
 export function horaires(now = Date.now()) {
-  const d = new Date(now);
-  const heureParis = (hUtc) => parisParts(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hUtc)).h;
-  const ponts = heureParis(HEURE_UTC_PONTS);
-  return { matin: heureParis(HEURE_UTC_MATIN), ponts, indiceExact: ponts + 3, indiceFourchette: ponts + 6 };
+  const ponts = heureRondeCron("pont", now, 1);
+  return { matin: heureRondeCron("pont", now, 0), ponts, indiceExact: ponts + 3, indiceFourchette: ponts + 6 };
 }
 
 // Le cron passe deux fois par jour (vers le matin et vers l'ouverture des
@@ -337,6 +339,11 @@ export async function listChoix(jour) {
 
 export async function compterPassants(jour) {
   return Number(await getRedis().hlen(choixKey(jour))) || 0;
+}
+
+// true au plus une fois toutes les MAJ_COMPTEUR_SECONDES par jour (SET NX EX)
+export async function reserverMajCompteur(jour) {
+  return Boolean(await getRedis().set(majCompteurKey(jour), "1", { nx: true, ex: MAJ_COMPTEUR_SECONDES }));
 }
 
 // ── Vrai/Faux du matin (une réponse par jour, définitive) ─────────

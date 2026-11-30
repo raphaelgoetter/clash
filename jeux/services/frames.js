@@ -25,6 +25,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { noterManche } from "./passeport.js";
+import { clesArchives, cleIndexArchives, indexerSaisonArchivee } from "./archivesIndex.js";
 import { Redis } from "@upstash/redis";
 import { countRemainingWednesdays, getCurrentSeasonId } from "./saison.js";
 
@@ -238,6 +239,7 @@ export async function resetGame() {
   await scanDelete("frame:attempts:*");
   await scanDelete("frame:season:*");
   await scanDelete("frame:archived:*");
+  await getRedis().del(cleIndexArchives("frame"));
 }
 
 // ── Saison en cours (mois calendaire, voir saison.js) ──────────
@@ -439,6 +441,7 @@ export async function archiveSolve(state, frameEntry, discordId, username, score
   if (!wasSet) {
     return fromJson(await getRedis().hget(archKey, field)) ?? result; // déjà archivé par un appel concurrent
   }
+  await indexerSaisonArchivee(getRedis(), "frame", state.seasonId);
 
   await getRedis().zincrby(seasonKey(state.seasonId), score, discordId);
   await getRedis().hset(seasonPseudosKey(state.seasonId), { [discordId]: username });
@@ -452,7 +455,7 @@ export async function archiveSolve(state, frameEntry, discordId, username, score
 // calendaire mini-jeux (voir saison.js), en regroupant ces
 // résultats via leur `solvedAt`/`postedAt`.
 export async function getAllArchivedResults() {
-  const keys = await scanKeys("frame:archived:*");
+  const keys = await clesArchives(getRedis(), "frame");
   if (keys.length === 0) return [];
   const hashes = await Promise.all(keys.map((key) => hgetallJson(key)));
   return hashes.flatMap((hash) => Object.values(hash));
@@ -494,12 +497,8 @@ export async function hasPlayerInteracted(gameId, discordId) {
 
 // ── Classements ──────────────────────────────────────────────────
 
-// Classement PAR SCORE (score desc, égalité départagée par solvedAt croissant
-// — le plus rapide gagne le duel). Utilisé pour l'affichage "Votre classement
-// : X/Y" (via findTiedRank). ⚠️ Ne PAS utiliser pour "vous êtes le Xe à avoir
-// trouvé" (voir computeArrivalOrder ci-dessous) : un joueur avec moins de
-// points peut apparaître mieux classé qu'un joueur arrivé après lui mais
-// avec un meilleur score, ce qui rendrait ce numéro d'ordre faux.
+// Classement par score (score décroissant, égalité départagée par solvedAt
+// croissant). Utilisé pour l'affichage "Votre classement : X/Y" (findTiedRank).
 export async function computeGameRanking(gameId) {
   const all = await hgetallJson(participantsKey(gameId));
   return Object.values(all)
@@ -513,21 +512,6 @@ export async function computeGameRanking(gameId) {
     .sort((a, b) => b.score - a.score || new Date(a.solvedAt) - new Date(b.solvedAt));
 }
 
-// Ordre chronologique PUR (uniquement solvedAt, jamais le score) — c'est la
-// seule liste valable pour "vous êtes le Xe à avoir trouvé !" dans le DM de
-// fin de manche (voir buildDmText/handleModalSubmit).
-export async function computeArrivalOrder(gameId) {
-  const all = await hgetallJson(participantsKey(gameId));
-  return Object.values(all)
-    .filter((p) => p?.solved)
-    .map((p) => ({
-      discordId: p.discordId,
-      username: p.username,
-      score: p.score,
-      solvedAt: p.solvedAt,
-    }))
-    .sort((a, b) => new Date(a.solvedAt) - new Date(b.solvedAt));
-}
 
 // Tous les joueurs ayant interagi avec la partie mais pas encore résolu —
 // frame:usernames est mis à jour à chaque indice/tentative, donc même un
@@ -562,10 +546,8 @@ export async function computeSeasonRanking(seasonId) {
   return ranking.sort((a, b) => b.totalScore - a.totalScore || a.pseudo.localeCompare(b.pseudo));
 }
 
-// Position (1-indexée) dans la liste déjà triée passée en paramètre — ne
-// fait aucune hypothèse sur le tri utilisé. Pour "vous êtes le Xe à avoir
-// trouvé", appeler avec computeArrivalOrder() (tri par solvedAt), jamais
-// computeGameRanking() (tri par score).
+// Position (1-indexée) dans la liste déjà triée passée en paramètre, sans
+// hypothèse sur le tri utilisé.
 export function findRank(sortedList, discordId) {
   const idx = sortedList.findIndex((e) => e.discordId === discordId);
   return idx === -1 ? null : idx + 1;
@@ -574,7 +556,7 @@ export function findRank(sortedList, discordId) {
 // Classement avec ex-aequo ("1224" : les scores égaux partagent le même
 // rang, le rang suivant saute en conséquence) — pour l'affichage "Votre
 // classement : X/Y" (score), à utiliser avec computeGameRanking()/
-// computeSeasonRanking(), jamais computeArrivalOrder().
+// computeSeasonRanking().
 export function findTiedRank(sortedList, discordId, scoreKey) {
   const entry = sortedList.find((e) => e.discordId === discordId);
   if (!entry) return null;

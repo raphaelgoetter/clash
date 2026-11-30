@@ -11,7 +11,7 @@
 // Joueur : { lettres: [proposées, dans l'ordre], erreurs, motsFaux: [mots
 // proposés à tort], fin: null | "trouve" | "pendu" | "temps", dernierCoupAt }.
 //
-// ⚠️ Toute modification de règle doit suivre jeux/CONTRIBUTING.md (section
+// ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
 // Pendu), source de vérité.
 // ============================================================
 

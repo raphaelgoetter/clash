@@ -1,0 +1,358 @@
+# 🎲 Kévina : Mini-jeux hebdomadaires
+
+Partie de la documentation des jeux ; architecture, périmètre, routes et conventions communes : [`jeux/CONTRIBUTING.md`](../CONTRIBUTING.md). Source de vérité : à consulter avant de modifier un jeu de ce type, et à mettre à jour dans le même changement.
+
+## Mini-jeux hebdomadaires : fonctionnement commun
+
+S'applique à Frame, Trivia, Trivia Geek, Intrus de l'inventaire, Sékoidon, Concept, Synopsis éclaté, Pêle-mêle, Zoom truc, Zoom logo et Plat Pays. Chaque section de jeu ne décrit que ses spécificités.
+
+### Groupes et alternance saisonnière
+
+Cinq groupes ; chacun fait tourner **un seul jeu par saison** (voir « Saison et numérotation des manches »), en alternance. Source de vérité : `jeux/services/refonte.js` (`REFONTE_PAIRS`, `REFONTE_SEASON` = 138, novembre 2026, pour les 5 groupes). Écart à la saison de bascule pair → 1er jeu, impair → 2nd ; avant la bascule, aucun jeu (`getRefonteGame()` → `null`).
+
+| Groupe (clé technique) | Libellé            | Pair / impair                              | Publication (UTC)             | Workflow              | Orchestrateur                     | npm         |
+| ---------------------- | ------------------ | ------------------------------------------ | ----------------------------- | --------------------- | --------------------------------- | ----------- |
+| `culture`              | 🎬 Ciné-club       | Synopsis éclaté / Trouve le film (Frame)   | mercredi 18:06 (`6 18 * * 3`) | `jeux-culture.yml`    | `jeux/scripts/postJeuxCulture.js` | `culture:*` |
+| `lettres`              | 🔤 Jeux de mots    | Concept / Pêle-mêle                        | samedi 18:10 (`10 18 * * 6`)   | `jeux-de-lettres.yml` | `postJeuxDeLettres.js`            | `lettres:*` |
+| `visuels`              | 📸 Coup d'œil      | Zoom logo / Plat Pays                      | vendredi 18:08 (`8 18 * * 5`) | `jeux-visuels.yml`    | `postJeuxVisuels.js`              | `visuels:*` |
+| `aveugle`              | 🎮 Culture geek    | Trivia Geek / Intrus de l'inventaire       | lundi 18:02 (`2 18 * * 1`)    | `jeux-aveugle.yml`    | `postJeuxAveugle.js`              | `aveugle:*` |
+| `clash`                | 🧐 Curiosités      | Trivia, puis Sékoidon / Zoom truc          | mardi 18:04 (`4 18 * * 2`)    | `jeux-clash.yml`      | `postJeuxClash.js`                | `clash:*`   |
+
+Tous les groupes publient entre 18:02 et 18:10 UTC (une minute paire distincte par groupe, jamais l'heure ronde), soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
+
+- Les clés de groupe et `<groupe>:last_season_id` sont des identifiants techniques historiques ; seul le libellé est affiché (`groupLabel`, utilisé par `/mini-jeux-history`).
+- Trivia et Zoom (sous le nom Zoom carte) ont tourné dans d'autres groupes avant novembre 2026 et y gardent leurs résultats : `/mini-jeux` n'attribue une manche à un groupe que si le jeu y était actif pour la saison de la manche (`state.seasonId`), et `/mini-jeux-history` range leurs résultats selon la saison de la manche (`splitAtClash`) : ancien groupe avant la bascule, « 🧐 Curiosités » ensuite. Leur jour de publication dépend aussi de la saison (`publicationWeekday`, `jeuxclash.js`). Zoom truc (décembre, février…) et Zoom logo (novembre, janvier…) ne tombent jamais le même mois. Une manche plus ancienne que la saison précédente n'est jamais affichée comme en cours (`resolvePairGame`).
+- Remplacement d'un jeu de paire (`REMPLACEMENTS`, `refonte.js`) : à partir de sa saison, le nouveau jeu prend la place de l'ancien dans l'alternance (`getRefonteGame`, `getWiredGame`) ; l'ancien garde ses saisons passées (récap, historique). Sékoidon remplace ainsi le Trivia à partir de janvier 2027 (saison 140) ; le Trivia garde novembre 2026.
+- Un jeu n'est lancé que s'il figure dans `REFONTE_PRETS` (`getWiredGame`), dans sa propre paire, et dans les tables `*_BY_GAME` de l'orchestrateur. Sinon l'orchestrateur poste quand même le récap du jeu qui se termine, puis échoue explicitement (« pas encore prêt »), et `/mini-jeux` n'affiche jamais ce jeu.
+- Catalogue Trivia Geek : `jeux/data/triviageek/trivia-geek.json`, même format que `trivia-clash.json` (bonne réponse suffixée « √ », parcouru dans l'ordre, ajouts en fin de fichier) plus `numero` (repère humain, 1 = première manche, à garder égal à la position dans le fichier), `titre` (titre humoristique affiché avec la question) et `sourceUrl`. Chaque réponse est vérifiée par une source web avant d'entrer au catalogue.
+- Brancher un nouveau jeu : l'ajouter à `REFONTE_PAIRS` et `REFONTE_PRETS`, aux 4 tables de l'orchestrateur, à la paire de `minijeux.js` et à la catégorie de `miniJeuxHistory.js` (`tagSubGame`).
+
+Les orchestrateurs sont les **seuls points d'entrée en production**. À chaque passage :
+
+1. Changement de saison détecté via un suivi **partagé** (`<groupe>:last_season_id`, ex. `jeuxvisuels:last_season_id`, `getLastKnownSeasonId`/`setLastKnownSeasonId`) → récap de fin de saison du jeu qui vient de finir. ⚠️ Ce suivi doit rester indépendant de `<jeu>:state` : le jeu qui reprend la main ne verrait sinon la transition que deux saisons plus tard. Jamais en dry-run (aucune écriture Redis).
+2. Gating (sauf `--force`/`--dry-run`) : bon jour UTC, puis `alreadyPostedThisWeek()` du jeu actif (date UTC de `<jeu>:state.startedAt` = aujourd'hui).
+3. Délégation à `post<Jeu>(channelId, { force: true, skipSeasonRecap: true, noPing, isPublic })` (récap : `postSeasonRecap(…, { noPing, isPublic })`).
+
+`skipSeasonRecap` n'a d'effet que sur Frame et Zoom truc (accepté et ignoré par les autres) : un appel direct (`post<Jeu>.js`) de ces deux jeux détecte lui-même le changement de saison sur son propre état et poste le récap. Pour les autres jeux, le récap n'est posté **que** par l'orchestrateur. Les scripts `jeux/scripts/post<Jeu>.js` restent utilisables pour un test ou un rattrapage d'un jeu précis.
+
+Chaque service réexporte `getCurrentSeasonId()` depuis `jeux/services/saison.js` (aucun appel à l'API Clash Royale).
+
+### Salons, ping et variables d'environnement
+
+- Salon de test `DISCORD_CHANNEL_JEUX_TEST`, salon public `DISCORD_CHANNEL_JEUX_PUBLIC` : partagés par tous les mini-jeux, ne pas créer de salon dédié.
+- Le salon de test ne pingue jamais (`NO_PING = --no-ping || !--public`). ⚠️ Verrou en plus, quel que soit l'appelant : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()` et `postSeasonRecap()` (handlers des 10 jeux et moteur Trivia) ; orchestrateurs et scripts `post<Jeu>.js` passent `isPublic: PUBLIC`. Testé dans `jeux/discord/handlers/miniJeuxPing.test.js` (Concept, jeu à modal, et moteur Trivia : manche et récap). En public, ping du rôle `MINI-JEUX` résolu par son nom (`MINI_JEUX_ROLE_NAME`, `getRoleIdByName`/`buildRolePingFields`, `packages/commun/discordRoles.js`). ⚠️ Le nom doit correspondre exactement au rôle Discord, sinon le ping échoue silencieusement pour tous les jeux.
+- Redis : `KV_REST_API_URL`/`KV_REST_API_TOKEN` (Upstash), un préfixe de clés par jeu, aucun partage de données entre jeux.
+- Adresse publique des images (embeds) : `URL_JEUX` (`jeux/services/urlJeux.js`), lue dans `JEUX_URL_PUBLIQUE`, `https://kevina-jeux.vercel.app` par défaut. Jamais d'adresse écrite en dur dans un handler.
+- Secrets des 5 workflows : `CLASH_API_KEY`, `DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_JEUX_PUBLIC`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` (GitHub → Settings → Secrets and variables → Actions). Sans les `KV_*`, échec `[Upstash Redis] The 'url'/'token' property is missing`.
+
+### Stockage Upstash Redis : pièges et schéma
+
+- ⚠️ `automaticDeserialization: false` obligatoire : sinon le SDK convertit les IDs Discord (17-19 chiffres) en `Number` et les corrompt. JSON géré à la main (`toJson`/`fromJson`/`hgetallJson`). Avec cette option, `HGETALL` renvoie un tableau plat `[champ1, valeur1, …]` : passer par `pairsToObject()`.
+- ⚠️ Client construit paresseusement (`getRedis()`), jamais au chargement du module : les imports ES s'exécutent avant le `dotenv.config()` du script appelant.
+- Opérations atomiques (`INCR`, `SADD`, `HSETNX`, `ZINCRBY`) pour la concurrence, sans verrou applicatif.
+- Performance (facturé à la commande, base partagée avec TrustRoyale) : pas d'`await` Redis dans une boucle sur les joueurs (pipeline, `MGET`, `Promise.all`) ; pas de `SCAN` sur un chemin de clic : un index SET tenu à l'écriture (amorcé par un seul `SCAN` s'il est absent) ; écritures suivantes (`EXPIRE`, indexation) seulement si `SADD`/`HSETNX` a réellement ajouté (renvoie 1), sinon regroupées en pipeline. Le faux Redis des tests (`packages/commun/testing/fakeRedis.js`) n'implémente qu'un sous-ensemble : l'étendre pour toute nouvelle commande.
+
+Clés communes (`<p>` = préfixe du jeu) :
+
+| Clé                                    | Type                      | Contenu                                                                                                                          |
+| -------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `<p>:state`                            | STRING (JSON)             | Manche active (`gameId`, `currentIndex`, `seasonId`, `seasonManche`, `seasonMancheTotal`, `startedAt`, `channelId`, `messageId`) |
+| `<p>:participants:<gameId>`            | HASH                      | `discordId → résultat`                                                                                                           |
+| `<p>:usernames:<gameId>`               | HASH                      | `discordId → pseudo`                                                                                                             |
+| `<p>:attempts:<gameId>:<discordId>`    | STRING (compteur) ou LIST | Tentatives                                                                                                                       |
+| `<p>:season:<seasonId>`                | ZSET                      | Score cumulé de la saison (`ZINCRBY`)                                                                                            |
+| `<p>:season:<seasonId>:pseudos`        | HASH                      | Pseudos du classement de saison                                                                                                  |
+| `<p>:season:<seasonId>:manche_seq`     | STRING (compteur)         | Dernier n° de manche attribué                                                                                                    |
+| `<p>:season:<seasonId>:manche_numbers` | HASH                      | `gameId → n° de manche` (`HSETNX`, idempotent)                                                                                   |
+| `<p>:archived:<seasonId>`              | HASH                      | `<gameId>:<discordId> → résultat`, `HSETNX` contre le double comptage                                                            |
+| `<p>:archived_seasons`                 | SET                       | Index des `seasonId` archivés (`archivesIndex.js`), plus la sentinelle `_amorce`, lu à la place d'un `SCAN` de `<p>:archived:*`   |
+| `<p>:posted_games`                     | SET                       | Registre anti-spoiler des `gameId` postés, jamais nettoyé (jeux à image)                                                         |
+
+- `startNewGame()` purge les données de progression de la manche **précédente** ; `<p>:season:*` et `<p>:archived:*` ne sont jamais supprimés automatiquement.
+- `<p>:archived_seasons` : alimenté par l'archivage quand `HSETNX` a réellement écrit (`indexerSaisonArchivee()`), effacé par le reset du jeu. Sans la sentinelle `_amorce` (archives antérieures à l'index, reset), `clesArchives()` fait un seul `SCAN` puis enregistre les saisons trouvées et la sentinelle : aucun script de migration. Archives des jeux supprimés (`archivesJeuxSupprimes.js`) : même index, résultats gardés en mémoire du module (figés).
+- Changement de saison : une nouvelle clé `<p>:season:<seasonId>` suffit, aucune remise à zéro. Les points d'une réponse vont à la saison de la manche (`state.seasonId`), jamais à celle du jour : une manche publiée en fin de mois reste créditée à son mois.
+- `npm run <jeu>:reset` efface tout l'état du jeu (manche, historique, scores). **Destructif**.
+
+### Saison et numérotation des manches
+
+- **Une saison = un mois calendaire**, du 1er à minuit au 1er du mois suivant, **heure de Paris**, indépendamment des saisons Clash Royale. Source de vérité : `jeux/services/saison.js` (`seasonIdForDate`, `getCurrentSeasonBounds`, `countRemainingWeekdayOccurrences`/`countRemainingWednesdays`), testée par `saison.test.js`.
+- Identifiant technique : un entier par mois, qui prolonge l'ancienne numérotation (octobre 2026 = 137, novembre = 138…), jamais affiché aux joueurs. Les clés `<jeu>:season:<id>` / `<jeu>:archived:<id>` et l'alternance continuent sans migration. ⚠️ Les archives antérieures à novembre 2026 ont été numérotées selon les saisons Clash Royale (bornes au 1er lundi du mois), mais leur numéro désigne le même mois : `/mini-jeux-history` regroupe les résultats des jeux hebdomadaires par saison de la manche (`seasonId`, comme le classement de saison), par date réelle à défaut. Un groupe n'a pas de vainqueur pour une saison tant qu'une de ses manches de cette saison court encore (7 jours après sa publication, d'après `<jeu>:state`).
+- Affichage « **Saison d'Octobre · Manche N/X** » (post, DM) via `nomSaison(seasonId)` ; `/mini-jeux-history` affiche le mois et l'année (`libelleMoisAnnee`).
+- N relatif à la saison (`assignSeasonMancheNumber()` : `INCR` + `HSETNX`), X = N + nombre d'occurrences restantes du jour de publication avant la fin de la saison (`computeSeasonMancheTotal`, `countRemainingWednesdays`/`countRemainingWeekdayOccurrences`).
+- La progression dans le catalogue (`currentIndex`) est indépendante de la saison et boucle au début une fois épuisée.
+
+### Interactions Discord
+
+- Bot en webhook HTTP uniquement (pas de Gateway ni d'intent `MESSAGE_CONTENT`) : les réponses libres passent par une **Modal** (réponse `type: 9`, `custom_id: <jeu>_answer_modal:<gameId>`). La soumission arrive avec `body.type === 5` (`MODAL_SUBMIT`), à ne pas confondre avec la réponse `type: 5` (`DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE`).
+- Routage des boutons/modals : `jeux/discord/routes/miniJeux.js` (`routeMiniJeux`, appelé par `api/discord/interactions.js`).
+- Normalisation des réponses : `normalizeAnswer()` (`packages/commun/textNormalize.js` : minuscules, accents et ponctuation retirés).
+- Scores personnels d'un joueur : bouton « 🛂 Mon passeport » de `/mini-jeux`, aucune commande par jeu.
+- Textes communs : le post se termine par « **Merci de ne pas spoiler, sinon c'est pas drôle !** » (Pêle-mêle : « ni tricher ») ; barèmes en « pt »/« pts » ; pied « Nouvelle manche : <jour> prochain. Bonne chance tout le monde ! ». MP de fin de manche : « **<réponse>**, bien trouvé ! », score de la manche et total de la saison, sans rang d'arrivée.
+
+### Images servies et anti-spoiler
+
+- Routes d'images : `jeux/server/imageRoutes.js` (servi par `jeux/api/images.js`, projet `kevina`). URL d'embed `${URL_JEUX}/api/<jeu>/image?gameId=<gameId>&v=<horodatage>`.
+- ⚠️ `gameId` épingle l'image de **cette** manche (sinon les anciens messages affichent la manche en cours quand le proxy Discord revalide son cache). La route refuse tout `gameId` jamais posté (registre `<p>:posted_games` ou équivalent), donc aucune manche future devinable. `v` n'est qu'un cache-buster.
+- `Cache-Control` (réponses 200 seulement, jamais les 404) : `public, max-age=31536000, s-maxage=31536000, immutable` quand l'URL désigne une manche déjà postée dont l'image ne change plus (Frame avec `gameId`, Zoom truc et Zoom logo `gameId` + `stage`, Plat Pays, Sékoidon) ; `public, max-age=86400, s-maxage=86400` pour les illustrations fixes et les rendus sans état (`d` dans l'URL) ; `no-store` dès que l'image reflète un état courant (Frame sans `gameId`, Pêle-mêle, plateaux Goblin Hunters et Mario Clash) ou dépend d'un état Redis absent de l'URL (Intrus : ordre des objets, retiré quand le catalogue boucle). Tout ce qui détermine l'image doit figurer dans l'URL pour la mettre en cache.
+- Seules les illustrations fixes de `jeux/public/images/` sont exposées statiquement ; aucun asset de `jeux/data/` ne l'est.
+- ⚠️ Zoom truc, Zoom logo, Plat Pays, Intrus de l'inventaire (images), les avatars « clay » (`avatars/`) et les polices `data/fonts/*.ttf` sont lus depuis Vercel Blob privé (`readBlobAsset`/`readBlobFontPath`/`readGameFontPaths`, `packages/commun/blobAssets.js`, nécessite `BLOB_READ_WRITE_TOKEN`) : le dossier `jeux/data/jeux-visuels/` est trop lourd pour le bundle. Après toute régénération d'images : `npm run assets:upload-blob -- <préfixe>`, avec le préfixe le plus précis possible (ex. `jeux-visuels/platpays`) : le script n'envoie que les chemins qui commencent par ce préfixe, et `jeux-visuels` seul renvoie plus de 400 fichiers.
+- ⚠️ Un service ne déclare jamais de constante pointant sur un **dossier** de `jeux/data/` (ex. `DATA_DIR = path.resolve(…, "intrus")` puis `path.join(DATA_DIR, "x.json")`) : `@vercel/nft` embarque alors le dossier entier, images comprises, dans chaque fonction qui importe le service et chaque déploiement retenu (quota Functions Storage). Écrire le chemin complet de chaque fichier lu (`path.resolve(__dirname, "..", "data", "intrus", "objets.json")`).
+- ⚠️ Rendu SVG → PNG par `@resvg/resvg-js` : tout texte exige la police embarquée (`fontFiles` + `loadSystemFonts: false`), sinon il est invisible sur Vercel, sans erreur. Polices : `readGameFontPaths()` (`packages/commun/blobAssets.js`) charge Inter puis trois sous-ensembles Noto de repli (`data/fonts/Noto*-subset.ttf` : lettres mathématiques stylées 𝕄 𝐋 𝑨, symboles ✰ ♛ et une cinquantaine d'emojis monochromes courants), pour les pseudos stylés ; un repli absent de Blob est ignoré. Format TTF obligatoire (resvg ne lit pas le WOFF/WOFF2), sous-ensembles à garder légers (environ 250 Ko au total). Le SVG passe par `texteAffichable()` (`packages/commun/texteImage.js`) avant `new Resvg` : petites capitales (ᴄ ᴅ…) remplacées par des capitales, sélecteurs de variante U+FE0F retirés (sinon le repli échoue sur tout le texte). Pseudos tronqués avec `tronquer()` du même module (graphèmes, jamais `.length`).
+
+### Récapitulatif de fin de saison
+
+Posté sur le salon public juste avant la manche 1 de la nouvelle saison (jamais en DM) :
+
+- classement final (`computeSeasonRanking`), félicitations au(x) vainqueur(s) avec gestion des ex aequo ;
+- médailles 🥇🥈🥉 uniquement pour un rang non partagé (`findTiedRank`), sinon numéro simple ;
+- scores à 0 exclus, 20 joueurs max (`SEASON_RECAP_MAX_PLAYERS`, puis « … et X autres joueurs ») ;
+- liste des manches jouées avec leur libellé ;
+- rien n'est posté si personne n'a marqué.
+
+Prévisualisation : `npm run <groupe>:public:dry` ou `<jeu>:test:dry`.
+
+### Scripts npm (convention)
+
+Dans le `package.json` racine (`node jeux/scripts/…`) :
+
+| Commande                                                  | Effet                                                                                  |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `<groupe>:test` / `:test:dry` / `:public` / `:public:dry` | Orchestrateur (`culture`, `lettres`, `visuels`, `aveugle`, `clash`) ; `:public` = cron |
+| `<jeu>:test`                                              | Nouvelle manche sur le salon de test, sans ping                                        |
+| `<jeu>:test:dry`                                          | Aperçu console (+ récap éventuel), sans écrire ni poster                               |
+| `<jeu>:public` / `:public:dry`                            | Post direct sur le salon public (avec ping), hors orchestrateur (les 10 jeux)          |
+| `<jeu>:scores`                                            | Classement de la manche en cours + score de saison (+ joueurs n'ayant pas encore joué) |
+| `<jeu>:reset`                                             | Remise à zéro complète. **Destructif**                                                 |
+
+Les scripts propres à un jeu sont listés dans sa section.
+
+
+## Frame (devine le film)
+
+Groupe « 🎬 Ciné-club » (mercredi soir), en alternance avec Synopsis éclaté. Une image de film, les joueurs devinent le titre. Service `jeux/services/frames.js`, handler `jeux/discord/handlers/frames.js`.
+
+### Barème
+
+`computeScore(attemptsIncorrects, hintsUsedCount)` = `max(1, 10 − 2 × tentatives incorrectes − 3 × indices)` : 10 pts au 1er coup sans indice, −2 par tentative incorrecte, −3 par indice (2 indices : `indice1`, `indice2`), **plancher 1**. La tentative gagnante n'est pas comptée comme incorrecte.
+
+### Réponse
+
+Bouton « Répondre » → Modal. `checkAnswer()` : la réponse normalisée doit **contenir** un terme de `accepte` et **aucun** terme de `refuse`. Ex. `The Dark Knight` (`accepte: ["knight"]`, `refuse: ["rises", "joker"]`) : « dark knight » accepté, « the dark knight rises » refusé.
+
+DM de fin de manche au joueur qui trouve.
+
+### Données
+
+- `jeux/data/frames/frames.json` : liste ordonnée (`image`, `indice1`, `indice2`, `titre`, `accepte`, `refuse?`), éditée à la main, parcourue dans l'ordre en boucle. `gameId` = nom du fichier image sans extension.
+- `jeux/data/frames/images/*.webp`, servies uniquement par `GET /api/frames/image?gameId=` (`getFrameImageByGameId()`, garde `frame:posted_games`).
+
+### Redis (`frame:*`)
+
+Schéma commun, plus `frame:hints:<gameId>:<discordId>` (SET des indices pris). `frame:attempts:*` est un compteur `INCR`.
+
+### Scripts npm spécifiques
+
+`frame:move` : reposte la manche active dans un autre salon sans la faire avancer.
+
+
+## Trivia, Trivia Geek, Intrus de l'inventaire et Sékoidon (QCM)
+
+Quatre instances du même moteur : service `jeux/services/triviaEngine.js` (`createTriviaService`), handlers `jeux/discord/handlers/triviaEngine.js` (`createTriviaHandlers`). Chaque instance a son préfixe Redis, son catalogue et son jour ; aucune donnée partagée.
+
+| Jeu                              | Groupe                                                                                                  | Préfixe Redis | Catalogue                                          | Jour                 | Boutons              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------- | -------------------- | -------------------- |
+| 🧠 Trivia (culture Clash Royale) | Jeux de culture (alternance avec Frame), puis Curiosités de novembre 2026 à décembre 2026 (alternance avec Zoom truc) | `trivia:`     | `jeux/data/triviaclash/trivia-clash.json`          | mercredi, puis mardi | `trivia_answer:`     |
+| 🎮 Trivia Geek                   | Culture geek à partir de la refonte                                                                     | `triviageek:` | `jeux/data/triviageek/trivia-geek.json`            | lundi                | `triviageek_answer:` |
+| 🎒 Intrus de l'inventaire        | Culture geek à partir de la refonte (alternance avec Trivia Geek)                                       | `intrus:`     | `jeux/data/jeux-visuels/intrus/` (voir ci-dessous) | lundi                | `intrus_answer:`     |
+| 🤔 Sékoidon                      | Curiosités à partir de janvier 2027, à la place du Trivia (alternance avec Zoom truc)                   | `sekoidon:`   | `jeux/data/jeux-visuels/sekoidon/` (voir ci-dessous) | mardi              | `sekoidon_answer:`   |
+
+- QCM A/B/C/D, essai unique. Catalogue parcouru dans l'ordre du fichier, en boucle. `id` = index zéro-paddé (`q000`…) : ne jamais réordonner un catalogue déjà joué, ajouter en fin.
+- Champ optionnel `titre` : affiché en italique au-dessus de la question.
+- Jour : `weekday` (service) et `jour` (handlers) acceptent une fonction `(seasonId) → jour` pour un jeu qui change de créneau (Trivia).
+- Ordre des réponses mélangé par manche (`<préfixe>:order:<gameId>`).
+- Barème : **1 pt** bonne réponse, 0 sinon, un seul clic verrouillé (`HSETNX`). La réponse éphémère révèle la bonne réponse et la source (`source`).
+- Erratum : un champ `erratum` sur une question offre 1 pt à tous les participants de la manche (`grantErratumPoint()`, idempotent) et poste une annonce une seule fois (`<préfixe>:erratum_posted:<gameId>`).
+- Pas de logique de récap interne (`skipSeasonRecap` ignoré) : le récap de fin de saison est posté par l'orchestrateur du groupe.
+- Options du moteur : `loadCatalog` (service, catalogue qui n'est pas au format « √ ») et `imageUrl` (handlers, image propre à chaque manche, prioritaire sur `bannerPath`). Champs d'entrée optionnels : `label` (libellé du récap, à la place de la question), `optionNotes` (précision par proposition, affichée à la révélation) et `explication`.
+- Scripts : `trivia:*`, `triviageek:*`, `intrus:*` et `sekoidon:*` (`test`, `test:dry`, `public`, `public:dry`, `reset`, `scores`) ; `postTrivia.js`, `resetTrivia.js` et `triviaScores.js` prennent `--geek` (Trivia Geek), `--intrus` (Intrus de l'inventaire) ou `--sekoidon` (Sékoidon).
+
+### Intrus de l'inventaire
+
+4 objets de jeux vidéo : 3 viennent du même jeu, 1 intrus d'un autre jeu. Service `jeux/services/intrus.js`, image `jeux/services/intrusImage.js`, handler `jeux/discord/handlers/intrus.js`.
+
+- Post : grille 2×2 des icônes (pastilles A/B/C/D dans l'ordre mélangé de la manche), **sans les noms des objets** (`afficherPropositions: false` : un nom trahit souvent le jeu), question fixe et difficulté en titre. Les noms ne sont révélés qu'à la réponse. Barème du moteur : **1 pt** si l'intrus est trouvé. La réponse éphémère donne le jeu de chaque objet et l'`explication`.
+- Image : `GET /api/intrus/image?gameId=`, composée à la volée (`intrus:order:<gameId>` sert de registre anti-spoiler). Icônes PNG carrées de 256 px dans `jeux/data/jeux-visuels/intrus/images/<id>.png`, lues depuis Blob : après tout ajout, `npm run assets:upload-blob -- jeux-visuels/intrus`. Pas de réserve : `objets.json` ne garde que les objets des manches, `images/` leurs seules icônes (160 pour 40 manches), `sources-local/` les seules sources locales encore référencées. Tout import ultérieur est trié puis élagué de la même façon.
+- `objets.json` : catalogue d'objets (`id`, `nom`, `nomVO`, `jeu`, `image`, `pixel?` pour un agrandissement sans lissage, `source`). `nom` = nom officiel français si le jeu est localisé et que la traduction est vérifiable (`sourceNom`), sinon nom officiel anglais ; pour un import en masse, nom provisoire, nettoyé à la révélation par `nomAffiche` (« Bonbon Candy #010 » → « Bonbon Candy », « GatyaitemD … » → « Objet »). `source` : `wiki` (URL de `api.php`), `titre` (page de l'objet), `fichier` (icône), `page` ; ou, hors MediaWiki (API, CDN officiels), `page` et `image`.
+- `intrus.json` : manches validées à la main (`numero` = position, `difficulte` = `facile`/`intermediaire`/`difficile`/`expert`, `jeu`, `jeuIntrus`, `theme`, `objets` = 3 ids du jeu, `intrus`, `explication`). Parcourues dans l'ordre, en boucle ; `gameId` = `i` + numéro sur 3 chiffres. Ne jamais réordonner, ajouter en fin.
+- Règles de contenu : objet et nom vérifiés sur le wiki ou l'API du jeu, jamais de mémoire ; l'intrus n'existe pas dans le jeu des 3 autres (ni objet homonyme), et inversement ; même catégorie et style d'icône proche (pas d'intrus reconnaissable à l'œil) ; pas d'objet ultra-emblématique hors « facile » ; chaque objet dans une seule manche, jamais deux manches consécutives sur le même jeu ; au moins 40 manches et les 4 difficultés (vérifié par `intrus.test.js`). Pas d'em dash dans `explication`.
+- Outil : `npm run intrus:verifier` (`jeux/outils/intrus/verifierCatalogue.js`) vérifie chaque page et chaque icône en ligne, télécharge et normalise les icônes manquantes (`--force` : toutes), `--hors-ligne` pour les seuls contrôles locaux, `--planches` pour une planche de relecture par manche dans `temp/intrus-planches/` (intrus en A), `--netteté` pour générer un rapport de cohérence de netteté (`temp/intrus-planches/nettete-report.json`, alertes quand le ratio max/min d'une manche dépasse le seuil), et `--propositions-netteté` pour proposer des remplacements (réserve si dispo, sinon candidats d'échange inter-manches) pour les manches refusées dans `validation.json`. Les objets peuvent pointer vers une source locale versionnée via `source.localFile` (chemin relatif à la racine du dépôt) quand une source distante bloque. Toute manche ajoutée est relue sur sa planche avant d'entrer au catalogue.
+- Relecture : `npm run intrus:demo` (`jeux/outils/intrus/demoValidation.js`, <http://localhost:3391/api/intrus/demo>). Vue « Planches » : liste compacte (vignettes 64 px, intrus en premier), décision valider / refuser / commentaire (`temp/intrus-planches/validation.json`), alertes (intrus visible, styles mélangés, netteté inégale, objet exclu), bouton ↻ par objet pour choisir un remplaçant parmi les objets hors manche (compatibles d'abord, écrit dans `intrus.json`), « Régler » pour la planche rendue par le code de production et les réglages des objets. Vue « Objets » : filtres par seuil de netteté, style, jeu, étiquette, réserve, et exclusion en lot.
+- Mesures automatiques (`jeux/outils/intrus/analyseObjets.js`) : netteté = écart-type du laplacien (le score brut dépend du style, d'où le rang affiché au sein du style) ; style détecté `pixel`, `carree`, `aplat` ou `peint`, indicatif. Réglages de relecture écrits dans `objets.json` et lus en production : `accentuation` (1 à 3, masque flou appliqué au rendu de la grille par `intrusImage.js`, identique dans la démo), `style` (correction du style détecté), `etiquettes` (thèmes libres : steampunk, fantasy…), `exclu` (jamais dans une manche, vérifié par `intrus.test.js`).
+- Intrus repérable à l'œil, toujours bloquant (`intrusVisible`, `analyseObjets.js`, vérifié par `intrus.test.js` et `intrus:verifier`) : trio de variantes quasi identiques (silhouettes confondues, ex. 3 flacons recolorés), ou silhouette / structure de l'intrus nettement à part d'un trio homogène. Signature indépendante de la teinte (silhouette + luminance 16×16) ; icônes carrées opaques jugées sur la structure seule.
+- Import depuis un wiki hors Fandom : `npm run intrus:importer:wiki -- --wiki <api.php> --categorie "<Catégorie de fichiers>" --jeu "<Jeu>" --prefixe <id> [--max 40] [--retirer "<regex>"]` (`jeux/outils/intrus/importerWiki.js`) : échantillon réparti sur la catégorie, références seulement (`intrus:verifier` télécharge). Sources utilisées : Nookipedia (Pocket Camp), plantsvszombies.wiki.gg (PvZ 2), battlecats.miraheze.org (Battle Cats). Fandom (CDN `static.wikia.nocookie.net`) refuse les scripts.
+- Import d'une planche de sprites : `npm run intrus:importer -- --planche <png> --jeu "<Jeu>" --prefixe <id>` (`jeux/outils/intrus/importerPlanche.js`) découpe les sprites isolés (fond transparent ou couleur de bord ; `--alpha 128 --ecart 0` pour un atlas compact) dans `sources-local/<prefixe>/` et les ajoute à `objets.json` avec un nom provisoire « <Jeu> #NNN » (jamais affiché dans le post). Sprites téléchargés un par un : `--dossier <dossier>` (une image = un objet, nom repris du nom de fichier). The Spriters Resource bloque les scripts (Cloudflare) : planches à télécharger à la main. Ensuite `intrus:verifier`, tri des découpes dans la démo (onglet Objets, exclusion), upload Blob.
+- Assemblage automatique : `npm run intrus:assembler` (`--dry-run`, `--cible 60`) reconstruit `intrus.json` depuis le catalogue (même famille de style : pixel, icône carrée ou illustré = aplat ou peint ; netteté comparable, pas d'intrus visible, intrus le plus proche visuellement, pas d'intrus homonyme d'un objet du jeu du trio, variété par jeu), difficulté par proximité visuelle. Archive l'ancien fichier et les décisions dans `temp/intrus-planches/archive-*/`. Ne juge pas la cohérence de catégorie (potion avec potions) : relecture obligatoire dans la démo.
+- Démo de relecture : `npm run intrus:demo` (`jeux/outils/intrus/demoValidation.js`) lance une UI locale (`/api/intrus/demo`) pour parcourir les planches `iXXX.png`, marquer chaque proposition (`valide` / `refuse` / `a_revoir`) et saisir un commentaire. Les décisions sont persistées dans `temp/intrus-planches/validation.json`.
+
+### Sékoidon
+
+Une photo d'objet insolite et la question « À quoi sert cet objet ? », 4 usages possibles. Service `jeux/services/sekoidon.js`, image `jeux/services/sekoidonImage.js`, handler `jeux/discord/handlers/sekoidon.js`.
+
+- Post : la photo seule (`GET /api/sekoidon/image?gameId=`, JPEG lu depuis Blob, rien pour une manche jamais postée) et les 4 propositions dans l'embed. La réponse éphémère donne le nom et l'époque de l'objet, l'`explication`, la source et le crédit de la photo (`creditPhoto`).
+- Catalogue `jeux/data/jeux-visuels/sekoidon/sekoidon.json` : `numero` (= position), `objet`, `famille` (`etrange`, `moderne` = après 1950, `classique`), `univers` (médecine, guerre, transport…), `nom`, `epoque`, `bonne`, `leurres` (3), `explication`, `source`, `image`, `photo` (`page` Commons, `auteur`, `licence`). Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `s` + numéro sur 3 chiffres. Ne jamais réordonner un catalogue déjà joué, ajouter en fin.
+- Ordre de jeu : jamais le même `univers`, ni deux `moderne` ou deux `classique`, à moins de 3 manches d'écart, et jamais 3 `etrange` d'affilée (vérifié par `sekoidon.test.js`). Un ajout s'insère à une position qui respecte ces écarts.
+- Contenu : surtout des objets vraiment étranges, des objets modernes et quelques insolites classiques ; usage vérifié sur Wikipédia ou la fiche du musée, jamais de mémoire ; leurres plausibles, pas d'em dash dans les textes joueurs. Chaque lot est validé sur une page de test avant d'entrer au catalogue.
+- `secours.json` (même dossier) : objets validés mais gardés hors du jeu, sans image locale (photo sur Commons via `photo.page`), jamais lus par le code ; réserve pour un ajout ou un autre usage.
+- Photos : licences libres ou non commerciales (Wikimedia Commons, Wellcome, musées en accès ouvert), crédit obligatoire ; jamais de photo d'agence, de boutique ou de site de vente. JPEG 1200 px dans `jeux/data/jeux-visuels/sekoidon/images/`, servis depuis Blob : après tout ajout, `npm run assets:upload-blob -- jeux-visuels/sekoidon`.
+
+
+## Concept (devine le concept caché derrière des emojis)
+
+Groupe « Jeux de mots » (samedi soir) à partir de la refonte, en alternance avec Pêle-mêle. Service `jeux/services/concept.js`, handler `jeux/discord/handlers/concept.js`, même parcours que Frame (Modal de réponse, indice, DM de fin de manche avec score de la manche et total de la saison).
+
+- Catalogue `jeux/data/concept/concepts.json` (importé d'UniClaude, `github.com/alsacreations/uniclaude`, puis trié à la main) : `numero`, `emojis`, `categorie` (affichée dans le post), `reponse` (affichée à la résolution), `solution` (réponse « propre » sans parenthèse, base de l'indice, toujours acceptée), `accepte`, `refuse?`, `origine` (id UniClaude ou `null`). Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `c` + numéro sur 3 chiffres. Ne jamais réordonner un catalogue déjà joué, ajouter en fin.
+- Règles de contenu : pas de doublon de réponse, jamais un prénom ou un mot courant seul dans `accepte` (nom complet, ou nom de famille sans ambiguïté), chanson = titre complet, pas de réponse double, uniquement des emojis Unicode 13 au plus (pas de lettres, de symbole non emoji ni de drapeau de subdivision), pas deux catégories identiques consécutives.
+- Réponse : un terme `accepte` doit apparaître **en mots entiers** dans la réponse normalisée (`normalizeConcept` : `normalizeAnswer` + ligatures œ/æ), aucun terme `refuse`.
+- Barème : `max(1, 10 − 2 × tentatives incorrectes − 3 × indice)`. La catégorie est affichée d'office ; le seul indice (éphémère) est le masque de `solution` (`buildMasque` : une case par lettre, ponctuation visible, nombre de lettres par mot). Score figé à la résolution.
+- Redis (`concept:*`) : `state`, `participants:<gameId>`, `usernames:<gameId>`, `hint:<gameId>:<discordId>`, `attempts:<gameId>:<discordId>` (purgés à la manche suivante), `season:<id>` (+ `pseudos`, `manche_seq`, `manche_numbers`), `archived:<id>`.
+- Boutons `concept_hint:`, `concept_answer:` (Modal `concept_answer_modal:`). Classement joueur : « 🛂 Mon passeport » de `/mini-jeux`.
+- Scripts : `concept:test`, `concept:test:dry`, `concept:scores`, `concept:reset` (`concept:scores` = `mancheScores.js concept`).
+
+
+## Synopsis éclaté (devine le film ou la série à partir du pire synopsis)
+
+Groupe « Ciné-club » (mercredi soir) à partir de la refonte, en alternance avec Frame. Service `jeux/services/synopsis.js`, handler `jeux/discord/handlers/synopsis.js`, même parcours que Frame (Modal de réponse, deux indices, DM de fin de manche avec score de la manche et total de la saison). Bannière fixe `jeux/public/images/synopsis/synopsis-game.webp`.
+
+- Catalogue `jeux/data/synopsis/synopsis.json` : `numero` (= position), `variante` (décrite dans le post par une phrase, `VARIANTE_PHRASES` de `handlers/synopsis.js`), `synopsis`, `indice1` (année de sortie du film ou de première diffusion de la série), `indice2`, `titre` (affiché à la résolution), `accepte`, `refuse?`. Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `s` + numéro sur 3 chiffres. Ne jamais réordonner un catalogue déjà joué, ajouter en fin.
+- `indice2` : réalisateur (premier crédité) pour un film, studio pour un film d'animation (Pixar, DreamWorks, Studio Ghibli), « Série » pour toute série, animée comprise. Libellé affiché : « Réalisation ».
+- Variantes : Ultra-littéral, Une phrase, Leboncoin, Gros titre, Avis 1 étoile, Figurant, Administratif, Commentaire sportif, Djeunz, Enfant, Le truc là, Théorie du complot, Sortie d'anesthésie. Une variante imite un format de texte reconnaissable ; pas de variante « Classique ».
+- Règles de contenu : un seul niveau, difficile (le synopsis passe par un angle détourné, sans l'élément signature de l'œuvre), années, réalisateurs et faits d'intrigue vérifiés par une source web, pas de tiret cadratin. Ordre : jamais deux séries ni deux films d'animation consécutifs, ni la même variante ou le même réalisateur/studio à moins de trois rangs. Les doublons d'œuvres avec Frame sont autorisés.
+- Réponse : système de Frame (`checkAnswer` réexporté de `frames.js`) : un terme `accepte` en sous-chaîne de la réponse normalisée, aucun terme `refuse` (suites, autres épisodes). Les termes `accepte` font au moins 4 caractères (« up » validerait « super ») ; le titre complet doit toujours être accepté (vérifié par `synopsis.test.js`).
+- Barème de Frame : `max(1, 10 − 2 × tentatives incorrectes − 3 × indices utilisés)`, score figé à la résolution.
+- Redis (`synopsis:*`) : `state`, `participants:<gameId>`, `usernames:<gameId>`, `hints:<gameId>:<discordId>` (ensemble), `attempts:<gameId>:<discordId>` (purgés à la manche suivante), `season:<id>` (+ `pseudos`, `manche_seq`, `manche_numbers`), `archived:<id>`.
+- Boutons `synopsis_hint1:`, `synopsis_hint2:`, `synopsis_answer:` (Modal `synopsis_answer_modal:`). Classement joueur : « 🛂 Mon passeport » de `/mini-jeux`.
+- Scripts : `synopsis:test`, `synopsis:test:dry`, `synopsis:scores`, `synopsis:reset`.
+
+
+## Pêle-mêle (retrouve les Pokémon ou les capitales cachés dans les lettres)
+
+Groupe « 🔤 Jeux de mots » (samedi soir), en alternance avec Concept. Service `jeux/services/pelemele.js`.
+
+Une manche = un **thème** et un **tirage** ouvert de `DRAW_SIZE` (14) lettres. Tout nom du pool du thème formable avec ces lettres est valide ; la manche n'est jamais « résolue », elle reste ouverte jusqu'à son remplacement. Chaque joueur propose autant de noms qu'il veut.
+
+### Barème
+
+- **5 pts** (`LONGEST_WORD_BONUS`) pour le ou les noms de longueur maximale possible sur ce tirage (`maxWordLength`).
+- **+1 pt** (`EXTRA_WORD_POINTS`) pour chaque autre nom valide.
+- Un nom déjà trouvé (forme canonique `canonicalWordForm`) ne rapporte rien.
+- Score = somme des noms distincts ; le ZSET de saison est incrémenté à chaque nom. Constantes fixes, indépendantes de `DRAW_SIZE`.
+
+### Thèmes
+
+Les thèmes alternent d'une manche à l'autre dans l'ordre de `THEME_ORDER` (`nextTheme()` d'après le thème de la manche précédente ; une manche sans thème, antérieure à leur création, compte comme Pokémon et la suivante repart du premier thème). Le thème est stocké dans l'état (`theme`, lu par `themeOf()`) et dans chaque résultat archivé. Un fichier de noms par thème dans `jeux/data/pelemele/`, un objet par nom : `key` (identifiant stable), `fr`, et `accept` facultatif (variantes reconnues).
+
+- **`pokemon`** (`pokemon.json`) : les 151 Pokémon de 1re génération (n° 001 à 151, `key` = numéro du Pokédex), noms français officiels vérifiés sur Poképédia ; « Mr. Mime » accepté pour « M. Mime ». Nidoran♀ et Nidoran♂, mêmes lettres, ne font qu'une entrée « Nidoran » (150 entrées, toutes éligibles).
+- **`capitales`** (`capitales.json`) : capitales des 193 États membres de l'ONU, du Vatican et de la Palestine, orthographe de Wikipédia (« Liste des capitales du monde ») ; toutes les capitales d'un pays qui en a plusieurs (La Paz et Sucre, Pretoria, Le Cap et Bloemfontein…), sans les localités qui ne sont pas des capitales (Tel Aviv, Vaiaku…). Variantes acceptées pour les orthographes courantes (Kyiv, Beijing, Dhaka, Santo Domingo…). 209 entrées, 206 éligibles (Andorre-la-Vieille, Bandar Seri Begawan et Sri Jayawardenapura Kotte dépassent `DRAW_SIZE`).
+
+Textes joueurs propres à chaque thème : `THEME_TEXTES` du handler (annonce, progression). Règles et fenêtre de réponse communes aux thèmes.
+
+### Pool et validation
+
+- Éligible (`filterEligiblePool`) : `fr` connu, nombre de lettres (espaces/accents/ponctuation, apostrophe comprise, ignorés) ≤ `DRAW_SIZE`.
+- `validateSubmission()` (pure), sur le pool du thème de la manche : `invalid` (aucun nom connu), `not-eligible` (hors pool), `impossible` (ne rentre pas dans ce tirage), `ok`. Correspondance stricte normalisée sur `fr` ou `accept`, avec repli sans espaces ; les lettres comptées sont toujours celles de `fr` (« M. Mime » s'écrit MMIME, « N'Djaména » NDJAMENA).
+
+### Tirage
+
+- Deux solutions garanties : nom principal en rotation équitable persistée par thème (`pelemele:order:<thème>`, `loadSeedOrder`/`pickNextIndex`) + second nom compatible (`pickCompatibleSecondarySeed`). Union de leurs lettres, complétée par des lettres pondérées selon les fréquences du Scrabble français (`FR_LETTER_WEIGHTS`), puis mélange (`buildLetterBagFromSeeds`).
+- Chaque tirage doit offrir **4 à 9 noms trouvables** (`MIN_VALID_WORDS`/`MAX_VALID_WORDS`) : `generateDraw()` retire second nom et complément jusqu'à 1000 fois, sinon garde le tirage le plus proche. Tous les noms des deux thèmes atteignent la fourchette (vérifié par `pelemele.test.js`).
+- Une manche n'est archivée (`pelemele:archived:<id>`) qu'à son remplacement : `getAllArchivedResults()` y ajoute la manche de `pelemele:state` tant qu'elle ne l'est pas.
+- Tirages **préparés à l'avance**, une file par thème dans `pelemele:draws:<thème>` (`{ seedKey, letters }`) : la file du thème joué est remplie à `PREPARED_DRAWS_TARGET` (50) après chaque manche (`refillPreparedDraws`), `startNewGame()` consomme le premier. Un tirage dont le nom principal a quitté le pool (changement de liste) est retiré de la file.
+- La liste des noms valides est calculée une fois à `startNewGame()` (`computeValidWordsForDraw`, stockée en `totalValidWords`/`maxWordLength`).
+- Image du chevalet : `GET /api/pelemele/image` (pas d'anti-spoiler, les lettres sont publiques).
+
+### Spécificités d'affichage
+
+- Bouton « Journal » (`pelemele_journal`) : noms trouvés sur la manche en cours (`X/totalValidWords`) et les `JOURNAL_HISTORY_LIMIT` (10) dernières manches de la saison. Pas de DM de fin de manche.
+- Récap : chaque manche est libellée par son tirage (lettres).
+
+### Redis (`pelemele:*`)
+
+Schéma commun, plus :
+
+| Clé                                      | Type          | Contenu                                                 |
+| ---------------------------------------- | ------------- | ------------------------------------------------------- |
+| `pelemele:participants:<gameId>`         | HASH          | `discordId → { foundWords[], score, lastFoundAt }`      |
+| `pelemele:attempts:<gameId>:<discordId>` | LIST          | Propositions valides (forme canonique), pour le Journal |
+| `pelemele:order:<thème>`                 | STRING (JSON) | Rotation des noms principaux du thème                   |
+| `pelemele:draws:<thème>`                 | LIST          | Tirages préparés du thème, dans l'ordre                 |
+
+Les résultats de **tous** les participants sont archivés d'un coup (`finalizeRound`) quand `startNewGame()` remplace la manche.
+
+### Scripts npm spécifiques
+
+- `pelemele:test` force le post (ignore le gating).
+- `pelemele:draws` : complète la file de chaque thème et affiche le nombre de noms trouvables par manche à venir (`-- --reveal` pour lettres et noms).
+- `pelemele:reset` remélange aussi les rotations et vide les tirages préparés de tous les thèmes.
+
+
+## Zoom truc (devine l'objet zoomé)
+
+Groupe « 🧐 Curiosités » (mardi soir), en alternance avec Trivia (Sékoidon à partir de janvier 2027). Service `jeux/services/zoom.js`, image `jeux/services/zoomImage.js`, handler `jeux/discord/handlers/zoom.js`. Une manche = un objet (quotidien, métiers, sport, musique, jeux…) photographié puis zoomé à l'extrême. Les manches jouées sous l'ancien thème (cartes Clash Royale, « Zoom carte ») restent dans les archives `zoom:*` avec leur réponse.
+
+### Barème
+
+`computeScore(attemptsIncorrects, hintUsed)` = `max(1, 10 − 2 × tentatives incorrectes − (indice ? 3 : 0))` : un seul indice, **plancher 1**.
+
+### Réponse et indice
+
+- Modal ; `checkAnswer` compare la clé `answerKey` de la réponse à celles de `accept` : `normalizeAnswer`, puis article de tête retiré (`le`, `la`, `les`, `l'`, `un`, `une`, `des`, `du`, `de`) et chaque mot de plus de 3 lettres ramené au singulier (`s`/`x` final retiré). Égalité stricte ensuite, jamais de sous-chaîne. DM de fin de manche avec la photo entière.
+- Indice = image dézoomée envoyée en **embed éphémère** (`/api/zoom/image?gameId=&stage=hint`), jamais une édition du post public. Révélation : `stage=reveal`. Après avoir trouvé, l'indice reste visible sans rien coûter (« _Tu as déjà trouvé, cet indice ne change plus ton score._ »), comme Zoom logo.
+- Limite acceptée : l'URL `stage=hint` est reconstructible par qui a vu la manche, sans perdre les 3 pts.
+
+### Catalogue (`jeux/data/jeux-visuels/zoom/zoom.json`)
+
+- Écrit à la main. Entrée : `id` (= `gameId`, `t` + 3 chiffres, opaque car visible dans l'URL d'image et les `custom_id`, jamais réattribué), `answer`, `accept`, `image` (JPEG, 2000 px max sur le grand côté), `width`/`height` (dimensions réelles), `sourceUrl` (page du fichier sur Wikimedia Commons), `licence`, optionnellement `focal`/`zoomStages`.
+- Photos libres de Wikimedia Commons uniquement, objet net et bien éclairé, sans marque ni texte qui donne la réponse au zoom de la manche ou de l'indice.
+- `accept` : nom affiché + variantes courantes (synonymes, forme longue), sans mot trop général ; aucune variante redondante une fois passée par `answerKey`, aucune acceptée pour deux objets (vérifié par `zoom.test.js`).
+- ⚠️ L'ordre du fichier **est** l'ordre de jeu (`pickNextZoomIndex` : index + 1, en boucle). Il est mélangé de façon qu'un même univers (cuisine, bureau, couture, maison, métiers, sport, musique, jeux) ne revienne jamais à moins de trois manches d'écart. Un ajout s'insère à une position qui respecte cet écart, jamais en tri alphabétique.
+- Images dans `jeux/data/jeux-visuels/zoom/images/`, servies depuis Blob : après tout ajout, `npm run assets:upload-blob -- jeux-visuels/zoom`.
+
+### Recadrage
+
+Point focal normalisé (défaut `(0.5, 0.5)`) et facteur de zoom par rapport au « cover » : `DEFAULT_STAGE0_SCALE = 6.0` (post public), `DEFAULT_STAGE1_SCALE = 2.5` (indice), surchargeables par objet (`focal`, `zoomStages.stage0/stage1`, avec `stage0 ≥ stage1 ≥ 1`). Le cadrage est ramené dans la photo : jamais de bande vide près d'un bord. Fond sombre, rendus PNG ; la révélation est la photo entière centrée. Un embed est partagé par tout le salon : le zoom ne varie pas par joueur. ⚠️ Chaque objet est réglé et vérifié visuellement (`renderZoomStages`) avant son ajout : le zoom de la manche doit laisser deviner une matière ou un détail, l'indice ne doit pas donner la réponse d'emblée.
+
+### Redis (`zoom:*`)
+
+Schéma commun avec `zoom:posted_games`, plus `zoom:hint:<gameId>:<discordId>` (flag `SETNX`). `zoom:participants` : `{ solved, solvedAt, score, attempts }`.
+
+### Scripts npm spécifiques
+
+`zoom:move` (reposte la manche active dans un autre salon sans l'avancer).
+
+
+## Zoom logo (devine la marque à partir d'un zoom sur son logo)
+
+Groupe « Coup d'œil » (vendredi soir) à partir de la refonte, en alternance avec Plat Pays. Service `jeux/services/zoom2.js`, image `jeux/services/zoom2Image.js`, handler `jeux/discord/handlers/zoom2.js` : même mécanique que Zoom truc (réponse stricte normalisée, -2 pts par erreur, plancher 1), mais deux indices indépendants (`HINT_COSTS`) : indice 1 = domaine d'activité de la marque (texte éphémère, **-1 pt**), indice 2 = logo moins zoomé (image éphémère, **-3 pts**), DM de fin de manche avec le logo entier, score de la manche et total de la saison. Récap de fin de saison posté uniquement par `postJeuxVisuels.js` (`skipSeasonRecap` ignoré).
+
+- Catalogue `jeux/data/jeux-visuels/zoom2/zoom2.json` : `numero` (= position), `answer`, `accept`, `domaine` (indice 1, obligatoire : secteur d'activité sans rien qui trahisse la marque, ex. « Constructeur automobile », « Banque »), `image`, `width`/`height` (dimensions réelles du PNG), `sourceUrl` (fichier Commons ou Wikipédia), optionnellement `focal`/`zoomStages`. Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `l` + numéro sur 3 chiffres, opaque car visible dans l'URL d'image et les `custom_id`. Mélangé une fois : ne jamais réordonner, ajouter en fin.
+- Logos : toujours la version graphique (symbole) quand la marque en a une, jamais sa seule version typographique. Le logo Wikidata (`P154`) est souvent le logotype : chercher le symbole sur Commons, ou sur Wikipédia en anglais pour les logos non libres. Pas de marque trop évidente même zoomée (Apple, Nike, McDonald's…).
+- `accept` : nom affiché + variantes courantes (sigle, nom complet, orthographe fréquente), sans prénom seul ni mot courant ; aucune variante redondante une fois normalisée, aucune acceptée pour deux logos (vérifié par `zoom2.test.js`).
+- Recadrage : formule de Zoom truc, mais **fond blanc** (beaucoup de logos sont noirs sur fond transparent) et zooms par défaut `×3,5` (post public) / `×1,8` (indice), point focal `(0.5, 0.45)`. Réglage logo par logo validé visuellement avant l'ajout au catalogue ; la révélation (`stage=reveal`) est le logo entier centré sur fond blanc.
+- Images dans `jeux/data/jeux-visuels/zoom2/images/`, servies depuis Blob : après tout ajout, `npm run assets:upload-blob -- jeux-visuels/zoom2`.
+- Redis (`zoom2:*`) : schéma commun avec `zoom2:posted_games`, `zoom2:hint:<gameId>:<discordId>` (indice image) et `zoom2:domaine:<gameId>:<discordId>` (indice domaine), flags `SETNX` ; `zoom2:reset` purge aussi `posted_games`.
+- Boutons `zoom2_domaine:`, `zoom2_hint:`, `zoom2_answer:` (Modal `zoom2_answer_modal:`), route `/api/zoom2/image`. Classement joueur : « 🛂 Mon passeport » de `/mini-jeux`.
+- Scripts : `zoom2:test`, `zoom2:test:dry`, `zoom2:public`, `zoom2:public:dry`, `zoom2:scores`, `zoom2:reset` (`zoom2:scores` = `mancheScores.js zoom2`).
+
+
+## Plat Pays (devine le pays d'origine d'un plat)
+
+Groupe « Coup d'œil » (vendredi soir) à partir de la refonte, en alternance avec Zoom logo. Service `jeux/services/platpays.js`, image `jeux/services/platpaysImage.js`, handler `jeux/discord/handlers/platpays.js` : mécanique de Frame (photo affichée entière dès le post, réponse libre via Modal, deux indices textuels), DM de fin de manche avec le pays, le nom du plat, le score de la manche et le total de la saison. Récap de fin de saison posté uniquement par `postJeuxVisuels.js` (`skipSeasonRecap` ignoré).
+
+- Barème : `computeScore(tentativesIncorrectes, indicesPris)` = `max(1, 10 − 1 × tentatives incorrectes − coût des indices)`, avec `HINT_COSTS` : indice 1 (ingrédients) **−1**, indice 2 (continent) **−3**. Plancher 1. Réponse fausse à **−1** (`WRONG_ANSWER_COST`, contre −2 pour Frame) : certains pays restent très difficiles même en connaissant le continent.
+- Réponse : le **pays**, en égalité stricte après normalisation (pas de sous-chaîne : « Niger » ne valide pas « Nigeria »), articles et prépositions de tête ignorés (« le Japon », « au Japon », « l'Inde »). Acceptés : `pays` + `accepte`.
+- Catalogue `jeux/data/jeux-visuels/platpays/platpays.json` : `numero` (= position), `plat`, `pays`, `continent` (Europe, Asie, Afrique, Amérique du Nord, Amérique du Sud, Océanie ; Amérique centrale et Caraïbes → Amérique du Nord), `ingredients` (indice 1, sans rien qui trahisse le pays), `accepte` (variantes du nom du pays), `image`, `credit` (`auteur`, `licence`, `source` = page Commons). Mélangé une fois (jamais deux plats consécutifs du même continent, jamais le même pays à moins de 6 manches). Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `p` + numéro sur 3 chiffres. Ne jamais réordonner, ajouter en fin.
+- Plats : origine incontestée de préférence, au plus 2 plats par pays, pas d'évidence (pizza, sushi, croissant…). Si deux pays revendiquent le plat, le second va dans `accepte` et le champ optionnel `origine` (« Mali ou Sénégal ») remplace `pays` à l'affichage (réponse, DM, récap) : mafé, lamington.
+- Photos : Wikimedia Commons sous licence libre. Le post n'affiche que « Photo : Wikimedia Commons (licence) » : le nom de l'auteur (écriture, langue) peut trahir le pays. Le crédit complet (auteur, licence, page Commons) est donné dans la réponse « Bravo » et le DM de fin de manche. Fichiers nommés d'après le `gameId` (`p001.webp`), jamais d'après le plat, WebP de 835 px de large sans métadonnées (l'EXIF peut contenir le titre de la photo), crédit sans lieu (« from Santiago, Chile » trahirait le pays), et servis uniquement par `/api/platpays/image?gameId=`, gardé par `platpays:posted_games` : aucune URL ne trahit la réponse. Images dans `jeux/data/jeux-visuels/platpays/images/`, lues depuis Blob : après tout ajout, `npm run assets:upload-blob -- jeux-visuels/platpays`.
+- Redis (`platpays:*`) : schéma commun avec `platpays:posted_games` et `platpays:hints:<gameId>:<discordId>` (SET des indices pris) ; `platpays:reset` purge aussi `posted_games`.
+- Boutons `platpays_hint1:`, `platpays_hint2:`, `platpays_answer:` (Modal `platpays_answer_modal:`). Classement joueur : « 🛂 Mon passeport » de `/mini-jeux`.
+- Scripts : `platpays:test`, `platpays:test:dry`, `platpays:scores`, `platpays:reset` (`platpays:scores` = `mancheScores.js platpays`).

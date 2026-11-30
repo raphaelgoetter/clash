@@ -1,17 +1,16 @@
-name: Culture geek — Trivia Geek / Intrus de l'inventaire (alternance saisonnière)
+name: Culture geek — Trivia Geek / Intrus de l'inventaire (alternance mensuelle)
 
 permissions:
   contents: read
 
 on:
-  # Lundi 18:00 UTC. Groupe technique `aveugle` (ex-Jeux à l'aveugle), devenu
-  # « 🎮 Culture geek » à la refonte (jeux/services/refonte.js) : le script
-  # décide lui-même, à chaque déclenchement, quel jeu est actif ce mois-ci
-  # (Trivia Geek / Intrus de l'inventaire en alternance, une
-  # saison sur deux) et poste le récap de fin de saison du jeu qui vient de
-  # se terminer, le cas échéant.
+  # Lundi 18:02 UTC (19h02 à Paris en hiver, 20h02 en été).
+  # Mini-jeux : 18:02 à 18:10 UTC, une minute paire distincte par groupe
+  # (jamais d'heure ronde), voir jeux/docs/jeux-speciaux.md, « Crons GitHub Actions ».
+  # L'orchestrateur choisit le jeu actif du mois (jeux/services/refonte.js)
+  # et poste le récap de fin de saison du jeu qui se termine, le cas échéant.
   schedule:
-    - cron: "0 18 * * 1"
+    - cron: "2 18 * * 1"
   workflow_dispatch: {}
 
 jobs:
@@ -35,6 +34,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Install deps
         run: npm ci

@@ -92,6 +92,17 @@ import { decodeGrille as decodeQuatreGrille, getBandeauImage as getQuatreBandeau
 
 const router = express.Router();
 
+// Cache des réponses 200 (jamais des 404 ni des erreurs) :
+// - CACHE_IMMUABLE : l'URL désigne une manche déjà postée (`gameId`, et
+//   `stage` pour Zoom) dont l'image ne change plus, contrôle anti-spoiler
+//   déjà passé ;
+// - CACHE_JOUR : illustration fixe (fichier Blob) ou rendu sans état ;
+// - no-store : image qui reflète l'état courant (Frame sans gameId,
+//   Pêle-mêle, plateaux des jeux spéciaux) ou dépend d'un état Redis absent
+//   de l'URL (ordre des objets de l'Intrus).
+const CACHE_IMMUABLE = "public, max-age=31536000, s-maxage=31536000, immutable";
+const CACHE_JOUR = "public, max-age=86400, s-maxage=86400";
+
 // Jeu Frame : sert l'image d'une manche précise (?gameId=), ou par défaut
 // celle de la partie active — jamais une image future par nom de fichier
 // deviné (jeux/data/frames/images n'est pas exposé statiquement, seule cette
@@ -107,7 +118,7 @@ router.get("/api/frames/image", async (req, res) => {
   ).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", "image/webp");
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", gameId ? CACHE_IMMUABLE : "no-store");
   res.send(image.buffer);
 });
 
@@ -124,7 +135,7 @@ router.get("/api/zoom/image", async (req, res) => {
   const image = await getImage(String(gameId)).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", "image/png");
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_IMMUABLE);
   res.send(image.buffer);
 });
 
@@ -137,7 +148,7 @@ router.get("/api/zoom2/image", async (req, res) => {
   const image = await getImage(String(gameId)).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", "image/png");
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_IMMUABLE);
   res.send(image.buffer);
 });
 
@@ -150,13 +161,14 @@ router.get("/api/platpays/image", async (req, res) => {
   const image = await getPlatImage(String(gameId)).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_IMMUABLE);
   res.send(image.buffer);
 });
 
 // Jeu Intrus de l'inventaire : grille 2×2 des objets d'une manche déjà
 // postée, dans l'ordre A/B/C/D de la manche (garde-fou anti-spoiler
-// isGamePosted dans services/intrus.js).
+// isGamePosted dans services/intrus.js). Ordre lu dans Redis (absent de
+// l'URL, retiré au bouclage du catalogue) : pas de cache.
 router.get("/api/intrus/image", async (req, res) => {
   const { gameId } = req.query;
   if (!gameId) return res.status(400).end();
@@ -175,7 +187,7 @@ router.get("/api/sekoidon/image", async (req, res) => {
   const image = await getSekoidonImage(String(gameId)).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_IMMUABLE);
   res.send(image.buffer);
 });
 
@@ -215,7 +227,7 @@ router.get("/api/goblinhunters/end-image", async (req, res) => {
   const image = await getGoblinHuntersEndImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -225,7 +237,7 @@ router.get("/api/goblinhunters/start-image", async (req, res) => {
   const image = await getGoblinHuntersStartImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -248,7 +260,7 @@ router.get("/api/marioclash/illustration", async (req, res) => {
   const image = await getMarioClashIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -290,7 +302,7 @@ router.get("/api/quiestce/illustration", async (req, res) => {
   const image = await getQuiEstCeIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -477,7 +489,7 @@ router.get("/api/meow/illustration", async (req, res) => {
   const image = await getMeowIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -520,7 +532,7 @@ router.get("/api/pont/illustration", async (req, res) => {
   const image = await getPontIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -555,7 +567,7 @@ router.get("/api/coffre/code", async (req, res) => {
 });
 
 router.get("/api/coffre/illustration", async (req, res) => {
-  envoyerImage(res, await getCoffreIllustrationImage().catch(() => null), "no-store");
+  envoyerImage(res, await getCoffreIllustrationImage().catch(() => null));
 });
 
 // Pile Poil : plateau privé rendu sans état depuis `d` (essais ET retours
