@@ -6,7 +6,6 @@ import { Redis } from "@upstash/redis";
 import * as intrus from "./intrus.js";
 import * as triviaGeek from "./triviageek.js";
 import { buildGridSvg } from "./intrusImage.js";
-import { analyserIcone, intrusVisible } from "../outils/intrus/analyseObjets.js";
 
 // Ce test écrit dans Redis : il ne doit jamais tourner sur l'Upstash de prod.
 if (!Redis.isFake) {
@@ -18,63 +17,63 @@ console.log("Running intrus tests...");
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IMAGES_DIR = path.resolve(__dirname, "..", "data", "jeux-visuels", "intrus", "images");
 
-// Catalogue : au moins 40 manches, 4 objets distincts (3 du même jeu + 1
-// intrus d'un autre jeu), chaque objet dans une seule manche, jamais deux
-// manches consécutives sur le même jeu, icônes présentes.
-const objets = await intrus.loadObjets();
+// Catalogue : au moins 30 manches, 4 Pokémon distincts, chacun dans une
+// seule manche, une lignée par manche (vérifiée à la génération), artwork
+// présent, et un seul Pokémon isolé quel que soit le critère regardé : le
+// bon intrus, par les critères annoncés de la manche.
 const manches = await intrus.loadManches();
-const objetsById = new Map(objets.map((o) => [o.id, o]));
-assert.strictEqual(objetsById.size, objets.length, "ids d'objets uniques");
-assert.ok(manches.length >= 40, `au moins 40 manches (${manches.length})`);
+assert.ok(manches.length >= 30, `au moins 30 manches (${manches.length})`);
 const vus = new Set();
 manches.forEach((m, i) => {
   assert.strictEqual(m.numero, i + 1, `numero ${m.numero}`);
-  assert.ok(intrus.DIFFICULTES[m.difficulte], `difficulté manche ${m.numero}`);
-  assert.ok(m.explication && !m.explication.includes("—"), `explication manche ${m.numero}`);
-  assert.notStrictEqual(m.jeu, m.jeuIntrus, `jeux distincts manche ${m.numero}`);
-  assert.strictEqual(m.objets.length, 3, `3 objets manche ${m.numero}`);
-  for (const id of m.objets) assert.strictEqual(objetsById.get(id)?.jeu, m.jeu, `${id} (manche ${m.numero})`);
-  assert.strictEqual(objetsById.get(m.intrus)?.jeu, m.jeuIntrus, `intrus manche ${m.numero}`);
-  for (const id of [m.intrus, ...m.objets]) {
-    assert.ok(!vus.has(id), `objet ${id} réutilisé (manche ${m.numero})`);
-    vus.add(id);
+  assert.ok(intrus.CRITERES_MANCHE[m.critere], `critère manche ${m.numero}`);
+  assert.strictEqual(m.pokemons.length, 4, `4 Pokémon manche ${m.numero}`);
+  for (const p of m.pokemons) {
+    assert.ok(!vus.has(p.id), `Pokémon ${p.nom} réutilisé (manche ${m.numero})`);
+    vus.add(p.id);
+    assert.ok(p.nom && intrus.ENERGIES.includes(p.energie) && p.types.length >= 1 && p.types.length <= 2, `fiche de ${p.nom}`);
+    assert.ok(Number.isInteger(p.generation) && typeof p.evolue === "boolean" && typeof p.legendaire === "boolean", `fiche de ${p.nom}`);
+    assert.ok(fs.existsSync(path.join(IMAGES_DIR, `${p.id}.png`)), `artwork ${p.id}.png`);
   }
-  if (i > 0) assert.notStrictEqual(m.jeu, manches[i - 1].jeu, `jeu répété aux manches ${i} et ${i + 1}`);
+  const iso = intrus.isolements(m.pokemons);
+  const isoles = m.pokemons.filter((_, k) => iso[k].length);
+  assert.deepStrictEqual(isoles.map((p) => p.id), [m.intrus], `manche ${m.numero} : un seul intrus possible`);
+  const k = m.pokemons.findIndex((p) => p.id === m.intrus);
+  assert.deepStrictEqual(iso[k], intrus.CRITERES.filter((c) => intrus.CRITERES_MANCHE[m.critere].includes(c)), `critères manche ${m.numero}`);
+  assert.ok(!intrus.expliquer(m).includes("—"), `explication manche ${m.numero}`);
 });
-for (const o of objets) {
-  assert.ok(o.nom && o.jeu && o.source, `champs de ${o.id}`);
-  assert.ok(o.accentuation == null || [1, 2, 3].includes(o.accentuation), `accentuation de ${o.id}`);
-  if (vus.has(o.id)) assert.ok(!o.exclu, `objet exclu ${o.id} utilisé dans une manche`);
-  assert.strictEqual(o.image, `${o.id}.png`, `image de ${o.id}`);
-  assert.ok(fs.existsSync(path.join(IMAGES_DIR, o.image)), `icône ${o.image}`);
-}
-// Jamais d'intrus repérable à l'œil : 3 variantes d'un même objet, ou une
-// forme à part face à un trio homogène (voir analyseObjets.js).
-const signature = (id) => analyserIcone(fs.readFileSync(path.join(IMAGES_DIR, objetsById.get(id).image))).signature;
-for (const m of manches) {
-  const { raisons } = intrusVisible([m.intrus, ...m.objets].map(signature));
-  assert.deepStrictEqual(raisons, [], `manche ${m.numero} : intrus visible à l'œil`);
-}
-for (const d of Object.keys(intrus.DIFFICULTES)) {
-  assert.ok(manches.some((m) => m.difficulte === d), `au moins une manche « ${d} »`);
+for (const c of Object.keys(intrus.CRITERES_MANCHE)) {
+  assert.ok(manches.some((m) => m.critere === c), `au moins une manche « ${c} »`);
 }
 console.log("✓ catalogue valide");
 
-// Entrée du moteur : l'intrus est toujours options[0], avec son jeu et son image.
+// Unicité : deux Pokémon isolés (Énergie et génération) → manche refusée.
+const fiche = (id, energie, types, generation, evolue = false) => ({ id, nom: `P${id}`, energie, types, evolue, legendaire: false, generation });
+const ambigue = [fiche(1, "Feu", ["Feu"], 1), fiche(2, "Feu", ["Feu"], 1), fiche(3, "Feu", ["Feu"], 2), fiche(4, "Eau", ["Eau"], 1)];
+assert.strictEqual(intrus.isolements(ambigue).filter((l) => l.length).length, 2);
+// Type : 3 Pokémon partagent Vol (doubles types), l'intrus ne l'a pas.
+const vol = [fiche(1, "Incolore", ["Normal", "Vol"], 1), fiche(2, "Psy", ["Spectre", "Vol"], 1), fiche(3, "Plante", ["Insecte", "Vol"], 1), fiche(4, "Psy", ["Psy"], 1)];
+assert.deepStrictEqual(intrus.isolements(vol), [[], [], [], ["type"]]);
+console.log("✓ règle d'unicité");
+
+// Entrée du moteur : l'intrus est toujours options[0], avec son artwork.
 const catalog = await intrus.loadTriviaCatalog();
 const premiere = catalog[0];
+const intrus1 = manches[0].pokemons.find((p) => p.id === manches[0].intrus);
 assert.strictEqual(premiere.id, "i001");
-assert.strictEqual(premiere.options[0], objetsById.get(manches[0].intrus).nom);
-assert.strictEqual(premiere.optionNotes[0], manches[0].jeuIntrus);
-assert.strictEqual(premiere.images.length, 4);
-assert.ok(premiere.label.includes(manches[0].jeu));
-assert.throws(() => intrus.parseIntrusEntry({ ...manches[0], intrus: "inconnu" }, objetsById), /inconnu/);
+assert.strictEqual(premiere.options[0], intrus1.nom);
+assert.strictEqual(premiere.images[0], `${intrus1.id}.png`);
+assert.strictEqual(premiere.optionNotes.length, 4);
+assert.ok(premiere.explication.includes(intrus1.nom));
+assert.ok(premiere.label.includes(intrus1.nom));
+assert.throws(() => intrus.parseIntrusEntry({ ...manches[0], intrus: -1 }), /inconnu/);
 console.log("✓ entrées du moteur");
 
-// Image : 4 icônes et les 4 lettres.
-const svg = buildGridSvg(["A", "B", "C", "D"].map((letter) => ({ letter, dataUrl: "data:image/png;base64,AA==" })));
+// Image : 4 artworks, les 4 lettres et les noms.
+const svg = buildGridSvg(["A", "B", "C", "D"].map((letter, i) => ({ letter, dataUrl: "data:image/png;base64,AA==", nom: `Poké${i} & co` })));
 assert.strictEqual((svg.match(/<image /g) || []).length, 4);
 for (const l of ["A", "B", "C", "D"]) assert.ok(svg.includes(`>${l}</text>`));
+assert.ok(svg.includes(">Poké0 &amp; co</text>"), "nom échappé sous l'artwork");
 console.log("✓ grille 2×2");
 
 // Manche complète, isolée de Trivia Geek.

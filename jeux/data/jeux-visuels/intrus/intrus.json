@@ -1,562 +1,3134 @@
 [
   {
     "numero": 1,
-    "difficulte": "intermediaire",
-    "jeu": "Wakfu",
-    "jeuIntrus": "Dofus",
-    "theme": "Illustré",
-    "objets": [
-      "lunar-amulet",
-      "hairlarious-cloak",
-      "stroke-cloak"
-    ],
-    "intrus": "amulette-volcanique",
-    "explication": "Amulette Volcanique vient de Dofus ; les trois autres objets viennent de Wakfu."
+    "critere": "evolution",
+    "intrus": 267,
+    "pokemons": [
+      {
+        "id": 341,
+        "nom": "Écrapince",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 104,
+        "nom": "Osselait",
+        "energie": "Combat",
+        "types": [
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 267,
+        "nom": "Charmillon",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 128,
+        "nom": "Tauros",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 2,
-    "difficulte": "facile",
-    "jeu": "Candy Crush",
-    "jeuIntrus": "Pokémon GO",
-    "theme": "Illustré",
-    "objets": [
-      "candycrush-sheet-010",
-      "candycrush-sheet-005",
-      "candycrush-sheet-016"
-    ],
-    "intrus": "go-lure-module",
-    "explication": "Module Leurre vient de Pokémon GO ; les trois autres objets viennent de Candy Crush."
+    "critere": "energie+type",
+    "intrus": 152,
+    "pokemons": [
+      {
+        "id": 164,
+        "nom": "Noarfang",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 427,
+        "nom": "Laporeille",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 432,
+        "nom": "Chaffreux",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 152,
+        "nom": "Germignon",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 3,
-    "difficulte": "difficile",
-    "jeu": "Genshin Impact",
-    "jeuIntrus": "Palworld",
-    "theme": "Illustré",
-    "objets": [
-      "genshin-fleur-cerisier",
-      "genshin-conque-etoile",
-      "genshin-jueyun"
-    ],
-    "intrus": "red-berries",
-    "explication": "Baie rouge vient de Palworld ; les trois autres objets viennent de Genshin Impact."
+    "critere": "generation",
+    "intrus": 364,
+    "pokemons": [
+      {
+        "id": 112,
+        "nom": "Rhinoféros",
+        "energie": "Combat",
+        "types": [
+          "Sol",
+          "Roche"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 364,
+        "nom": "Phogleur",
+        "energie": "Eau",
+        "types": [
+          "Glace",
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 114,
+        "nom": "Saquedeneu",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 13,
+        "nom": "Aspicot",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Poison"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 4,
-    "difficulte": "expert",
-    "jeu": "Candy Crush",
-    "jeuIntrus": "Angry Birds",
-    "theme": "Illustré",
-    "objets": [
-      "candycrush-sheet-057",
-      "candycrush-sheet-048",
-      "candycrush-sheet-086"
-    ],
-    "intrus": "angrybirds-block-common-060",
-    "explication": "Bloc Angry Birds vient de Angry Birds ; les trois autres objets viennent de Candy Crush."
+    "critere": "type",
+    "intrus": 97,
+    "pokemons": [
+      {
+        "id": 18,
+        "nom": "Roucarnage",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 425,
+        "nom": "Baudrive",
+        "energie": "Psy",
+        "types": [
+          "Spectre",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 97,
+        "nom": "Hypnomade",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 193,
+        "nom": "Yanma",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 5,
-    "difficulte": "intermediaire",
-    "jeu": "Valheim",
-    "jeuIntrus": "Animal Crossing: Pocket Camp",
-    "theme": "Illustré",
-    "objets": [
-      "megingjord",
-      "wishbone",
-      "dragon-tear"
-    ],
-    "intrus": "acpc-025",
-    "explication": "Cushion vient de Animal Crossing: Pocket Camp ; les trois autres objets viennent de Valheim."
+    "critere": "legendaire",
+    "intrus": 386,
+    "pokemons": [
+      {
+        "id": 22,
+        "nom": "Rapasdepic",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 178,
+        "nom": "Xatu",
+        "energie": "Psy",
+        "types": [
+          "Psy",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 386,
+        "nom": "Deoxys",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 3
+      },
+      {
+        "id": 155,
+        "nom": "Héricendre",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 6,
-    "difficulte": "difficile",
-    "jeu": "Metroid Prime 2: Echoes",
-    "jeuIntrus": "Candy Crush",
-    "theme": "Illustré",
-    "objets": [
-      "grapple-beam",
-      "screw-attack",
-      "space-jump-boots"
-    ],
-    "intrus": "candycrush-sheet-003",
-    "explication": "Bonbon Candy vient de Candy Crush ; les trois autres objets viennent de Metroid Prime 2: Echoes."
+    "critere": "energie",
+    "intrus": 58,
+    "pokemons": [
+      {
+        "id": 127,
+        "nom": "Scarabrute",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 58,
+        "nom": "Caninos",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 414,
+        "nom": "Papilord",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 188,
+        "nom": "Floravol",
+        "energie": "Plante",
+        "types": [
+          "Plante",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 7,
-    "difficulte": "expert",
-    "jeu": "Kirby (série)",
-    "jeuIntrus": "Légendes Pokémon : Z-A",
-    "theme": "Illustré",
-    "objets": [
-      "maxim-tomato",
-      "invincible-candy",
-      "warp-star"
-    ],
-    "intrus": "lpza-baie-pecha",
-    "explication": "Baie Pêcha vient de Légendes Pokémon : Z-A ; les trois autres objets viennent de Kirby (série)."
+    "critere": "generation",
+    "intrus": 87,
+    "pokemons": [
+      {
+        "id": 418,
+        "nom": "Mustébouée",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 449,
+        "nom": "Hippopotas",
+        "energie": "Combat",
+        "types": [
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 87,
+        "nom": "Lamantine",
+        "energie": "Eau",
+        "types": [
+          "Eau",
+          "Glace"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 428,
+        "nom": "Lockpin",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 8,
-    "difficulte": "difficile",
-    "jeu": "The Legend of Zelda: Ocarina of Time 3D",
-    "jeuIntrus": "Roblox",
-    "theme": "Illustré",
-    "objets": [
-      "hookshot",
-      "lens-of-truth",
-      "megaton-hammer"
-    ],
-    "intrus": "roblox-503957396",
-    "explication": "Deluxe Coil Gun vient de Roblox ; les trois autres objets viennent de The Legend of Zelda: Ocarina of Time 3D."
+    "critere": "energie",
+    "intrus": 26,
+    "pokemons": [
+      {
+        "id": 26,
+        "nom": "Raichu",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 154,
+        "nom": "Méganium",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 420,
+        "nom": "Ceribou",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 412,
+        "nom": "Cheniti",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 9,
-    "difficulte": "intermediaire",
-    "jeu": "Pokémon GO",
-    "jeuIntrus": "Candy Crush",
-    "theme": "Illustré",
-    "objets": [
-      "go-super-candy",
-      "go-poke-ball",
-      "go-max-potion"
-    ],
-    "intrus": "candycrush-sheet-059",
-    "explication": "Bonbon Candy vient de Candy Crush ; les trois autres objets viennent de Pokémon GO."
+    "critere": "generation",
+    "intrus": 64,
+    "pokemons": [
+      {
+        "id": 456,
+        "nom": "Écayon",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 408,
+        "nom": "Kranidos",
+        "energie": "Combat",
+        "types": [
+          "Roche"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 471,
+        "nom": "Givrali",
+        "energie": "Eau",
+        "types": [
+          "Glace"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 64,
+        "nom": "Kadabra",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 10,
-    "difficulte": "facile",
-    "jeu": "The Legend of Zelda: Breath of the Wild",
-    "jeuIntrus": "Genshin Impact",
-    "theme": "Illustré",
-    "objets": [
-      "hylian-shroom",
-      "swift-violet",
-      "silent-princess"
-    ],
-    "intrus": "genshin-anemo-champi",
-    "explication": "Champignon anémophile vient de Genshin Impact ; les trois autres objets viennent de The Legend of Zelda: Breath of the Wild."
+    "critere": "type",
+    "intrus": 57,
+    "pokemons": [
+      {
+        "id": 198,
+        "nom": "Cornèbre",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 57,
+        "nom": "Colossinge",
+        "energie": "Combat",
+        "types": [
+          "Combat"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 187,
+        "nom": "Granivol",
+        "energie": "Plante",
+        "types": [
+          "Plante",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 17,
+        "nom": "Roucoups",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 11,
-    "difficulte": "difficile",
-    "jeu": "Lies of P",
-    "jeuIntrus": "Wakfu",
-    "theme": "Illustré",
-    "objets": [
-      "star-fragment",
-      "pulse-cell",
-      "iron-wall-amulet"
-    ],
-    "intrus": "capittle-cloak",
-    "explication": "Cape Itale vient de Wakfu ; les trois autres objets viennent de Lies of P."
+    "critere": "evolution",
+    "intrus": 296,
+    "pokemons": [
+      {
+        "id": 296,
+        "nom": "Makuhita",
+        "energie": "Combat",
+        "types": [
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 61,
+        "nom": "Têtarte",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 419,
+        "nom": "Mustéflott",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 472,
+        "nom": "Scorvol",
+        "energie": "Combat",
+        "types": [
+          "Sol",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 12,
-    "difficulte": "expert",
-    "jeu": "Subway Surfers",
-    "jeuIntrus": "Clash Royale",
-    "theme": "Illustré",
-    "objets": [
-      "subway-super-sneakers",
-      "subway-jetpack",
-      "subway-hoverboard"
-    ],
-    "intrus": "cr-chest-wooden",
-    "explication": "Coffre en bois vient de Clash Royale ; les trois autres objets viennent de Subway Surfers."
+    "critere": "evolution",
+    "intrus": 159,
+    "pokemons": [
+      {
+        "id": 415,
+        "nom": "Apitrini",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 159,
+        "nom": "Crocrodil",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 1,
+        "nom": "Bulbizarre",
+        "energie": "Plante",
+        "types": [
+          "Plante",
+          "Poison"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 163,
+        "nom": "Hoothoot",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 13,
-    "difficulte": "intermediaire",
-    "jeu": "Sekiro: Shadows Die Twice",
-    "jeuIntrus": "Elden Ring",
-    "theme": "Illustré",
-    "objets": [
-      "gourd-seed",
-      "divine-confetti",
-      "akos-sugar"
-    ],
-    "intrus": "golden-seed",
-    "explication": "Golden Seed vient de Elden Ring ; les trois autres objets viennent de Sekiro: Shadows Die Twice."
+    "critere": "energie+type",
+    "intrus": 77,
+    "pokemons": [
+      {
+        "id": 474,
+        "nom": "Porygon-Z",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 77,
+        "nom": "Ponyta",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 424,
+        "nom": "Capidextre",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 133,
+        "nom": "Évoli",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 14,
-    "difficulte": "difficile",
-    "jeu": "Super Mario (série)",
-    "jeuIntrus": "Kirby (série)",
-    "theme": "Illustré",
-    "objets": [
-      "super-leaf",
-      "super-bell",
-      "super-mushroom"
-    ],
-    "intrus": "mint-leaf",
-    "explication": "Feuille de menthe vient de Kirby (série) ; les trois autres objets viennent de Super Mario (série)."
+    "critere": "type",
+    "intrus": 191,
+    "pokemons": [
+      {
+        "id": 314,
+        "nom": "Lumivole",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 166,
+        "nom": "Coxyclaque",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 416,
+        "nom": "Apireine",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 191,
+        "nom": "Tournegrin",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 15,
-    "difficulte": "expert",
-    "jeu": "Elden Ring",
-    "jeuIntrus": "Lies of P",
-    "theme": "Illustré",
-    "objets": [
-      "sacred-tear",
-      "spectral-steed-whistle",
-      "godfrey-icon"
-    ],
-    "intrus": "gold-coin-fruit",
-    "explication": "Gold Coin Fruit vient de Lies of P ; les trois autres objets viennent de Elden Ring."
+    "critere": "evolution",
+    "intrus": 45,
+    "pokemons": [
+      {
+        "id": 45,
+        "nom": "Rafflesia",
+        "energie": "Plante",
+        "types": [
+          "Plante",
+          "Poison"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 309,
+        "nom": "Dynavolt",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 246,
+        "nom": "Embrylex",
+        "energie": "Combat",
+        "types": [
+          "Roche",
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 231,
+        "nom": "Phanpy",
+        "energie": "Combat",
+        "types": [
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 16,
-    "difficulte": "difficile",
-    "jeu": "Hollow Knight",
-    "jeuIntrus": "The Battle Cats",
-    "theme": "Illustré",
-    "objets": [
-      "shaman-stone",
-      "quick-focus",
-      "monarch-wings"
-    ],
-    "intrus": "battlecats-009",
-    "explication": "Objet vient de The Battle Cats ; les trois autres objets viennent de Hollow Knight."
+    "critere": "evolution",
+    "intrus": 7,
+    "pokemons": [
+      {
+        "id": 5,
+        "nom": "Reptincel",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 7,
+        "nom": "Carapuce",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 289,
+        "nom": "Monaflèmit",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 181,
+        "nom": "Pharamp",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 17,
-    "difficulte": "intermediaire",
-    "jeu": "Elden Ring",
-    "jeuIntrus": "Genshin Impact",
-    "theme": "Illustré",
-    "objets": [
-      "erdtrees-favor",
-      "shard-of-alexander",
-      "pickled-turtle-neck"
-    ],
-    "intrus": "genshin-graines-pissenlit",
-    "explication": "Graines de pissenlit vient de Genshin Impact ; les trois autres objets viennent de Elden Ring."
+    "critere": "energie+type",
+    "intrus": 247,
+    "pokemons": [
+      {
+        "id": 235,
+        "nom": "Queulorior",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 137,
+        "nom": "Porygon",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 247,
+        "nom": "Ymphect",
+        "energie": "Combat",
+        "types": [
+          "Roche",
+          "Sol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 20,
+        "nom": "Rattatac",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 18,
-    "difficulte": "facile",
-    "jeu": "Dota 2",
-    "jeuIntrus": "World of Warcraft",
-    "theme": "Icône carrée",
-    "objets": [
-      "blink-dagger",
-      "black-king-bar",
-      "divine-rapier"
-    ],
-    "intrus": "truesilver-ore",
-    "explication": "Minerai de vrai-argent vient de World of Warcraft ; les trois autres objets viennent de Dota 2."
+    "critere": "energie+type",
+    "intrus": 399,
+    "pokemons": [
+      {
+        "id": 388,
+        "nom": "Boskara",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 182,
+        "nom": "Joliflor",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 331,
+        "nom": "Cacnea",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 399,
+        "nom": "Keunotor",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 19,
-    "difficulte": "difficile",
-    "jeu": "Légendes Pokémon : Z-A",
-    "jeuIntrus": "Candy Crush",
-    "theme": "Illustré",
-    "objets": [
-      "rare-candy",
-      "lpza-pierre-foudre",
-      "lpza-potion"
-    ],
-    "intrus": "candycrush-sheet-072",
-    "explication": "Bonbon Candy vient de Candy Crush ; les trois autres objets viennent de Légendes Pokémon : Z-A."
+    "critere": "energie",
+    "intrus": 84,
+    "pokemons": [
+      {
+        "id": 14,
+        "nom": "Coconfort",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Poison"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 192,
+        "nom": "Héliatronc",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 273,
+        "nom": "Grainipiot",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 84,
+        "nom": "Doduo",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 20,
-    "difficulte": "expert",
-    "jeu": "Roblox",
-    "jeuIntrus": "Pokémon GO",
-    "theme": "Illustré",
-    "objets": [
-      "roblox-99119158",
-      "roblox-88885497",
-      "roblox-101110605"
-    ],
-    "intrus": "go-hyper-potion",
-    "explication": "Hyper Potion vient de Pokémon GO ; les trois autres objets viennent de Roblox."
+    "critere": "type",
+    "intrus": 391,
+    "pokemons": [
+      {
+        "id": 391,
+        "nom": "Chimpenfeu",
+        "energie": "Feu",
+        "types": [
+          "Feu",
+          "Combat"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 290,
+        "nom": "Ningale",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 464,
+        "nom": "Rhinastoc",
+        "energie": "Combat",
+        "types": [
+          "Sol",
+          "Roche"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 95,
+        "nom": "Onix",
+        "energie": "Combat",
+        "types": [
+          "Roche",
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 21,
-    "difficulte": "intermediaire",
-    "jeu": "League of Legends",
-    "jeuIntrus": "World of Warcraft",
-    "theme": "Icône carrée",
-    "objets": [
-      "rabadons-deathcap",
-      "zhonyas-hourglass",
-      "guardian-angel"
-    ],
-    "intrus": "saronite-ore",
-    "explication": "Minerai de saronite vient de World of Warcraft ; les trois autres objets viennent de League of Legends."
+    "critere": "legendaire",
+    "intrus": 146,
+    "pokemons": [
+      {
+        "id": 216,
+        "nom": "Teddiursa",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 48,
+        "nom": "Mimitoss",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Poison"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 146,
+        "nom": "Sulfura",
+        "energie": "Feu",
+        "types": [
+          "Feu",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 1
+      },
+      {
+        "id": 327,
+        "nom": "Spinda",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 22,
-    "difficulte": "difficile",
-    "jeu": "Satisfactory",
-    "jeuIntrus": "The Battle Cats",
-    "theme": "Illustré",
-    "objets": [
-      "adaptive-control-unit",
-      "heavy-modular-frame",
-      "stator"
-    ],
-    "intrus": "battlecats-030",
-    "explication": "Objet vient de The Battle Cats ; les trois autres objets viennent de Satisfactory."
+    "critere": "type",
+    "intrus": 98,
+    "pokemons": [
+      {
+        "id": 401,
+        "nom": "Crikzik",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 98,
+        "nom": "Krabby",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 347,
+        "nom": "Anorith",
+        "energie": "Combat",
+        "types": [
+          "Roche",
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 313,
+        "nom": "Muciole",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 23,
-    "difficulte": "expert",
-    "jeu": "Dofus",
-    "jeuIntrus": "Animal Crossing: Pocket Camp",
-    "theme": "Illustré",
-    "objets": [
-      "amulette-seculaire",
-      "amulette-necrotique",
-      "cape-hucine"
-    ],
-    "intrus": "acpc-007",
-    "explication": "Giant Snakehead vient de Animal Crossing: Pocket Camp ; les trois autres objets viennent de Dofus."
+    "critere": "energie",
+    "intrus": 68,
+    "pokemons": [
+      {
+        "id": 68,
+        "nom": "Mackogneur",
+        "energie": "Combat",
+        "types": [
+          "Combat"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 285,
+        "nom": "Balignon",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 291,
+        "nom": "Ninjask",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 455,
+        "nom": "Vortente",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 24,
-    "difficulte": "difficile",
-    "jeu": "The Elder Scrolls V: Skyrim",
-    "jeuIntrus": "Elden Ring",
-    "theme": "Illustré",
-    "objets": [
-      "deathbell",
-      "jazbay-grapes",
-      "lavender"
-    ],
-    "intrus": "golden-sunflower",
-    "explication": "Golden Sunflower vient de Elden Ring ; les trois autres objets viennent de The Elder Scrolls V: Skyrim."
+    "critere": "energie+type",
+    "intrus": 405,
+    "pokemons": [
+      {
+        "id": 441,
+        "nom": "Pijako",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 301,
+        "nom": "Delcatty",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 405,
+        "nom": "Luxray",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 16,
+        "nom": "Roucool",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 25,
-    "difficulte": "intermediaire",
-    "jeu": "Roblox",
-    "jeuIntrus": "Pokémon GO",
-    "theme": "Illustré",
-    "objets": [
-      "roblox-119101539",
-      "roblox-186868758",
-      "roblox-34901961"
-    ],
-    "intrus": "sinnoh-stone",
-    "explication": "Pierre Sinnoh vient de Pokémon GO ; les trois autres objets viennent de Roblox."
+    "critere": "legendaire",
+    "intrus": 491,
+    "pokemons": [
+      {
+        "id": 223,
+        "nom": "Rémoraid",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 491,
+        "nom": "Darkrai",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 4
+      },
+      {
+        "id": 393,
+        "nom": "Tiplouf",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 325,
+        "nom": "Spoink",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 26,
-    "difficulte": "facile",
-    "jeu": "Factorio",
-    "jeuIntrus": "Oxygen Not Included",
-    "theme": "Illustré",
-    "objets": [
-      "low-density-structure",
-      "flying-robot-frame",
-      "advanced-circuit"
-    ],
-    "intrus": "frost-bun",
-    "explication": "Frost Bun vient de Oxygen Not Included ; les trois autres objets viennent de Factorio."
+    "critere": "energie+type",
+    "intrus": 430,
+    "pokemons": [
+      {
+        "id": 118,
+        "nom": "Poissirène",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 349,
+        "nom": "Barpau",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 160,
+        "nom": "Aligatueur",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 430,
+        "nom": "Corboss",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 27,
-    "difficulte": "difficile",
-    "jeu": "Animal Crossing: Pocket Camp",
-    "jeuIntrus": "The Battle Cats",
-    "theme": "Illustré",
-    "objets": [
-      "acpc-013",
-      "acpc-014",
-      "acpc-009"
-    ],
-    "intrus": "battlecats-007",
-    "explication": "Objet vient de The Battle Cats ; les trois autres objets viennent de Animal Crossing: Pocket Camp."
+    "critere": "legendaire",
+    "intrus": 379,
+    "pokemons": [
+      {
+        "id": 91,
+        "nom": "Crustabri",
+        "energie": "Eau",
+        "types": [
+          "Eau",
+          "Glace"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 379,
+        "nom": "Registeel",
+        "energie": "Métal",
+        "types": [
+          "Acier"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 3
+      },
+      {
+        "id": 162,
+        "nom": "Fouinar",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 320,
+        "nom": "Wailmer",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 28,
-    "difficulte": "expert",
-    "jeu": "Légendes Pokémon : Z-A",
-    "jeuIntrus": "Angry Birds",
-    "theme": "Illustré",
-    "objets": [
-      "life-orb",
-      "oran-berry",
-      "leaf-stone"
-    ],
-    "intrus": "angrybirds-block-common-030",
-    "explication": "Bloc Angry Birds vient de Angry Birds ; les trois autres objets viennent de Légendes Pokémon : Z-A."
+    "critere": "evolution",
+    "intrus": 264,
+    "pokemons": [
+      {
+        "id": 120,
+        "nom": "Stari",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 179,
+        "nom": "Wattouat",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 63,
+        "nom": "Abra",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 264,
+        "nom": "Linéon",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 29,
-    "difficulte": "intermediaire",
-    "jeu": "Terraria",
-    "jeuIntrus": "Blasphemous",
-    "theme": "Pixel art",
-    "objets": [
-      "gravity-globe",
-      "magic-conch",
-      "elderberry"
-    ],
-    "intrus": "dove-skull",
-    "explication": "Dove Skull vient de Blasphemous ; les trois autres objets viennent de Terraria."
+    "critere": "generation",
+    "intrus": 366,
+    "pokemons": [
+      {
+        "id": 85,
+        "nom": "Dodrio",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 11,
+        "nom": "Chrysacier",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 66,
+        "nom": "Machoc",
+        "energie": "Combat",
+        "types": [
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 366,
+        "nom": "Coquiperl",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 30,
-    "difficulte": "expert",
-    "jeu": "Fallout",
-    "jeuIntrus": "Sekiro: Shadows Die Twice",
-    "theme": "Illustré",
-    "objets": [
-      "stimpak",
-      "radaway",
-      "mentats"
-    ],
-    "intrus": "pacifying-agent",
-    "explication": "Pacifying Agent vient de Sekiro: Shadows Die Twice ; les trois autres objets viennent de Fallout."
+    "critere": "generation",
+    "intrus": 457,
+    "pokemons": [
+      {
+        "id": 457,
+        "nom": "Luminéon",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 111,
+        "nom": "Rhinocorne",
+        "energie": "Combat",
+        "types": [
+          "Sol",
+          "Roche"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 25,
+        "nom": "Pikachu",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 51,
+        "nom": "Triopikeur",
+        "energie": "Combat",
+        "types": [
+          "Sol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 31,
-    "difficulte": "intermediaire",
-    "jeu": "Angry Birds",
-    "jeuIntrus": "Candy Crush",
-    "theme": "Illustré",
-    "objets": [
-      "angrybirds-block-common-028",
-      "angrybirds-block-common-050",
-      "angrybirds-block-common-031"
-    ],
-    "intrus": "candycrush-sheet-077",
-    "explication": "Bonbon Candy vient de Candy Crush ; les trois autres objets viennent de Angry Birds."
+    "critere": "legendaire",
+    "intrus": 150,
+    "pokemons": [
+      {
+        "id": 150,
+        "nom": "Mewtwo",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 1
+      },
+      {
+        "id": 311,
+        "nom": "Posipi",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 165,
+        "nom": "Coxy",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 333,
+        "nom": "Tylton",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 32,
-    "difficulte": "intermediaire",
-    "jeu": "Sun Haven",
-    "jeuIntrus": "Terraria",
-    "theme": "Pixel art",
-    "objets": [
-      "heart-berry",
-      "kiwi-berry",
-      "blizzard-berry"
-    ],
-    "intrus": "bottomless-water-bucket",
-    "explication": "Bottomless Water Bucket vient de Terraria ; les trois autres objets viennent de Sun Haven."
+    "critere": "generation",
+    "intrus": 352,
+    "pokemons": [
+      {
+        "id": 352,
+        "nom": "Kecleon",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 136,
+        "nom": "Pyroli",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 55,
+        "nom": "Akwakwak",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 60,
+        "nom": "Ptitard",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 33,
-    "difficulte": "facile",
-    "jeu": "Genshin Impact",
-    "jeuIntrus": "Animal Crossing: Pocket Camp",
-    "theme": "Illustré",
-    "objets": [
-      "genshin-lys-verni",
-      "genshin-fleur-soie",
-      "genshin-jade-noctiluque"
-    ],
-    "intrus": "acpc-003",
-    "explication": "Black Rockfish vient de Animal Crossing: Pocket Camp ; les trois autres objets viennent de Genshin Impact."
+    "critere": "generation",
+    "intrus": 232,
+    "pokemons": [
+      {
+        "id": 263,
+        "nom": "Zigzaton",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 288,
+        "nom": "Vigoroth",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 312,
+        "nom": "Négapi",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 232,
+        "nom": "Donphan",
+        "energie": "Combat",
+        "types": [
+          "Sol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 34,
-    "difficulte": "expert",
-    "jeu": "Minecraft",
-    "jeuIntrus": "Blasphemous",
-    "theme": "Pixel art",
-    "objets": [
-      "totem-of-undying",
-      "spyglass",
-      "recovery-compass"
-    ],
-    "intrus": "frozen-olive",
-    "explication": "Frozen Olive vient de Blasphemous ; les trois autres objets viennent de Minecraft."
+    "critere": "energie",
+    "intrus": 207,
+    "pokemons": [
+      {
+        "id": 207,
+        "nom": "Scorplane",
+        "energie": "Combat",
+        "types": [
+          "Sol",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 129,
+        "nom": "Magicarpe",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 8,
+        "nom": "Carabaffe",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 362,
+        "nom": "Oniglali",
+        "energie": "Eau",
+        "types": [
+          "Glace"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 35,
-    "difficulte": "expert",
-    "jeu": "Mario Kart World",
-    "jeuIntrus": "Metroid Prime 2: Echoes",
-    "theme": "Illustré",
-    "objets": [
-      "super-horn",
-      "spiny-shell",
-      "boomerang-flower"
-    ],
-    "intrus": "morph-ball-bomb",
-    "explication": "Morph Ball Bomb vient de Metroid Prime 2: Echoes ; les trois autres objets viennent de Mario Kart World."
+    "critere": "energie",
+    "intrus": 189,
+    "pokemons": [
+      {
+        "id": 189,
+        "nom": "Cotovol",
+        "energie": "Plante",
+        "types": [
+          "Plante",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 99,
+        "nom": "Krabboss",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 370,
+        "nom": "Lovdisc",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 361,
+        "nom": "Stalgamin",
+        "energie": "Eau",
+        "types": [
+          "Glace"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
   },
   {
     "numero": 36,
-    "difficulte": "intermediaire",
-    "jeu": "World of Warcraft",
-    "jeuIntrus": "Guild Wars 2",
-    "theme": "Icône carrée",
-    "objets": [
-      "thorium-ore",
-      "bolt-of-runecloth",
-      "bolt-of-mageweave"
-    ],
-    "intrus": "orichalcum-ore",
-    "explication": "Minerai d'orichalque vient de Guild Wars 2 ; les trois autres objets viennent de World of Warcraft."
+    "critere": "evolution",
+    "intrus": 367,
+    "pokemons": [
+      {
+        "id": 367,
+        "nom": "Serpang",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 261,
+        "nom": "Medhyèna",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 190,
+        "nom": "Capumain",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 234,
+        "nom": "Cerfrousse",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
   },
   {
     "numero": 37,
-    "difficulte": "expert",
-    "jeu": "The Legend of Zelda: Majora's Mask 3D",
-    "jeuIntrus": "Pokémon GO",
-    "theme": "Illustré",
-    "objets": [
-      "bunny-hood",
-      "blast-mask",
-      "mask-of-scents"
-    ],
-    "intrus": "go-lucky-egg",
-    "explication": "Œuf Chance vient de Pokémon GO ; les trois autres objets viennent de The Legend of Zelda: Majora's Mask 3D."
+    "critere": "legendaire",
+    "intrus": 377,
+    "pokemons": [
+      {
+        "id": 258,
+        "nom": "Gobou",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 404,
+        "nom": "Luxio",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 377,
+        "nom": "Regirock",
+        "energie": "Combat",
+        "types": [
+          "Roche"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 3
+      },
+      {
+        "id": 134,
+        "nom": "Aquali",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   },
   {
     "numero": 38,
-    "difficulte": "expert",
-    "jeu": "Hades",
-    "jeuIntrus": "Path of Exile",
-    "theme": "Illustré",
-    "objets": [
-      "old-spiked-collar",
-      "pierced-butterfly",
-      "bone-hourglass"
-    ],
-    "intrus": "valyrium",
-    "explication": "Valyrium vient de Path of Exile ; les trois autres objets viennent de Hades."
+    "critere": "energie",
+    "intrus": 96,
+    "pokemons": [
+      {
+        "id": 465,
+        "nom": "Bouldeneu",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 96,
+        "nom": "Soporifik",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 10,
+        "nom": "Chenipan",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 470,
+        "nom": "Phyllali",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 39,
-    "difficulte": "facile",
-    "jeu": "Genshin Impact",
-    "jeuIntrus": "Elden Ring",
-    "theme": "Illustré",
-    "objets": [
-      "sweet-flower",
-      "genshin-cecilia",
-      "genshin-baie-crochet"
-    ],
-    "intrus": "trinas-lily",
-    "explication": "Trina's Lily vient de Elden Ring ; les trois autres objets viennent de Genshin Impact."
+    "critere": "evolution",
+    "intrus": 516,
+    "pokemons": [
+      {
+        "id": 143,
+        "nom": "Ronflex",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 185,
+        "nom": "Simularbre",
+        "energie": "Combat",
+        "types": [
+          "Roche"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 516,
+        "nom": "Flotoutan",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 403,
+        "nom": "Lixy",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
   },
   {
     "numero": 40,
-    "difficulte": "facile",
-    "jeu": "Don't Starve",
-    "jeuIntrus": "The Battle Cats",
-    "theme": "Illustré",
-    "objets": [
-      "pierogi",
-      "thulecite",
-      "gears"
-    ],
-    "intrus": "battlecats-004",
-    "explication": "Objet vient de The Battle Cats ; les trois autres objets viennent de Don't Starve."
+    "critere": "evolution",
+    "intrus": 619,
+    "pokemons": [
+      {
+        "id": 38,
+        "nom": "Feunard",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 12,
+        "nom": "Papilusion",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 619,
+        "nom": "Kungfouine",
+        "energie": "Combat",
+        "types": [
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 310,
+        "nom": "Élecsprint",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
+  },
+  {
+    "numero": 41,
+    "critere": "energie+type",
+    "intrus": 304,
+    "pokemons": [
+      {
+        "id": 304,
+        "nom": "Galekid",
+        "energie": "Métal",
+        "types": [
+          "Acier",
+          "Roche"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 71,
+        "nom": "Empiflor",
+        "energie": "Plante",
+        "types": [
+          "Plante",
+          "Poison"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 495,
+        "nom": "Vipélierre",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 153,
+        "nom": "Macronium",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
+  },
+  {
+    "numero": 42,
+    "critere": "legendaire",
+    "intrus": 244,
+    "pokemons": [
+      {
+        "id": 75,
+        "nom": "Gravalanch",
+        "energie": "Combat",
+        "types": [
+          "Roche",
+          "Sol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 253,
+        "nom": "Massko",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 359,
+        "nom": "Absol",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 244,
+        "nom": "Entei",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 2
+      }
+    ]
+  },
+  {
+    "numero": 43,
+    "critere": "evolution",
+    "intrus": 478,
+    "pokemons": [
+      {
+        "id": 417,
+        "nom": "Pachirisu",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 116,
+        "nom": "Hypotrempe",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 322,
+        "nom": "Chamallot",
+        "energie": "Feu",
+        "types": [
+          "Feu",
+          "Sol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 478,
+        "nom": "Momartik",
+        "energie": "Eau",
+        "types": [
+          "Glace",
+          "Spectre"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
+  },
+  {
+    "numero": 44,
+    "critere": "legendaire",
+    "intrus": 378,
+    "pokemons": [
+      {
+        "id": 599,
+        "nom": "Tic",
+        "energie": "Métal",
+        "types": [
+          "Acier"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 378,
+        "nom": "Regice",
+        "energie": "Eau",
+        "types": [
+          "Glace"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 3
+      },
+      {
+        "id": 299,
+        "nom": "Tarinor",
+        "energie": "Combat",
+        "types": [
+          "Roche"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 90,
+        "nom": "Kokiyas",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
+  },
+  {
+    "numero": 45,
+    "critere": "legendaire",
+    "intrus": 647,
+    "pokemons": [
+      {
+        "id": 130,
+        "nom": "Léviator",
+        "energie": "Eau",
+        "types": [
+          "Eau",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 647,
+        "nom": "Keldeo",
+        "energie": "Eau",
+        "types": [
+          "Eau",
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 5
+      },
+      {
+        "id": 426,
+        "nom": "Grodrive",
+        "energie": "Psy",
+        "types": [
+          "Spectre",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 355,
+        "nom": "Skelénox",
+        "energie": "Psy",
+        "types": [
+          "Spectre"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
+  },
+  {
+    "numero": 46,
+    "critere": "energie+type",
+    "intrus": 126,
+    "pokemons": [
+      {
+        "id": 83,
+        "nom": "Canarticho",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 126,
+        "nom": "Magmar",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 295,
+        "nom": "Brouhabam",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 508,
+        "nom": "Mastouffe",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 5
+      }
+    ]
+  },
+  {
+    "numero": 47,
+    "critere": "generation",
+    "intrus": 574,
+    "pokemons": [
+      {
+        "id": 100,
+        "nom": "Voltorbe",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 65,
+        "nom": "Alakazam",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 117,
+        "nom": "Hypocéan",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 574,
+        "nom": "Scrutella",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      }
+    ]
+  },
+  {
+    "numero": 48,
+    "critere": "energie",
+    "intrus": 348,
+    "pokemons": [
+      {
+        "id": 365,
+        "nom": "Kaimorse",
+        "energie": "Eau",
+        "types": [
+          "Glace",
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 615,
+        "nom": "Hexagel",
+        "energie": "Eau",
+        "types": [
+          "Glace"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 348,
+        "nom": "Armaldo",
+        "energie": "Combat",
+        "types": [
+          "Roche",
+          "Insecte"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 422,
+        "nom": "Sancoki",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
+  },
+  {
+    "numero": 49,
+    "critere": "energie+type",
+    "intrus": 368,
+    "pokemons": [
+      {
+        "id": 368,
+        "nom": "Rosabyss",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 505,
+        "nom": "Miradar",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 206,
+        "nom": "Insolourdo",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 113,
+        "nom": "Leveinard",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
+  },
+  {
+    "numero": 50,
+    "critere": "energie",
+    "intrus": 54,
+    "pokemons": [
+      {
+        "id": 201,
+        "nom": "Zarbi",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 429,
+        "nom": "Magirêve",
+        "energie": "Psy",
+        "types": [
+          "Spectre"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 54,
+        "nom": "Psykokwak",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 354,
+        "nom": "Branette",
+        "energie": "Psy",
+        "types": [
+          "Spectre"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
+  },
+  {
+    "numero": 51,
+    "critere": "energie+type",
+    "intrus": 202,
+    "pokemons": [
+      {
+        "id": 241,
+        "nom": "Écrémeuh",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 202,
+        "nom": "Qulbutoké",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 293,
+        "nom": "Chuchmur",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 627,
+        "nom": "Furaiglon",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      }
+    ]
+  },
+  {
+    "numero": 52,
+    "critere": "type",
+    "intrus": 177,
+    "pokemons": [
+      {
+        "id": 300,
+        "nom": "Skitty",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 585,
+        "nom": "Vivaldaim",
+        "energie": "Plante",
+        "types": [
+          "Normal",
+          "Plante"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 177,
+        "nom": "Natu",
+        "energie": "Psy",
+        "types": [
+          "Psy",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 115,
+        "nom": "Kangourex",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
+  },
+  {
+    "numero": 53,
+    "critere": "evolution",
+    "intrus": 37,
+    "pokemons": [
+      {
+        "id": 284,
+        "nom": "Maskadra",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 467,
+        "nom": "Maganon",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 37,
+        "nom": "Goupix",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 268,
+        "nom": "Blindalys",
+        "energie": "Plante",
+        "types": [
+          "Insecte"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
+  },
+  {
+    "numero": 54,
+    "critere": "evolution",
+    "intrus": 56,
+    "pokemons": [
+      {
+        "id": 56,
+        "nom": "Férosinge",
+        "energie": "Combat",
+        "types": [
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 323,
+        "nom": "Camérupt",
+        "energie": "Feu",
+        "types": [
+          "Feu",
+          "Sol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 549,
+        "nom": "Fragilady",
+        "energie": "Plante",
+        "types": [
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 466,
+        "nom": "Élekable",
+        "energie": "Électrique",
+        "types": [
+          "Électrik"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
+  },
+  {
+    "numero": 55,
+    "critere": "legendaire",
+    "intrus": 151,
+    "pokemons": [
+      {
+        "id": 559,
+        "nom": "Baggiguane",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres",
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 224,
+        "nom": "Octillery",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 151,
+        "nom": "Mew",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 1
+      },
+      {
+        "id": 196,
+        "nom": "Mentali",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
+  },
+  {
+    "numero": 56,
+    "critere": "energie+type",
+    "intrus": 358,
+    "pokemons": [
+      {
+        "id": 358,
+        "nom": "Éoko",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 242,
+        "nom": "Leuphorie",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 19,
+        "nom": "Rattata",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 398,
+        "nom": "Étouraptor",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      }
+    ]
+  },
+  {
+    "numero": 57,
+    "critere": "evolution",
+    "intrus": 197,
+    "pokemons": [
+      {
+        "id": 554,
+        "nom": "Darumarond",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 276,
+        "nom": "Nirondelle",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 197,
+        "nom": "Noctali",
+        "energie": "Obscurité",
+        "types": [
+          "Ténèbres"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 363,
+        "nom": "Obalie",
+        "energie": "Eau",
+        "types": [
+          "Glace",
+          "Eau"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      }
+    ]
+  },
+  {
+    "numero": 58,
+    "critere": "type",
+    "intrus": 105,
+    "pokemons": [
+      {
+        "id": 105,
+        "nom": "Ossatueur",
+        "energie": "Combat",
+        "types": [
+          "Sol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 346,
+        "nom": "Vacilys",
+        "energie": "Plante",
+        "types": [
+          "Roche",
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 47,
+        "nom": "Parasect",
+        "energie": "Plante",
+        "types": [
+          "Insecte",
+          "Plante"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      },
+      {
+        "id": 598,
+        "nom": "Noacier",
+        "energie": "Métal",
+        "types": [
+          "Plante",
+          "Acier"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 5
+      }
+    ]
+  },
+  {
+    "numero": 59,
+    "critere": "legendaire",
+    "intrus": 638,
+    "pokemons": [
+      {
+        "id": 287,
+        "nom": "Parecool",
+        "energie": "Incolore",
+        "types": [
+          "Normal"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 3
+      },
+      {
+        "id": 397,
+        "nom": "Étourvol",
+        "energie": "Incolore",
+        "types": [
+          "Normal",
+          "Vol"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 4
+      },
+      {
+        "id": 638,
+        "nom": "Cobaltium",
+        "energie": "Métal",
+        "types": [
+          "Acier",
+          "Combat"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 5
+      },
+      {
+        "id": 157,
+        "nom": "Typhlosion",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 2
+      }
+    ]
+  },
+  {
+    "numero": 60,
+    "critere": "legendaire",
+    "intrus": 145,
+    "pokemons": [
+      {
+        "id": 518,
+        "nom": "Mushana",
+        "energie": "Psy",
+        "types": [
+          "Psy"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 5
+      },
+      {
+        "id": 218,
+        "nom": "Limagma",
+        "energie": "Feu",
+        "types": [
+          "Feu"
+        ],
+        "evolue": false,
+        "legendaire": false,
+        "generation": 2
+      },
+      {
+        "id": 145,
+        "nom": "Électhor",
+        "energie": "Électrique",
+        "types": [
+          "Électrik",
+          "Vol"
+        ],
+        "evolue": false,
+        "legendaire": true,
+        "generation": 1
+      },
+      {
+        "id": 119,
+        "nom": "Poissoroy",
+        "energie": "Eau",
+        "types": [
+          "Eau"
+        ],
+        "evolue": true,
+        "legendaire": false,
+        "generation": 1
+      }
+    ]
   }
 ]

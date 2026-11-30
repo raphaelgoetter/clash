@@ -3,7 +3,7 @@
 // A/B/C/D, essai unique verrouillé par HSETNX, barème plat 1 pt/0 pt).
 // Couche métier : état Redis, tirage, scoring, classements, erratum.
 // Instancié par trivia.js (culture Clash Royale), triviageek.js (Trivia
-// Geek) et intrus.js (Intrus de l'inventaire), refonte hors Clash Royale :
+// Geek) et intrus.js (L'Intrus du Pokédex), refonte hors Clash Royale :
 // chaque instance a son préfixe Redis, son catalogue et son jour de
 // publication, jamais de données partagées.
 //
@@ -168,7 +168,7 @@ const ROUND_LABEL_MAX_LENGTH = 80;
 //           ou fonction (seasonId) → jour si le jeu change de créneau
 // loadCatalog : chargeur alternatif (async () → entrées déjà normalisées,
 //           options[0] = bonne réponse), pour un catalogue qui n'est pas au
-//           format « √ » (Intrus de l'inventaire). Remplace catalogPath.
+//           format « √ » (L'Intrus du Pokédex). Remplace catalogPath.
 export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog = null }) {
   const weekdayFor = typeof weekday === "function" ? weekday : () => weekday;
   const STATE_KEY = `${prefix}:state`;

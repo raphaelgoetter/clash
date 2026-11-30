@@ -14,7 +14,7 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 
 | Type | Nombre | Jeux |
 | ---- | ------ | ---- |
-| Mini-jeux hebdomadaires | 10 (5 paires, un jeu par paire et par mois) | Synopsis éclaté / Trouve le film (Frame), Concept / Pêle-mêle, Zoom logo / Plat Pays, Trivia Geek / Intrus de l'inventaire, Sékoidon / Zoom truc |
+| Mini-jeux hebdomadaires | 10 (5 paires, un jeu par paire et par mois) | Synopsis éclaté / Trouve le film (Frame), Concept / Pêle-mêle, Zoom logo / Plat Pays, Trivia Geek / L'Intrus du Pokédex, Sékoidon / Zoom truc |
 | Duels à la demande | 9 | Blackjack Duel, Gobelet Duel, Bang!, Quatre à la suite, Punto, Frise, Potato, Petit Bac, Pendu |
 | Jeux spéciaux sur 7 jours | 8 | Robinson, Blackjack, Jeu du Gobelet, Meow, Goblin Hunters, Mario Clash, Pont du Troll, Le Coffre |
 | Jeu quotidien | 1 | Pile Poil |
@@ -128,7 +128,7 @@ Kévina est conçue pour tourner sur n'importe quel serveur : aucune référence
 
 - **Trivia** (`jeux/data/triviaclash/trivia-clash.json`) : thème Clash Royale, joué dans le groupe 🧐 Curiosités jusqu'en décembre 2026, remplacé par Sékoidon ensuite.
 - **Mario Clash** : thème et nom seulement (aucune image ni donnée de carte).
-- **Culture générale** : quelques entrées isolées de catalogues (Frise : sortie de Clash Royale ; Zoom logo : Supercell ; Intrus : un coffre Clash Royale).
+- **Culture générale** : quelques entrées isolées de catalogues (Frise : sortie de Clash Royale ; Zoom logo : Supercell).
 
 Vérification : `rg -i "clash|royale|élixir|supercell" jeux/` ne doit renvoyer que ces exceptions (et le préfixe de paquet `@clash/`).
 

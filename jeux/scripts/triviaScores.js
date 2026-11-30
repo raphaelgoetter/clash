@@ -6,7 +6,7 @@
 // (correct ou non) ou n'a pas encore répondu, point final.
 //
 // Usage : node jeux/scripts/triviaScores.js [--geek | --intrus | --sekoidon]
-//   (--geek : Trivia Geek, --intrus : Intrus de l'inventaire, --sekoidon : Sékoidon)
+//   (--geek : Trivia Geek, --intrus : L'Intrus du Pokédex, --sekoidon : Sékoidon)
 
 import "../env.js";
 
@@ -19,7 +19,7 @@ import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 const GEEK = process.argv.includes("--geek");
 const INTRUS = process.argv.includes("--intrus");
 const SEKOIDON = process.argv.includes("--sekoidon");
-const LABEL = SEKOIDON ? "Sékoidon" : INTRUS ? "Intrus de l'inventaire" : GEEK ? "Trivia Geek" : "Trivia";
+const LABEL = SEKOIDON ? "Sékoidon" : INTRUS ? "L'Intrus du Pokédex" : GEEK ? "Trivia Geek" : "Trivia";
 const { loadTriviaCatalog, resolveTriviaEntry, readState, getGameParticipants, computeSeasonRanking } = SEKOIDON
   ? sekoidonSvc
   : INTRUS

@@ -86,7 +86,7 @@ const router = express.Router();
 // - CACHE_JOUR : illustration fixe (fichier Blob) ou rendu sans état ;
 // - no-store : image qui reflète l'état courant (Frame sans gameId,
 //   Pêle-mêle, plateaux des jeux spéciaux) ou dépend d'un état Redis absent
-//   de l'URL (ordre des objets de l'Intrus).
+//   de l'URL (ordre des Pokémon de l'Intrus).
 const CACHE_IMMUABLE = "public, max-age=31536000, s-maxage=31536000, immutable";
 const CACHE_JOUR = "public, max-age=86400, s-maxage=86400";
 
@@ -152,7 +152,7 @@ router.get("/api/platpays/image", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Jeu Intrus de l'inventaire : grille 2×2 des objets d'une manche déjà
+// Jeu L'Intrus du Pokédex : grille 2×2 des Pokémon d'une manche déjà
 // postée, dans l'ordre A/B/C/D de la manche (garde-fou anti-spoiler
 // isGamePosted dans services/intrus.js). Ordre lu dans Redis (absent de
 // l'URL, retiré au bouclage du catalogue) : pas de cache.

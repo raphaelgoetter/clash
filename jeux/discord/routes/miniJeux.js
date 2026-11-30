@@ -603,7 +603,7 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── Jeu Intrus de l'inventaire : boutons de réponse A/B/C/D (même ACK que Trivia) ──
+  // ── Jeu L'Intrus du Pokédex : boutons de réponse A/B/C/D (même ACK que Trivia) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&

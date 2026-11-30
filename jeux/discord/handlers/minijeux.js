@@ -196,7 +196,7 @@ function channelLink() {
 // 🎮 Culture geek (lundi).
 const AVEUGLE_GAMES = {
   triviageek: { title: "🎮 Trivia Geek", svc: triviaGeekSvc },
-  intrus: { title: "🎒 Intrus de l'inventaire", svc: intrusSvc },
+  intrus: { title: "📕 L'Intrus du Pokédex", svc: intrusSvc },
 };
 
 // 📸 Coup d'œil (vendredi).

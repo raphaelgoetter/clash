@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // postJeuxAveugle.js
 // Point d'entrée UNIQUE en production pour le groupe « 🎮 Culture geek »
-// (Trivia Geek / Intrus de l'inventaire, en alternance une saison sur deux,
+// (Trivia Geek / L'Intrus du Pokédex, en alternance une saison sur deux,
 // voir jeux/services/jeuxaveugle.js) :
 //
 //   1. Détecte un changement de saison depuis le dernier passage (suivi
@@ -64,7 +64,7 @@ const RECAP_BY_GAME = {
 };
 const LABEL_BY_GAME = {
   triviageek: "Trivia Geek",
-  intrus: "Intrus de l'inventaire",
+  intrus: "L'Intrus du Pokédex",
 };
 
 (async () => {

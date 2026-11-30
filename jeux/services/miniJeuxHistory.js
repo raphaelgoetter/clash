@@ -205,7 +205,7 @@ const SCORE_GAMES = [
     fetch: (lire) =>
       concat([
         tagSubGame(lire(getTriviaGeekResults), "Trivia Geek"),
-        tagSubGame(lire(getIntrusResults), "Intrus de l'inventaire"),
+        tagSubGame(lire(getIntrusResults), "L'Intrus du Pokédex"),
       ]),
   },
   {

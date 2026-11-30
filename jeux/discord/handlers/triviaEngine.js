@@ -14,8 +14,8 @@
 //                           (prioritaire sur bannerPath), ou null
 //   afficherPropositions  — false : texte des propositions absent du post
 //                           (tout est sur l'image), révélé à la réponse
-//   consigne              — texte affiché à la place des propositions quand
-//                           afficherPropositions est false
+//   consigne              — texte affiché avant les propositions, ou à leur
+//                           place quand afficherPropositions est false
 //
 // Champs optionnels d'une entrée, en plus de ceux de parseTriviaEntry :
 // `optionNotes` (précision par proposition, alignée sur `options`, affichée
@@ -48,7 +48,7 @@ export function createTriviaHandlers(
     // Propositions dans le CORPS de l'embed (lettre + texte), jamais sur les
     // boutons : le texte d'une proposition serait trop long pour un bouton.
     const choicesLines = afficherPropositions
-      ? entryOptionsDisplay.map((text, i) => `**${LETTERS[i]}.** ${text}`)
+      ? [...(consigne ? [consigne, ""] : []), ...entryOptionsDisplay.map((text, i) => `**${LETTERS[i]}.** ${text}`)]
       : [consigne ?? `Les ${LETTERS.length} propositions (${LETTERS.join(", ")}) sont sur l'image.`];
     const jourSaison = jourFor(seasonId);
     // Dernière manche de la saison : la suivante ouvre la saison d'après,

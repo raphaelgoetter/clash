@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relecture Intrus du Pokédex</title>
+<style>
+  :root { --fond: #f4f4f6; --carte: #fff; --texte: #1d1d22; --doux: #6b6b76; --bord: #dcdce2; --ok: #1f8f4e; --ko: #c0392b; --revoir: #c27c0e; --accent: #3557d4; }
+  @media (prefers-color-scheme: dark) { :root { --fond: #16161a; --carte: #222228; --texte: #ececf1; --doux: #a0a0ab; --bord: #3a3a43; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--fond); border-bottom: 1px solid var(--bord); padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .compteurs { color: var(--doux); }
+  header .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .regles { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 16px; color: var(--doux); }
+  .manche { background: var(--carte); border: 1px solid var(--bord); border-left: 6px solid var(--bord); border-radius: 12px; padding: 14px 16px; }
+  .manche[data-decision="valide"] { border-left-color: var(--ok); }
+  .manche[data-decision="refuse"] { border-left-color: var(--ko); }
+  .manche[data-decision="a_revoir"] { border-left-color: var(--revoir); }
+  .manche h2 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .critere { font-size: 13px; color: var(--doux); font-weight: normal; }
+  .manche:not(.revelee) .critere { display: none; }
+  .grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .grille { grid-template-columns: repeat(2, 1fr); } }
+  .poke { position: relative; border: 2px solid var(--bord); border-radius: 10px; padding: 6px; background: #fff; cursor: pointer; text-align: center; }
+  .poke img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+  .poke .lettre { position: absolute; top: 6px; left: 6px; background: #1d1d22; color: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .poke .infos { display: none; color: #1d1d22; font-size: 13px; text-align: left; margin-top: 4px; }
+  .revelee .poke .infos { display: block; }
+  .revelee .poke { cursor: default; }
+  .revelee .poke.intrus { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
+  .revelee .poke.choisi:not(.intrus) { border-color: var(--ko); }
+  .poke .nom { display: block; color: #1d1d22; font-weight: 700; font-size: 14px; margin-top: 2px; }
+  .infos b { display: block; font-size: 14px; }
+  .resultat { margin: 10px 0 0; font-weight: 600; }
+  .decision { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .decision button[aria-pressed="true"][data-v="valide"] { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .decision button[aria-pressed="true"][data-v="refuse"] { background: var(--ko); color: #fff; border-color: var(--ko); }
+  .decision button[aria-pressed="true"][data-v="a_revoir"] { background: var(--revoir); color: #fff; border-color: var(--revoir); }
+  .decision input { flex: 1 1 220px; font: inherit; padding: 6px 10px; border: 1px solid var(--bord); border-radius: 8px; background: var(--fond); color: var(--texte); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔍 Intrus du Pokédex : relecture</h1>
+  <span class="compteurs" id="compteurs"></span>
+  <div class="actions">
+    <button id="tout">Tout révéler</button>
+    <button id="exporter">Exporter les décisions</button>
+  </div>
+</header>
+<main id="main">
+  <p class="regles">Clique sur l'intrus pour jouer : la solution s'affiche ensuite (Énergie JCC, type, évolution, légendaire, génération). Critères possibles : Énergie, type, évolution (base / évolué), légendaire, génération. Décisions gardées dans ce navigateur ; « Exporter » télécharge un JSON.</p>
+</main>
+<script>
+const MANCHES = /*DONNEES*/[];
+// Libellés des critères (clés de CRITERES_MANCHE, services/intrus.js)
+const LIBELLES = { "energie+type": "Type + Énergie", energie: "Énergie", type: "Type", legendaire: "Légendaire", evolution: "Évolution", generation: "Génération" };
+const CLE = "intrus-pokedex-candidats";
+let etat = {};
+try { etat = JSON.parse(localStorage.getItem(CLE)) || {}; } catch {}
+const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} majCompteurs(); };
+const art = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+const main = document.getElementById("main");
+
+function majCompteurs() {
+  const v = Object.values(etat);
+  const n = (d) => v.filter((e) => e.decision === d).length;
+  const joues = v.filter((e) => e.choix != null);
+  const bons = joues.filter((e, i) => e.bon).length;
+  document.getElementById("compteurs").textContent =
+    `${n("valide")} ✅ · ${n("refuse")} ❌ · ${n("a_revoir")} 🔶 / ${MANCHES.length} · score ${bons}/${joues.length}`;
+}
+
+function reveler(section, m) {
+  section.classList.add("revelee");
+  const e = etat[m.candidat] || {};
+  const res = section.querySelector(".resultat");
+  res.textContent = e.choix == null ? "" : e.bon ? "✅ Trouvé !" : "❌ Raté";
+}
+
+for (const m of MANCHES) {
+  const section = document.createElement("section");
+  section.className = "manche";
+  const e = etat[m.candidat] || {};
+  if (e.decision) section.dataset.decision = e.decision;
+  section.innerHTML = `
+    <h2>Candidat ${m.candidat} <span class="critere">Critère : ${LIBELLES[m.critere]}</span></h2>
+    <div class="grille">${m.pokemons.map((p, i) => `
+      <div class="poke${p.id === m.intrus ? " intrus" : ""}${e.choix === p.id ? " choisi" : ""}" data-id="${p.id}">
+        <span class="lettre">${"ABCD"[i]}</span>
+        <img src="${art(p.id)}" alt="" loading="lazy">
+        <span class="nom">${p.nom}</span>
+        <div class="infos">Énergie ${p.energie}<br>${p.types.join(" / ")}<br>${p.evolue ? "Évolué" : "Base"}${p.legendaire ? " · Légendaire" : ""}<br>Génération ${p.generation}</div>
+      </div>`).join("")}
+    </div>
+    <p class="resultat"></p>
+    <div class="decision">
+      <button data-v="valide">✅ Valider</button>
+      <button data-v="refuse">❌ Refuser</button>
+      <button data-v="a_revoir">🔶 À revoir</button>
+      <input type="text" placeholder="Commentaire" value="${(e.commentaire || "").replace(/"/g, "&quot;")}">
+    </div>`;
+  section.querySelectorAll(".poke").forEach((el) => el.addEventListener("click", () => {
+    if (section.classList.contains("revelee")) return;
+    const id = Number(el.dataset.id);
+    etat[m.candidat] = { ...(etat[m.candidat] || {}), choix: id, bon: id === m.intrus };
+    el.classList.add("choisi");
+    sauver();
+    reveler(section, m);
+  }));
+  const boutons = section.querySelectorAll(".decision button");
+  const majBoutons = () => boutons.forEach((b) => b.setAttribute("aria-pressed", String((etat[m.candidat] || {}).decision === b.dataset.v)));
+  boutons.forEach((b) => b.addEventListener("click", () => {
+    const d = (etat[m.candidat] || {}).decision === b.dataset.v ? undefined : b.dataset.v;
+    etat[m.candidat] = { ...(etat[m.candidat] || {}), decision: d };
+    if (d) section.dataset.decision = d; else delete section.dataset.decision;
+    majBoutons();
+    sauver();
+  }));
+  majBoutons();
+  section.querySelector("input").addEventListener("input", (ev) => {
+    etat[m.candidat] = { ...(etat[m.candidat] || {}), commentaire: ev.target.value };
+    sauver();
+  });
+  if (e.choix != null) reveler(section, m);
+  main.appendChild(section);
+}
+
+document.getElementById("tout").addEventListener("click", () => document.querySelectorAll(".manche").forEach((s, i) => reveler(s, MANCHES[i])));
+document.getElementById("exporter").addEventListener("click", () => {
+  const sortie = MANCHES.map((m) => ({ candidat: m.candidat, critere: m.critere, pokemons: m.pokemons.map((p) => p.nom), intrus: m.pokemons.find((p) => p.id === m.intrus).nom, ...(etat[m.candidat] || {}) }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(sortie, null, 2)], { type: "application/json" }));
+  a.download = "intrus-pokedex-decisions.json";
+  a.click();
+});
+majCompteurs();
+</script>
+</body>
+</html>

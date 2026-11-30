@@ -56,7 +56,7 @@ export const WEEKLY_GAMES = [
   { key: "triviageek", title: "🎮 Trivia Geek", fetch: getTriviaGeekResults },
   {
     key: "intrus",
-    title: "🎒 Intrus de l'inventaire",
+    title: "📕 L'Intrus du Pokédex",
     fetch: getIntrusResults,
   },
   { key: "sekoidon", title: "🤔 Sékoidon", fetch: getSekoidonResults },

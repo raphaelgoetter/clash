@@ -1,5 +1,5 @@
 // ============================================================
-// jeuxaveugle.js — Groupe 🎮 Culture geek (Trivia Geek, Intrus de l'inventaire) :
+// jeuxaveugle.js — Groupe 🎮 Culture geek (Trivia Geek, L'Intrus du Pokédex) :
 // jeu actif pour une saison donnée (une saison sur deux, paire définie
 // dans refonte.js) et suivi partagé de la dernière saison connue. Seul
 // consommateur en production : jeux/scripts/postJeuxAveugle.js.

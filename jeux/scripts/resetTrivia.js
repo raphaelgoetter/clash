@@ -7,7 +7,7 @@
 // précaution une fois le jeu en production.
 //
 // Usage : node jeux/scripts/resetTrivia.js [--geek | --intrus | --sekoidon]
-//   (--geek : Trivia Geek, --intrus : Intrus de l'inventaire, --sekoidon : Sékoidon)
+//   (--geek : Trivia Geek, --intrus : L'Intrus du Pokédex, --sekoidon : Sékoidon)
 
 import "../env.js";
 
@@ -19,7 +19,7 @@ import { resetGame as resetSekoidon } from "../services/sekoidon.js";
 const GEEK = process.argv.includes("--geek");
 const INTRUS = process.argv.includes("--intrus");
 const SEKOIDON = process.argv.includes("--sekoidon");
-const LABEL = SEKOIDON ? "Sékoidon" : INTRUS ? "Intrus de l'inventaire" : GEEK ? "Trivia Geek" : "Trivia";
+const LABEL = SEKOIDON ? "Sékoidon" : INTRUS ? "L'Intrus du Pokédex" : GEEK ? "Trivia Geek" : "Trivia";
 
 (async () => {
   try {
