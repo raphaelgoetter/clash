@@ -2,7 +2,7 @@
 // meowImage.js — Images de Meow : la carte de la maison (fond illustré,
 // pastilles de chats aux couleurs des bandes, paniers imprenables,
 // passages entre pièces) et l'illustration de présentation.
-// Même technique que quiestceImage.js : SVG généré à la volée, rastérisé
+// Même technique que pelemeleImage.js : SVG généré à la volée, rastérisé
 // via @resvg/resvg-js, puis encodé en JPEG (jpeg-js, pur JS : ~180 Ko au
 // lieu de 1,2 Mo en PNG, décision du 16/10).
 //

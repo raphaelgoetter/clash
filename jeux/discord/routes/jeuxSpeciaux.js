@@ -1,5 +1,5 @@
 // Jeux spéciaux sur 7 jours : Blackjack, Gobelet, Robinson, Goblin Hunters,
-// Mario Clash, Qui est-ce ? (archivé), Meow, Pont du Troll, Le Coffre, et
+// Mario Clash, Meow, Pont du Troll, Le Coffre, et
 // Pile Poil (jeu quotidien sans fin)
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
@@ -36,17 +36,6 @@ import {
   handleJournal as handleMarioClashJournal,
   handleRegles as handleMarioClashRegles,
 } from "../handlers/marioclash.js";
-import {
-  handleParticiper as handleQuiEstCeParticiper,
-  handleDesinscrire as handleQuiEstCeDesinscrire,
-  handleEnqueter as handleQuiEstCeEnqueter,
-  handleQuestion as handleQuiEstCeQuestion,
-  handleAccuser as handleQuiEstCeAccuser,
-  handleObjet as handleQuiEstCeObjet,
-  handleCible as handleQuiEstCeCible,
-  handleJournal as handleQuiEstCeJournal,
-  handleRegles as handleQuiEstCeRegles,
-} from "../handlers/quiestce.js";
 import {
   handleJouer as handleBlackjackJouer,
   handlePiocher as handleBlackjackPiocher,
@@ -689,55 +678,6 @@ export async function routeJeuxSpeciaux(body, res) {
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleMarioClashRegles(webhookUrl));
-    return;
-  }
-
-  // ── Qui est-ce ? : boutons du message officiel (nouvel éphémère) ──
-  // custom_id : quiestce_participer (S'inscrire), quiestce_desinscrire,
-  // quiestce_enqueter, quiestce_journal, quiestce_regles
-  if (
-    body.type === 3 &&
-    ["quiestce_participer", "quiestce_desinscrire", "quiestce_enqueter", "quiestce_journal", "quiestce_regles"].includes(
-      body.data?.custom_id,
-    )
-  ) {
-    const action = body.data.custom_id;
-    const discordId = body.member?.user?.id;
-    const username =
-      body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
-    // Hash de l'avatar Discord (tableau des enquêtes en image), null sans avatar
-    const avatar = body.member?.user?.avatar ?? null;
-    res.status(200).json({ type: 5, data: { flags: 64 } });
-    const webhookUrl = buildDiscordWebhookUrl(body);
-    if (action === "quiestce_regles") runBackground(() => handleQuiEstCeRegles(webhookUrl));
-    else if (action === "quiestce_journal") runBackground(() => handleQuiEstCeJournal(webhookUrl, discordId));
-    else if (action === "quiestce_participer") runBackground(() => handleQuiEstCeParticiper(webhookUrl, discordId, username, avatar));
-    else if (action === "quiestce_desinscrire") runBackground(() => handleQuiEstCeDesinscrire(webhookUrl, discordId));
-    else runBackground(() => handleQuiEstCeEnqueter(webhookUrl, discordId, username, avatar));
-    return;
-  }
-
-  // ── Qui est-ce ? : composants de l'éphémère, édition en place ──
-  // custom_id : quiestce_question, quiestce_accuser:<n>, quiestce_objet,
-  // quiestce_cible_menu (menus), quiestce_cible:<id> (bouton)
-  // (boutons de navigation)
-  if (
-    body.type === 3 &&
-    typeof body.data?.custom_id === "string" &&
-    /^quiestce_(question|accuser|objet|cible)/.test(body.data.custom_id)
-  ) {
-    const [action, param] = body.data.custom_id.split(":");
-    const discordId = body.member?.user?.id;
-    const username =
-      body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
-    const value = body.data.values?.[0];
-    res.status(200).json({ type: 6 });
-    const webhookUrl = buildDiscordWebhookUrl(body);
-    if (action === "quiestce_question") runBackground(() => handleQuiEstCeQuestion(webhookUrl, discordId, username, value));
-    else if (action === "quiestce_accuser") runBackground(() => handleQuiEstCeAccuser(webhookUrl, discordId, username, value));
-    else if (action === "quiestce_objet") runBackground(() => handleQuiEstCeObjet(webhookUrl, discordId, username, value));
-    else if (action === "quiestce_cible") runBackground(() => handleQuiEstCeCible(webhookUrl, discordId, username, param));
-    else if (action === "quiestce_cible_menu") runBackground(() => handleQuiEstCeCible(webhookUrl, discordId, username, value));
     return;
   }
 

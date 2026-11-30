@@ -20,24 +20,11 @@ import {
   getFicheVehiculeImage as getMarioClashFicheVehiculeImage,
 } from "../services/marioclashImage.js";
 import {
-  decodeGrille as decodeQuiEstCeGrille,
-  decodeEnquetes as decodeQuiEstCeEnquetes,
-  getEnquetesImage as getQuiEstCeEnquetesImage,
-  getGrilleImage as getQuiEstCeGrilleImage,
-  getIllustrationImage as getQuiEstCeIllustrationImage,
-} from "../services/quiestceImage.js";
-import {
   decodeCarte as decodeMeowCarte,
   getCarteImage as getMeowCarteImage,
   getIllustrationImage as getMeowIllustrationImage,
 } from "../services/meowImage.js";
 import { getIllustrationImage as getBacIllustrationImage } from "../services/bacImage.js";
-import {
-  decodeResultat as decodeMascaradeResultat,
-  decodeTable as decodeMascaradeTable,
-  getResultatImage as getMascaradeResultatImage,
-  getTableImage as getMascaradeTableImage,
-} from "../services/mascaradeImage.js";
 import {
   decodeFinal as decodePenduFinal,
   decodeVue as decodePenduVue,
@@ -273,65 +260,11 @@ router.get("/api/marioclash/vehicule", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Qui est-ce ? : grille des cartes de la partie (publique ou fiche
-// d'enquête avec cartes barrées), rendu sans état à partir de l'état encodé
-// dans l'URL (d = base64url, voir encodeGrille).
-router.get("/api/quiestce/grille", async (req, res) => {
-  const entrees = await decodeQuiEstCeGrille(req.query.d);
-  const image = entrees ? await getQuiEstCeGrilleImage(entrees).catch(() => null) : null;
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-  res.send(image.buffer);
-});
-
-// Qui est-ce ? : tableau des enquêtes (message officiel), rendu sans état à
-// partir de l'état encodé dans l'URL (d = deflate + base64url, voir
-// encodeEnquetes) ; avatars Discord téléchargés au rendu.
-router.get("/api/quiestce/enquetes", async (req, res) => {
-  const joueurs = decodeQuiEstCeEnquetes(req.query.d);
-  const image = joueurs ? await getQuiEstCeEnquetesImage(joueurs).catch(() => null) : null;
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-  res.send(image.buffer);
-});
-
-// Qui est-ce ? : illustration statique (présentation).
-router.get("/api/quiestce/illustration", async (req, res) => {
-  const image = await getQuiEstCeIllustrationImage().catch(() => null);
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", CACHE_JOUR);
-  res.send(image.buffer);
-});
-
 // Meow : carte de la maison, rendu sans état à partir de l'état encodé
 // dans l'URL (d, voir encodeCarte), en JPEG.
 router.get("/api/meow/carte", async (req, res) => {
   const coins = decodeMeowCarte(req.query.d);
   const image = coins ? await getMeowCarteImage(coins).catch(() => null) : null;
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-  res.send(image.buffer);
-});
-
-// Mascarade : table (cartes écartées, jouées, main d'un joueur), rendu sans
-// état à partir de l'état encodé dans l'URL (d, voir encodeTable).
-router.get("/api/mascarade/table", async (req, res) => {
-  const table = decodeMascaradeTable(req.query.d);
-  const image = table ? await getMascaradeTableImage(table).catch(() => null) : null;
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-  res.send(image.buffer);
-});
-
-// Mascarade : cartes décisives de la dernière manche (message de fin).
-router.get("/api/mascarade/resultat", async (req, res) => {
-  const resultat = decodeMascaradeResultat(req.query.d);
-  const image = resultat ? await getMascaradeResultatImage(resultat).catch(() => null) : null;
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
   res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");

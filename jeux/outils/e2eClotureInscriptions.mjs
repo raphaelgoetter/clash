@@ -1,4 +1,4 @@
-// Clôture des inscriptions à l'heure (Meow, Qui est-ce ?, Goblin Hunters),
+// Clôture des inscriptions à l'heure (Meow, Goblin Hunters),
 // Redis et Discord simulés.
 // Usage : node --import @clash/commun/testing/registerFakeRedis.js jeux/outils/e2eClotureInscriptions.mjs
 import dotenv from "dotenv";
@@ -22,11 +22,13 @@ globalThis.fetch = async (url, opts = {}) => {
 console.warn = () => {};
 const assert = (c, m) => { if (!c) throw new Error(m); };
 const dernierPatch = () => [...sent].reverse().find((s) => s.method === "PATCH" && s.url.includes("/channels/"))?.body;
+// Annulation : nouveau message (ping du rôle) et suppression du message d'inscription
+const dernierPost = () => [...sent].reverse().find((s) => s.method === "POST" && /\/channels\/[^/]+\/messages$/.test(s.url))?.body;
+const supprime = (messageId) => sent.some((s) => s.method === "DELETE" && s.url.endsWith(`/messages/${messageId}`));
 const eph = (id) => [...sent].reverse().find((s) => s.url === `wh-${id}/messages/@original`)?.body;
 
 const JEUX = [
   { nom: "Meow", h: "../discord/handlers/meow.js", s: "../services/meow.js", reset: "resetMeow", post: "postMeow", inscrire: "handleParticiper", desinscrire: "handleDesinscrire" },
-  { nom: "Qui est-ce ?", h: "../discord/handlers/quiestce.js", s: "../services/quiestce.js", reset: "resetQuiEstCe", post: "postQuiEstCe", inscrire: "handleParticiper", desinscrire: "handleDesinscrire" },
   { nom: "Goblin Hunters", h: "../discord/handlers/goblinhunters.js", s: "../services/goblinhunters.js", reset: "resetGoblinHunters", post: "postGoblinHunters", inscrire: "handleRegisterButton", desinscrire: "handleUnregisterButton" },
 ];
 
@@ -38,7 +40,7 @@ for (const jeu of JEUX) {
     await H[jeu.post]("chan", { isPublic: true, noPing: true });
     const st0 = await S.readState();
     assert(st0.openedAt, `${jeu.nom} : openedAt absent`);
-    const min = (await (S.loadMeowConfig || S.loadQuiEstCeConfig || S.loadGoblinHuntersConfig)()).effectif_min;
+    const min = (await (S.loadMeowConfig || S.loadGoblinHuntersConfig)()).effectif_min;
     const n = assez ? min : min - 2;
     for (let i = 1; i <= n; i++) await H[jeu.inscrire](`wh-u${i}`, `u${i}`, `Joueur ${i}`, "fake");
     // Inscriptions encore ouvertes : rien à clôturer
@@ -50,7 +52,7 @@ for (const jeu of JEUX) {
     await H[jeu.desinscrire]("wh-u1", "u1", "fake");
     const e1 = eph("u1");
     assert(/closes|Aucune partie/.test(e1?.content), `${jeu.nom} : désinscription tardive acceptée (${JSON.stringify(e1)})`);
-    const p = dernierPatch();
+    const p = assez ? dernierPatch() : dernierPost();
     const st = await S.readState();
     if (assez) {
       assert(st.cloture && !st.termine, `${jeu.nom} : état après clôture`);
@@ -60,6 +62,7 @@ for (const jeu of JEUX) {
       assert(st.termine, `${jeu.nom} : partie non annulée`);
       assert(/annulée/.test(p.embeds[0].title) && /ouvertes du .* au .*minimum/.test(p.embeds[0].description), `${jeu.nom} : texte d'annulation`);
       assert(p.components.length === 0, `${jeu.nom} : boutons restants`);
+      assert(supprime(st0.messageId), `${jeu.nom} : message d'inscription non supprimé`);
     }
     // Deuxième passage : rien
     assert((await H.cloturerInscriptions()).skipped, `${jeu.nom} : double clôture`);

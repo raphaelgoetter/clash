@@ -65,14 +65,6 @@ import { listManches as listBlackjackManches } from "./blackjack.js";
 import { listManches as listPontManches } from "./pont.js";
 import { listManches as listCoffreManches } from "./coffre.js";
 import { listManches as listMarioClashManches } from "./marioclash.js";
-import {
-  getAnagramResults,
-  getPaletteResults,
-  getBlindRoyaleResults,
-  getLaJusteCarteResults,
-  listQuizManches,
-} from "./archivesJeuxSupprimes.js";
-import { listManches as listQuiEstCeManches } from "./quiestce.js";
 import { PREMIERE_SAISON_BOSS, championsBoss } from "./boss.js";
 
 // Ordre d'affichage canonique — indépendant de l'ordre de découverte des
@@ -83,12 +75,10 @@ const GAME_ORDER = [
   "visuels",
   "aveugle",
   "clash",
-  "quiz",
   "blackjack",
   "pont",
   "coffre",
   "marioclash",
-  "quiestce",
 ];
 
 // Tague chaque résultat avec le nom du jeu précis qui l'a produit — permet à
@@ -147,26 +137,12 @@ function openRound(readStateFn, { clash } = {}) {
 // Jeux réguliers : une entrée archivée = un joueur ayant résolu une manche.
 // Le score se cumule sur toute la saison mini-jeux.
 //
-// "lettres" fusionne Anagram et Pêle-mêle (voir jeuxdelettres.js), "visuels"
-// fusionne Zoom carte et Palette (voir jeuxvisuels.js), "culture" fusionne
-// Frame et Trivia (voir jeuxculture.js), "aveugle" fusionne Blind Royale et
-// La Juste Carte (voir jeuxaveugle.js) : sous leur alternance respective
-// (une saison sur deux), les deux jeux d'une même paire ne sont
-// jamais actifs la même saison — leurs résultats archivés se concatènent
-// donc sans jamais se chevaucher, et apparaissent comme UNE seule catégorie
-// plutôt que deux entrées dont l'une serait toujours vide pour une saison
-// donnée. Le nom du jeu réellement actif cette saison-là est précisé dans le
-// label (voir subGames dans getSeasonWinnersHistory) — pour ajouter un futur
-// groupe en alternance, il suffit de lister ici chaque jeu via
-// tagSubGame(), rien d'autre à changer.
-//
-// Exception assumée pour "aveugle" : Blind Royale et La Juste Carte ont
-// tourné en parallèle (hebdomadaires indépendants, pas d'alternance) du
-// 2026-09-04 (création de Blind Royale) au 2026-09-21 (bascule vers
-// l'alternance saisonnière, voir jeuxaveugle.js) — seule la saison 87
-// (septembre 2026) peut donc afficher un total fusionnant les deux jeux
-// pour cette période de transition, contrairement aux saisons suivantes où
-// un seul des deux aura tourné.
+// Chaque groupe réunit les jeux d'une paire en alternance (voir refonte.js) :
+// un seul jeu de la paire tourne par saison, leurs résultats archivés se
+// concatènent donc sans se chevaucher et forment UNE seule catégorie. Le nom
+// du jeu réellement actif est précisé dans le label (voir subGames dans
+// getSeasonWinnersHistory) ; pour un nouveau jeu, il suffit de l'ajouter au
+// groupe via tagSubGame().
 //
 // fetch(lire) : `lire(getXxxResults)` lit les archives d'un jeu une seule
 // fois par calcul (Trivia et Zoom servent deux groupes), en parallèle.
@@ -200,7 +176,6 @@ const SCORE_GAMES = [
     labelFor: (seasonStart) => groupLabelForDate("lettres", seasonStart),
     fetch: (lire) =>
       concat([
-        tagSubGame(lire(getAnagramResults), "Anagram"),
         tagSubGame(lire(getPeleMeleResults), "Pêle-mêle"),
         tagSubGame(lire(getConceptResults), "Concept"),
       ]),
@@ -216,7 +191,6 @@ const SCORE_GAMES = [
     fetch: (lire) =>
       concat([
         tagSubGame(splitAtClash(lire(getZoomResults), { clash: false }), "Zoom carte"),
-        tagSubGame(lire(getPaletteResults), "Palette"),
         tagSubGame(lire(getZoom2Results), "Zoom logo"),
         tagSubGame(lire(getPlatPaysResults), "Plat Pays"),
       ]),
@@ -230,8 +204,6 @@ const SCORE_GAMES = [
     labelFor: (seasonStart) => groupLabelForDate("aveugle", seasonStart),
     fetch: (lire) =>
       concat([
-        tagSubGame(lire(getBlindRoyaleResults), "Blind Royale"),
-        tagSubGame(lire(getLaJusteCarteResults), "La Juste Carte"),
         tagSubGame(lire(getTriviaGeekResults), "Trivia Geek"),
         tagSubGame(lire(getIntrusResults), "Intrus de l'inventaire"),
       ]),
@@ -257,12 +229,6 @@ const SCORE_GAMES = [
 // classement interne (`ranking`) à cumuler sur la saison.
 const MANCHE_SCORE_GAMES = [
   {
-    key: "quiz",
-    label: "❓ Quiz",
-    fetch: () => listQuizManches({ limit: Infinity }),
-    scoreField: "score",
-  },
-  {
     key: "blackjack",
     label: "🂡 Blackjack",
     fetch: () => listBlackjackManches({ limit: Infinity }),
@@ -279,12 +245,6 @@ const MANCHE_SCORE_GAMES = [
     label: "🔐 Le Coffre",
     fetch: () => listCoffreManches({ limit: Infinity }),
     scoreField: "points",
-  },
-  {
-    key: "quiestce",
-    label: "🕵️ Qui est-ce ?",
-    fetch: () => listQuiEstCeManches({ limit: Infinity }),
-    scoreField: "score",
   },
 ];
 

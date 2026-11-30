@@ -82,7 +82,7 @@ export async function memberHasRolePrefix(member, prefix) {
 }
 
 // Mention individuelle des joueurs (lancement du Jour 1 des jeux à
-// inscriptions : Meow, Qui est-ce ?, Goblin Hunters). Seuls les vrais
+// inscriptions : Meow, Goblin Hunters). Seuls les vrais
 // identifiants Discord sont gardés (pas de PNJ) ; Discord autorise 100
 // utilisateurs au plus dans `allowed_mentions.users`.
 export function buildUserPingFields(userIds) {

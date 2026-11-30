@@ -69,7 +69,7 @@ Clés communes (`<p>` = préfixe du jeu) :
 | `<p>:posted_games`                     | SET                       | Registre anti-spoiler des `gameId` postés, jamais nettoyé (jeux à image)                                                         |
 
 - `startNewGame()` purge les données de progression de la manche **précédente** ; `<p>:season:*` et `<p>:archived:*` ne sont jamais supprimés automatiquement.
-- `<p>:archived_seasons` : alimenté par l'archivage quand `HSETNX` a réellement écrit (`indexerSaisonArchivee()`), effacé par le reset du jeu. Sans la sentinelle `_amorce` (archives antérieures à l'index, reset), `clesArchives()` fait un seul `SCAN` puis enregistre les saisons trouvées et la sentinelle : aucun script de migration. Archives des jeux supprimés (`archivesJeuxSupprimes.js`) : même index, résultats gardés en mémoire du module (figés).
+- `<p>:archived_seasons` : alimenté par l'archivage quand `HSETNX` a réellement écrit (`indexerSaisonArchivee()`), effacé par le reset du jeu. Sans la sentinelle `_amorce` (archives antérieures à l'index, reset), `clesArchives()` fait un seul `SCAN` puis enregistre les saisons trouvées et la sentinelle : aucun script de migration.
 - Changement de saison : une nouvelle clé `<p>:season:<seasonId>` suffit, aucune remise à zéro. Les points d'une réponse vont à la saison de la manche (`state.seasonId`), jamais à celle du jour : une manche publiée en fin de mois reste créditée à son mois.
 - `npm run <jeu>:reset` efface tout l'état du jeu (manche, historique, scores). **Destructif**.
 

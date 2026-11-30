@@ -15,7 +15,7 @@ Le dépôt sépare TrustRoyale (GDC) et les jeux Discord, avec deux packages par
 | `backend/`, `api/`, `frontend/`, `scripts/`, `data/` | (racine) | TrustRoyale : analyse GDC, site, commandes et notifications GDC |
 | `jeux/` | `@clash/jeux` | Mini-jeux, jeux spéciaux et duels : `services/`, `discord/handlers/`, `discord/routes/`, `server/imageRoutes.js` (images servies en HTTP), `scripts/`, `data/` |
 | `packages/commun/` | `@clash/commun` | Infrastructure générique : cache mémoire, Blob, helpers Discord (`discordFetch` : réessai sur 429, `discordUsers`, `discordRoles`, `discordInteractions`, `discordChannels`…), `classement`, `textNormalize` |
-| `packages/clash-royale/` | `@clash/clash-royale` | Domaine Clash Royale : `clashApi`, `dateUtils` (saisons/semaines), `cardImage`, `cardArt`, `collectionConstants`, `famille` (`FAMILY_CLAN_TAGS`) |
+| `packages/clash-royale/` | `@clash/clash-royale` | Domaine Clash Royale : `clashApi`, `dateUtils` (saisons/semaines), `cardArt`, `collectionConstants`, `famille` (`FAMILY_CLAN_TAGS`) |
 
 Règles de dépendance :
 
@@ -49,7 +49,7 @@ Scripts TrustRoyale (`package.json` racine ; les scripts des jeux sont listés d
 | `rules` (`:dry`, `:dry:noping`) | `scripts/notifyRules.js` | Rappel des règles, ne poste que le 1er mardi du mois (heure de Paris) |
 | `discord-links:list` / `:set` / `:remove` | `scripts/discordLinks.js` | Administration des liens tag → Discord |
 | `find-discord-clans` | `scripts/findDiscordClans.js` | Scouting ponctuel (voir ci-dessous) |
-| `assets:upload-blob` | `scripts/uploadImageAssetsToBlob.js` | Copie ponctuelle des assets binaires de `data/` vers Vercel Blob |
+| `assets:upload-blob` | `scripts/uploadImageAssetsToBlob.js` | Copie ponctuelle des assets binaires vers Vercel Blob : stockage de TrustRoyale (`BLOB_READ_WRITE_TOKEN` : police, illustrations de cartes) et de Kévina (`JEUX_BLOB_READ_WRITE_TOKEN` : polices, images des jeux), selon `stores` dans `TARGETS` |
 
 Hors npm : `node scripts/registerCommands.js` (enregistre les slash commands, à relancer après tout ajout/modification de commande) ; `node scripts/deleteGuildCommands.js` (ponctuel, supprime les commandes de guilde en double).
 

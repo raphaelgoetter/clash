@@ -67,7 +67,6 @@ export const ROUTE_PAR_FAMILLE = {
   robinson: "jeuxSpeciaux",
   goblinhunters: "jeuxSpeciaux",
   marioclash: "jeuxSpeciaux",
-  quiestce: "jeuxSpeciaux",
   meow: "jeuxSpeciaux",
   // Duels
   blackjackduel: "duels",
@@ -76,7 +75,6 @@ export const ROUTE_PAR_FAMILLE = {
   quatreduel: "duels",
   puntoduel: "duels",
   friseduel: "duels",
-  mascaradeduel: "duels",
   potatoduel: "duels",
   bacduel: "duels",
   penduduel: "duels",

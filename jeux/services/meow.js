@@ -7,7 +7,7 @@
 // joueurs, combats, journal) sous verrou, rattrapage des événements
 // horaires avant chaque action, manches.
 //
-// Stockage : Upstash Redis (mêmes conventions que quiestce.js) — espace de
+// Stockage : Upstash Redis (mêmes conventions que les autres jeux spéciaux) — espace de
 // clés `meow:*`. Toute la partie tient dans une seule clé, lue et réécrite
 // sous verrou à chaque action.
 //
@@ -240,7 +240,7 @@ export async function classementsFinaux(partie) {
   return { bandes: classementBandes(partie), caid: classementCaid(partie, config) };
 }
 
-// ── Manches (comparaison entre parties, comme quiestce.js) ──────────
+// ── Manches (comparaison entre parties) ──────────
 
 export async function archiveManche(record) {
   const manche = Number(await getRedis().incr(MANCHE_SEQ_KEY));

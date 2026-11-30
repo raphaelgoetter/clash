@@ -6,7 +6,7 @@
 // carte, avec quatre boutons, chacun en éphémère : Jouer (Appeler / Squatter
 // / Déplacer, puis le crêpage de poils manche par manche), Ma bande
 // (messagerie), Règles et Journal.
-// Fenêtre d'inscription (comme Qui est-ce ?) : boutons S'inscrire, Se
+// Fenêtre d'inscription (comme Goblin Hunters) : boutons S'inscrire, Se
 // désinscrire et Règles, rappel quotidien. Clôture calée sur le cron du
 // matin (partie annulée si l'effectif minimum n'est pas atteint, sinon
 // Jour 1) ; passé l'heure, les inscriptions sont bloquées au clic.

@@ -28,3 +28,10 @@ if (BOT_JEUX_CONFIGURE) {
     if (process.env[source]) process.env[cible] = process.env[source];
   }
 }
+
+// Stockage Blob de Kévina (projet `kevina`) : en local, le .env porte aussi
+// celui de TrustRoyale sous BLOB_READ_WRITE_TOKEN. Sur Vercel `kevina`,
+// BLOB_READ_WRITE_TOKEN est directement celui de Kévina.
+if (process.env.JEUX_BLOB_READ_WRITE_TOKEN) {
+  process.env.BLOB_READ_WRITE_TOKEN = process.env.JEUX_BLOB_READ_WRITE_TOKEN;
+}

@@ -8,7 +8,6 @@
     "./*": "./*"
   },
   "dependencies": {
-    "@clash/clash-royale": "*",
     "@clash/commun": "*",
     "@resvg/resvg-js": "^2.3.0",
     "@upstash/redis": "^1.38.0",

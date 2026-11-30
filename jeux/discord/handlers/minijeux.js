@@ -90,12 +90,6 @@ import {
   readPoints as readGobeletPoints,
 } from "../../services/gobelet.js";
 import {
-  readState as readQuiEstCeState,
-  loadQuiEstCeConfig,
-  readPartie as readQuiEstCePartie,
-} from "../../services/quiestce.js";
-import { points as quiEstCePoints } from "../../services/quiestceRules.js";
-import {
   readState as readMeowState,
   loadMeowConfig,
   readPartie as readMeowPartie,
@@ -548,43 +542,6 @@ const SPECIAL_GAMES = [
         jour: state.jour,
         dureeJours: config.duree_jours,
         participantsLabel: formatParticipantsToday(await participantsDuJour(listGobeletHands, state.jour)),
-      };
-    },
-  },
-  {
-    key: "quiestce",
-    title: "Qui est-ce ?",
-    style: "Enquête",
-    // Jeu archivé (cartes Clash Royale) : ignoré par findActiveSpecialGame(),
-    // même si un état périmé traîne dans Redis.
-    archived: true,
-    readState: readQuiEstCeState,
-    async participation(state, discordId) {
-      if (state.phase === "annonce") return null;
-      const joueur = (await readQuiEstCePartie()).joueurs[discordId];
-      if (!joueur?.carte) return { played: false, scoreLabel: null };
-      return {
-        played: joueur.objetRecuJour,
-        scoreLabel: `🎯 **${quiEstCePoints(joueur)} pt${Math.abs(quiEstCePoints(joueur)) > 1 ? "s" : ""}** (${joueur.demasques.length} découverte${joueur.demasques.length > 1 ? "s" : ""}, ${joueur.nbDemasque}× démasqué)`,
-      };
-    },
-    async detail(state) {
-      if (state.phase === "annonce") {
-        // Fenêtre d'inscription (comme Goblin Hunters)
-        const count = Object.keys((await readQuiEstCePartie()).joueurs).length;
-        return {
-          jour: null,
-          dureeJours: null,
-          participantsLabel: `${count} inscrit${count > 1 ? "s" : ""} à ce jour`,
-          phaseLabel: "Phase de présentation du jeu",
-        };
-      }
-      const [config, partie] = await Promise.all([loadQuiEstCeConfig(), readQuiEstCePartie()]);
-      const n = Object.values(partie.joueurs).filter((j) => j.carte).length;
-      return {
-        jour: state.jour,
-        dureeJours: config.duree_jours,
-        participantsLabel: `${n} joueur${n > 1 ? "s" : ""}`,
       };
     },
   },

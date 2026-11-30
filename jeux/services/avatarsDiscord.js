@@ -1,6 +1,6 @@
 // ============================================================
 // avatarsDiscord.js — Avatars Discord des joueurs pour les images de jeux
-// (Qui est-ce ?, Pont du Troll), en data URL PNG prête pour un <image> SVG.
+// (Pont du Troll), en data URL PNG prête pour un <image> SVG.
 // Avatar téléchargé sur le CDN Discord (128 px, délai 4 s, cache mémoire
 // par instance) ; repli sur une créature Clay fixe (Vercel Blob,
 // `avatars/clay-XX.png`) si l'avatar manque ou échoue.

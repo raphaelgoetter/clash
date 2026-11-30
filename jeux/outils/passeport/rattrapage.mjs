@@ -11,7 +11,7 @@
 //   `<jeu>:usernames:<gameId>` et `<jeu>:participants:<gameId>`), datés
 //   de maintenant ;
 // - jeux spéciaux : classements des parties terminées dans la saison, et
-//   inscrits de Qui est-ce ? / Meow en cours.
+//   inscrits de Meow en cours.
 // Non récupérables : les victoires en duel (aucun historique).
 //
 // Usage :
@@ -36,7 +36,6 @@ import * as synopsis from "../../services/synopsis.js";
 import * as zoom from "../../services/zoom.js";
 import * as zoom2 from "../../services/zoom2.js";
 import * as platpays from "../../services/platpays.js";
-import { readPartie as readQuiEstCe } from "../../services/quiestce.js";
 import { readPartie as readMeow } from "../../services/meow.js";
 
 const ECRIRE = process.argv.includes("--ecrire");
@@ -82,7 +81,7 @@ if (seasonIdForDate(now) === seasonId) {
     ]);
     for (const id of ids) ajouter(manches, id, `${jeu}:${state.gameId}`, dateCourante);
   }
-  for (const [jeu, lire] of [["quiestce", readQuiEstCe], ["meow", readMeow]]) {
+  for (const [jeu, lire] of [["meow", readMeow]]) {
     const partie = await lire().catch(() => null);
     if (partie?.joueurs && !partie.termine) {
       for (const id of Object.keys(partie.joueurs)) if (!id.startsWith("pnj")) ajouter(speciaux, id, jeu, dateCourante);

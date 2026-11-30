@@ -10,7 +10,7 @@
 //     garde l'URL d'origine dans `iconUrls.apiMedium` ;
 //   - battleCardIconUrl() (battleLogUtils.js) fait de même pour les cartes
 //     des battle logs (version de base uniquement) ;
-//   - les rendus SVG côté serveur (cardImage.js, images de decks) lisent
+//   - les rendus SVG côté serveur (images de decks) lisent
 //     directement le fichier sur Blob (readCardArt), sans requête HTTP.
 // Les icônes évolution/héros ne sont pas concernées.
 //

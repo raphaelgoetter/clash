@@ -33,17 +33,9 @@ import { getAllArchivedResults as getPlatPaysResults } from "./platpays.js";
 import { listManches as listBlackjackManches } from "./blackjack.js";
 import { listManches as listMarioClashManches } from "./marioclash.js";
 import { listManches as listGobeletManches } from "./gobelet.js";
-import { listManches as listQuiEstCeManches } from "./quiestce.js";
 import { listManches as listMeowManches } from "./meow.js";
 import { listManches as listPontManches } from "./pont.js";
 import { listManches as listCoffreManches } from "./coffre.js";
-import {
-  getAnagramResults,
-  getPaletteResults,
-  getBlindRoyaleResults,
-  getLaJusteCarteResults,
-  listQuizManches,
-} from "./archivesJeuxSupprimes.js";
 
 // Au-delà des 3 premiers paliers, un palier d'assidus n'est affiché que s'il
 // compte au plus ce nombre de joueurs (l'affichage s'arrête au premier trop peuplé).
@@ -56,23 +48,11 @@ export const WEEKLY_GAMES = [
   { key: "frame", title: "🎬 Trouve le film !", fetch: getFrameResults },
   { key: "trivia", title: "🧠 Trivia", fetch: getTriviaResults },
   { key: "synopsis", title: "🎬 Synopsis éclaté", fetch: getSynopsisResults },
-  { key: "anagram", title: "🔤 Anagram", fetch: getAnagramResults },
   { key: "pelemele", title: "🔤 Pêle-mêle", fetch: getPeleMeleResults },
   { key: "concept", title: "🧩 Concept", fetch: getConceptResults },
   { key: "zoom", title: "🔍 Zoom carte / truc", fetch: getZoomResults },
-  { key: "palette", title: "🎨 Palette", fetch: getPaletteResults },
   { key: "zoom2", title: "🔍 Zoom logo", fetch: getZoom2Results },
   { key: "platpays", title: "🍽️ Plat Pays", fetch: getPlatPaysResults },
-  {
-    key: "blindroyale",
-    title: "🎧 Blind Royale",
-    fetch: getBlindRoyaleResults,
-  },
-  {
-    key: "lajustecarte",
-    title: "🃏 La Juste Carte",
-    fetch: getLaJusteCarteResults,
-  },
   { key: "triviageek", title: "🎮 Trivia Geek", fetch: getTriviaGeekResults },
   {
     key: "intrus",
@@ -83,11 +63,9 @@ export const WEEKLY_GAMES = [
 ];
 
 export const SPECIAL_GAMES = [
-  { key: "quiz", title: "❓ Quiz", fetch: listQuizManches },
   { key: "blackjack", title: "🂡 Blackjack", fetch: listBlackjackManches },
   { key: "marioclash", title: "🏎️ Mario Clash", fetch: listMarioClashManches },
   { key: "gobelet", title: "🎲 Gobelet", fetch: listGobeletManches },
-  { key: "quiestce", title: "🕵️ Qui est-ce ?", fetch: listQuiEstCeManches },
   { key: "meow", title: "🐱 Meow", fetch: listMeowManches },
   { key: "pont", title: "🧌 Pont du Troll", fetch: listPontManches },
   { key: "coffre", title: "🔐 Le Coffre", fetch: listCoffreManches },

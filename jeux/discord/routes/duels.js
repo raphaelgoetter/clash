@@ -1,8 +1,7 @@
 // Duels autonomes (1 ou 2 joueurs) : /blackjack, /gobelet, /bang,
-// /quatre, /punto, /frise, /potato, /bac, /pendu, Mascarade (archivé, commande
-// retirée : seuls les boutons des duels en cours restent routés) et leurs
-// boutons (blackjackduel_*, gobeletduel_*, grilleduel_*, quatreduel_*, puntoduel_*,
-// friseduel_*, mascaradeduel_*, potatoduel_*, bacduel_*, penduduel_*).
+// /quatre, /punto, /frise, /potato, /bac, /pendu et leurs boutons
+// (blackjackduel_*, gobeletduel_*, grilleduel_*, quatreduel_*, puntoduel_*,
+// friseduel_*, potatoduel_*, bacduel_*, penduduel_*).
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
 // Discord via `res` s'il reconnaît l'interaction, sinon la fonction rend
@@ -77,13 +76,6 @@ import {
   handleFriseRegles,
   handleFriseAbandon,
 } from "../handlers/friseDuel.js";
-import {
-  extractMember as mascaradeExtractMember,
-  handleMascaradeOuvrir,
-  handleMascaradeAction,
-  handleMascaradeRegles,
-  handleMascaradeAbandon,
-} from "../handlers/mascaradeDuel.js";
 import {
   memberHasMiniJeuxRole as potatoMemberHasMiniJeuxRole,
   extractMember as potatoExtractMember,
@@ -400,43 +392,6 @@ export async function routeDuels(body, res) {
       const webhookUrl = buildDiscordWebhookUrl(body);
       const opts = { pvp: arg === "pvp", channelId: body.channel_id, pseudo: friseExtractMember(body).username };
       runBackground(() => handleFriseAbandon(webhookUrl, discordId, ETAPES_ABANDON[action], opts));
-      return;
-    }
-  }
-
-  // ── Mascarade : composants. mascaradeduel_<jouer|bdf|choix>:<arg>:<vue>[:pvp]
-  // et mascaradeduel_<retour|suivante>:<vue>[:pvp] éditent la vue en place ;
-  // mascaradeduel_ouvrir (Jouer du message public 1v1) et mascaradeduel_regles :
-  // nouvel éphémère.
-  if (body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("mascaradeduel_")) {
-    const [action, ...args] = body.data.custom_id.split(":");
-    if (action === "mascaradeduel_regles" || action === "mascaradeduel_ouvrir") {
-      res.status(200).json({ type: 5, data: { flags: 64 } });
-      const webhookUrl = buildDiscordWebhookUrl(body);
-      if (action === "mascaradeduel_regles") runBackground(() => handleMascaradeRegles(webhookUrl));
-      else runBackground(() => handleMascaradeOuvrir(webhookUrl, body));
-      return;
-    }
-    const TYPES = { mascaradeduel_jouer: "jouer", mascaradeduel_bdf: "bdf", mascaradeduel_choix: "choix", mascaradeduel_retour: "retour", mascaradeduel_suivante: "suivante" };
-    if (TYPES[action]) {
-      const discordId = body.member?.user?.id;
-      res.status(200).json({ type: 6 });
-      const webhookUrl = buildDiscordWebhookUrl(body);
-      // retour et suivante n'ont pas d'argument : <vue>[:pvp] directement
-      const [arg, vue, mode] = action === "mascaradeduel_retour" || action === "mascaradeduel_suivante" ? [null, ...args] : args;
-      const opts = { pvp: mode === "pvp", channelId: body.channel_id, pseudo: mascaradeExtractMember(body).username };
-      runBackground(() => handleMascaradeAction(webhookUrl, discordId, TYPES[action], arg, Number(vue), opts));
-      return;
-    }
-    // [🏳️] : mascaradeduel_abandon[:pvp] (confirmation), mascaradeduel_abandon_ok /
-    // mascaradeduel_abandon_non[:pvp], tous édités en place
-    const ETAPES_ABANDON = { mascaradeduel_abandon: "demande", mascaradeduel_abandon_ok: "ok", mascaradeduel_abandon_non: "non" };
-    if (ETAPES_ABANDON[action]) {
-      const discordId = body.member?.user?.id;
-      res.status(200).json({ type: 6 });
-      const webhookUrl = buildDiscordWebhookUrl(body);
-      const opts = { pvp: args[0] === "pvp", channelId: body.channel_id, pseudo: mascaradeExtractMember(body).username };
-      runBackground(() => handleMascaradeAbandon(webhookUrl, discordId, ETAPES_ABANDON[action], opts));
       return;
     }
   }

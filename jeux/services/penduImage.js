@@ -2,7 +2,7 @@
 // penduImage.js — Images du Pendu : vue d'un joueur (sa potence, les
 // lettres fausses, le mot avec les seules lettres trouvées) et résultat
 // final (les deux potences côte à côte et le mot dévoilé).
-// Même technique que mascaradeImage.js / pelemeleImage.js : SVG généré à la
+// Même technique que pelemeleImage.js : SVG généré à la
 // volée, rastérisé en PNG via @resvg/resvg-js, police Inter embarquée
 // (servie depuis Vercel Blob, aucune police système sur Vercel).
 //
