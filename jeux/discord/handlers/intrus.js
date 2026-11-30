@@ -19,9 +19,9 @@ const handlers = createTriviaHandlers(svc, {
   answerPrefix: "intrus_answer",
   bannerPath: null,
   imageUrl: (gameId) => `${URL_JEUX}/api/intrus/image?gameId=${encodeURIComponent(gameId)}`,
-  // Noms des Pokémon dans l'embed ; le critère caché est l'un des cinq
-  // annoncés dans la consigne (fiches à la révélation).
-  afficherPropositions: true,
+  // Noms des Pokémon sur l'image seulement ; le critère caché est l'un des
+  // cinq annoncés dans la consigne (fiches à la révélation).
+  afficherPropositions: false,
   consigne:
     "Trois Pokémon ont un point commun, le quatrième non. Critères possibles : Énergie (JCC), type, évolution (base ou évolué), légendaire, génération.",
 });
