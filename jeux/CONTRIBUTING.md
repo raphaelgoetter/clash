@@ -17,7 +17,7 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 | Mini-jeux hebdomadaires | 10 (5 paires, un jeu par paire et par mois) | Synopsis éclaté / Trouve le film (Frame), Concept / Pêle-mêle, Zoom logo / Plat Pays, Trivia Geek / L'Intrus du Pokédex, Sékoidon / Zoom truc |
 | Duels à la demande | 9 | Blackjack Duel, Gobelet Duel, Bang!, Quatre à la suite, Punto, Frise, Potato, Petit Bac, Pendu |
 | Jeux spéciaux sur 7 jours | 8 | Robinson, Blackjack, Jeu du Gobelet, Meow, Goblin Hunters, Mario Clash, Pont du Troll, Le Coffre |
-| Jeu quotidien | 1 | Pile Poil |
+| Jeu quotidien | 1 | Pokédex |
 | Passeport mensuel | 1 | 5 tampons, Boss de fin de saison |
 
 - **Un nouveau jeu en remplace un existant du même type** (sauf exception décidée explicitement) : le remplacé passe dans « Jeux supprimés », ses résultats restent dans l'historique. Pour un mini-jeu hebdomadaire : `REMPLACEMENTS` de `jeux/services/refonte.js` (modèle : Sékoidon remplace le Trivia en janvier 2027).
@@ -44,7 +44,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | Module                                | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus), sondage d'idées, `/mini-jeux` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/mini-jeux-history` (vainqueurs par saison, champion du Boss : voir « Boss de fin de saison ») |
-| `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Blackjack, Gobelet, Robinson, Goblin Hunters, Mario Clash, Meow, Pont du Troll, Le Coffre) et Pile Poil (jeu quotidien) |
+| `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Blackjack, Gobelet, Robinson, Goblin Hunters, Mario Clash, Meow, Pont du Troll, Le Coffre) et le Pokédex (jeu quotidien, `/pokemon`) |
 | `jeux/discord/routes/duels.js`        | `/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`, `/pendu-generator` et leurs boutons de duel |
 
 | `jeux/discord/routes/boss.js`         | Boutons du Boss (`boss_*`), seule interaction admise hors serveur (MP) |
@@ -55,8 +55,8 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 
 `jeux/api/discord.js` n'importe statiquement aucune route : après la signature et le contrôle de serveur (`AUTHORIZED_GUILD_IDS`, exception `estBoutonBoss()` hors serveur), il lit `jeux/discord/routes/aiguillage.js` (sans dépendance) et ne charge, par `import()` mis en cache dans l'instance, que la route de l'interaction : une instance froide évite ainsi les ~165 modules des 4 routes (dont `@resvg/resvg-js`). Chaque route envoie elle-même sa réponse (`type: 5`, `6`, `7` ou `9`) dès qu'elle reconnaît l'interaction ; l'import d'une seule route reste plus court que l'ancien import statique des 4.
 
-- **Commandes slash** (`ROUTE_PAR_COMMANDE`, sur `data.name`) : `mini-jeux`, `mini-jeux-history` → `miniJeux` ; `blackjack`, `gobelet`, `bang`, `grille`, `quatre`, `punto`, `frise`, `potato`, `bac`, `pendu`, `pendu-generator` → `duels`.
-- **Familles de `custom_id`** (`ROUTE_PAR_FAMILLE`, texte avant le premier `_` ou `:`, boutons, selects et modales) : `boss` → `boss` ; `frame`, `synopsis`, `platpays`, `concept`, `zoom`, `zoom2`, `pelemele`, `trivia`, `triviageek`, `intrus`, `sekoidon`, `minijeux`, `poll` → `miniJeux` ; `pilepoil`, `coffre`, `pont`, `blackjack`, `gobelet`, `robinson`, `goblinhunters`, `marioclash`, `meow` → `jeuxSpeciaux` ; `blackjackduel`, `gobeletduel`, `grilleduel`, `quatreduel`, `puntoduel`, `friseduel`, `potatoduel`, `bacduel`, `penduduel` → `duels`. Une famille de jeu spécial et celle de son duel restent distinctes (`blackjack_` / `blackjackduel_`).
+- **Commandes slash** (`ROUTE_PAR_COMMANDE`, sur `data.name`) : `mini-jeux`, `mini-jeux-history` → `miniJeux` ; `blackjack`, `gobelet`, `bang`, `grille`, `quatre`, `punto`, `frise`, `potato`, `bac`, `pendu`, `pendu-generator` → `duels` ; `pokemon` → `jeuxSpeciaux`.
+- **Familles de `custom_id`** (`ROUTE_PAR_FAMILLE`, texte avant le premier `_` ou `:`, boutons, selects et modales) : `boss` → `boss` ; `frame`, `synopsis`, `platpays`, `concept`, `zoom`, `zoom2`, `pelemele`, `trivia`, `triviageek`, `intrus`, `sekoidon`, `minijeux`, `poll` → `miniJeux` ; `pokedex`, `coffre`, `pont`, `blackjack`, `gobelet`, `robinson`, `goblinhunters`, `marioclash`, `meow` → `jeuxSpeciaux` ; `blackjackduel`, `gobeletduel`, `grilleduel`, `quatreduel`, `puntoduel`, `friseduel`, `potatoduel`, `bacduel`, `penduduel` → `duels`. Une famille de jeu spécial et celle de son duel restent distinctes (`blackjack_` / `blackjackduel_`).
 - **Règle** : tout nouveau nom de commande ou nouvelle famille de `custom_id` s'ajoute à la table dans le même changement. `aiguillage.test.js` le vérifie (commandes de `JEUX_COMMANDS`, familles reconnues par chaque route, familles émises par les handlers).
 - **Repli** : une interaction absente de la table charge et essaie les routes dans l'ordre `boss`, `miniJeux`, `jeuxSpeciaux`, `duels` (ancien comportement) ; une interaction connue que sa route ne traite pas (bouton périmé) essaie ensuite les autres, puis reçoit 400. Un oubli dans la table ne coûte donc que le chargement des 4 routes.
 
@@ -67,7 +67,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | Fichier | Contenu |
 | ------- | ------- |
 | [`docs/mini-jeux.md`](docs/mini-jeux.md) | Mini-jeux hebdomadaires : fonctionnement commun (groupes, alternance, saison, Redis, images, récap), puis une section par jeu |
-| [`docs/jeux-speciaux.md`](docs/jeux-speciaux.md) | Jeux spéciaux : fonctionnement commun, crons GitHub Actions, une section par jeu, Pile Poil (jeu quotidien) |
+| [`docs/jeux-speciaux.md`](docs/jeux-speciaux.md) | Jeux spéciaux : fonctionnement commun, crons GitHub Actions, une section par jeu, Pokédex (jeu quotidien) |
 | [`docs/duels.md`](docs/duels.md) | Duels à la demande : fonctionnement commun, faces de dé, cartes de Punto, une section par duel |
 | [`docs/passeport-boss.md`](docs/passeport-boss.md) | Passeport mensuel et Boss de fin de saison |
 
@@ -136,7 +136,7 @@ Vérification : `rg -i "clash|royale|élixir|supercell" jeux/` ne doit renvoyer 
 
 ## Jeux supprimés
 
-Tamagotchi, Boss Raid, l'ancien Bang! (sans rapport avec le duel Bang!), le Quiz et Qui est-ce ? (jeux spéciaux), Anagram, Palette, La Juste Carte et Blind Royale (mini-jeux hebdomadaires), Six, Tourneboule et Mascarade (duels) : code, données, images, workflows et scripts supprimés, ainsi que les noms français des cartes (`cardNames.json`) et leurs scripts d'enrichissement. Règles, barèmes et clés Redis : historique git (`jeux/CONTRIBUTING.md` avant le 25/11/2026 ; avant le 30/11/2026 pour Qui est-ce ? et Mascarade).
+Tamagotchi, Boss Raid, l'ancien Bang! (sans rapport avec le duel Bang!), le Quiz et Qui est-ce ? (jeux spéciaux), Pile Poil (jeu quotidien, remplacé par le Pokédex), Anagram, Palette, La Juste Carte et Blind Royale (mini-jeux hebdomadaires), Six, Tourneboule et Mascarade (duels) : code, données, images, workflows et scripts supprimés, ainsi que les noms français des cartes (`cardNames.json`) et leurs scripts d'enrichissement. Règles, barèmes et clés Redis : historique git (`jeux/CONTRIBUTING.md` avant le 25/11/2026 ; avant le 30/11/2026 pour Qui est-ce ? et Mascarade ; avant le 02/12/2026 pour Pile Poil).
 
 - Leurs résultats n'apparaissent plus dans `/mini-jeux-history` ni dans le bouton « 📊 Stats ». Leurs clés Redis restent en place sur la base actuelle, rien n'est purgé.
 - Les avatars « clay » (`jeux/data/avatars/`, Blob `avatars/clay-XX.png`) servent au Pont du Troll et à `avatarsDiscord.js`.

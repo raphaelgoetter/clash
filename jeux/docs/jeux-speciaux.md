@@ -66,12 +66,12 @@ Jeux spéciaux Blackjack et Gobelet seulement (pas leurs duels) : `jeux/services
 ### Classements
 
 - Rangs ex aequo : deux joueurs à égalité partagent le même rang (« 1, 2, 2, 4 ») via `rangExAequo()` (`@clash/commun/classement.js`) ; les récaps utilisent `findTiedRank()`.
-- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, de Pile Poil, de Blackjack, Gobelet, Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium) et de Meow (actions cumulées par bande). Départages propres à un jeu : voir sa section.
+- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, du Pokédex, de Blackjack, Gobelet, Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium) et de Meow (actions cumulées par bande). Départages propres à un jeu : voir sa section.
 
 
 ## Crons GitHub Actions (jeux spéciaux)
 
-Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu>.yml`. ⚠️ Règle : jeux spéciaux, Pile Poil et Boss de **7h02 à 7h20 UTC**, une minute paire **distincte** chacun (après 7h00 UTC, donc après le décompte de 8h à Paris en hiver, condition des jeux dont le jour bascule à 8 h ; Meow avant sa distribution de 8h30 en hiver). Mini-jeux hebdomadaires de 18h02 à 18h10 UTC (voir leurs workflows `jeux-*.yml`). Horaires déclarés dans `jeux/services/horairesCrons.js` (`CRONS`), vérifiés par `horairesCrons.test.js`. Heure de Paris : +1 h en hiver, +2 h en été.
+Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu>.yml`. ⚠️ Règle : jeux spéciaux, Pokédex et Boss de **7h02 à 7h20 UTC**, une minute paire **distincte** chacun (après 7h00 UTC, donc après le décompte de 8h à Paris en hiver, condition des jeux dont le jour bascule à 8 h ; Meow avant sa distribution de 8h30 en hiver). Mini-jeux hebdomadaires de 18h02 à 18h10 UTC (voir leurs workflows `jeux-*.yml`). Horaires déclarés dans `jeux/services/horairesCrons.js` (`CRONS`), vérifiés par `horairesCrons.test.js`. Heure de Paris : +1 h en hiver, +2 h en été.
 
 | Jeu                   | Workflow            | Cron UTC                                                                       |
 | --------------------- | ------------------- | ------------------------------------------------------------------------------ |
@@ -83,7 +83,7 @@ Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu
 | Mario Clash           | `marioclash.yml`    | `12 7 * * *`                                                                   |
 | Pont du Troll         | `pont.yml`          | `14 7 * * *` (résultat et Vrai/Faux) et `4 13 * * *` (ponts)                   |
 | Le Coffre             | `coffre.yml`        | `16 7 * * *` (code de la veille et nouveau coffre)                             |
-| Pile Poil             | `pilepoil.yml`      | `18 7 * * *` (jeu quotidien sans fin : voir « Pile Poil »)                     |
+| Pokédex               | `pokedex.yml`       | `18 7 * * *` (jeu quotidien jusqu'à la victoire : voir « Pokédex »)            |
 | Boss de fin de saison | `boss.yml`          | `20 7 * * *` (tous les jours, sans `--require-active` : voir « Boss de fin de saison ») |
 
 - Le cron lance `npm run <jeu>:public -- --require-active` : il n'avance qu'une partie déjà lancée. Le lancement se fait à la main (`workflow_dispatch`, bouton « Run workflow » ou `gh workflow run <fichier>.yml`).
@@ -917,99 +917,94 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, un nouveau coffre fermé 
 Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/coffre.yml` : `16 7 * * *` (8h16 à Paris en hiver, 9h16 en été). Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`).
 
 
-## Pile Poil (calcul du jour, quotidien en continu)
+## Pokédex (jeu quotidien de collection)
 
-Jeu quotidien **sans fin** : chaque jour, une égalité secrète, la même pour tous, à retrouver en 6 essais, chiffre par chiffre. Ce n'est ni un mini-jeu hebdomadaire ni un jeu spécial : pas de partie de 7 jours ni de classement final de partie, mais un classement du jour et un classement du mois. Pas de commande slash ni d'inscription : tout membre peut jouer chaque jour.
+Jeu quotidien de collection : chaque joueur attrape, transforme et échange des Pokémon pour réunir les 150 de la 1re génération. Le premier qui complète son Pokédex reçoit Mew (n°151, unique) et gagne : **la partie s'arrête**. Ce n'est ni un mini-jeu hebdomadaire ni un jeu spécial de 7 jours. Pas d'inscription : tout membre peut jouer. Commande publique `/pokemon` (résumé de la partie).
 
-| Rôle                                              | Fichier                                                                                         |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Règles pures (tirage, retour, pavé, points)       | `jeux/services/pilepoilRules.js`                                                                |
-| Redis, classements, série, PNJ                    | `jeux/services/pilepoil.js`                                                                     |
-| Images (plateau privé, récap du jour)             | `jeux/services/pilepoilImage.js`                                                                |
-| Discord (`postPilePoil()`, plateau, modale, Règles) | `jeux/discord/handlers/pilepoil.js`                                                           |
-| Routage des boutons et de la modale               | `jeux/discord/routes/jeuxSpeciaux.js`                                                           |
-| Publication quotidienne, statut, remise à zéro    | `jeux/scripts/postPilePoil.js`, `jeux/scripts/pilepoilStatus.js`, `jeux/scripts/resetPilePoil.js` |
-| Config                                            | `jeux/data/pilepoil/pilepoil.json` : `essais` (6), `top_mois_recap` (5)                         |
-| Simulation de difficulté                          | `jeux/outils/pilepoil/simuler.mjs`                                                              |
-| Tests                                             | `jeux/services/pilepoilRules.test.js`, `jeux/services/pilepoil.test.js`                         |
+| Rôle                                              | Fichier                                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Règles pures (captures, série, Transformer, marché, bilan, moments forts, classement, encodages) | `jeux/services/pokedexRules.js` |
+| Catalogue, Redis, actions, victoire, PNJ          | `jeux/services/pokedex.js`                                                                          |
+| Images (cartes, collection)                       | `jeux/services/pokedexImage.js`                                                                     |
+| Discord (`postPokedex()`, panneau privé, marché, victoire, `/pokemon`, Règles) | `jeux/discord/handlers/pokedex.js`                                     |
+| Routage des boutons, du menu et de `/pokemon`     | `jeux/discord/routes/jeuxSpeciaux.js`                                                               |
+| Publication quotidienne, statut, remise à zéro    | `jeux/scripts/postPokedex.js`, `jeux/scripts/pokedexStatus.js`, `jeux/scripts/resetPokedex.js`      |
+| Catalogue et config                               | `jeux/data/pokedex/pokedex.json` : `config` et `pokemons` (`{ id, nom, rarete }`)                   |
+| Génération du catalogue et des images             | `jeux/outils/pokedex/genererCatalogue.mjs` (`npm run pokedex:catalogue`, `-- --images`)             |
+| Tests                                             | `jeux/services/pokedexRules.test.js`, `jeux/services/pokedex.test.js`                               |
 
-### Déroulement (Pile Poil)
+### Déroulement (Pokédex)
 
-- **Un message public par jour**, publié par le cron à 8h18 à Paris en hiver (9h18 en été : cron à heure UTC fixe, ⚠️ jamais d'heure en dur dans un texte joueur, `heurePublication()` = `heureCron("pilepoil")`). Il contient le **récap de la veille** puis ouvre l'**égalité du jour**.
-- **Jour de jeu** : d'une publication à la suivante. Les essais restent possibles jusqu'au passage du cron du lendemain, qui clôt le jour (aucune coupure à minuit). Un clic sur un ancien message répond « Cette égalité est terminée » avec un lien vers le message du jour.
-- **Lancement** : le premier passage se fait à la main (`workflow_dispatch`) et publie une présentation du jeu avec la première égalité. Le cron passe `--require-active` : sans état en Redis, il ne fait rien (aucun démarrage automatique au déploiement). Une fois lancé, le jeu tourne sans fin ; `npm run pilepoil:pause` arrête les publications sans rien effacer.
+- **Un message public par jour**, publié par le cron à 8h18 à Paris en hiver (9h18 en été : cron à heure UTC fixe, ⚠️ jamais d'heure en dur dans un texte joueur, `heurePublication()` = `heureCron("pokedex")`). Il contient le **récap de la veille**, le **top 5** et le **marché du jour** (image). Le message de la veille est supprimé.
+- **Jour de jeu** : d'une publication à la suivante (numéro `jour` de l'état, incrémenté à chaque publication ; une pause ne compte pas comme jour manqué).
+- **Lancement** : le premier passage se fait à la main (`workflow_dispatch`) et publie une présentation avec le premier marché. Le cron passe `--require-active` : sans état en Redis, il ne fait rien. `npm run pokedex:pause` arrête les publications sans rien effacer.
+- **Fin de partie** : à la victoire, l'état reçoit `termine` (gagnant, jour), les boutons du message du jour sont retirés et une annonce publique (sans ping) donne le gagnant, le classement final (10 premiers) et l'image de sa collection. Le cron ne publie plus rien (`reason: "termine"`) ; une nouvelle partie demande `npm run pokedex:reset -- --public` puis un lancement manuel.
 - Garde-fou anti-double-publication : un jour publié depuis moins de 8 h n'est pas clos (`isTooSoonSinceLastClosure()`), sauf `--force` (automatique hors `--public`).
-- **Salon de test séparé** : contrairement aux jeux spéciaux, le jeu tourne en permanence sur le salon public ; hors `--public`, toutes les clés passent sous le préfixe `pilepoil:test:*`, pour tester sans toucher à la partie publique ni la remettre à zéro.
-- **PNJ du salon de test** : 5 joueurs fictifs (`pnj-1` à `pnj-5`) jouent chaque égalité dès sa publication (essais compatibles avec leurs retours précédents). Jamais sur le salon public, jamais de passeport. `--sans-pnj` les désactive.
-- **Ping** : aucun ping quotidien (jeu permanent) ; seule la présentation du lancement pingue le rôle `MINI-JEUX`. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPilePoil()`, en plus de `NO_PING` dans le script, et test qui le vérifie (modèle `pont.test.js`).
+- **Salon de test séparé** : hors `--public`, toutes les clés passent sous `pokedex:test:*`. `/pokemon` lancée dans le salon de test (`DISCORD_CHANNEL_JEUX_TEST`) lit l'espace de test.
+- **PNJ du salon de test** : 5 joueurs fictifs (`pnj-1` à `pnj-5`) jouent à chaque publication (capture, Transformer tant qu'ils gardent un double par rareté, échange du Pokémon le plus rare possible). Jamais sur le salon public. `--sans-pnj` les désactive.
+- **Ping** : seule la présentation du lancement pingue le rôle `MINI-JEUX`. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPokedex()`, en plus de `NO_PING` dans le script, et test qui le vérifie.
 
-### Règles (Pile Poil)
+### Règles (Pokédex)
 
-- **Égalité du jour** : 8 caractères, une seule opération, gabarit `__+__=__` ou `__-__=__` (deux nombres de 10 à 99, résultat de 10 à 99). 6 480 égalités possibles (3 240 par signe), tirées au hasard à la publication parmi celles jamais sorties (`pilepoil:sorties`), signe tiré à pile ou face. Jamais de `×` ni de `÷`.
-- **Gabarit affiché d'avance** : le signe et le `=` sont visibles dès le départ ; le joueur ne cherche que les **6 chiffres**.
-- **Essais** : 6 par jour et par joueur. Un essai = 6 chiffres quelconques, **le total n'a pas besoin d'être juste** (pour ne pas décourager). Saisie tolérante : `47+38=85`, `47 38 85` ou `473885` donnent le même essai ; tout ce qui n'est pas un chiffre est ignoré, il faut exactement 6 chiffres, sinon l'essai est refusé sans être compté. Verrou par joueur (`SET NX`, 10 s) contre le double envoi.
-- **Retour chiffre par chiffre** (`retour()`, règle du Wordle, doublons compris) : 🟩 bien placé, 🟨 présent ailleurs, ⬛ absent. Un chiffre présent une seule fois dans la solution ne colore qu'une case de l'essai (les bien placés d'abord).
-- **Pavé 0-9** : chaque chiffre prend son meilleur état connu (bien placé > présent > absent > pas encore joué).
-- **Victoire** : les 6 chiffres bien placés, dans l'ordre exact. `38+47=85` ne gagne pas si la solution est `47+38=85`.
-- Simulation (joueur parfait, 2 000 parties) : 3,2 à 3,4 essais en moyenne, moins de 1 % d'échecs ; deux essais « sondes » couvrant les 10 chiffres garantissent de trouver en 5 essais au plus.
+- **Catalogue** : 150 Pokémon à collectionner (n°1 à 150) et Mew (n°151, rareté `special`, jamais capturable). Raretés : **65 communs** (formes de base et Pokémon seuls ordinaires), **50 peu communs** (stade 2), **30 rares** (stade 3, Pokémon seuls emblématiques comme Ronflex ou Lokhlass, évolutions d'Évoli, Léviator, fossiles évolués), **5 légendaires** (Artikodin, Électhor, Sulfura, Dracolosse, Mewtwo). Listes fixées dans `genererCatalogue.mjs`.
+- **Capturer** : une fois par jour, `captures_base` (3) Pokémon, plus le bonus de série (`bonus_serie_max` 2) : 3 le premier jour, 4 le lendemain, 5 dès le 3e jour d'affilée. Chaque jour de jeu manqué retire 1 au bonus (`bonusDuJour()`). Rareté tirée selon `poids` (70/22/7/1 %), puis Pokémon uniforme dans la rareté. Avec 65 communs et 5 légendaires, un légendaire précis tombe moins souvent qu'un commun précis (0,2 % contre 1,1 % par capture).
+- **Transformer** (sans limite par jour) : `transformer_cout` (3) doubles d'une même rareté donnent 1 Pokémon de la rareté au-dessus, **en priorité un qui manque** (sinon un double). Seulement commun → peu commun et peu commun → rare : les légendaires ne s'obtiennent que par capture ou au marché.
+- **Marché** : `marche_taille` (5) Pokémon par jour, les mêmes pour tous, au moins un par rareté. **Un échange par jour** : un double de même rareté contre un Pokémon du marché qui manque au joueur.
+- **Double** donné (Transformer, marché) : toujours celui du Pokémon le plus en exemplaires (plus petit numéro à égalité) : les doubles d'une rareté se valent, le joueur ne choisit pas.
+- **Inactivité** : la clé du joueur expire après `inactivite_jours` (30) sans action ; la collection est perdue. À son retour, le joueur repart de zéro (message « Ta collection a été perdue… »).
+- **Victoire** : la collection atteint 150/150 ; Mew est ajouté et la victoire réservée par `SET NX` (un seul gagnant même en cas d'actions simultanées).
+- Simulation (100 joueurs, 3 à 5 captures selon la série) : fin de partie vers 53 jours si tous jouent chaque jour, vers 63 jours pour une population d'assiduité variée ; à la fin, il manque surtout des légendaires aux poursuivants.
 
-### Barème et classements (Pile Poil)
+### Messages (Pokédex)
 
-- **Points du jour** : trouvé au N-ième essai = `7 - N` points (6, 5, 4, 3, 2, 1) ; échec = 0. Jamais de bonus de rapidité ni de départage à l'heure : on peut jouer n'importe quand dans la journée sans être avantagé.
-- **Classement du jour** (dans le récap) : regroupé par nombre d'essais (« 3 essais : A, B »), puis les échecs ; ex aequo assumés.
-- **Classement du mois** (mois calendaire, heure de Paris, `seasonIdForDate()`) : cumul des points. Départage : le moins de jours joués à points égaux (meilleure moyenne), puis ex aequo (`rangExAequo()`). Le mois retenu est celui du **jour de jeu** (date de publication de l'égalité). Top `top_mois_recap` (5) dans chaque récap.
-- **Fin de mois** : le récap publié le 1er du mois ajoute le classement final du mois écoulé (20 premiers, félicitations au(x) vainqueur(s)), une seule fois (marqueur `pilepoil:mois:<seasonId>:final`). Rien de plus à remettre à zéro : le nouveau mois a sa propre clé.
-- **Série** : nombre de jours consécutifs où le joueur a trouvé l'égalité, affiché sur son plateau ; elle ne rapporte aucun point. Un jour sans essai ou raté remet la série à 0.
-- Tout joueur entre au classement du mois dès son premier essai, même à 0 point. Rangs avec le point échappé (voir « Classements »).
+- **Message public en Components V2** (`versV2()`), un bloc et une image. Boutons `[🎒 Jouer]` (`pokedex_jouer:<e>`) et `[📖 Règles]` (`pokedex_regles`).
+  - Récap d'hier (pseudos en texte, jamais de mention), lu dans `pokedex:evenements:<jour>` : nouveaux légendaires (« Pseudo (Mewtwo) »), joueurs passés à 100/150, joueurs à qui il ne manque plus qu'un Pokémon.
+  - Top 5 des joueurs actifs : « 1\. Pseudo : 131/150 (🟡 3) », tri par Pokémon possédés puis légendaires, ex aequo sur les deux.
+  - Marché du jour : noms avec la pastille de rareté, image des 5 cartes.
+  - Pied : « 🎒 N dresseurs aujourd'hui » (`SCARD pokedex:joueurs:<jour>`), mis à jour à chaque capture, un PATCH au plus toutes les 30 s par jour (`SET pokedex:maj_compteur:<jour> NX EX 30`).
+- **Panneau privé** (éphémère, édité en place par chaque action, réponse `type: 6`) : titre « 📕 Mon Pokédex : 88/150 », possédés par rareté (« ⚪ 50/65 · 🟢 25/50 · 🔵 10/30 · 🟡 3/5 »), doubles par rareté, captures de demain une fois celles du jour faites. Boutons : `[🎯 Capturer (N)]` (N captures du jour, « Capturé » grisé ensuite), `[♻️ 3 ⚪ → 1 🟢]`, `[♻️ 3 🟢 → 1 🔵]` (grisés sans 3 doubles), `[🛒 Marché]` (grisé une fois l'échange fait), `[🖼️ Collection]`.
+- **Résultat d'une action** en tête du panneau, avec l'image des cartes obtenues : capture (« 🎯 5 captures : 88/150 (+3) », nouveaux, doubles), Transformer, échange.
+- **Moments forts** (lignes en plus, `momentsForts()`) : premier légendaire puis « Légendaire n°k/5 », première rare, rareté complète, paliers 50, 100 et 140/150, « Plus qu'un Pokémon : X », victoire.
+- **Marché** (vue du panneau) : image des 5 Pokémon et menu des échanges possibles (`pokedex_echange:<e>:<jour>` : un menu d'un jour passé répond « Le marché a changé »), bouton `[⬅️ Retour]`.
+- **Collection** (nouvel éphémère) : image de la grille complète.
+- **`/pokemon`** (réponse publique) : jour, nombre de collectionneurs actifs, nombre de possesseurs d'au moins un légendaire et possesseurs de chaque légendaire, gagnant si la partie est finie, top 10, Pokémon le plus rare en circulation (le moins possédé, la rareté la plus haute à égalité). Boutons `[🖼️ Ma collection]` (`pokedex_collection:<e>`) et `[🎒 Jouer]`.
 
-### Interface (Pile Poil)
+### Images (Pokédex)
 
-- **Message public en Components V2** (`versV2()`), un seul bloc et une seule image. Boutons `[🧮 Jouer]` et `[📖 Règles]` (`pilepoil_regles`).
-  - Récap de la veille : solution en clair, nombre de joueurs, classement du jour (pseudos en texte, jamais de mention), image des grilles sans chiffres, top 5 du mois.
-  - Égalité du jour : « Pile Poil n°N » et gabarit (`__+__=__`).
-  - Pied : « 🧮 N joueurs · M ont trouvé », mis à jour au premier essai d'un joueur et à chaque réussite (`majCompteur()`) : compteurs lus par `HLEN pilepoil:parties:<jour>` et `SCARD pilepoil:trouves:<jour>` (`compteursJour()`), jamais en relisant les parties ; un PATCH au plus toutes les 30 s par jour et par espace (`SET pilepoil:maj_compteur:<jour> NX EX 30`). Un événement sauté apparaît à la mise à jour suivante ; la publication du lendemain remplace de toute façon le message. Les PNJ du salon de test (`force`) ignorent le limiteur.
-- **Plateau privé** (éphémère) : image du plateau, bouton `[✏️ Proposer]` qui ouvre une **modale** à un champ texte (6 chiffres). L'envoi de la modale répond `type: 6` et édite en place le plateau éphémère. Égalité trouvée : points, série et rang du mois.
-- Vocabulaire joueur : « essai », « égalité », « bien placé », « présent ailleurs », « absent ».
+- `jeux/services/pokedexImage.js` : SVG **600 px de large**, style sombre, rastérisé par `@resvg/resvg-js` (police `readGameFontPaths()`). Aucun texte de moins de 24 px.
+- **Cartes** (`/api/pokedex/cartes?d=<n°+état>`, 1 à 5 cartes, 3 par ligne) : artwork 150 px, nom, liseré de la couleur de la rareté, pastille « Nouveau », double grisé. `d` : `25n-16d-150x` (`n` nouveau, `d` double, `x` neutre pour le marché).
+- **Collection** (`/api/pokedex/collection?d=<base64url>`) : en-tête (pseudo, total, compte par rareté avec la couleur), Mew en couleur une fois offert, en silhouette sinon ; grille 10 × 15 des n°1 à 150, fond teinté de la rareté pour un Pokémon possédé, **pastille « +N » en coin pour N doubles** (plafonnée à 9). `d` encode les possédés (151 bits, `encoderBits()`), les doubles (151 chiffres, `encoderDoubles()`) et le pseudo.
+- Rendu en deux images seulement : la planche des silhouettes en fond, puis la planche couleur visible dans les seules cases possédées (`clipPath`). Planches pré-rendues par l'outil (cases de 56 px, `PLANCHE` de `pokedexRules.js`).
+- Images dans Vercel Blob : artworks `jeux-visuels/intrus/images/<n°>.png` (220 px, **banque partagée avec L'Intrus du Pokédex**, complétée par l'outil pour les n°1 à 151), `pokedex/planche.png`, `pokedex/planche-silhouettes.png`. Après régénération : `npm run assets:upload-blob -- jeux-visuels/intrus pokedex`.
+- Couleurs de rareté (`INFO_RARETE`) : commun gris clair, peu commun vert, rare bleu, légendaire jaune, Mew rose.
 
-### Images (Pile Poil)
+### Stockage Redis (`pokedex:*`)
 
-- `jeux/services/pilepoilImage.js` : SVG **600 px de large (portrait)**, style sombre à tuiles plates (validé sur maquette), rastérisé par `@resvg/resvg-js` (police `readGameFontPaths()`, Inter embarquée), en PNG. Lisibilité mobile : aucun texte de moins de 24 px sur 600 px de large, vérifié à 360 px.
-- **Plateau** : titre « Pile Poil », « Jour N · essai k/6 » ; 6 lignes de 8 cases (signe et `=` sur des cases fixes plus sombres) ; couleurs : vert bien placé, jaune présent ailleurs, gris absent ; pavé 0-9 en dessous.
-- Routes (`jeux/server/imageRoutes.js`) :
-  - `/api/pilepoil/plateau?d=<plateau>` : rendu sans état depuis `d` (essais **avec leurs retours déjà calculés par le serveur**). L'URL ne contient pas la solution : elle ne permet pas de tester un essai ;
-  - `/api/pilepoil/recap?e=<p|t>&jour=<n>&v=<horodatage>` : grilles colorées d'un jour clos **sans chiffres**, lues dans `pilepoil:historique` (12 joueurs au plus, trouvés au moins d'essais d'abord, pseudos tronqués avec `tronquer()`) ; 6 cases par ligne groupées par 2, sans les cases du signe et du `=` ; 404 tant que le jour n'est pas clos.
-- `e` (`p` public, `t` test) choisit l'espace de clés ; il figure aussi dans les `custom_id` (`pilepoil_jouer:<e>:<jour>`, `pilepoil_proposer:<e>:<jour>`, `pilepoil_modal:<e>:<jour>`).
+Hors `--public`, mêmes clés sous `pokedex:test:*`.
 
-### Stockage Redis (`pilepoil:*`)
+| Clé                              | Type   | Contenu                                                                                     |
+| -------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `pokedex:state`                  | STRING | `{ jour, channelId, messageId, publishedAt, pause, marche, termine, embeds, components }`  |
+| `pokedex:joueur:<id>`            | STRING | `{ c: [151 compteurs], j: dernier jour de capture, b: bonus de la prochaine capture, m: jour du dernier échange, n: pseudo }`, `EX` = `inactivite_jours` renouvelé à chaque action |
+| `pokedex:inscrits`               | SET    | joueurs ayant une collection (lus par `MGET` pour le top et `/pokemon` ; une clé expirée en sort) |
+| `pokedex:perdus`                 | SET    | joueurs dont la collection a expiré (message au retour)                                     |
+| `pokedex:joueurs:<jour>`         | SET    | joueurs ayant capturé ce jour (compteur du pied)                                            |
+| `pokedex:evenements:<jour>`      | SET    | événements du récap (`{ type, discordId, username, id?, valeur? }`)                         |
+| `pokedex:verrou:<id>`            | STRING | verrou d'action (10 s)                                                                      |
+| `pokedex:maj_compteur:<jour>`    | STRING | limiteur du PATCH du compteur public (`SET NX EX 30`)                                       |
+| `pokedex:gagnant`                | STRING | `discordId` du gagnant (`SET NX`)                                                           |
 
-Hors `--public`, mêmes clés sous `pilepoil:test:*`.
+`joueurs:<jour>` et `evenements:<jour>` expirent après 40 jours.
 
-| Clé                                  | Type   | Contenu                                                                                     |
-| ------------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `pilepoil:state`                     | STRING | `{ jour, seasonId, channelId, messageId, publishedAt, pause, embeds, components }`          |
-| `pilepoil:solutions`                 | HASH   | `jour → égalité` (secret jusqu'au récap)                                                    |
-| `pilepoil:sorties`                   | SET    | égalités déjà tirées (jamais deux fois la même)                                             |
-| `pilepoil:parties:<jour>`            | HASH   | `discordId → { essais: [{ chiffres, retour, at }], trouve, points }`                        |
-| `pilepoil:verrou:<jour>:<id>`        | STRING | verrou d'essai (10 s)                                                                       |
-| `pilepoil:trouves:<jour>`            | SET    | `discordId` des joueurs ayant trouvé (`SADD` à la réussite, compteur du pied par `SCARD`)   |
-| `pilepoil:maj_compteur:<jour>`       | STRING | limiteur du PATCH du compteur public (`SET NX EX 30`)                                       |
-| `pilepoil:usernames`                 | HASH   | `discordId → pseudo`                                                                        |
-| `pilepoil:series`                    | HASH   | `discordId → { serie, dernierJourTrouve }`                                                  |
-| `pilepoil:mois:<seasonId>`           | HASH   | `discordId → points du mois` (`HINCRBY`, 0 dès le premier essai)                           |
-| `pilepoil:mois:<seasonId>:jours`     | HASH   | `discordId → jours joués` (départage)                                                       |
-| `pilepoil:mois:<seasonId>:final`     | STRING | marqueur du classement final publié                                                         |
-| `pilepoil:historique`                | HASH   | `jour → { jour, seasonId, solution, joueurs, trouves, parEssais, rates, grilles, resolvedAt }` (`grilles` : 12 premières grilles sans chiffres, pour l'image du récap) |
+### Scripts et cron (Pokédex)
 
-Les `pilepoil:parties:<jour>` et `pilepoil:trouves:<jour>` expirent après 40 jours, les verrous après 10 s, le limiteur après 30 s ; le reste est permanent.
+| Commande                                  | Effet                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run pokedex:test` / `:test:dry`      | Salon de test, clés `pokedex:test:*` (jamais de ping, 5 PNJ) / aperçu console             |
+| `npm run pokedex:public` / `:public:dry`  | Salon public (cron)                                                                       |
+| `npm run pokedex:status` (`-- --test`)    | Jour, marché, gagnant, classement de tous les collectionneurs (raretés, doubles). Sans Discord |
+| `npm run pokedex:pause`                   | Arrête les publications publiques sans rien effacer                                       |
+| `npm run pokedex:reset`                   | **Destructif** : efface les clés de test ; `-- --public` efface aussi la partie publique |
+| `npm run pokedex:catalogue` (`-- --images`) | Régénère le catalogue (CSV PokéAPI) ; `--images` : artworks manquants (banque de l'Intrus) et planches |
 
-### Scripts et cron (Pile Poil)
-
-| Commande                                    | Effet                                                                                     |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run pilepoil:test` / `:test:dry`       | Salon de test, clés `pilepoil:test:*` (jamais de ping, 5 PNJ) / aperçu console            |
-| `npm run pilepoil:public` / `:public:dry`   | Salon public (cron)                                                                       |
-| `npm run pilepoil:status` (`-- --test`)     | Jour, solution **secrète** du jour, joueurs (essais, retours), classement du mois. Sans Discord |
-| `npm run pilepoil:pause`                    | Arrête les publications publiques (`pause: true`, le cron passe son tour), sans rien effacer ; la partie du jour reste jouable ; relance par `workflow_dispatch` |
-| `npm run pilepoil:reset`                    | **Destructif** : efface les clés de test `pilepoil:test:*` ; `-- --public` efface aussi le jeu public |
-
-Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/pilepoil.yml` : `18 7 * * *` (8h18 à Paris en hiver, 9h18 en été). Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`).
+Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/pokedex.yml` : `18 7 * * *` (8h18 à Paris en hiver, 9h18 en été). Aucune variable d'environnement dédiée.

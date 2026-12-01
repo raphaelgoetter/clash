@@ -34,6 +34,7 @@ const JEUX_COMMANDS = new Set([
   "bac",
   "pendu",
   "pendu-generator",
+  "pokemon",
   "blackjack",
   "gobelet",
 ]);
@@ -640,6 +641,10 @@ const commands = [
         ],
       },
     ],
+  },
+  {
+    name: "pokemon",
+    description: "Pokédex : classement, collectionneurs et légendaires de la partie en cours.",
   },
   {
     name: "pendu-generator",

@@ -37,6 +37,7 @@ export const ROUTE_PAR_COMMANDE = {
   bac: "duels",
   pendu: "duels",
   "pendu-generator": "duels",
+  pokemon: "jeuxSpeciaux",
 };
 
 // Familles de custom_id (boutons, selects, modales : texte avant le premier
@@ -58,8 +59,8 @@ export const ROUTE_PAR_FAMILLE = {
   sekoidon: "miniJeux",
   minijeux: "miniJeux",
   poll: "miniJeux",
-  // Jeux spéciaux et Pile Poil
-  pilepoil: "jeuxSpeciaux",
+  // Jeux spéciaux et Pokédex
+  pokedex: "jeuxSpeciaux",
   coffre: "jeuxSpeciaux",
   pont: "jeuxSpeciaux",
   blackjack: "jeuxSpeciaux",

@@ -35,7 +35,7 @@ test("affichage en heure de Paris, été comme hiver", () => {
   assert.equal(heureCron("robinson", hiver), "8h02");
   assert.equal(heureCron("robinson", ete), "9h02");
   assert.equal(heureCron("pont", hiver, 1), "14h04");
-  assert.equal(heureRondeCron("pilepoil", ete), 9);
+  assert.equal(heureRondeCron("pokedex", ete), 9);
   assert.equal(formatHeure(8), "8h");
   assert.equal(formatHeure(8, 30), "8h30");
 });

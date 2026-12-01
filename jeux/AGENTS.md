@@ -4,7 +4,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 
 ## Périmètre fermé
 
-10 mini-jeux hebdomadaires (5 paires, alternance mensuelle), 9 duels, 8 jeux spéciaux sur 7 jours, 1 jeu quotidien (Pile Poil), passeport mensuel avec Boss. Liste : `jeux/CONTRIBUTING.md`, « Périmètre stabilisé ».
+10 mini-jeux hebdomadaires (5 paires, alternance mensuelle), 9 duels, 8 jeux spéciaux sur 7 jours, 1 jeu quotidien (Pokédex), passeport mensuel avec Boss. Liste : `jeux/CONTRIBUTING.md`, « Périmètre stabilisé ».
 
 - Ne jamais proposer un jeu en plus : une idée de jeu en **remplace** un du même type (sauf exception décidée par l'utilisateur).
 - Tout jeu suit le fonctionnement commun de son type (mêmes verrous, mêmes textes, mêmes scripts) ; un écart se justifie dans la section du jeu.
@@ -25,7 +25,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 
 ## Crons
 
-- Jeux spéciaux, Pile Poil et Boss : de 7:02 à 7:20 UTC, une minute paire distincte chacun. Mini-jeux hebdomadaires : de 18:02 à 18:10 UTC, une minute par groupe. Jamais d'heure ronde, jamais deux crons sur la même minute.
+- Jeux spéciaux, Pokédex et Boss : de 7:02 à 7:20 UTC, une minute paire distincte chacun. Mini-jeux hebdomadaires : de 18:02 à 18:10 UTC, une minute par groupe. Jamais d'heure ronde, jamais deux crons sur la même minute.
 - Les heures montrées aux joueurs sont calculées en heure de Paris (été/hiver) depuis l'heure UTC du cron, jamais écrites en dur.
 
 ## Textes joueurs
@@ -49,7 +49,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 - Redis Upstash facturé à la commande : pas d'`await` Redis dans une boucle sur les joueurs (pipeline, `MGET`, `Promise.all`), pas de `HGETALL` d'un gros hash sur un chemin de clic fréquent, pas de `SCAN` sur un clic, TTL sur toute clé par joueur et par manche.
 - Interaction Discord : `type: 5` avant tout `await`, travail dans `runBackground()`.
 - Appels Discord par `fetchDiscord()` (`@clash/commun/discordFetch.js`, réessai sur 429), jamais `fetch` nu.
-- Compteur d'un message public mis à jour au clic : compteurs Redis (`HLEN`, `SCARD`), jamais la relecture des parties, et PATCH limité (`SET … NX EX 30`), comme Le Coffre et Pile Poil.
+- Compteur d'un message public mis à jour au clic : compteurs Redis (`HLEN`, `SCARD`), jamais la relecture des parties, et PATCH limité (`SET … NX EX 30`), comme Le Coffre et le Pokédex.
 
 ## Commandes de Kévina
 
@@ -57,6 +57,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 | --- | --- |
 | `/mini-jeux` | Jeux en cours, « 🛂 Mon passeport », « 📊 Stats » |
 | `/mini-jeux-history` | Vainqueurs par saison, champion du Boss |
+| `/pokemon` | Pokédex : collectionneurs, légendaires, top 10, Pokémon le plus rare (réponse publique) |
 | `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, rôle MINI-JEUX |
 | `/gobelet adversaire:bot\|1v1` | Gobelet Duel en solo ou à 2 joueurs, rôle MINI-JEUX |
 | `/bang adversaire:bot\|1v1` | Bang! contre Kévina (plateau suivi dans le salon) ou 1v1, rôle MINI-JEUX |

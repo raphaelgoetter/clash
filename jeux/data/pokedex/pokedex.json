@@ -1,0 +1,774 @@
+{
+  "config": {
+    "poids": {
+      "commun": 70,
+      "peu_commun": 22,
+      "rare": 7,
+      "legendaire": 1
+    },
+    "captures_base": 3,
+    "bonus_serie_max": 2,
+    "transformer_cout": 3,
+    "marche_taille": 5,
+    "inactivite_jours": 30,
+    "top_recap": 5,
+    "top_commande": 10
+  },
+  "pokemons": [
+    {
+      "id": 1,
+      "nom": "Bulbizarre",
+      "rarete": "commun"
+    },
+    {
+      "id": 2,
+      "nom": "Herbizarre",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 3,
+      "nom": "Florizarre",
+      "rarete": "rare"
+    },
+    {
+      "id": 4,
+      "nom": "Salamèche",
+      "rarete": "commun"
+    },
+    {
+      "id": 5,
+      "nom": "Reptincel",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 6,
+      "nom": "Dracaufeu",
+      "rarete": "rare"
+    },
+    {
+      "id": 7,
+      "nom": "Carapuce",
+      "rarete": "commun"
+    },
+    {
+      "id": 8,
+      "nom": "Carabaffe",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 9,
+      "nom": "Tortank",
+      "rarete": "rare"
+    },
+    {
+      "id": 10,
+      "nom": "Chenipan",
+      "rarete": "commun"
+    },
+    {
+      "id": 11,
+      "nom": "Chrysacier",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 12,
+      "nom": "Papilusion",
+      "rarete": "rare"
+    },
+    {
+      "id": 13,
+      "nom": "Aspicot",
+      "rarete": "commun"
+    },
+    {
+      "id": 14,
+      "nom": "Coconfort",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 15,
+      "nom": "Dardargnan",
+      "rarete": "rare"
+    },
+    {
+      "id": 16,
+      "nom": "Roucool",
+      "rarete": "commun"
+    },
+    {
+      "id": 17,
+      "nom": "Roucoups",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 18,
+      "nom": "Roucarnage",
+      "rarete": "rare"
+    },
+    {
+      "id": 19,
+      "nom": "Rattata",
+      "rarete": "commun"
+    },
+    {
+      "id": 20,
+      "nom": "Rattatac",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 21,
+      "nom": "Piafabec",
+      "rarete": "commun"
+    },
+    {
+      "id": 22,
+      "nom": "Rapasdepic",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 23,
+      "nom": "Abo",
+      "rarete": "commun"
+    },
+    {
+      "id": 24,
+      "nom": "Arbok",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 25,
+      "nom": "Pikachu",
+      "rarete": "commun"
+    },
+    {
+      "id": 26,
+      "nom": "Raichu",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 27,
+      "nom": "Sabelette",
+      "rarete": "commun"
+    },
+    {
+      "id": 28,
+      "nom": "Sablaireau",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 29,
+      "nom": "Nidoran♀",
+      "rarete": "commun"
+    },
+    {
+      "id": 30,
+      "nom": "Nidorina",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 31,
+      "nom": "Nidoqueen",
+      "rarete": "rare"
+    },
+    {
+      "id": 32,
+      "nom": "Nidoran♂",
+      "rarete": "commun"
+    },
+    {
+      "id": 33,
+      "nom": "Nidorino",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 34,
+      "nom": "Nidoking",
+      "rarete": "rare"
+    },
+    {
+      "id": 35,
+      "nom": "Mélofée",
+      "rarete": "commun"
+    },
+    {
+      "id": 36,
+      "nom": "Mélodelfe",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 37,
+      "nom": "Goupix",
+      "rarete": "commun"
+    },
+    {
+      "id": 38,
+      "nom": "Feunard",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 39,
+      "nom": "Rondoudou",
+      "rarete": "commun"
+    },
+    {
+      "id": 40,
+      "nom": "Grodoudou",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 41,
+      "nom": "Nosferapti",
+      "rarete": "commun"
+    },
+    {
+      "id": 42,
+      "nom": "Nosferalto",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 43,
+      "nom": "Mystherbe",
+      "rarete": "commun"
+    },
+    {
+      "id": 44,
+      "nom": "Ortide",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 45,
+      "nom": "Rafflesia",
+      "rarete": "rare"
+    },
+    {
+      "id": 46,
+      "nom": "Paras",
+      "rarete": "commun"
+    },
+    {
+      "id": 47,
+      "nom": "Parasect",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 48,
+      "nom": "Mimitoss",
+      "rarete": "commun"
+    },
+    {
+      "id": 49,
+      "nom": "Aéromite",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 50,
+      "nom": "Taupiqueur",
+      "rarete": "commun"
+    },
+    {
+      "id": 51,
+      "nom": "Triopikeur",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 52,
+      "nom": "Miaouss",
+      "rarete": "commun"
+    },
+    {
+      "id": 53,
+      "nom": "Persian",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 54,
+      "nom": "Psykokwak",
+      "rarete": "commun"
+    },
+    {
+      "id": 55,
+      "nom": "Akwakwak",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 56,
+      "nom": "Férosinge",
+      "rarete": "commun"
+    },
+    {
+      "id": 57,
+      "nom": "Colossinge",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 58,
+      "nom": "Caninos",
+      "rarete": "commun"
+    },
+    {
+      "id": 59,
+      "nom": "Arcanin",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 60,
+      "nom": "Ptitard",
+      "rarete": "commun"
+    },
+    {
+      "id": 61,
+      "nom": "Têtarte",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 62,
+      "nom": "Tartard",
+      "rarete": "rare"
+    },
+    {
+      "id": 63,
+      "nom": "Abra",
+      "rarete": "commun"
+    },
+    {
+      "id": 64,
+      "nom": "Kadabra",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 65,
+      "nom": "Alakazam",
+      "rarete": "rare"
+    },
+    {
+      "id": 66,
+      "nom": "Machoc",
+      "rarete": "commun"
+    },
+    {
+      "id": 67,
+      "nom": "Machopeur",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 68,
+      "nom": "Mackogneur",
+      "rarete": "rare"
+    },
+    {
+      "id": 69,
+      "nom": "Chétiflor",
+      "rarete": "commun"
+    },
+    {
+      "id": 70,
+      "nom": "Boustiflor",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 71,
+      "nom": "Empiflor",
+      "rarete": "rare"
+    },
+    {
+      "id": 72,
+      "nom": "Tentacool",
+      "rarete": "commun"
+    },
+    {
+      "id": 73,
+      "nom": "Tentacruel",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 74,
+      "nom": "Racaillou",
+      "rarete": "commun"
+    },
+    {
+      "id": 75,
+      "nom": "Gravalanch",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 76,
+      "nom": "Grolem",
+      "rarete": "rare"
+    },
+    {
+      "id": 77,
+      "nom": "Ponyta",
+      "rarete": "commun"
+    },
+    {
+      "id": 78,
+      "nom": "Galopa",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 79,
+      "nom": "Ramoloss",
+      "rarete": "commun"
+    },
+    {
+      "id": 80,
+      "nom": "Flagadoss",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 81,
+      "nom": "Magnéti",
+      "rarete": "commun"
+    },
+    {
+      "id": 82,
+      "nom": "Magnéton",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 83,
+      "nom": "Canarticho",
+      "rarete": "commun"
+    },
+    {
+      "id": 84,
+      "nom": "Doduo",
+      "rarete": "commun"
+    },
+    {
+      "id": 85,
+      "nom": "Dodrio",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 86,
+      "nom": "Otaria",
+      "rarete": "commun"
+    },
+    {
+      "id": 87,
+      "nom": "Lamantine",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 88,
+      "nom": "Tadmorv",
+      "rarete": "commun"
+    },
+    {
+      "id": 89,
+      "nom": "Grotadmorv",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 90,
+      "nom": "Kokiyas",
+      "rarete": "commun"
+    },
+    {
+      "id": 91,
+      "nom": "Crustabri",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 92,
+      "nom": "Fantominus",
+      "rarete": "commun"
+    },
+    {
+      "id": 93,
+      "nom": "Spectrum",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 94,
+      "nom": "Ectoplasma",
+      "rarete": "rare"
+    },
+    {
+      "id": 95,
+      "nom": "Onix",
+      "rarete": "commun"
+    },
+    {
+      "id": 96,
+      "nom": "Soporifik",
+      "rarete": "commun"
+    },
+    {
+      "id": 97,
+      "nom": "Hypnomade",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 98,
+      "nom": "Krabby",
+      "rarete": "commun"
+    },
+    {
+      "id": 99,
+      "nom": "Krabboss",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 100,
+      "nom": "Voltorbe",
+      "rarete": "commun"
+    },
+    {
+      "id": 101,
+      "nom": "Électrode",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 102,
+      "nom": "Noeunoeuf",
+      "rarete": "commun"
+    },
+    {
+      "id": 103,
+      "nom": "Noadkoko",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 104,
+      "nom": "Osselait",
+      "rarete": "commun"
+    },
+    {
+      "id": 105,
+      "nom": "Ossatueur",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 106,
+      "nom": "Kicklee",
+      "rarete": "commun"
+    },
+    {
+      "id": 107,
+      "nom": "Tygnon",
+      "rarete": "commun"
+    },
+    {
+      "id": 108,
+      "nom": "Excelangue",
+      "rarete": "commun"
+    },
+    {
+      "id": 109,
+      "nom": "Smogo",
+      "rarete": "commun"
+    },
+    {
+      "id": 110,
+      "nom": "Smogogo",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 111,
+      "nom": "Rhinocorne",
+      "rarete": "commun"
+    },
+    {
+      "id": 112,
+      "nom": "Rhinoféros",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 113,
+      "nom": "Leveinard",
+      "rarete": "rare"
+    },
+    {
+      "id": 114,
+      "nom": "Saquedeneu",
+      "rarete": "commun"
+    },
+    {
+      "id": 115,
+      "nom": "Kangourex",
+      "rarete": "commun"
+    },
+    {
+      "id": 116,
+      "nom": "Hypotrempe",
+      "rarete": "commun"
+    },
+    {
+      "id": 117,
+      "nom": "Hypocéan",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 118,
+      "nom": "Poissirène",
+      "rarete": "commun"
+    },
+    {
+      "id": 119,
+      "nom": "Poissoroy",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 120,
+      "nom": "Stari",
+      "rarete": "commun"
+    },
+    {
+      "id": 121,
+      "nom": "Staross",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 122,
+      "nom": "M. Mime",
+      "rarete": "commun"
+    },
+    {
+      "id": 123,
+      "nom": "Insécateur",
+      "rarete": "rare"
+    },
+    {
+      "id": 124,
+      "nom": "Lippoutou",
+      "rarete": "commun"
+    },
+    {
+      "id": 125,
+      "nom": "Élektek",
+      "rarete": "commun"
+    },
+    {
+      "id": 126,
+      "nom": "Magmar",
+      "rarete": "commun"
+    },
+    {
+      "id": 127,
+      "nom": "Scarabrute",
+      "rarete": "rare"
+    },
+    {
+      "id": 128,
+      "nom": "Tauros",
+      "rarete": "rare"
+    },
+    {
+      "id": 129,
+      "nom": "Magicarpe",
+      "rarete": "commun"
+    },
+    {
+      "id": 130,
+      "nom": "Léviator",
+      "rarete": "rare"
+    },
+    {
+      "id": 131,
+      "nom": "Lokhlass",
+      "rarete": "rare"
+    },
+    {
+      "id": 132,
+      "nom": "Métamorph",
+      "rarete": "rare"
+    },
+    {
+      "id": 133,
+      "nom": "Évoli",
+      "rarete": "commun"
+    },
+    {
+      "id": 134,
+      "nom": "Aquali",
+      "rarete": "rare"
+    },
+    {
+      "id": 135,
+      "nom": "Voltali",
+      "rarete": "rare"
+    },
+    {
+      "id": 136,
+      "nom": "Pyroli",
+      "rarete": "rare"
+    },
+    {
+      "id": 137,
+      "nom": "Porygon",
+      "rarete": "rare"
+    },
+    {
+      "id": 138,
+      "nom": "Amonita",
+      "rarete": "commun"
+    },
+    {
+      "id": 139,
+      "nom": "Amonistar",
+      "rarete": "rare"
+    },
+    {
+      "id": 140,
+      "nom": "Kabuto",
+      "rarete": "commun"
+    },
+    {
+      "id": 141,
+      "nom": "Kabutops",
+      "rarete": "rare"
+    },
+    {
+      "id": 142,
+      "nom": "Ptéra",
+      "rarete": "rare"
+    },
+    {
+      "id": 143,
+      "nom": "Ronflex",
+      "rarete": "rare"
+    },
+    {
+      "id": 144,
+      "nom": "Artikodin",
+      "rarete": "legendaire"
+    },
+    {
+      "id": 145,
+      "nom": "Électhor",
+      "rarete": "legendaire"
+    },
+    {
+      "id": 146,
+      "nom": "Sulfura",
+      "rarete": "legendaire"
+    },
+    {
+      "id": 147,
+      "nom": "Minidraco",
+      "rarete": "commun"
+    },
+    {
+      "id": 148,
+      "nom": "Draco",
+      "rarete": "peu_commun"
+    },
+    {
+      "id": 149,
+      "nom": "Dracolosse",
+      "rarete": "legendaire"
+    },
+    {
+      "id": 150,
+      "nom": "Mewtwo",
+      "rarete": "legendaire"
+    },
+    {
+      "id": 151,
+      "nom": "Mew",
+      "rarete": "special"
+    }
+  ]
+}

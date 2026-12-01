@@ -69,12 +69,8 @@ import {
   getIllustrationImage as getCoffreIllustrationImage,
 } from "../services/coffreImage.js";
 import { loadCoffreConfig, getHistoriqueEntry as getCoffreHistorique } from "../services/coffre.js";
-import {
-  decodePlateau as decodePilePoilPlateau,
-  getPlateauImage as getPilePoilPlateauImage,
-  getRecapImage as getPilePoilRecapImage,
-} from "../services/pilepoilImage.js";
-import { loadPilePoilConfig, getHistoriqueEntry as getPilePoilHistorique, espaceDuCode as pilePoilEspace } from "../services/pilepoil.js";
+import { decodeCartes as decodePokedexCartes, decodeCollection as decodePokedexCollection, getCartesImage as getPokedexCartesImage, getCollectionImage as getPokedexCollectionImage } from "../services/pokedexImage.js";
+import { loadPokedex } from "../services/pokedex.js";
 import { decodeGrille as decodeQuatreGrille, getBandeauImage as getQuatreBandeauImage, getGrilleImage as getQuatreGrilleImage } from "../services/quatreImage.js";
 
 const router = express.Router();
@@ -503,20 +499,20 @@ router.get("/api/coffre/illustration", async (req, res) => {
   envoyerImage(res, await getCoffreIllustrationImage().catch(() => null));
 });
 
-// Pile Poil : plateau privé rendu sans état depuis `d` (essais ET retours
-// déjà calculés par le serveur : l'URL ne sert pas d'oracle), récap d'un
-// jour déjà clos (grilles sans chiffres), 404 tant que le jour est en cours.
-router.get("/api/pilepoil/plateau", async (req, res) => {
-  const plateau = decodePilePoilPlateau(req.query.d);
-  envoyerImage(res, plateau ? await getPilePoilPlateauImage(plateau).catch(() => null) : null);
+// Pokédex : cartes (capture, Transformer, échange, marché) et collection,
+// rendues sans état depuis `d` (aucun secret : rien à protéger dans l'URL).
+router.get("/api/pokedex/cartes", async (req, res) => {
+  const cartes = decodePokedexCartes(req.query.d);
+  if (!cartes) return res.status(404).end();
+  const { index } = await loadPokedex();
+  envoyerImage(res, await getPokedexCartesImage(cartes, index).catch(() => null));
 });
 
-router.get("/api/pilepoil/recap", async (req, res) => {
-  if (!["p", "t"].includes(req.query.e)) return res.status(404).end();
-  const entry = await getPilePoilHistorique(pilePoilEspace(req.query.e), String(Number(req.query.jour))).catch(() => null);
-  if (!entry) return res.status(404).end();
-  const config = await loadPilePoilConfig();
-  envoyerImage(res, await getPilePoilRecapImage({ jour: entry.jour, grilles: entry.grilles ?? [], essaisMax: config.essais }).catch(() => null));
+router.get("/api/pokedex/collection", async (req, res) => {
+  const collection = decodePokedexCollection(req.query.d);
+  if (!collection) return res.status(404).end();
+  const { index } = await loadPokedex();
+  envoyerImage(res, await getPokedexCollectionImage(collection, index).catch(() => null));
 });
 
 export default router;

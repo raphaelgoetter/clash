@@ -2,7 +2,7 @@
 // jamais de ping (ni rôle MINI-JEUX ni joueurs), même avec noPing: false.
 // Blackjack, Gobelet, Meow, Goblin Hunters et Mario Clash, de l'annonce (ou
 // des inscriptions) aux jours suivants ; Robinson, Pont du Troll, Le Coffre
-// et Pile Poil ont leur propre test. Annulation faute d'inscrits au premier
+// et le Pokédex ont leur propre test. Annulation faute d'inscrits au premier
 // clic après la clôture (Meow, Goblin Hunters) : ping en public seulement,
 // une seule annonce. Aucun appel Discord réel : fetch est remplacé.
 import { test } from "node:test";

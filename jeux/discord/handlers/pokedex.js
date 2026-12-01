@@ -1,0 +1,599 @@
+// ============================================================
+// pokedex.js — Handlers Discord du Pokédex (jeu quotidien de collection).
+// Publication une fois par jour (postPokedex, appelée uniquement par
+// jeux/scripts/postPokedex.js) : récap de la veille, top, marché du jour.
+// Le bouton Jouer ouvre le panneau privé (éphémère) : Capturer, Transformer,
+// Marché, Collection. `/pokemon` : résumé public de la partie.
+// Règles : jeux/docs/jeux-speciaux.md, section « Pokédex ».
+// ============================================================
+
+import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import {
+  loadPokedex,
+  readState,
+  writeState,
+  readJoueur,
+  estPerdu,
+  lireJoueursActifs,
+  lireEvenements,
+  compteurJour,
+  reserverMajCompteur,
+  actionCapturer,
+  actionTransformer,
+  actionEchanger,
+  jouerPnj,
+  codeEspace,
+} from "../../services/pokedex.js";
+import {
+  RARETES,
+  INFO_RARETE,
+  TRANSFORMABLES,
+  NB_A_COLLECTIONNER,
+  ID_SPECIAL,
+  rareteSuivante,
+  nouveauJoueur,
+  bilan,
+  capturesDuJour,
+  capturesDemain,
+  tirerMarche,
+  echangeables,
+  classement,
+  memeRang,
+  ligneRaretes,
+  ligneDoubles,
+  encoderBits,
+  encoderDoubles,
+} from "../../services/pokedexRules.js";
+import { encodeCartes, encodeCollection } from "../../services/pokedexImage.js";
+import { heureCron } from "../../services/horairesCrons.js";
+import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { rangExAequo } from "@clash/commun/classement.js";
+import { versV2 as versV2Commun } from "../composantsV2.js";
+import { URL_JEUX } from "../../services/urlJeux.js";
+
+const POKEDEX_COLOR = 0xe3350d;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const NOMS_PAR_LIGNE_MAX = 15;
+const CLASSEMENT_FINAL_MAX = 10;
+
+// Heure de publication en heure de Paris (cron de horairesCrons.js) :
+// jamais d'heure en dur dans un texte joueur. Pure.
+export const heurePublication = (now = new Date()) => heureCron("pokedex", now);
+
+// Garde-fou anti-double-publication : un jour publié depuis moins de 8 h
+// n'est pas clos (cron en retard après une relance manuelle)
+export const MIN_HOURS_BETWEEN_CLOSURES = 8;
+export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
+  if (!publishedAt) return false;
+  return (now - new Date(publishedAt).getTime()) / 3_600_000 < MIN_HOURS_BETWEEN_CLOSURES;
+}
+
+// ── URLs d'images ─────────────────────────────────────────────────
+
+const urlCartes = (cartes) => `${URL_JEUX}/api/pokedex/cartes?d=${encodeCartes(cartes)}`;
+const urlCollection = (joueur) => `${URL_JEUX}/api/pokedex/collection?d=${encodeCollection({ bits: encoderBits(joueur), doubles: encoderDoubles(joueur), nom: joueur.n })}`;
+
+// ── Textes ────────────────────────────────────────────────────────
+
+const nomRarete = (index, id) => `${INFO_RARETE[index.rarete(id)]?.emoji ?? ""} ${index.nom(id)}`.trim();
+
+function listeNoms(noms) {
+  const vus = noms.slice(0, NOMS_PAR_LIGNE_MAX);
+  const reste = noms.length - vus.length;
+  return reste > 0 ? `${vus.join(", ")} et ${pluriel(reste, "autre")}` : vus.join(", ");
+}
+
+// Récap public de la veille (pseudos en texte, jamais de mention)
+export function lignesRecap(evenements, index) {
+  const lignes = [];
+  const legendaires = evenements.filter((e) => e.type === "legendaire");
+  if (legendaires.length) lignes.push(`🟡 Nouveaux légendaires : ${listeNoms(legendaires.map((e) => `${e.username} (${index.nom(e.id)})`))}`);
+  const paliers = evenements.filter((e) => e.type === "palier");
+  if (paliers.length) lignes.push(`💯 ${paliers[0].valeur}/${NB_A_COLLECTIONNER} : ${listeNoms(paliers.map((e) => e.username))}`);
+  const presque = evenements.filter((e) => e.type === "presque");
+  if (presque.length) lignes.push(`⏳ Plus qu'un Pokémon : ${listeNoms(presque.map((e) => e.username))}`);
+  return lignes;
+}
+
+// Classement des joueurs actifs
+async function classementActifs(espace) {
+  const { index } = await loadPokedex();
+  const actifs = await lireJoueursActifs(espace);
+  const entrees = actifs.map(({ discordId, joueur }) => {
+    const b = bilan(joueur, index);
+    return { discordId, username: joueur.n || "Dresseur", total: b.total, legendaires: b.parRarete.legendaire.a, joueur };
+  });
+  return classement(entrees);
+}
+
+// « 1\. Pseudo : 131/150 (🟡 3) » : point échappé (ex aequo conservés)
+export function lignesTop(ranking, limite) {
+  return ranking
+    .slice(0, limite)
+    .map((r, i, l) => `${rangExAequo(l, i, memeRang)}\\. ${r.username} : ${r.total}/${NB_A_COLLECTIONNER}${r.legendaires ? ` (🟡 ${r.legendaires})` : ""}`);
+}
+
+const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
+
+const footerJour = (joueurs) => ({ text: `🎒 ${pluriel(joueurs, "dresseur")} aujourd'hui` });
+
+// ── Boutons publics ───────────────────────────────────────────────
+
+const boutonRegles = { type: 2, style: 2, label: "Règles", emoji: { name: "📖" }, custom_id: "pokedex_regles" };
+const boutonJouer = (espace) => ({ type: 2, style: 1, label: "Jouer", emoji: { name: "🎒" }, custom_id: `pokedex_jouer:${codeEspace(espace)}` });
+const buildJourComponents = (espace) => [{ type: 1, components: [boutonJouer(espace), boutonRegles] }];
+
+// ── Publication ───────────────────────────────────────────────────
+
+async function discordFetch(chemin, options = {}) {
+  const token = process.env.DISCORD_TOKEN;
+  if (!token) throw new Error("DISCORD_TOKEN manquant.");
+  return fetchDiscord(`https://discord.com/api/v10${chemin}`, {
+    ...options,
+    headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+}
+
+export const versV2 = (embeds, components = [], roleId = null) => versV2Commun(embeds, components, roleId, POKEDEX_COLOR);
+
+async function publishAndWriteState(espace, channelId, previousState, { jour, marche, embeds, components, ping }) {
+  if (previousState?.messageId && previousState?.channelId) {
+    try {
+      const del = await discordFetch(`/channels/${previousState.channelId}/messages/${previousState.messageId}`, { method: "DELETE" });
+      if (!del.ok && del.status !== 404) console.warn(`[Pokédex] Échec suppression du message de la veille (${del.status}), publication quand même.`);
+    } catch (err) {
+      console.warn("[Pokédex] Erreur réseau à la suppression du message de la veille:", err.message);
+    }
+  }
+  const roleId = ping ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
+  const res = await discordFetch(`/channels/${channelId}/messages`, { method: "POST", body: JSON.stringify(versV2(embeds, components, roleId)) });
+  if (!res.ok) throw new Error(`Erreur envoi salon Discord (${res.status}): ${await res.text().catch(() => "")}`);
+  const message = await res.json();
+  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, termine: null, embeds, components };
+  await writeState(espace, state);
+  return { jour, embeds, message, state };
+}
+
+// Publie la présentation et le premier marché (premier lancement), puis
+// chaque matin le récap de la veille, le top et le marché du jour. La
+// partie s'arrête à la victoire (`termine`) ; `pause` (pokedex:pause)
+// suspend le cron, un lancement manuel le relance.
+// Hors salon public : espace de clés `pokedex:test:*`, 5 PNJ si `pnj`.
+// ⚠️ Ping seulement au lancement, si `isPublic` et sans `noPing` : jamais
+// de ping sur le salon de test, quel que soit l'appelant.
+export async function postPokedex(
+  channelId,
+  { dryRun = false, noPing = false, isPublic = false, requireActiveState = false, force = false, pnj = false, now = new Date(), rng = Math.random } = {},
+) {
+  if (!isPublic) noPing = true;
+  const espace = isPublic ? "public" : "test";
+  const { config, index } = await loadPokedex();
+  const state = await readState(espace);
+
+  if (!state && requireActiveState) return { skipped: true };
+  if (state?.termine) return { skipped: true, reason: "termine", termine: state.termine };
+  if (state?.pause && requireActiveState) return { skipped: true, reason: "pause" };
+  if (state && state.channelId !== channelId) return { wrongChannel: true, activeChannelId: state.channelId };
+  if (state && !dryRun && !force && isTooSoonSinceLastClosure(state.publishedAt, now.getTime())) {
+    return { skipped: true, reason: "pasEncore", publishedAt: state.publishedAt };
+  }
+
+  const marche = tirerMarche(index, config, rng);
+  const jour = state ? state.jour + 1 : 1;
+  const description = [];
+  if (!state) {
+    description.push(
+      "**Nouveau jeu quotidien !** Attrape les 150 Pokémon de la 1re génération.",
+      "Le premier à compléter son Pokédex reçoit Mew et gagne la partie.",
+    );
+  } else {
+    const recap = lignesRecap(await lireEvenements(espace, state.jour), index);
+    if (recap.length) description.push("**📊 Hier**", ...recap, "");
+    const top = lignesTop(await classementActifs(espace), config.top_recap);
+    if (top.length) description.push("**🏆 Top**", ...top, "");
+  }
+  description.push("### 🛒 Marché du jour", ligneMarche(marche, index));
+  const embeds = [
+    {
+      title: `📕 Pokédex : jour ${jour}`,
+      description: description.join("\n"),
+      color: POKEDEX_COLOR,
+      image: { url: urlCartes(marche.map((id) => ({ id, etat: "neutre" }))) },
+      footer: footerJour(0),
+    },
+  ];
+  const components = buildJourComponents(espace);
+  if (dryRun) return { dryRun: true, jour, embeds, components, marche };
+
+  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, embeds, components, ping: !state && isPublic && !noPing });
+  if (pnj && !isPublic) {
+    const victoires = await jouerPnj(espace, jour, marche, rng);
+    if (victoires.length) await annoncerVictoire(espace, victoires[0].discordId, victoires[0].joueur);
+    else await majCompteur(espace, await readState(espace), { force: true });
+  }
+  return out;
+}
+
+// Met le jeu en pause : le cron ne publie plus, rien n'est effacé
+export async function mettreEnPause(espace = "public") {
+  const state = await readState(espace);
+  if (!state) return false;
+  await writeState(espace, { ...state, pause: true });
+  return true;
+}
+
+// Victoire : fin de partie écrite dans l'état, boutons retirés du message
+// du jour, annonce publique avec le classement final (sans ping)
+export async function annoncerVictoire(espace, discordId, joueur) {
+  const { index } = await loadPokedex();
+  const state = await readState(espace);
+  if (!state || state.termine) return false;
+  const termine = { discordId, username: joueur.n || "Dresseur", jour: state.jour, at: new Date().toISOString() };
+  await writeState(espace, { ...state, termine });
+  try {
+    await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(state.embeds ?? [], [])) });
+  } catch (err) {
+    console.warn("[Pokédex] Échec retrait des boutons du message du jour:", err.message);
+  }
+  const top = lignesTop(await classementActifs(espace), CLASSEMENT_FINAL_MAX);
+  const embeds = [
+    {
+      title: "🏆 Pokédex complet !",
+      description: [
+        `**${termine.username}** réunit les ${NB_A_COLLECTIONNER} Pokémon au jour ${state.jour} et reçoit **${index.nom(ID_SPECIAL)}** ! La partie est terminée.`,
+        "",
+        "**Classement final**",
+        ...top,
+      ].join("\n"),
+      color: POKEDEX_COLOR,
+      image: { url: urlCollection(joueur) },
+    },
+  ];
+  const res = await discordFetch(`/channels/${state.channelId}/messages`, { method: "POST", body: JSON.stringify(versV2(embeds, [])) });
+  if (!res.ok) console.warn(`[Pokédex] Échec de l'annonce de victoire (${res.status}).`);
+  return true;
+}
+
+// ── Interactions ──────────────────────────────────────────────────
+
+async function patchOriginal(webhookUrl, payload) {
+  if (!webhookUrl) return;
+  try {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  } catch (err) {
+    console.error("[Pokédex] Échec PATCH:", err.message);
+  }
+}
+
+const messageSeul = (content) => ({ content, embeds: [], components: [] });
+
+// Partie jouable : renvoie l'état, ou null après avoir répondu au joueur
+async function etatJouable(webhookUrl, espace) {
+  const state = await readState(espace);
+  if (!state) {
+    await patchOriginal(webhookUrl, messageSeul("Le Pokédex n'a pas encore commencé."));
+    return null;
+  }
+  if (state.termine) {
+    await patchOriginal(webhookUrl, messageSeul(`La partie est terminée : ${state.termine.username} a complété le Pokédex.`));
+    return null;
+  }
+  return state;
+}
+
+// Compteur du message public (pied), lu par SCARD. Un PATCH toutes les
+// 30 s au plus par jour ; `force` (PNJ du cron) ignore le limiteur.
+export async function majCompteur(espace, state, { force = false } = {}) {
+  if (!state?.embeds?.length || !state.messageId || state.termine) return false;
+  if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
+  const joueurs = await compteurJour(espace, state.jour);
+  const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer: footerJour(joueurs) } : e));
+  try {
+    const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(embeds, state.components ?? [])) });
+    if (!res.ok) console.warn(`[Pokédex] Échec mise à jour du compteur (${res.status}).`);
+  } catch (err) {
+    console.warn("[Pokédex] Erreur réseau à la mise à jour du compteur:", err.message);
+  }
+  return true;
+}
+
+// ── Panneau privé (éphémère) ──────────────────────────────────────
+
+const cust = (action, espace, suite = "") => `pokedex_${action}:${codeEspace(espace)}${suite ? `:${suite}` : ""}`;
+
+function boutonsPanneau(espace, state, joueur, b, config) {
+  const nb = capturesDuJour(joueur, state.jour, config);
+  const boutons = [
+    { type: 2, style: 3, label: nb ? `Capturer (${nb})` : "Capturé", emoji: { name: "🎯" }, custom_id: cust("capturer", espace), disabled: !nb },
+    ...TRANSFORMABLES.map((r) => ({
+      type: 2,
+      style: 2,
+      label: `${config.transformer_cout} ${INFO_RARETE[r].emoji} → 1 ${INFO_RARETE[rareteSuivante(r)].emoji}`,
+      emoji: { name: "♻️" },
+      custom_id: cust("transformer", espace, r),
+      disabled: b.parRarete[r].doubles < config.transformer_cout,
+    })),
+    { type: 2, style: 2, label: "Marché", emoji: { name: "🛒" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour },
+    { type: 2, style: 2, label: "Collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) },
+  ];
+  return [{ type: 1, components: boutons }];
+}
+
+// `lignes` : résultat de l'action en tête ; `cartes` : image du résultat
+async function vuePanneau(espace, state, discordId, { joueur = null, lignes = [], cartes = null } = {}) {
+  const { config, index } = await loadPokedex();
+  let j = joueur ?? (await readJoueur(espace, discordId));
+  const texte = [...lignes];
+  if (!j) {
+    texte.push((await estPerdu(espace, discordId)) ? `Ta collection a été perdue (${config.inactivite_jours} jours sans jouer). Nouveau départ !` : "Bienvenue ! Capture tes premiers Pokémon.");
+    j = nouveauJoueur();
+  }
+  const b = bilan(j, index);
+  if (texte.length) texte.push("");
+  texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
+  if (j.j === state.jour) texte.push(`Demain : ${pluriel(capturesDemain(j, state.jour, config), "capture")}.`);
+  return {
+    content: "",
+    embeds: [
+      {
+        title: `📕 Mon Pokédex : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
+        description: texte.join("\n"),
+        color: POKEDEX_COLOR,
+        ...(cartes ? { image: { url: urlCartes(cartes) } } : {}),
+      },
+    ],
+    components: boutonsPanneau(espace, state, j, b, config),
+  };
+}
+
+const ligneOccupe = "Une action est déjà en cours, patiente une seconde.";
+
+// Lignes communes après une action réussie : perte éventuelle, moments forts
+function lignesApres(r, config) {
+  const lignes = [];
+  if (r.perdu) lignes.push(`Ta collection avait été perdue (${config.inactivite_jours} jours sans jouer). Nouveau départ !`);
+  return { avant: lignes, apres: [...(r.moments?.lignes ?? []), ...(r.victoire ? ["🏆 **Pokédex complet ! Mew te rejoint. Tu gagnes la partie !**"] : [])] };
+}
+
+export async function handleJouer(webhookUrl, espace, discordId) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId));
+  } catch (err) {
+    console.error("[Pokédex] Échec Jouer:", err.message);
+  }
+}
+
+export async function handleRetour(webhookUrl, espace, discordId) {
+  return handleJouer(webhookUrl, espace, discordId);
+}
+
+export async function handleCapturer(webhookUrl, espace, discordId, username) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const { config, index } = await loadPokedex();
+    const r = await actionCapturer(espace, discordId, username, state.jour);
+    if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
+    if (r.statut === "deja") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: ["Tu as déjà capturé aujourd'hui."] }));
+    const { avant, apres } = lignesApres(r, config);
+    const nouveaux = r.prises.filter((p) => p.nouveau).map((p) => index.nom(p.id));
+    const doublons = r.prises.filter((p) => !p.nouveau).map((p) => index.nom(p.id));
+    const lignes = [...avant, `🎯 **${pluriel(r.prises.length, "capture")} : ${r.apres.total}/${NB_A_COLLECTIONNER} (+${r.apres.total - r.avant.total})**`];
+    if (nouveaux.length) lignes.push(`✨ Nouveau${nouveaux.length > 1 ? "x" : ""} : ${nouveaux.join(", ")}`);
+    if (doublons.length) lignes.push(`Double${doublons.length > 1 ? "s" : ""} : ${doublons.join(", ")}`);
+    lignes.push(...apres);
+    const cartes = r.prises.map((p) => ({ id: p.id, etat: p.nouveau ? "nouveau" : "double" }));
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes }));
+    if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+    else await majCompteur(espace, state);
+  } catch (err) {
+    console.error("[Pokédex] Échec Capturer:", err.message);
+  }
+}
+
+export async function handleTransformer(webhookUrl, espace, discordId, username, rarete) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const { config, index } = await loadPokedex();
+    const r = await actionTransformer(espace, discordId, username, state.jour, rarete);
+    if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
+    if (r.statut !== "ok") {
+      const ligne = `Il te faut ${config.transformer_cout} doubles ${INFO_RARETE[rarete]?.emoji ?? ""} pour transformer.`;
+      return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: [ligne] }));
+    }
+    const { avant, apres } = lignesApres(r, config);
+    const lignes = [
+      ...avant,
+      `♻️ **${config.transformer_cout} doubles ${INFO_RARETE[rarete].emoji} → ${nomRarete(index, r.id)}${r.nouveau ? " (nouveau !)" : " (double)"}**`,
+      ...apres,
+    ];
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: r.nouveau ? "nouveau" : "double" }] }));
+    if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+  } catch (err) {
+    console.error("[Pokédex] Échec Transformer:", err.message);
+  }
+}
+
+// Vue du marché : image des 5 Pokémon et menu des échanges possibles
+export async function handleMarche(webhookUrl, espace, discordId) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const { index } = await loadPokedex();
+    const joueur = (await readJoueur(espace, discordId)) ?? nouveauJoueur();
+    const possibles = echangeables(joueur, index, state.marche);
+    const lignes = [ligneMarche(state.marche, index), ""];
+    if (joueur.m === state.jour) lignes.push("Échange du jour déjà fait.");
+    else if (!possibles.length) lignes.push("Aucun échange possible : il te faut un Pokémon du marché qui te manque et un double de même rareté.");
+    else lignes.push("Choisis le Pokémon à prendre : tu donnes un double de même rareté.");
+    const retour = { type: 1, components: [{ type: 2, style: 2, label: "Retour", emoji: { name: "⬅️" }, custom_id: cust("retour", espace) }] };
+    const menu =
+      joueur.m !== state.jour && possibles.length
+        ? [
+            {
+              type: 1,
+              components: [
+                {
+                  type: 3,
+                  custom_id: cust("echange", espace, state.jour),
+                  placeholder: "Pokémon à prendre",
+                  options: possibles.map((id) => ({
+                    label: index.nom(id),
+                    value: String(id),
+                    description: `${INFO_RARETE[index.rarete(id)].nom}, contre un double ${INFO_RARETE[index.rarete(id)].emoji}`,
+                  })),
+                },
+              ],
+            },
+          ]
+        : [];
+    await patchOriginal(webhookUrl, {
+      content: "",
+      embeds: [
+        {
+          title: `🛒 Marché du jour ${state.jour}`,
+          description: lignes.join("\n"),
+          color: POKEDEX_COLOR,
+          image: { url: urlCartes(state.marche.map((id) => ({ id, etat: "neutre" }))) },
+        },
+      ],
+      components: [...menu, retour],
+    });
+  } catch (err) {
+    console.error("[Pokédex] Échec Marché:", err.message);
+  }
+}
+
+export async function handleEchange(webhookUrl, espace, discordId, username, jour, valeur) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    if (String(state.jour) !== String(jour)) {
+      return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: ["Le marché a changé, regarde celui du jour !"] }));
+    }
+    const { config, index } = await loadPokedex();
+    const r = await actionEchanger(espace, discordId, username, state.jour, state.marche, Number(valeur));
+    if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
+    if (r.statut !== "ok") {
+      const raisons = {
+        deja: "Échange du jour déjà fait.",
+        absent: "Ce Pokémon n'est pas au marché du jour.",
+        possede: "Tu as déjà ce Pokémon.",
+        pas_de_double: "Il te faut un double de même rareté.",
+      };
+      return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: [raisons[r.statut] ?? "Échange impossible."] }));
+    }
+    const { avant, apres } = lignesApres(r, config);
+    const lignes = [...avant, `🛒 **Tu donnes ${index.nom(r.donne)}, tu reçois ${nomRarete(index, r.id)} (nouveau !)**`, ...apres];
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
+    if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+  } catch (err) {
+    console.error("[Pokédex] Échec Échange:", err.message);
+  }
+}
+
+// Collection complète en image (nouvel éphémère)
+export async function handleCollection(webhookUrl, espace, discordId) {
+  try {
+    const { index } = await loadPokedex();
+    const joueur = await readJoueur(espace, discordId);
+    if (!joueur) return patchOriginal(webhookUrl, messageSeul("Tu n'as encore aucun Pokémon : clique sur Jouer dans le message du Pokédex."));
+    const b = bilan(joueur, index);
+    await patchOriginal(webhookUrl, {
+      content: "",
+      embeds: [
+        {
+          title: `🖼️ Pokédex de ${joueur.n || "Dresseur"} : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
+          description: ligneRaretes(b),
+          color: POKEDEX_COLOR,
+          image: { url: urlCollection(joueur) },
+        },
+      ],
+      components: [],
+    });
+  } catch (err) {
+    console.error("[Pokédex] Échec Collection:", err.message);
+  }
+}
+
+// ── /pokemon : résumé public de la partie ─────────────────────────
+
+export async function buildResume(espace) {
+  const { config, index } = await loadPokedex();
+  const state = await readState(espace);
+  if (!state) return messageSeul("Le Pokédex n'a pas encore commencé.");
+  const ranking = await classementActifs(espace);
+  const lignes = [`👥 ${pluriel(ranking.length, "collectionneur")}`];
+  const avecLegendaire = ranking.filter((r) => r.legendaires > 0).length;
+  lignes.push(`🟡 ${avecLegendaire} avec au moins un légendaire`);
+  // Possesseurs par Pokémon : légendaires, et le plus rare en circulation
+  const possesseurs = new Map();
+  for (const r of ranking) for (let id = 1; id <= NB_A_COLLECTIONNER; id++) if (r.joueur.c[id - 1] > 0) possesseurs.set(id, (possesseurs.get(id) ?? 0) + 1);
+  if (avecLegendaire) lignes.push(index.parRarete.legendaire.map((id) => `${index.nom(id)} ${possesseurs.get(id) ?? 0}`).join(" · "));
+  if (state.termine) lignes.push("", `🏆 **${state.termine.username}** a complété le Pokédex au jour ${state.termine.jour}.`);
+  if (ranking.length) lignes.push("", `**🏆 Top ${config.top_commande}**`, ...lignesTop(ranking, config.top_commande));
+  const enCirculation = [...possesseurs.entries()].sort(
+    ([a, na], [b, nb]) => na - nb || RARETES.indexOf(index.rarete(b)) - RARETES.indexOf(index.rarete(a)) || a - b,
+  );
+  if (enCirculation.length) {
+    const [id, n] = enCirculation[0];
+    lignes.push("", `🔎 Le plus rare en circulation : ${nomRarete(index, id)} (${pluriel(n, "dresseur")})`);
+  }
+  const components = [
+    {
+      type: 1,
+      components: [
+        { type: 2, style: 2, label: "Ma collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) },
+        ...(state.termine ? [] : [boutonJouer(espace)]),
+      ],
+    },
+  ];
+  return {
+    content: "",
+    embeds: [{ title: `📕 Pokédex (jour ${state.jour})`, description: lignes.join("\n"), color: POKEDEX_COLOR }],
+    components,
+  };
+}
+
+export async function handleCommande(webhookUrl, espace) {
+  try {
+    await patchOriginal(webhookUrl, await buildResume(espace));
+  } catch (err) {
+    console.error("[Pokédex] Échec /pokemon:", err.message);
+    await patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
+  }
+}
+
+// ── Règles ────────────────────────────────────────────────────────
+
+function buildReglesEmbed(config) {
+  const { captures_base: base, bonus_serie_max: bonus, transformer_cout: cout } = config;
+  return {
+    title: "📖 Règles du Pokédex",
+    description: [
+      `Attrape les ${NB_A_COLLECTIONNER} Pokémon de la 1re génération. Chaque matin vers ${heurePublication()}, nouvelles captures et nouveau marché.`,
+      "",
+      `🎯 **Capturer** : ${base} Pokémon par jour, ${base + 1} si tu as joué la veille, ${base + bonus} dès le 3e jour d'affilée. Chaque jour manqué retire une capture.`,
+      `Raretés : ${RARETES.map((r) => `${INFO_RARETE[r].emoji} ${INFO_RARETE[r].nom}`).join(", ")}.`,
+      `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,
+      `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.`,
+      "",
+      "🏆 Le premier à réunir les 150 reçoit Mew et gagne : la partie s'arrête.",
+      `⏳ ${config.inactivite_jours} jours sans jouer et ta collection est perdue.`,
+      "`/pokemon` : classement et chiffres de la partie.",
+    ].join("\n"),
+    color: POKEDEX_COLOR,
+  };
+}
+
+export async function handleRegles(webhookUrl) {
+  try {
+    const { config } = await loadPokedex();
+    await patchOriginal(webhookUrl, { embeds: [buildReglesEmbed(config)], components: [] });
+  } catch (err) {
+    console.error("[Pokédex] Échec Règles:", err.message);
+  }
+}

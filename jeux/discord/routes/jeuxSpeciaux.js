@@ -1,6 +1,6 @@
 // Jeux spéciaux sur 7 jours : Blackjack, Gobelet, Robinson, Goblin Hunters,
 // Mario Clash, Meow, Pont du Troll, Le Coffre, et
-// Pile Poil (jeu quotidien sans fin)
+// Pokédex (jeu quotidien de collection, commande /pokemon)
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
 // Discord via `res` s'il reconnaît l'interaction, sinon la fonction rend
@@ -82,45 +82,65 @@ import {
   majBrouillon as majCoffreBrouillon,
 } from "../handlers/coffre.js";
 import {
-  handleJouer as handlePilePoilJouer,
-  handleProposition as handlePilePoilProposition,
-  handleRegles as handlePilePoilRegles,
-  buildProposerModal as buildPilePoilModal,
-} from "../handlers/pilepoil.js";
-import { espaceDuCode as pilePoilEspace } from "../../services/pilepoil.js";
+  handleJouer as handlePokedexJouer,
+  handleRetour as handlePokedexRetour,
+  handleCapturer as handlePokedexCapturer,
+  handleTransformer as handlePokedexTransformer,
+  handleMarche as handlePokedexMarche,
+  handleEchange as handlePokedexEchange,
+  handleCollection as handlePokedexCollection,
+  handleCommande as handlePokedexCommande,
+  handleRegles as handlePokedexRegles,
+} from "../handlers/pokedex.js";
+import { espaceDuCode as pokedexEspace } from "../../services/pokedex.js";
 import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInteractions.js";
 
 const pseudoDe = (body) => body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
 
 export async function routeJeuxSpeciaux(body, res) {
-  // ── Pile Poil : Jouer et Règles (nouvel éphémère) ──
-  // custom_id : pilepoil_jouer:<p|t>:<jour>, pilepoil_regles
-  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^pilepoil_jouer:[pt]:\d+$|^pilepoil_regles$/.test(body.data.custom_id)) {
-    const [action, code, jour] = body.data.custom_id.split(":");
-    const discordId = body.member?.user?.id;
-    res.status(200).json({ type: 5, data: { flags: 64 } });
+  // ── Pokédex : /pokemon, résumé public. Espace de test si la commande
+  // est lancée dans le salon de test ──
+  if (body.type === 2 && body.data?.name === "pokemon") {
+    res.status(200).json({ type: 5 });
+    const espace = body.channel_id && body.channel_id === process.env.DISCORD_CHANNEL_JEUX_TEST ? "test" : "public";
     const webhookUrl = buildDiscordWebhookUrl(body);
-    if (action === "pilepoil_regles") runBackground(() => handlePilePoilRegles(webhookUrl));
-    else runBackground(() => handlePilePoilJouer(webhookUrl, pilePoilEspace(code), jour, discordId));
+    runBackground(() => handlePokedexCommande(webhookUrl, espace));
     return;
   }
 
-  // ── Pile Poil : Proposer → ouverture de la modale (synchrone) ──
-  // custom_id : pilepoil_proposer:<p|t>:<jour>
-  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^pilepoil_proposer:[pt]:\d+$/.test(body.data.custom_id)) {
-    const [, code, jour] = body.data.custom_id.split(":");
-    return res.status(200).json({ type: 9, data: buildPilePoilModal(code, jour) });
+  // ── Pokédex : Jouer, Collection et Règles (nouvel éphémère) ──
+  // custom_id : pokedex_jouer:<p|t>, pokedex_collection:<p|t>, pokedex_regles
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^pokedex_(jouer|collection):[pt]$|^pokedex_regles$/.test(body.data.custom_id)) {
+    const [action, code] = body.data.custom_id.split(":");
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    if (action === "pokedex_regles") runBackground(() => handlePokedexRegles(webhookUrl));
+    else if (action === "pokedex_collection") runBackground(() => handlePokedexCollection(webhookUrl, pokedexEspace(code), discordId));
+    else runBackground(() => handlePokedexJouer(webhookUrl, pokedexEspace(code), discordId));
+    return;
   }
 
-  // ── Pile Poil : envoi de la modale (body.type 5 = MODAL_SUBMIT), édition
-  // en place du plateau éphémère d'où vient le bouton Proposer ──
-  if (body.type === 5 && typeof body.data?.custom_id === "string" && /^pilepoil_modal:[pt]:\d+$/.test(body.data.custom_id)) {
-    const [, code, jour] = body.data.custom_id.split(":");
-    const saisie = body.data.components?.[0]?.components?.[0]?.value || "";
+  // ── Pokédex : actions du panneau privé, édition en place (type 6) ──
+  // custom_id : pokedex_capturer:<p|t>, pokedex_marche:<p|t>,
+  // pokedex_retour:<p|t>, pokedex_transformer:<p|t>:<rareté>,
+  // pokedex_echange:<p|t>:<jour> (menu du marché)
+  if (
+    body.type === 3 &&
+    typeof body.data?.custom_id === "string" &&
+    /^pokedex_(capturer|marche|retour):[pt]$|^pokedex_transformer:[pt]:(commun|peu_commun)$|^pokedex_echange:[pt]:\d+$/.test(body.data.custom_id)
+  ) {
+    const [action, code, suite] = body.data.custom_id.split(":");
+    const espace = pokedexEspace(code);
     const discordId = body.member?.user?.id;
+    const pseudo = pseudoDe(body);
     res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handlePilePoilProposition(webhookUrl, pilePoilEspace(code), jour, discordId, pseudoDe(body), saisie));
+    if (action === "pokedex_capturer") runBackground(() => handlePokedexCapturer(webhookUrl, espace, discordId, pseudo));
+    else if (action === "pokedex_transformer") runBackground(() => handlePokedexTransformer(webhookUrl, espace, discordId, pseudo, suite));
+    else if (action === "pokedex_marche") runBackground(() => handlePokedexMarche(webhookUrl, espace, discordId));
+    else if (action === "pokedex_echange") runBackground(() => handlePokedexEchange(webhookUrl, espace, discordId, pseudo, suite, body.data.values?.[0]));
+    else runBackground(() => handlePokedexRetour(webhookUrl, espace, discordId));
     return;
   }
 

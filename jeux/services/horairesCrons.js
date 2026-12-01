@@ -1,6 +1,6 @@
 // ============================================================
 // horairesCrons.js — Source unique des heures de cron (UTC) des jeux
-// spéciaux, de Pile Poil et du Boss, et de leur affichage en heure de Paris
+// spéciaux, du Pokédex et du Boss, et de leur affichage en heure de Paris
 // (été/hiver). Les crons tournent à heure UTC fixe : un texte joueur ne
 // donne jamais d'heure en dur, il la calcule ici.
 //
@@ -23,7 +23,7 @@ export const CRONS = {
   marioclash: { workflow: "marioclash.yml", crons: [[7, 12]] },
   pont: { workflow: "pont.yml", crons: [[7, 14], [13, 4]] },
   coffre: { workflow: "coffre.yml", crons: [[7, 16]] },
-  pilepoil: { workflow: "pilepoil.yml", crons: [[7, 18]] },
+  pokedex: { workflow: "pokedex.yml", crons: [[7, 18]] },
   boss: { workflow: "boss.yml", crons: [[7, 20]] },
 };
 

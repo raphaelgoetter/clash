@@ -1,0 +1,254 @@
+// ============================================================
+// pokedexRules.js — Règles pures du Pokédex (jeu quotidien de collection) :
+// captures et série, Transformer, marché, bilan d'une collection, moments
+// forts, classement, encodage de la collection pour l'image.
+// Aucun accès Redis ni Discord. Règles : jeux/docs/jeux-speciaux.md,
+// section « Pokédex ».
+//
+// Joueur (une clé Redis par joueur) :
+//   { c: [151 compteurs, index = n° - 1], j: dernier jour de capture,
+//     b: bonus de série de la prochaine capture, m: jour du dernier échange,
+//     n: pseudo }
+// ============================================================
+
+export const RARETES = ["commun", "peu_commun", "rare", "legendaire"];
+export const INFO_RARETE = {
+  commun: { emoji: "⚪", nom: "commun", pluriel: "communs", couleur: "#cbd5e1" },
+  peu_commun: { emoji: "🟢", nom: "peu commun", pluriel: "peu communs", couleur: "#4ade80" },
+  rare: { emoji: "🔵", nom: "rare", pluriel: "rares", couleur: "#60a5fa" },
+  legendaire: { emoji: "🟡", nom: "légendaire", pluriel: "légendaires", couleur: "#facc15" },
+  special: { emoji: "✨", nom: "unique", pluriel: "uniques", couleur: "#f472b6" },
+};
+// Transformer : seulement vers peu commun et vers rare (les légendaires ne
+// s'obtiennent que par capture ou au marché)
+export const TRANSFORMABLES = ["commun", "peu_commun"];
+export const rareteSuivante = (rarete) => RARETES[RARETES.indexOf(rarete) + 1];
+
+export const NB_POKEMON = 151;
+export const NB_A_COLLECTIONNER = 150;
+export const ID_SPECIAL = 151; // Mew, offert à qui complète le Pokédex
+export const PALIERS = [50, 100, 140];
+// Grille de la collection (planches pré-rendues par l'outil du catalogue)
+export const PLANCHE = { colonnes: 10, cellule: 56, marge: 3 };
+
+// ── Catalogue ─────────────────────────────────────────────────────
+
+export function indexer(pokemons) {
+  const parId = new Map(pokemons.map((p) => [p.id, p]));
+  const parRarete = Object.fromEntries(RARETES.map((r) => [r, pokemons.filter((p) => p.rarete === r).map((p) => p.id)]));
+  return {
+    parId,
+    parRarete,
+    nom: (id) => parId.get(id)?.nom ?? `n°${id}`,
+    rarete: (id) => parId.get(id)?.rarete ?? null,
+  };
+}
+
+// ── Joueur ────────────────────────────────────────────────────────
+
+export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j: 0, b: 0, m: 0, n: pseudo });
+export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
+export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
+
+// Ajoute un exemplaire ; true si le Pokémon est nouveau
+export function ajouter(joueur, id) {
+  const nouveau = !possede(joueur, id);
+  joueur.c[id - 1] = exemplaires(joueur, id) + 1;
+  return nouveau;
+}
+
+// ── Captures et série ─────────────────────────────────────────────
+
+// Bonus de série du jour : celui gagné à la dernière capture, moins 1 par
+// jour de jeu manqué depuis (0 à `bonus_serie_max`)
+export function bonusDuJour(joueur, jour, config) {
+  if (!joueur.j) return 0;
+  const manques = Math.max(0, jour - joueur.j - 1);
+  return Math.max(0, Math.min(config.bonus_serie_max, joueur.b - manques));
+}
+
+// Captures disponibles aujourd'hui (0 si déjà faites)
+export const capturesDuJour = (joueur, jour, config) => (joueur.j === jour ? 0 : config.captures_base + bonusDuJour(joueur, jour, config));
+
+// Captures de demain si le joueur revient (après sa capture du jour)
+export const capturesDemain = (joueur, jour, config) =>
+  config.captures_base + (joueur.j === jour ? joueur.b : Math.min(config.bonus_serie_max, bonusDuJour(joueur, jour, config) + 1));
+
+export function tirerRarete(poids, rng = Math.random) {
+  const total = RARETES.reduce((s, r) => s + (poids[r] || 0), 0);
+  let x = rng() * total;
+  for (const r of RARETES) {
+    x -= poids[r] || 0;
+    if (x < 0) return r;
+  }
+  return RARETES[0];
+}
+
+export const tirerPokemon = (index, rarete, rng = Math.random) => {
+  const ids = index.parRarete[rarete];
+  return ids[Math.floor(rng() * ids.length)];
+};
+
+// Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite
+export function capturer(joueur, jour, index, config, rng = Math.random) {
+  const nb = capturesDuJour(joueur, jour, config);
+  if (!nb) return null;
+  const bonus = nb - config.captures_base;
+  const prises = [];
+  for (let i = 0; i < nb; i++) {
+    const id = tirerPokemon(index, tirerRarete(config.poids, rng), rng);
+    prises.push({ id, nouveau: ajouter(joueur, id) });
+  }
+  joueur.j = jour;
+  joueur.b = Math.min(config.bonus_serie_max, bonus + 1);
+  return prises;
+}
+
+// ── Doubles, Transformer, marché ──────────────────────────────────
+
+export const doubles = (joueur, index, rarete) => index.parRarete[rarete].reduce((s, id) => s + Math.max(0, exemplaires(joueur, id) - 1), 0);
+
+export const doublesParRarete = (joueur, index) => Object.fromEntries(RARETES.map((r) => [r, doubles(joueur, index, r)]));
+
+// Retire un double de la rareté : le Pokémon le plus en exemplaires (le plus
+// petit numéro à égalité). Les doubles d'une rareté se valent tous.
+function retirerUnDouble(joueur, index, rarete) {
+  let choix = null;
+  for (const id of index.parRarete[rarete]) {
+    if (exemplaires(joueur, id) > 1 && (choix === null || exemplaires(joueur, id) > exemplaires(joueur, choix))) choix = id;
+  }
+  if (choix !== null) joueur.c[choix - 1]--;
+  return choix;
+}
+
+// Transformer (mute `joueur`) : `transformer_cout` doubles d'une rareté
+// contre un Pokémon de la rareté suivante, en priorité un qui manque.
+// { statut: "ok" | "interdit" | "pas_assez", donnes, id, nouveau }
+export function transformer(joueur, index, rarete, config, rng = Math.random) {
+  if (!TRANSFORMABLES.includes(rarete)) return { statut: "interdit" };
+  if (doubles(joueur, index, rarete) < config.transformer_cout) return { statut: "pas_assez" };
+  const donnes = [];
+  for (let k = 0; k < config.transformer_cout; k++) donnes.push(retirerUnDouble(joueur, index, rarete));
+  const cible = rareteSuivante(rarete);
+  const manquants = index.parRarete[cible].filter((id) => !possede(joueur, id));
+  const id = manquants.length ? manquants[Math.floor(rng() * manquants.length)] : tirerPokemon(index, cible, rng);
+  return { statut: "ok", donnes, id, nouveau: ajouter(joueur, id) };
+}
+
+// Marché du jour : un Pokémon de chaque rareté, complété au tirage normal,
+// sans doublon ; trié par rareté puis numéro
+export function tirerMarche(index, config, rng = Math.random) {
+  const ids = new Set(RARETES.map((r) => tirerPokemon(index, r, rng)));
+  for (let garde = 0; ids.size < config.marche_taille && garde < 1000; garde++) ids.add(tirerPokemon(index, tirerRarete(config.poids, rng), rng));
+  const rang = (id) => RARETES.indexOf(index.rarete(id));
+  return [...ids].sort((a, b) => rang(a) - rang(b) || a - b);
+}
+
+// Pokémon du marché que le joueur peut prendre : il lui manque, et il a un
+// double de même rareté
+export const echangeables = (joueur, index, marche) => marche.filter((id) => !possede(joueur, id) && doubles(joueur, index, index.rarete(id)) > 0);
+
+// Échange du jour (mute `joueur`) : un double de même rareté contre `id`.
+// { statut: "ok" | "deja" | "absent" | "possede" | "pas_de_double", donne, id }
+export function echanger(joueur, jour, index, marche, id) {
+  if (joueur.m === jour) return { statut: "deja" };
+  if (!marche.includes(id)) return { statut: "absent" };
+  if (possede(joueur, id)) return { statut: "possede" };
+  if (!doubles(joueur, index, index.rarete(id))) return { statut: "pas_de_double" };
+  const donne = retirerUnDouble(joueur, index, index.rarete(id));
+  ajouter(joueur, id);
+  joueur.m = jour;
+  return { statut: "ok", donne, id };
+}
+
+// ── Bilan et moments forts ────────────────────────────────────────
+
+// { total, complet, special, parRarete: { r: { a: possédés, n: total, doubles } } }
+export function bilan(joueur, index) {
+  const parRarete = {};
+  let total = 0;
+  for (const r of RARETES) {
+    const ids = index.parRarete[r];
+    const a = ids.filter((id) => possede(joueur, id)).length;
+    parRarete[r] = { a, n: ids.length, doubles: doubles(joueur, index, r) };
+    total += a;
+  }
+  return { total, complet: total === NB_A_COLLECTIONNER, special: possede(joueur, ID_SPECIAL), parRarete };
+}
+
+export const manquants = (joueur, index) => RARETES.flatMap((r) => index.parRarete[r]).filter((id) => !possede(joueur, id));
+
+// Moments forts d'une action : lignes de la réponse privée et événements
+// du récap public (nouveaux légendaires, 100/150, plus qu'un Pokémon).
+// `nouveaux` : n° des Pokémon nouveaux, dans l'ordre d'obtention.
+export function momentsForts(avant, apres, nouveaux, joueur, index) {
+  const lignes = [];
+  const evenements = [];
+  let legendaires = avant.parRarete.legendaire.a;
+  for (const id of nouveaux.filter((i) => index.rarete(i) === "legendaire")) {
+    legendaires++;
+    const total = apres.parRarete.legendaire.n;
+    lignes.push(legendaires === 1 ? `🟡 **Ton premier légendaire : ${index.nom(id)} !**` : `🟡 **Légendaire n°${legendaires}/${total} : ${index.nom(id)} !**`);
+    evenements.push({ type: "legendaire", id });
+  }
+  if (avant.parRarete.rare.a === 0 && apres.parRarete.rare.a > 0) lignes.push("🔵 **Ta première rare !**");
+  for (const r of RARETES) {
+    const { n } = apres.parRarete[r];
+    if (avant.parRarete[r].a < n && apres.parRarete[r].a === n) lignes.push(`🏅 **Tous les ${INFO_RARETE[r].pluriel} sont à toi (${n}/${n}) !**`);
+  }
+  for (const p of PALIERS) {
+    if (avant.total < p && apres.total >= p) {
+      lignes.push(`🎉 **${p}/${NB_A_COLLECTIONNER} !**`);
+      if (p === 100) evenements.push({ type: "palier", valeur: p });
+    }
+  }
+  if (avant.total < NB_A_COLLECTIONNER - 1 && apres.total === NB_A_COLLECTIONNER - 1) {
+    const [dernier] = manquants(joueur, index);
+    lignes.push(`⏳ **Plus qu'un Pokémon : ${index.nom(dernier)} !**`);
+    evenements.push({ type: "presque", id: dernier });
+  }
+  return { lignes, evenements };
+}
+
+// ── Classement ────────────────────────────────────────────────────
+
+// `entrees` : [{ discordId, username, total, legendaires }] ; tri par
+// Pokémon possédés, puis légendaires, puis pseudo. Ex aequo : même total
+// et mêmes légendaires.
+export function classement(entrees) {
+  return [...entrees].sort((a, b) => b.total - a.total || b.legendaires - a.legendaires || String(a.username).localeCompare(String(b.username), "fr"));
+}
+export const memeRang = (a, b) => a.total === b.total && a.legendaires === b.legendaires;
+
+// ── Textes courts ─────────────────────────────────────────────────
+
+export const ligneRaretes = (b) => RARETES.map((r) => `${INFO_RARETE[r].emoji} ${b.parRarete[r].a}/${b.parRarete[r].n}`).join(" · ");
+export const ligneDoubles = (b) => RARETES.map((r) => `${b.parRarete[r].doubles} ${INFO_RARETE[r].emoji}`).join(" · ");
+
+// ── Encodage de la collection (URL de l'image, sans état) ─────────
+
+// 151 bits (n°1 = bit de poids fort du premier octet) en base64url : les
+// Pokémon possédés
+export function encoderBits(joueur) {
+  const octets = Buffer.alloc(Math.ceil(NB_POKEMON / 8));
+  for (let id = 1; id <= NB_POKEMON; id++) if (possede(joueur, id)) octets[(id - 1) >> 3] |= 0x80 >> ((id - 1) & 7);
+  return octets.toString("base64url");
+}
+
+// Doubles de chaque Pokémon (exemplaires - 1, plafonnés à 9) : 151
+// chiffres, « 0 » sans double
+export const encoderDoubles = (joueur) =>
+  Array.from({ length: NB_POKEMON }, (_, i) => String(Math.min(9, Math.max(0, exemplaires(joueur, i + 1) - 1)))).join("");
+
+// Tableau de 151 nombres, ou null si invalide
+export function decoderDoubles(texte) {
+  if (!new RegExp(`^[0-9]{${NB_POKEMON}}$`).test(String(texte ?? ""))) return null;
+  return [...texte].map(Number);
+}
+
+// Tableau de 151 booléens (index = n° - 1), ou null si invalide
+export function decoderBits(texte) {
+  const octets = Buffer.from(String(texte ?? ""), "base64url");
+  if (octets.length !== Math.ceil(NB_POKEMON / 8)) return null;
+  return Array.from({ length: NB_POKEMON }, (_, i) => Boolean(octets[i >> 3] & (0x80 >> (i & 7))));
+}
