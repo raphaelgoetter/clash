@@ -48,7 +48,7 @@ import { encodeCartes, encodeCollection } from "../../services/pokedexImage.js";
 import { heureCron } from "../../services/horairesCrons.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { rangExAequo } from "@clash/commun/classement.js";
-import { versV2 as versV2Commun } from "../composantsV2.js";
+import { versV2 as versV2Commun, IS_COMPONENTS_V2 } from "../composantsV2.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const POKEDEX_COLOR = 0xe3350d;
@@ -256,10 +256,18 @@ export async function annoncerVictoire(espace, discordId, joueur) {
 
 // ── Interactions ──────────────────────────────────────────────────
 
+// Réponses (éphémères, /pokemon) en Components V2 : l'image s'y affiche
+// bien plus grande qu'en embed. Vues écrites comme des embeds, converties ici.
+export function enV2({ content = "", embeds = [], components = [] }) {
+  if (embeds.length) return versV2(embeds, components);
+  return { flags: IS_COMPONENTS_V2, components: [{ type: 10, content: content || "…" }, ...components] };
+}
+
 async function patchOriginal(webhookUrl, payload) {
   if (!webhookUrl) return;
   try {
-    await fetchDiscord(`${webhookUrl}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const res = await fetchDiscord(`${webhookUrl}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(enV2(payload)) });
+    if (!res.ok) console.error(`[Pokédex] PATCH refusé (${res.status}) :`, (await res.text().catch(() => "")).slice(0, 300));
   } catch (err) {
     console.error("[Pokédex] Échec PATCH:", err.message);
   }

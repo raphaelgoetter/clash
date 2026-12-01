@@ -29,7 +29,7 @@ export const NB_A_COLLECTIONNER = 150;
 export const ID_SPECIAL = 151; // Mew, offert à qui complète le Pokédex
 export const PALIERS = [50, 100, 140];
 // Grille de la collection (planches pré-rendues par l'outil du catalogue)
-export const PLANCHE = { colonnes: 10, cellule: 56, marge: 3 };
+export const PLANCHE = { colonnes: 15, cellule: 64, marge: 4 };
 
 // ── Catalogue ─────────────────────────────────────────────────────
 

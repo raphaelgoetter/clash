@@ -1,10 +1,10 @@
 // ============================================================
-// pokedexImage.js — Images du Pokédex, 600 px de large, style sombre :
+// pokedexImage.js — Images du Pokédex, style sombre :
 // - cartes : 1 à 5 Pokémon (capture, Transformer, échange, marché du
 //   jour), liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
-//   pour un double ;
+//   pour un double (600 px de large) ;
 // - collection : grille des 150 Pokémon (possédés en couleur, manquants
-//   en silhouette) et Mew. Deux planches pré-rendues (couleur et
+//   en silhouette) et Mew, en paysage (15 × 10, 1 000 px). Deux planches pré-rendues (couleur et
 //   silhouettes, jeux/outils/pokedex/genererCatalogue.mjs) : la planche
 //   couleur n'est visible que dans les cases possédées (clipPath), soit
 //   deux images à décoder au lieu de 150.
@@ -83,6 +83,20 @@ const ART = 150;
 const PAR_LIGNE = 3;
 const GAP = 16;
 
+// Nom de Pokémon (24 px). ♀ et ♂ (Nidoran) n'existent dans aucune police
+// embarquée : symbole dessiné à droite du nom.
+function texteNom(cx, y, nom, couleur) {
+  const r = /^(.*)([♀♂])$/u.exec(nom);
+  if (!r) return texte(cx, y, tronquer(nom, 11), { taille: 24, couleur });
+  const sx = cx + 26;
+  const trait = `stroke="${couleur}" stroke-width="3.2" stroke-linecap="round" fill="none"`;
+  const symbole =
+    r[2] === "♀"
+      ? `<circle cx="${sx + 8}" cy="${y - 15}" r="6.5" ${trait}/><path d="M${sx + 8} ${y - 8.5}V${y + 1}M${sx + 3.5} ${y - 3}H${sx + 12.5}" ${trait}/>`
+      : `<circle cx="${sx + 7}" cy="${y - 7}" r="6.5" ${trait}/><path d="M${sx + 11.6} ${y - 11.6}L${sx + 17} ${y - 17}M${sx + 11} ${y - 17}H${sx + 17}V${y - 11}" ${trait}/>`;
+  return texte(cx + 22, y, r[1], { taille: 24, couleur, ancre: "end" }) + symbole;
+}
+
 // `cartes` : [{ id, etat, nom, rarete, dataUrl }]
 export function buildCartesSvg(cartes) {
   const lignes = Math.ceil(cartes.length / PAR_LIGNE);
@@ -98,7 +112,7 @@ export function buildCartesSvg(cartes) {
     const double = c.etat === "double";
     s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="${CASE}" stroke="${double ? BORD : couleur}" stroke-width="${double ? 2 : 4}"/>`;
     s += `<image x="${x + (CARTE_W - ART) / 2}" y="${y + 12}" width="${ART}" height="${ART}" href="${c.dataUrl}"${double ? ` opacity="0.4"` : ""}/>`;
-    s += texte(x + CARTE_W / 2, y + CARTE_H - 26, tronquer(c.nom, 11), { taille: 24, couleur: double ? GRIS_TEXTE : BLANC });
+    s += texteNom(x + CARTE_W / 2, y + CARTE_H - 26, c.nom, double ? GRIS_TEXTE : BLANC);
     if (c.etat === "nouveau") {
       s += `<rect x="${x + 8}" y="${y + 8}" width="122" height="34" rx="17" fill="${couleur}"/>`;
       s += texte(x + 69, y + 33, "Nouveau", { taille: 24, couleur: FOND });
@@ -109,34 +123,39 @@ export function buildCartesSvg(cartes) {
 
 // ── Collection ────────────────────────────────────────────────────
 
-const ENTETE = 168;
-const MEW = 120;
+// Format paysage, 15 colonnes × 10 lignes : 1 000 px de large, donc aucun
+// texte sous 40 px (24 px sur 600 px de large, lisible sur mobile)
+const MARGE_C = 20;
+const ENTETE = 200;
+const MEW = 164;
+export const LARGEUR_COLLECTION = PLANCHE.colonnes * PLANCHE.cellule + 2 * MARGE_C;
 
 // `possedes` : 151 booléens ; `doubles` : 151 nombres ; `raretes` :
-// rareté par n° ; images : data URL. Pastille « +N » en coin : N doubles.
+// rareté par n° ; images : data URL. « +N » en bas à droite, sans fond : N doubles.
 export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planche, silhouettes, mew }) {
   const { colonnes, cellule } = PLANCHE;
+  const L = LARGEUR_COLLECTION;
   const lignes = Math.ceil(NB_A_COLLECTIONNER / colonnes);
-  const x0 = (W - colonnes * cellule) / 2;
+  const x0 = MARGE_C;
   const y0 = ENTETE;
-  const H = y0 + lignes * cellule + 20;
+  const H = y0 + lignes * cellule + MARGE_C;
   const total = possedes.slice(0, NB_A_COLLECTIONNER).filter(Boolean).length;
   const aMew = possedes[ID_SPECIAL - 1];
 
-  let s = texte(24, 56, "Pokédex", { taille: 44, ancre: "start" });
-  s += texte(24, 96, `${tronquer(nom || "Dresseur", 18)} · ${total}/${NB_A_COLLECTIONNER}`, { taille: 28, couleur: total === NB_A_COLLECTIONNER ? ROSE : GRIS_TEXTE, ancre: "start" });
+  let s = texte(28, 76, "Pokédex", { taille: 64, ancre: "start" });
+  s += texte(28, 130, `${tronquer(nom || "Dresseur", 22)} · ${total}/${NB_A_COLLECTIONNER}`, { taille: 44, couleur: total === NB_A_COLLECTIONNER ? ROSE : GRIS_TEXTE, ancre: "start" });
   // Raretés : pastille de couleur et compte
   RARETES.forEach((r, i) => {
     const ids = Object.keys(raretes).filter((id) => raretes[id] === r).map(Number);
     const a = ids.filter((id) => possedes[id - 1]).length;
-    const x = 24 + i * 108;
-    s += `<circle cx="${x + 10}" cy="${134}" r="10" fill="${INFO_RARETE[r].couleur}"/>`;
-    s += texte(x + 26, 143, `${a}/${ids.length}`, { taille: 24, couleur: BLANC, ancre: "start" });
+    const x = 28 + i * 190;
+    s += `<circle cx="${x + 16}" cy="${170}" r="16" fill="${INFO_RARETE[r].couleur}"/>`;
+    s += texte(x + 42, 184, `${a}/${ids.length}`, { taille: 40, couleur: BLANC, ancre: "start" });
   });
   // Mew : en couleur une fois offert, en silhouette sinon
-  const mx = W - 24 - MEW;
-  s += `<rect x="${mx}" y="${20}" width="${MEW}" height="${MEW}" rx="18" fill="${aMew ? "#3b1d33" : CASE}" stroke="${aMew ? ROSE : BORD}" stroke-width="3"/>`;
-  s += `<image x="${mx + 10}" y="${30}" width="${MEW - 20}" height="${MEW - 20}" href="${mew}"${aMew ? "" : ` filter="url(#silhouette)"`}/>`;
+  const mx = L - MARGE_C - MEW;
+  s += `<rect x="${mx}" y="${16}" width="${MEW}" height="${MEW}" rx="22" fill="${aMew ? "#3b1d33" : CASE}" stroke="${aMew ? ROSE : BORD}" stroke-width="4"/>`;
+  s += `<image x="${mx + 12}" y="${28}" width="${MEW - 24}" height="${MEW - 24}" href="${mew}"${aMew ? "" : ` filter="url(#silhouette)"`}/>`;
 
   // Fond des cases : teinte de la rareté si possédé
   let fonds = "";
@@ -145,7 +164,7 @@ export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planc
     const x = x0 + ((id - 1) % colonnes) * cellule;
     const y = y0 + Math.floor((id - 1) / colonnes) * cellule;
     const a = possedes[id - 1];
-    fonds += `<rect x="${x + 1}" y="${y + 1}" width="${cellule - 2}" height="${cellule - 2}" rx="8" fill="${a ? INFO_RARETE[raretes[id]]?.couleur ?? CASE : CASE}"${a ? ` fill-opacity="0.3"` : ""}/>`;
+    fonds += `<rect x="${x + 2}" y="${y + 2}" width="${cellule - 4}" height="${cellule - 4}" rx="10" fill="${a ? INFO_RARETE[raretes[id]]?.couleur ?? CASE : CASE}"${a ? ` fill-opacity="0.3"` : ""}/>`;
     if (a) clips += `<rect x="${x}" y="${y}" width="${cellule}" height="${cellule}"/>`;
   }
   const largeur = colonnes * cellule;
@@ -161,26 +180,26 @@ export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planc
     if (!n) continue;
     const x = x0 + ((id - 1) % colonnes) * cellule;
     const y = y0 + Math.floor((id - 1) / colonnes) * cellule;
-    s += `<rect x="${x + cellule - 36}" y="${y - 2}" width="38" height="28" rx="14" fill="${BLANC}" stroke="${FOND}" stroke-width="2.5"/>`;
-    s += texte(x + cellule - 17, y + 20, `+${n}`, { taille: 24, couleur: FOND });
+    // Sans fond : texte blanc cerné de noir (lisible sur toute case)
+    s += `<text x="${x + cellule - 3}" y="${y + cellule - 4}" text-anchor="end" font-size="30" fill="${BLANC}" stroke="#000000" stroke-width="6" stroke-linejoin="round" paint-order="stroke">+${n}</text>`;
   }
   const defs = `<defs><filter id="silhouette" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.28  0 0 0 0 0.40  0 0 0 1 0"/></filter></defs>`;
-  return cadre(H, defs + s);
+  return cadre(H, defs + s, L);
 }
 
 // ── Rendu ─────────────────────────────────────────────────────────
 
-function cadre(H, contenu) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_FAMILY}" font-weight="700">
-  <rect width="${W}" height="${H}" fill="${FOND}"/>
+function cadre(H, contenu, L = W) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${H}" viewBox="0 0 ${L} ${H}" font-family="${FONT_FAMILY}" font-weight="700">
+  <rect width="${L}" height="${H}" fill="${FOND}"/>
   ${contenu}
 </svg>`;
 }
 
-async function rendre(svg) {
+async function rendre(svg, L = W) {
   const fontPaths = await readGameFontPaths();
   const rendu = new Resvg(svg, {
-    fitTo: { mode: "width", value: W },
+    fitTo: { mode: "width", value: L },
     font: { fontFiles: fontPaths, loadSystemFonts: false, defaultFontFamily: FONT_FAMILY },
   }).render();
   return { buffer: rendu.asPng(), mimeType: "image/png" };
@@ -201,5 +220,5 @@ export async function getCollectionImage({ possedes, doubles, nom }, index) {
     lireGrand(ID_SPECIAL),
   ]);
   const raretes = Object.fromEntries([...index.parId.values()].map((p) => [p.id, p.rarete]));
-  return rendre(buildCollectionSvg({ possedes, doubles, nom, raretes, planche, silhouettes, mew }));
+  return rendre(buildCollectionSvg({ possedes, doubles, nom, raretes, planche, silhouettes, mew }), LARGEUR_COLLECTION);
 }

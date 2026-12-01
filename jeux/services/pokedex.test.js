@@ -14,7 +14,8 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, heurePublication, lignesRecap, lignesTop, buildResume } from "../discord/handlers/pokedex.js";
+import { postPokedex, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
+import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
@@ -42,6 +43,17 @@ test("récap et top : pseudos sans mention, rang au point échappé", () => {
     5,
   );
   assert.deepEqual(top, ["1\\. A : 90/150 (🟡 2)", "1\\. B : 90/150 (🟡 2)", "3\\. C : 12/150"]);
+});
+
+test("réponses en Components V2 (image en grand) ; ♀ et ♂ dessinés, jamais écrits", () => {
+  const v2 = enV2({ embeds: [{ title: "T", description: "D", image: { url: "https://x/i.png" } }], components: [] });
+  assert.equal(v2.flags, 1 << 15);
+  assert.equal(v2.content, undefined);
+  assert.ok(JSON.stringify(v2).includes('"type":12'), "galerie");
+  assert.equal(enV2({ content: "Fini" }).components[0].content, "Fini");
+  const svg = buildCartesSvg([{ id: 29, etat: "nouveau", nom: "Nidoran♀", rarete: "commun", dataUrl: "" }]);
+  assert.ok(!svg.includes("♀"));
+  assert.ok(svg.includes(">Nidoran<"));
 });
 
 if (Redis.isFake) {
