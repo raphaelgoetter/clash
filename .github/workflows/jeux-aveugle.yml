@@ -9,8 +9,11 @@ on:
   # (jamais d'heure ronde), voir jeux/docs/jeux-speciaux.md, « Crons GitHub Actions ».
   # L'orchestrateur choisit le jeu actif du mois (jeux/services/refonte.js)
   # et poste le récap de fin de saison du jeu qui se termine, le cas échéant.
-  schedule:
-    - cron: "2 18 * * 1"
+  # EN PAUSE jusqu'à la migration de Kévina vers son nouveau serveur
+  # (jeux/docs/mini-jeux.md, « Pause des mini-jeux hebdomadaires ») :
+  # décommenter les deux lignes suivantes pour reprendre.
+  # schedule:
+  #   - cron: "2 18 * * 1"
   workflow_dispatch: {}
 
 jobs:

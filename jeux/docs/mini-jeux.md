@@ -20,6 +20,15 @@ Cinq groupes ; chacun fait tourner **un seul jeu par saison** (voir « Saison et
 
 Tous les groupes publient entre 18:02 et 18:10 UTC (une minute paire distincte par groupe, jamais l'heure ronde), soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
 
+### Pause des mini-jeux hebdomadaires
+
+Les 5 groupes sont **en pause** jusqu'à la migration de Kévina vers son nouveau serveur : le `schedule` de chaque workflow du tableau ci-dessus est commenté (seul `workflow_dispatch` reste, pour un lancement manuel). Pendant la pause :
+
+- aucune nouvelle manche ni récap de fin de saison n'est publié ; les dernières manches publiées restent jouables ;
+- les tampons « jeux » et « manches » du passeport (`jeux/docs/passeport-boss.md`) ne peuvent plus être validés, donc aucun passeport complet ni Boss pour les saisons concernées.
+
+Reprise : décommenter le `schedule` des 5 workflows. L'alternance reprend d'elle-même selon la saison en cours (`getRefonteGame`). Sur une base Redis neuve, aucun récap n'est posté (`<groupe>:last_season_id` absent) ; sur la base actuelle, supprimer les 5 clés `<groupe>:last_season_id` avant la reprise, sinon le premier passage poste le récap de la dernière saison jouée avant la pause.
+
 - Les clés de groupe et `<groupe>:last_season_id` sont des identifiants techniques historiques ; seul le libellé est affiché (`groupLabel`, utilisé par `/mini-jeux-history`).
 - Trivia et Zoom (sous le nom Zoom carte) ont tourné dans d'autres groupes avant novembre 2026 et y gardent leurs résultats : `/mini-jeux` n'attribue une manche à un groupe que si le jeu y était actif pour la saison de la manche (`state.seasonId`), et `/mini-jeux-history` range leurs résultats selon la saison de la manche (`splitAtClash`) : ancien groupe avant la bascule, « 🧐 Curiosités » ensuite. Leur jour de publication dépend aussi de la saison (`publicationWeekday`, `jeuxclash.js`). Zoom truc (décembre, février…) et Zoom logo (novembre, janvier…) ne tombent jamais le même mois. Une manche plus ancienne que la saison précédente n'est jamais affichée comme en cours (`resolvePairGame`).
 - Remplacement d'un jeu de paire (`REMPLACEMENTS`, `refonte.js`) : à partir de sa saison, le nouveau jeu prend la place de l'ancien dans l'alternance (`getRefonteGame`, `getWiredGame`) ; l'ancien garde ses saisons passées (récap, historique). Sékoidon remplace ainsi le Trivia à partir de janvier 2027 (saison 140) ; le Trivia garde novembre 2026.
