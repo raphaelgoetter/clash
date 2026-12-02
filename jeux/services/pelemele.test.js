@@ -109,15 +109,15 @@ async function main() {
 
   // Thèmes : alternance d'une manche à l'autre ; après une manche sans thème
   // ou d'un thème retiré (Pokémon), on repart du premier
-  assert.deepStrictEqual(THEME_ORDER, ["capitales", "fruitslegumes", "animaux"]);
-  assert.strictEqual(nextTheme(null), "capitales");
-  assert.strictEqual(nextTheme({ seedKey: "Archer Queen" }), "capitales");
-  assert.strictEqual(nextTheme({ theme: "pokemon" }), "capitales");
-  assert.strictEqual(nextTheme({ theme: "capitales" }), "fruitslegumes");
-  assert.strictEqual(nextTheme({ theme: "fruitslegumes" }), "animaux");
-  assert.strictEqual(nextTheme({ theme: "animaux" }), "capitales");
+  assert.deepStrictEqual(THEME_ORDER, ["animaux", "fruitslegumes", "capitales"]);
+  assert.strictEqual(nextTheme(null), "animaux");
+  assert.strictEqual(nextTheme({ seedKey: "Archer Queen" }), "animaux");
+  assert.strictEqual(nextTheme({ theme: "pokemon" }), "animaux");
+  assert.strictEqual(nextTheme({ theme: "animaux" }), "fruitslegumes");
+  assert.strictEqual(nextTheme({ theme: "fruitslegumes" }), "capitales");
+  assert.strictEqual(nextTheme({ theme: "capitales" }), "animaux");
   assert.strictEqual(themeOf({}), null);
-  assert.strictEqual(isPlayableTheme({ theme: "capitales" }), true);
+  assert.strictEqual(isPlayableTheme({ theme: "animaux" }), true);
   assert.strictEqual(isPlayableTheme({ theme: "pokemon" }), false);
   assert.strictEqual(isPlayableTheme({}), false);
 

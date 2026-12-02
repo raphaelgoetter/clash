@@ -48,7 +48,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // - fruitslegumes : fruits et légumes courants au singulier, sans herbes
 //   aromatiques, épices, céréales ni champignons ;
 // - animaux : animaux courants, un nom usuel par espèce, au singulier.
-export const THEME_ORDER = ["capitales", "fruitslegumes", "animaux"];
+export const THEME_ORDER = ["animaux", "fruitslegumes", "capitales"];
 const THEME_FILES = { capitales: "capitales.json", fruitslegumes: "fruitslegumes.json", animaux: "animaux.json" };
 
 // Thème d'une manche (null pour une manche antérieure aux thèmes).
