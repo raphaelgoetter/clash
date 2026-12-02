@@ -49,6 +49,7 @@ export const ROUTE_PAR_FAMILLE = {
   frame: "miniJeux",
   synopsis: "miniJeux",
   platpays: "miniJeux",
+  cachecache: "miniJeux",
   concept: "miniJeux",
   zoom: "miniJeux",
   zoom2: "miniJeux",

@@ -99,6 +99,11 @@
     "platpays:public:dry": "node jeux/scripts/postPlatPays.js --public --dry-run",
     "platpays:reset": "node jeux/scripts/resetPlatPays.js",
     "platpays:scores": "node jeux/scripts/mancheScores.js platpays",
+    "cachecache:test": "node jeux/scripts/postCacheCache.js --force",
+    "cachecache:test:dry": "node jeux/scripts/postCacheCache.js --dry-run",
+    "cachecache:public": "node jeux/scripts/postCacheCache.js --public",
+    "cachecache:public:dry": "node jeux/scripts/postCacheCache.js --public --dry-run",
+    "cachecache:reset": "node jeux/scripts/resetCacheCache.js",
     "visuels:test": "node jeux/scripts/postJeuxVisuels.js",
     "visuels:test:dry": "node jeux/scripts/postJeuxVisuels.js --dry-run",
     "visuels:public": "node jeux/scripts/postJeuxVisuels.js --public",
@@ -224,7 +229,9 @@
     "meow:status": "node jeux/scripts/meowStatus.js",
     "meow:reset": "node jeux/scripts/resetMeow.js",
     "meow:reset:manches": "node jeux/scripts/resetMeow.js --manches",
-    "test": "node --import @clash/commun/testing/registerFakeRedis.js --test \"backend/**/*.test.js\" \"jeux/**/*.test.js\" \"packages/**/*.test.js\""
+    "test": "node --import @clash/commun/testing/registerFakeRedis.js --test \"backend/**/*.test.js\" \"jeux/**/*.test.js\" \"packages/**/*.test.js\"",
+    "test:trustroyale": "node --import @clash/commun/testing/registerFakeRedis.js --test \"backend/**/*.test.js\" \"packages/**/*.test.js\"",
+    "test:jeux": "node --import @clash/commun/testing/registerFakeRedis.js --test \"jeux/**/*.test.js\" \"packages/**/*.test.js\""
   },
   "dependencies": {
     "@clash/clash-royale": "*",

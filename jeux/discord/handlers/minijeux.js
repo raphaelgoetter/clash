@@ -1,7 +1,7 @@
 // ============================================================
 // minijeux.js — Handler Discord pour /mini-jeux : état des lieux des 5
 // groupes de mini-jeux hebdomadaires (deux jeux en alternance chacun, voir
-// refonte.js), du jeu spécial actuellement actif (Robinson, Goblin Hunters,
+// refonte.js) et de Cache-cache (jeudi, hors paires), du jeu spécial actuellement actif (Robinson, Goblin Hunters,
 // Blackjack, Pont du Troll, Le Coffre, Mario Clash, Gobelet ou Meow ; Qui
 // est-ce ? archivé) et des duels.
 // Lecture seule, aucune écriture Redis.
@@ -19,6 +19,7 @@ import * as frameSvc from "../../services/frames.js";
 import * as zoomSvc from "../../services/zoom.js";
 import * as zoom2Svc from "../../services/zoom2.js";
 import * as platPaysSvc from "../../services/platpays.js";
+import * as cacheCacheSvc from "../../services/cachecache.js";
 import * as peleMeleSvc from "../../services/pelemele.js";
 import * as triviaSvc from "../../services/trivia.js";
 import * as triviaGeekSvc from "../../services/triviageek.js";
@@ -288,6 +289,20 @@ function resolveActiveCultureGame() {
 
 function resolveActiveClashGame() {
   return resolvePairGame(CLASH_GAMES, getClashSeasonId, (id) => getWiredGame("clash", id, getActiveClashGame(id)), null);
+}
+
+// 🫣 Cache-cache (jeudi) : hors paires, toujours affiché ; manche retenue
+// seulement si elle court sur le salon public.
+const CACHECACHE_WEEKDAY = 4;
+async function resolveCacheCacheGame() {
+  const state = await cacheCacheSvc.readState();
+  return {
+    title: "🫣 Cache-cache",
+    svc: cacheCacheSvc,
+    gameKey: "cachecache",
+    state: state && state.channelId === PUBLIC_CHANNEL_ID ? state : null,
+    next: null,
+  };
 }
 
 // Un seul actif à la fois par convention (voir les gardes-fous "wrongChannel"
@@ -664,12 +679,13 @@ function buildCountdownBar(daysUntil) {
 // la plus proche — même ordre pour /mini-jeux et pour le bouton "Ma
 // participation".
 async function resolveRegularGames(now) {
-  const [aveugleGame, visuelsGame, lettresGame, cultureGame, clashGame] = await Promise.all([
+  const [aveugleGame, visuelsGame, lettresGame, cultureGame, clashGame, cacheCacheGame] = await Promise.all([
     resolveActiveAveugleGame(),
     resolveActiveVisuelsGame(),
     resolveActiveLettresGame(),
     resolveActiveCultureGame(),
     resolveActiveClashGame(),
+    resolveCacheCacheGame(),
   ]);
   const games = [
     { key: "aveugle", weekday: 1, ...aveugleGame },
@@ -677,6 +693,7 @@ async function resolveRegularGames(now) {
     { key: "lettres", weekday: 6, ...lettresGame },
     { key: "culture", weekday: 3, ...cultureGame },
     ...(clashGame ? [{ key: "clash", weekday: CLASH_WEEKDAY, ...clashGame }] : []),
+    { key: "cachecache", weekday: CACHECACHE_WEEKDAY, ...cacheCacheGame },
   ]
     // Groupe Clash pas encore lancé alors que son jeu court encore dans son
     // ancien groupe : une seule ligne pour ce jeu, dont la fin tombe le jour
@@ -699,7 +716,9 @@ async function buildRegularGamesBlock(now) {
       return `${index + 1}. **${entry.title}** *(jamais lancé, ${formatNextLaunchLabel(entry.daysUntil)})*`;
     }
     const relay = entry.next ? `, puis ${entry.next.title}` : "";
-    const header = `${index + 1}. **${entry.title}** (${formatEndLabel(entry.daysUntil)}${relay})`;
+    // Cache-cache : manche close dès que le nombre est trouvé
+    const trouve = entry.key === "cachecache" && entry.state.trouve ? ", trouvé !" : "";
+    const header = `${index + 1}. **${entry.title}** (${formatEndLabel(entry.daysUntil)}${relay}${trouve})`;
     return `${header}\n${buildCountdownBar(entry.daysUntil)}`;
   });
 
@@ -823,7 +842,15 @@ async function hasPlayedRound(svc, gameId, discordId) {
     : false;
 }
 
+// Cache-cache : pas de score, seulement le nombre d'essais du joueur
+async function buildCacheCacheParticipationLine(game, discordId) {
+  if (!game.state) return `➖ **${game.title}** : pas encore de manche`;
+  const n = (await cacheCacheSvc.essaisDuJoueur(game.state.gameId, discordId)).length;
+  return `${n > 0 ? "✅" : "❌"} **${game.title}** · ${n} essai${n > 1 ? "s" : ""}`;
+}
+
 async function buildRegularParticipationLine(game, discordId) {
+  if (game.key === "cachecache") return buildCacheCacheParticipationLine(game, discordId);
   const { svc, seasonId, state } = game;
   // Score de la saison de la manche en cours (peut être la saison
   // précédente pendant la relève d'une paire en alternance, voir

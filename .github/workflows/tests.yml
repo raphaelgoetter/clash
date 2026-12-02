@@ -1,4 +1,4 @@
-name: Tests
+name: Tests TrustRoyale
 
 permissions:
   contents: read
@@ -6,13 +6,24 @@ permissions:
 on:
   # Aucun secret : les tests tournent sur le Redis en mémoire
   # (packages/commun/testing/fakeRedis.js), jamais sur l'Upstash de prod.
+  # Tests des jeux : tests-jeux.yml (lancé seulement si les jeux sont touchés).
   push:
     branches: [main]
-  pull_request: {}
+    paths-ignore:
+      - "jeux/**"
+      - "outils/**"
+      - "temp/**"
+      - "**/*.md"
+  pull_request:
+    paths-ignore:
+      - "jeux/**"
+      - "outils/**"
+      - "temp/**"
+      - "**/*.md"
   workflow_dispatch: {}
 
 jobs:
-  tests:
+  tests-trustroyale:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -30,4 +41,4 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm test
+        run: npm run test:trustroyale

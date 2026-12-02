@@ -8,8 +8,8 @@ Bouton « 🛂 Mon passeport » de `/mini-jeux` (`custom_id: minijeux_participat
 
 - **Cette semaine** : une ligne par mini-jeu hebdomadaire actif : ✅ (interaction avec la manche en cours : tentative, indice ou réponse, trouvée ou non) / ❌, puis score et rang de saison (« 0 pt » sans rang tant qu'aucune manche n'est trouvée) ; ➖ sans manche. Pas de jeu spécial.
 - **Tampons de la saison** (saison = mois calendaire, heure de Paris) :
-  1. jouer à `OBJECTIFS.jeux` (4) mini-jeux hebdomadaires différents ;
-  2. jouer `OBJECTIFS.manches` (10) manches hebdomadaires ;
+  1. jouer à `OBJECTIFS.jeux` (5) mini-jeux hebdomadaires différents (Cache-cache compris) ;
+  2. jouer `OBJECTIFS.manches` (12) manches hebdomadaires (une manche de Cache-cache compte une fois, quel que soit le nombre d'essais) ;
   3. battre Kévina `OBJECTIFS.kevina` (2) fois en duel (mode contre Kévina seulement) ;
   4. participer à un jeu spécial ; validé d'office si aucun jeu spécial n'a eu de participant dans le mois, **une fois le mois fini** seulement (un jeu peut encore commencer).
   5. **quête du mois** : gagner un duel du jeu du mois, contre Kévina ou en 1v1 (une entente en 1v1 est acceptée, l'enjeu n'est qu'un tampon). `queteDuMois(seasonId)` fait tourner `QUETES_DU_MOIS` dans l'ordre (novembre 2026 = Frise, puis Punto, Quatre à la suite, Bang!, Potato, Petit Bac, Pendu en 1v1) ; seulement des duels où la victoire est nette (pas Blackjack ni Gobelet). Lit les champs `bot:<jeu>` et `pvp:<jeu>` du registre des duels.

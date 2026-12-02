@@ -204,6 +204,7 @@ code {
 .jour-lundi .jour-nom { color: var(--violet); }
 .jour-mardi .jour-nom { color: var(--corail); }
 .jour-mercredi .jour-nom { color: var(--jaune); }
+.jour-jeudi .jour-nom { color: var(--texte); }
 .jour-vendredi .jour-nom { color: var(--bleu); }
 .jour-samedi .jour-nom { color: var(--vert); }
 

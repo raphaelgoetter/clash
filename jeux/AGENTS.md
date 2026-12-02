@@ -4,7 +4,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 
 ## Périmètre fermé
 
-10 mini-jeux hebdomadaires (5 paires, alternance mensuelle), 9 duels, 8 jeux spéciaux sur 7 jours, 1 jeu quotidien (Pokédex), passeport mensuel avec Boss. Liste : `jeux/CONTRIBUTING.md`, « Périmètre stabilisé ».
+11 mini-jeux hebdomadaires (5 paires en alternance mensuelle, plus Cache-cache le jeudi, hors paires), 9 duels, 8 jeux spéciaux sur 7 jours, 1 jeu quotidien (Pokédex), passeport mensuel avec Boss. Liste : `jeux/CONTRIBUTING.md`, « Périmètre stabilisé ».
 
 - Ne jamais proposer un jeu en plus : une idée de jeu en **remplace** un du même type (sauf exception décidée par l'utilisateur).
 - Tout jeu suit le fonctionnement commun de son type (mêmes verrous, mêmes textes, mêmes scripts) ; un écart se justifie dans la section du jeu.
@@ -25,7 +25,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 
 ## Crons
 
-- Jeux spéciaux, Pokédex et Boss : de 7:02 à 7:20 UTC, une minute paire distincte chacun. Mini-jeux hebdomadaires : de 18:02 à 18:10 UTC, une minute par groupe. Jamais d'heure ronde, jamais deux crons sur la même minute.
+- Jeux spéciaux, Pokédex et Boss : de 7:02 à 7:20 UTC, une minute paire distincte chacun. Mini-jeux hebdomadaires : de 18:02 à 18:12 UTC, une minute par groupe. Jamais d'heure ronde, jamais deux crons sur la même minute.
 - Les heures montrées aux joueurs sont calculées en heure de Paris (été/hiver) depuis l'heure UTC du cron, jamais écrites en dur.
 
 ## Textes joueurs

@@ -358,9 +358,10 @@ Vérification de signature, lecture du corps brut et liste blanche des serveurs 
 
 #### Déploiements Vercel séparés
 
-- **`trustroyale`** (racine du dépôt, `vercel.json`) ne charge aucun fichier de `jeux/`. Son `ignoreCommand` saute le build quand le push ne touche que `jeux/`, `.github/`, `temp/`, `outils/`, `scripts/` ou des fichiers `.md` (comparaison avec `VERCEL_GIT_PREVIOUS_SHA` ; build si la comparaison est impossible). ⚠️ Un nouveau dossier lu au runtime par TrustRoyale ne doit pas tomber dans ces exclusions.
+- **`trustroyale`** (racine du dépôt, `vercel.json`) ne charge aucun fichier de `jeux/`. Son `ignoreCommand` saute le build quand le push ne touche que `jeux/`, `.github/`, `temp/`, `outils/`, `scripts/`, des fichiers `.md` ou `*.test.js`, `packages/commun/testing/` ou le `package.json` racine (comparaison avec `VERCEL_GIT_PREVIOUS_SHA` ; build si la comparaison est impossible). Un changement de dépendances modifie aussi `package-lock.json`, qui reste surveillé. ⚠️ Un nouveau dossier lu au runtime par TrustRoyale ne doit pas tomber dans ces exclusions ; un changement du `package.json` racine qui touche le runtime (hors scripts et dépendances) demande un redéploiement manuel.
 - **`kevina`** (dossier racine `jeux/`, `jeux/vercel.json`) ne se construit que si le push touche `jeux/`, `packages/` ou les `package*.json` racine (réglage du projet sur Vercel).
-- Un changement dans `packages/` ou le `package.json` racine (dont les scripts npm des jeux) déclenche les deux builds.
+- Un changement dans `packages/` (hors tests) ou dans `package-lock.json` déclenche les deux builds ; un changement du seul `package.json` racine (scripts npm des jeux) ne construit que `kevina`.
+- Tests GitHub Actions séparés sur le même découpage : `tests.yml` (`npm run test:trustroyale` : `backend/` et `packages/`, sauté si le push ne touche que `jeux/`, `outils/`, `temp/` ou des `.md`) et `tests-jeux.yml` (`npm run test:jeux` : `jeux/` et `packages/`, lancé seulement si le push touche `jeux/`, `packages/` ou les `package*.json` racine). `npm test` lance toujours tout en local.
 - Anciennes URL d'images des jeux sur `trustroyale.vercel.app` (`/images/<jeu>/…`, `/api/<jeu>/…`, messages Discord d'avant la séparation) : redirections permanentes vers `kevina-jeux.vercel.app` dans `vercel.json`. Un jeu qui ajoute un préfixe `/api/<jeu>/` n'a pas à y être ajouté (ses messages pointent déjà vers `kevina`).
 
 ### Organisation des fichiers

@@ -21,11 +21,12 @@ assert.strictEqual(queteDuMois(138).jeu, "frise");
 assert.strictEqual(queteDuMois(139).jeu, "punto");
 assert.strictEqual(queteDuMois(138 + QUETES_DU_MOIS.length).jeu, "frise");
 assert.strictEqual(queteDuMois(137).jeu, QUETES_DU_MOIS.at(-1).jeu);
-// 4 jeux différents, mais 4 manches seulement
-assert.deepStrictEqual(valides({ manches: ["frame:1", "concept:2", "zoom2:3", "trivia:4"] }).slice(0, 2), [true, false]);
-// 10 manches d'un même jeu : un seul jeu différent
-const dixFrames = Array.from({ length: 10 }, (_, i) => `frame:${i}`);
-assert.deepStrictEqual(valides({ manches: dixFrames }).slice(0, 2), [false, true]);
+// 5 jeux différents, mais 5 manches seulement
+assert.deepStrictEqual(valides({ manches: ["frame:1", "concept:2", "zoom2:3", "trivia:4", "cachecache:5"] }).slice(0, 2), [true, false]);
+// 12 manches d'un même jeu : un seul jeu différent
+const douzeFrames = Array.from({ length: 12 }, (_, i) => `frame:${i}`);
+assert.deepStrictEqual(valides({ manches: douzeFrames }).slice(0, 2), [false, true]);
+assert.deepStrictEqual(valides({ manches: douzeFrames.slice(1) }).slice(0, 2), [false, false]);
 assert.strictEqual(valides({ victoiresKevina: 1 })[2], false);
 assert.strictEqual(valides({ victoiresKevina: 2 })[2], true);
 // Jeu spécial : joué, ou aucun dans le mois une fois le mois fini
@@ -92,9 +93,9 @@ if (Redis.isFake) {
     }
     return n;
   };
-  const jeux = ["frame", "concept", "zoom2", "trivia"];
+  const jeux = ["frame", "concept", "zoom2", "trivia", "cachecache"];
   // Joueur 20 complet avant l'index (registre écrit à la main) : amorçage
-  await redis.sadd("passeport:141:20:manches", ...Array.from({ length: 10 }, (_, i) => `${jeux[i % 4]}:m${i}`));
+  await redis.sadd("passeport:141:20:manches", ...Array.from({ length: 12 }, (_, i) => `${jeux[i % 5]}:m${i}`));
   await redis.hset("passeport:141:20:duels", { bot: "2", "bot:grille": "1" });
   await redis.sadd("passeport:141:20:speciaux", "meow");
   await redis.sadd("passeport:141:speciaux", "meow");
@@ -102,7 +103,7 @@ if (Redis.isFake) {
   assert.deepStrictEqual(await lirePasseportsComplets(141, { now: fevrier }), [{ discordId: "20", pseudo: "" }]);
 
   // Joueur 21 : indexé par les écritures dès qu'il devient complet
-  for (let i = 0; i < 10; i++) await noterManche("21", jeux[i % 4], `m${i}`, fevrier);
+  for (let i = 0; i < 12; i++) await noterManche("21", jeux[i % 5], `m${i}`, fevrier);
   await noterVictoireDuel("21", "grille", "bot", fevrier);
   await noterVictoireDuel("21", "quatre", "bot", fevrier);
   assert.strictEqual((await lirePasseportsComplets(141, { now: fevrier })).length, 1); // pas encore de jeu spécial

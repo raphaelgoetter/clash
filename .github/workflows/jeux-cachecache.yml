@@ -1,0 +1,45 @@
+name: Cache-cache (jeudi)
+
+permissions:
+  contents: read
+
+on:
+  # Jeudi 18:12 UTC (19h12 à Paris en hiver, 20h12 en été).
+  # Mini-jeux : 18:02 à 18:12 UTC, une minute paire distincte par groupe
+  # (jamais d'heure ronde), voir jeux/docs/mini-jeux.md.
+  # Cache-cache est hors paires : pas d'orchestrateur, le script poste le
+  # bilan de la manche précédente puis la nouvelle manche.
+  # EN PAUSE jusqu'à la migration de Kévina vers son nouveau serveur
+  # (jeux/docs/mini-jeux.md, « Pause des mini-jeux hebdomadaires ») :
+  # décommenter les deux lignes suivantes pour reprendre.
+  # schedule:
+  #   - cron: "12 18 * * 4"
+  workflow_dispatch: {}
+
+jobs:
+  post-cachecache:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      # Bot des jeux (jeux/env.js) : vides tant que les secrets n'existent pas.
+      DISCORD_JEUX_TOKEN: ${{ secrets.DISCORD_JEUX_TOKEN }}
+      DISCORD_JEUX_APP_ID: ${{ secrets.DISCORD_JEUX_APP_ID }}
+      DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+      DISCORD_CHANNEL_JEUX_PUBLIC: ${{ secrets.DISCORD_CHANNEL_JEUX_PUBLIC }}
+      KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
+      KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Post manche Cache-cache (salon public)
+        run: npm run cachecache:public

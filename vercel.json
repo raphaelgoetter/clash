@@ -4,7 +4,7 @@
   "outputDirectory": "frontend/dist",
   "installCommand": "npm install && cd frontend && npm install",
   "framework": null,
-  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ':(exclude)jeux' ':(exclude).github' ':(exclude)temp' ':(exclude)outils' ':(exclude)scripts' ':(exclude)*.md'",
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ':(exclude)jeux' ':(exclude).github' ':(exclude)temp' ':(exclude)outils' ':(exclude)scripts' ':(exclude)*.md' ':(exclude)*.test.js' ':(exclude)packages/commun/testing' ':(exclude)package.json'",
   "functions": {
     "api/index.js": {
       "maxDuration": 60

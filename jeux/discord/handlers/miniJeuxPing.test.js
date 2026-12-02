@@ -1,7 +1,7 @@
 // Verrou de ping des mini-jeux hebdomadaires : hors salon public (`isPublic`
 // absent ou faux), jamais de ping du rôle MINI-JEUX, même avec noPing: false.
 // Couvre un jeu à modal (Concept) et le moteur Trivia (Trivia), manche et
-// récap de fin de saison. Aucun appel Discord réel : fetch est remplacé.
+// récap de fin de saison, et Cache-cache (hors paires, sans récap). Aucun appel Discord réel : fetch est remplacé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
@@ -9,6 +9,7 @@ import { postConcept, postSeasonRecap as recapConcept } from "./concept.js";
 import { postTrivia, postSeasonRecap as recapTrivia } from "./trivia.js";
 import * as conceptSvc from "../../services/concept.js";
 import * as triviaSvc from "../../services/trivia.js";
+import { postCacheCache } from "./cachecache.js";
 
 if (!Redis.isFake) {
   throw new Error("miniJeuxPing.test.js doit être lancé via `npm test` (Redis en mémoire), jamais directement");
@@ -89,3 +90,22 @@ for (const jeu of JEUX) {
     await new Redis({}).del(`${jeu.prefixe}:season:${SAISON_FINIE}`);
   });
 }
+
+test("Cache-cache : jamais de ping hors salon public (faux Redis)", async () => {
+  await avecFauxDiscord(async (appels) => {
+    await postCacheCache("salon-test", { force: true, noPing: false });
+    await postCacheCache("salon-test", { force: true, noPing: false, isPublic: false });
+    const posts = postsMessages(appels);
+    assert.equal(posts.length, 2);
+    posts.forEach(assertSansPing);
+    assert.ok(appels.every((a) => !a.url.includes("/roles")), "aucune lecture des rôles");
+
+    appels.length = 0;
+    await postCacheCache("salon-public", { force: true, noPing: false, isPublic: true });
+    assert.equal(postsMessages(appels)[0].body.content, `<@&${ROLE_ID}>`);
+
+    appels.length = 0;
+    await postCacheCache("salon-public", { force: true, noPing: true, isPublic: true });
+    postsMessages(appels).forEach(assertSansPing);
+  });
+});

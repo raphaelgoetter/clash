@@ -84,7 +84,7 @@ npm run rules:dry -- --force  # tester le post règles sans poster
 
 ## Tests
 
-- `npm test` lance tous les `*.test.js` de `backend/`, `jeux/` et `packages/` via `node --test`, sur Redis en mémoire ; aussi lancé par GitHub Actions (`tests.yml`) à chaque push
+- `npm test` lance tous les `*.test.js` de `backend/`, `jeux/` et `packages/` via `node --test`, sur Redis en mémoire ; sur GitHub Actions, `tests.yml` (`npm run test:trustroyale`) et `tests-jeux.yml` (`npm run test:jeux`) ne tournent que si leur partie du dépôt est touchée
 - Un test ne lit jamais l'heure courante ni l'Upstash de prod : passer la date en paramètre (`now`), et refuser de tourner hors du faux Redis (`Redis.isFake`) s'il écrit dans Redis
 - Un test qui échoue après une évolution volontaire du code est mis à jour dans le même changement, d'après `CONTRIBUTING.md`
 

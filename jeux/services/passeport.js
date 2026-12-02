@@ -19,7 +19,7 @@ import { seasonIdForDate } from "./saison.js";
 const TTL_SECONDES = 120 * 24 * 3600;
 
 // Tampons du mois.
-export const OBJECTIFS = { jeux: 4, manches: 10, kevina: 2 };
+export const OBJECTIFS = { jeux: 5, manches: 12, kevina: 2 };
 // Objectifs allégés d'une saison : novembre 2026, entamé quand le
 // passeport est arrivé.
 const OBJECTIFS_ALLEGES = { 138: { jeux: 3, manches: 5, kevina: 1 } };

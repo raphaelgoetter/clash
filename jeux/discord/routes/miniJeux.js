@@ -1,5 +1,6 @@
 // Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle,
-// Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon),
+// Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon,
+// Cache-cache),
 // sondage d'idées, /mini-jeux et /mini-jeux-history (commandes, boutons,
 // modals de réponse).
 //
@@ -50,6 +51,11 @@ import {
   handleModalSubmit as handlePlatPaysModalSubmit,
   buildAnswerModal as buildPlatPaysAnswerModal,
 } from "../handlers/platpays.js";
+import {
+  buildProposerModal as buildCacheCacheModal,
+  handleProposerSubmit as handleCacheCacheSubmit,
+  handleMesEssais as handleCacheCacheEssais,
+} from "../handlers/cachecache.js";
 import {
   buildIdeaModal as buildPollIdeaModal,
   handleIdeaModalSubmit as handlePollIdeaModalSubmit,
@@ -189,6 +195,50 @@ export async function routeMiniJeux(body, res) {
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handlePlatPaysModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer));
+    return;
+  }
+
+  // ── Cache-cache : bouton "Proposer" → ouverture de la Modal (synchrone) ──
+  if (
+    body.type === 3 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("cachecache_proposer:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    return res.status(200).json({ type: 9, data: buildCacheCacheModal(gameId) });
+  }
+
+  // ── Cache-cache : soumission de la Modal (body.type 5 = MODAL_SUBMIT) ──
+  if (
+    body.type === 5 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("cachecache_proposer_modal:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    const saisie = body.data.components?.[0]?.components?.[0]?.value || "";
+    const discordId = body.member?.user?.id;
+    const username =
+      body.member?.nick ||
+      body.member?.user?.global_name ||
+      body.member?.user?.username ||
+      "Inconnu";
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleCacheCacheSubmit(webhookUrl, gameId, discordId, username, saisie));
+    return;
+  }
+
+  // ── Cache-cache : bouton "Mes essais" (éphémère) ──
+  if (
+    body.type === 3 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("cachecache_essais:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleCacheCacheEssais(webhookUrl, gameId, discordId));
     return;
   }
 

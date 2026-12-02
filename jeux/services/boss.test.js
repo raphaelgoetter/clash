@@ -60,7 +60,7 @@ if (Redis.isFake) {
   // Passeport complet de novembre pour "1" et "2" (aucun jeu spécial dans
   // le mois : tampon validé d'office), incomplet pour "3"
   for (const id of ["1", "2"]) {
-    for (let i = 0; i < 10; i++) await noterManche(id, ["frame", "concept", "zoom2", "trivia"][i % 4], `m${i}`, novembre);
+    for (let i = 0; i < 12; i++) await noterManche(id, ["frame", "concept", "zoom2", "trivia", "cachecache"][i % 5], `m${i}`, novembre);
     await noterVictoireDuel(id, "punto", "pvp", novembre); // quête de décembre
     await noterVictoireDuel(id, "frise", "bot", novembre);
     await noterVictoireDuel(id, "quatre", "bot", novembre);

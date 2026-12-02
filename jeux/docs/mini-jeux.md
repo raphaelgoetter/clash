@@ -4,7 +4,7 @@ Partie de la documentation des jeux ; architecture, périmètre, routes et conve
 
 ## Mini-jeux hebdomadaires : fonctionnement commun
 
-S'applique à Frame, Trivia, Trivia Geek, L'Intrus du Pokédex, Sékoidon, Concept, Synopsis éclaté, Pêle-mêle, Zoom truc, Zoom logo et Plat Pays. Chaque section de jeu ne décrit que ses spécificités.
+S'applique à Frame, Trivia, Trivia Geek, L'Intrus du Pokédex, Sékoidon, Concept, Synopsis éclaté, Pêle-mêle, Zoom truc, Zoom logo et Plat Pays. Chaque section de jeu ne décrit que ses spécificités. Cache-cache (jeudi, hors paires) n'en reprend que les salons, le ping, la pause et les conventions Redis et de scripts : voir sa section.
 
 ### Groupes et alternance saisonnière
 
@@ -18,16 +18,16 @@ Cinq groupes ; chacun fait tourner **un seul jeu par saison** (voir « Saison et
 | `aveugle`              | 🎮 Culture geek    | Trivia Geek / L'Intrus du Pokédex       | lundi 18:02 (`2 18 * * 1`)    | `jeux-aveugle.yml`    | `postJeuxAveugle.js`              | `aveugle:*` |
 | `clash`                | 🧐 Curiosités      | Trivia, puis Sékoidon / Zoom truc          | mardi 18:04 (`4 18 * * 2`)    | `jeux-clash.yml`      | `postJeuxClash.js`                | `clash:*`   |
 
-Tous les groupes publient entre 18:02 et 18:10 UTC (une minute paire distincte par groupe, jamais l'heure ronde), soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
+Tous les groupes publient entre 18:02 et 18:10 UTC, et Cache-cache le jeudi à 18:12 (`12 18 * * 4`, `jeux-cachecache.yml`) : une minute paire distincte par jeu, jamais l'heure ronde, soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
 
 ### Pause des mini-jeux hebdomadaires
 
-Les 5 groupes sont **en pause** jusqu'à la migration de Kévina vers son nouveau serveur : le `schedule` de chaque workflow du tableau ci-dessus est commenté (seul `workflow_dispatch` reste, pour un lancement manuel). Pendant la pause :
+Les 5 groupes et Cache-cache sont **en pause** jusqu'à la migration de Kévina vers son nouveau serveur : le `schedule` de chaque workflow du tableau ci-dessus et de `jeux-cachecache.yml` est commenté (seul `workflow_dispatch` reste, pour un lancement manuel). Pendant la pause :
 
 - aucune nouvelle manche ni récap de fin de saison n'est publié ; les dernières manches publiées restent jouables ;
 - les tampons « jeux » et « manches » du passeport (`jeux/docs/passeport-boss.md`) ne peuvent plus être validés, donc aucun passeport complet ni Boss pour les saisons concernées.
 
-Reprise : décommenter le `schedule` des 5 workflows. L'alternance reprend d'elle-même selon la saison en cours (`getRefonteGame`). Sur une base Redis neuve, aucun récap n'est posté (`<groupe>:last_season_id` absent) ; sur la base actuelle, supprimer les 5 clés `jeux<groupe>:last_season_id` (`jeuxculture`, `jeuxdelettres`, `jeuxvisuels`, `jeuxaveugle`, `jeuxclash`) avant la reprise, sinon le premier passage poste le récap d'une saison sans manche. Les récaps de la dernière saison jouée sont déjà publiés, sans annonce de la saison suivante (`newSeasonId` à `null` dans `postSeasonRecap`).
+Reprise : décommenter le `schedule` des 5 workflows et de `jeux-cachecache.yml`. L'alternance reprend d'elle-même selon la saison en cours (`getRefonteGame`). Sur une base Redis neuve, aucun récap n'est posté (`<groupe>:last_season_id` absent) ; sur la base actuelle, supprimer les 5 clés `jeux<groupe>:last_season_id` (`jeuxculture`, `jeuxdelettres`, `jeuxvisuels`, `jeuxaveugle`, `jeuxclash`) avant la reprise, sinon le premier passage poste le récap d'une saison sans manche. Les récaps de la dernière saison jouée sont déjà publiés, sans annonce de la saison suivante (`newSeasonId` à `null` dans `postSeasonRecap`).
 
 - Les clés de groupe et `<groupe>:last_season_id` sont des identifiants techniques historiques ; seul le libellé est affiché (`groupLabel`, utilisé par `/mini-jeux-history`).
 - Trivia et Zoom (sous le nom Zoom carte) ont tourné dans d'autres groupes avant novembre 2026 et y gardent leurs résultats : `/mini-jeux` n'attribue une manche à un groupe que si le jeu y était actif pour la saison de la manche (`state.seasonId`), et `/mini-jeux-history` range leurs résultats selon la saison de la manche (`splitAtClash`) : ancien groupe avant la bascule, « 🧐 Curiosités » ensuite. Leur jour de publication dépend aussi de la saison (`publicationWeekday`, `jeuxclash.js`). Zoom truc (décembre, février…) et Zoom logo (novembre, janvier…) ne tombent jamais le même mois. Une manche plus ancienne que la saison précédente n'est jamais affichée comme en cours (`resolvePairGame`).
@@ -52,7 +52,7 @@ Chaque service réexporte `getCurrentSeasonId()` depuis `jeux/services/saison.js
 - Le salon de test ne pingue jamais (`NO_PING = --no-ping || !--public`). ⚠️ Verrou en plus, quel que soit l'appelant : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()` et `postSeasonRecap()` (handlers des 10 jeux et moteur Trivia) ; orchestrateurs et scripts `post<Jeu>.js` passent `isPublic: PUBLIC`. Testé dans `jeux/discord/handlers/miniJeuxPing.test.js` (Concept, jeu à modal, et moteur Trivia : manche et récap). En public, ping du rôle `MINI-JEUX` résolu par son nom (`MINI_JEUX_ROLE_NAME`, `getRoleIdByName`/`buildRolePingFields`, `packages/commun/discordRoles.js`). ⚠️ Le nom doit correspondre exactement au rôle Discord, sinon le ping échoue silencieusement pour tous les jeux.
 - Redis : `KV_REST_API_URL`/`KV_REST_API_TOKEN` (Upstash), un préfixe de clés par jeu, aucun partage de données entre jeux.
 - Adresse publique des images (embeds) : `URL_JEUX` (`jeux/services/urlJeux.js`), lue dans `JEUX_URL_PUBLIQUE`, `https://kevina-jeux.vercel.app` par défaut. Jamais d'adresse écrite en dur dans un handler.
-- Secrets des 5 workflows : `CLASH_API_KEY`, `DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_JEUX_PUBLIC`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` (GitHub → Settings → Secrets and variables → Actions). Sans les `KV_*`, échec `[Upstash Redis] The 'url'/'token' property is missing`.
+- Secrets des 5 workflows (et de `jeux-cachecache.yml`, sans `CLASH_API_KEY`) : `CLASH_API_KEY`, `DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_JEUX_PUBLIC`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` (GitHub → Settings → Secrets and variables → Actions). Sans les `KV_*`, échec `[Upstash Redis] The 'url'/'token' property is missing`.
 
 ### Stockage Upstash Redis : pièges et schéma
 
@@ -366,3 +366,32 @@ Groupe « Coup d'œil » (vendredi soir) à partir de la refonte, en alternance 
 - Redis (`platpays:*`) : schéma commun avec `platpays:posted_games` et `platpays:hints:<gameId>:<discordId>` (SET des indices pris) ; `platpays:reset` purge aussi `posted_games`.
 - Boutons `platpays_hint1:`, `platpays_hint2:`, `platpays_answer:` (Modal `platpays_answer_modal:`). Classement joueur : « 🛂 Mon passeport » de `/mini-jeux`.
 - Scripts : `platpays:test`, `platpays:test:dry`, `platpays:scores`, `platpays:reset` (`platpays:scores` = `mancheScores.js platpays`).
+
+
+## Cache-cache (trouve tous ensemble le nombre caché par Kévina)
+
+Jeu **collaboratif** du jeudi soir, hors paires et hors alternance saisonnière : exception assumée au périmètre stabilisé. Service `jeux/services/cachecache.js`, image `jeux/services/cachecacheImage.js`, handler `jeux/discord/handlers/cachecache.js`. Pas de barème, de classement ni de récap de fin de saison ; pas de « Merci de ne pas spoiler » non plus : partager ses indices est le principe du jeu. Salons, verrou de ping (`postCacheCache`, testé dans `miniJeuxPing.test.js`) et conventions Redis restent communs.
+
+- **Manche** : publiée chaque jeudi soir (`jeux/scripts/postCacheCache.js`, cron `jeux-cachecache.yml`, refuse un autre jour que le jeudi UTC sans `--force`), elle dure jusqu'à la manche suivante. Kévina cache un nombre entier entre **1 et 1000** (`PLAGE_MAX`). Si un joueur le trouve, **tout le serveur gagne** : la manche est close jusqu'au jeudi suivant, le bouton « Proposer » est désactivé et une annonce publique sans ping nomme le joueur (pseudo).
+- **Propositions** : **1 par joueur et par jour** (jour calendaire, heure de Paris, `jourDeJeu()`), réservée par un `SADD` atomique. Saisie hors 1-1000 : refusée, non comptée. Nombre que le joueur a déjà proposé lui-même : refusé, non compté, avec son indice rappelé. Nombre déjà proposé par un autre joueur : signalé (« avait déjà été proposé ») et l'essai compte quand même, avec son indice. Chaque réponse privée liste les essais du joueur et leur indice ; bouton « 📜 Mes essais » pour les revoir sans proposer.
+- **Indice** : privé et immédiat, il ne donne que la **distance** au nombre caché, jamais le sens (`indice()`, `PALIERS`) :
+
+  | Écart | Indice |
+  | --- | --- |
+  | ≤ 20 | 🔥 tu brûles |
+  | ≤ 50 | tu chauffes |
+  | ≤ 100 | tiède |
+  | ≤ 200 | frais |
+  | ≤ 350 | froid |
+  | > 350 | 🧊 tu gèles |
+
+  Les paliers sont rappelés dans le post : les joueurs décident seuls de partager ou non leurs indices sur le salon, c'est le cœur de la coopération.
+- **Plateau public** (« les 1000 cachettes », 900 × 600) : grille de 40 × 25 points ; les N premiers s'allument pour N propositions (simple jauge, sans lien avec les nombres joués), à côté du compteur et du record. Une fois trouvé, le point du nombre caché s'allume en doré avec son étiquette, avec le nombre d'essais et de joueurs. Aucun nombre proposé ni aucun indice n'est affiché. Rendu sans état depuis l'URL `/api/cachecache/plateau?e=<essais>&r=<record>&t=<nombre trouvé>&j=<joueurs>` (`lirePlateau`/`queryPlateau`), cache d'un jour : le nombre caché n'y figure qu'une fois trouvé. Le message public est mis à jour (`majMessagePublic`) au plus une fois toutes les 30 s (`SET NX EX`), et toujours à la victoire.
+- **Bilan** en tête du post du jeudi (`texteBilan`) : nombre trouvé ou non ; si oui, par qui, en combien d'essais et par combien de joueurs différents, avec le record ; sinon, le nombre caché. Le post de la manche précédente est supprimé.
+- **Record collectif** (`cachecache:record`) : la manche trouvée avec le moins d'essais. Aucun classement individuel, aucun historique général ; `/mini-jeux-history` et les stats ne l'affichent pas.
+- **/mini-jeux** : ligne « 🫣 Cache-cache » avec la fin de manche (« trouvé ! » une fois gagnée) ; « 🛂 Mon passeport » : ✅/❌ et nombre d'essais du joueur.
+- **Passeport** : chaque proposition comptée appelle `noterManche(…, "cachecache", gameId)` : une manche par semaine pour les tampons « jeux » et « manches », quel que soit le nombre d'essais.
+- **Redis** (`cachecache:*`) : `state` (JSON : `gameId` = `c` + date UTC de publication, `cible`, `startedAt`, `channelId`, `messageId`, `embedsBilan`, `trouve` = { `discordId`, `pseudo`, `nombre`, `essais`, `joueurs`, `at` } ou null), `record` (JSON : `essais`, `joueurs`, `gameId`), `compteur:<gameId>` (INCR), `essais:<gameId>` (HASH `discordId → "n1,n2,…"`, `HLEN` = joueurs), `nombres:<gameId>` (HASH `nombre → discordId`, `HSETNX`), `jour:<gameId>:<AAAA-MM-JJ>` (SET, TTL 2 jours), `trouve:<gameId>` (verrou du gagnant, `SET NX`), `maj:<gameId>` (limiteur, 30 s). Clés de manche à TTL 21 jours, purgées au lancement de la manche suivante.
+- Boutons `cachecache_proposer:` (Modal `cachecache_proposer_modal:`) et `cachecache_essais:`.
+- Scripts : `cachecache:test`, `cachecache:test:dry`, `cachecache:public`, `cachecache:public:dry`, `cachecache:reset` (efface la manche et le record, **destructif**).
+- **Équilibrage** : simulé pour environ 20 participants par jour (`jeux/outils/cachecache-simulation/simuler.mjs`). Le nombre est trouvé le jeudi soir dans 17 à 64 % des cas selon la coopération, sinon le plus souvent le vendredi, en 20 à 43 essais en moyenne. Variantes écartées : indice révélé le lendemain (coopérer ne sert plus à rien) et quota d'essais pour tout le serveur (la plupart des joueurs se verraient refuser leur essai chaque jour).

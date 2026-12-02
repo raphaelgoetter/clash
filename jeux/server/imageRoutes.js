@@ -6,6 +6,7 @@ import { getCurrentFrameImage, getFrameImageByGameId } from "../services/frames.
 import { getZoomCardImage, getZoomHintImage, getZoomRevealImage } from "../services/zoomImage.js";
 import { getZoom2CardImage, getZoom2HintImage, getZoom2RevealImage } from "../services/zoom2Image.js";
 import { getPlatImage } from "../services/platpaysImage.js";
+import { lirePlateau as lireCacheCachePlateau, getPlateauImage as getCacheCachePlateauImage } from "../services/cachecacheImage.js";
 import { getIntrusImage } from "../services/intrusImage.js";
 import { getSekoidonImage } from "../services/sekoidonImage.js";
 import { getPeleMeleRackImage } from "../services/pelemeleImage.js";
@@ -513,6 +514,14 @@ router.get("/api/pokedex/collection", async (req, res) => {
   if (!collection) return res.status(404).end();
   const { index } = await loadPokedex();
   envoyerImage(res, await getPokedexCollectionImage(collection, index).catch(() => null));
+});
+
+// Cache-cache : plateau public rendu sans état depuis l'URL (nombre de
+// propositions, record, nombre trouvé une fois la manche gagnée). Rien de
+// secret : le nombre caché n'y figure qu'une fois trouvé.
+router.get("/api/cachecache/plateau", async (req, res) => {
+  const plateau = lireCacheCachePlateau(req.query);
+  envoyerImage(res, plateau ? await getCacheCachePlateauImage(plateau).catch(() => null) : null);
 });
 
 export default router;
