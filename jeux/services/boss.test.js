@@ -8,6 +8,7 @@ import {
   clotureDe,
   cloturerBoss,
   demarrer,
+  effacerTentative,
   INACTIVITE_MS,
   jouer,
   lireJeu,
@@ -96,6 +97,13 @@ if (Redis.isFake) {
     return coups;
   };
   assert.deepStrictEqual(await colonnesKevina("1"), await colonnesKevina("2"));
+
+  // Tentative effacée (incident) : plus de partie, une nouvelle est possible
+  assert.strictEqual((await effacerTentative(boss, "2")).statut, "enCours");
+  assert.strictEqual(await lireJeu(boss, "2", { now: ouverture }), null);
+  assert.strictEqual(await effacerTentative(boss, "2"), null);
+  assert.strictEqual((await demarrer(boss, "2", "deux", { now: ouverture })).etat.coups, 0);
+  await assert.rejects(effacerTentative({ ...boss, cloture: true }, "2"));
 
   // Joueur 1 joue jusqu'au bout (première colonne libre à chaque coup)
   let r;

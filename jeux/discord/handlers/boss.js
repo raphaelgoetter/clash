@@ -120,17 +120,30 @@ const MESSAGES = {
 
 // ── Envoi ────────────────────────────────────────────────────────────
 
+// Une édition perdue fige le plateau sans boutons (« Kévina réfléchit… ») :
+// délai maximal par essai et nouvel essai sur erreur réseau ou 5xx (un 4xx
+// = vue invalide, inutile d'insister).
+const PATCH_ESSAIS = 3;
+const PATCH_DELAI_MS = 8000;
+
 async function patchOriginal(webhookUrl, boss, payload) {
   if (!webhookUrl) return;
-  try {
-    const res = await fetchDiscord(`${webhookUrl}/messages/@original`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ allowed_mentions: { parse: [] }, ...enV2(boss, payload) }),
-    });
-    if (!res.ok) console.error(`[Boss] PATCH refusé (${res.status}) :`, (await res.text()).slice(0, 300));
-  } catch (err) {
-    console.error("[Boss] Échec PATCH:", err.message);
+  const body = JSON.stringify({ allowed_mentions: { parse: [] }, ...enV2(boss, payload) });
+  for (let essai = 1; essai <= PATCH_ESSAIS; essai++) {
+    try {
+      const res = await fetchDiscord(`${webhookUrl}/messages/@original`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(PATCH_DELAI_MS),
+      });
+      if (res.ok) return;
+      console.error(`[Boss] PATCH refusé (${res.status}, essai ${essai}) :`, (await res.text()).slice(0, 300));
+      if (res.status < 500) return;
+    } catch (err) {
+      console.error(`[Boss] Échec PATCH (essai ${essai}) :`, err.message);
+    }
+    if (essai < PATCH_ESSAIS) await pause(500 * essai);
   }
 }
 

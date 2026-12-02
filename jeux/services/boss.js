@@ -250,6 +250,20 @@ export async function jouer(boss, discordId, action, { now = new Date() } = {}) 
   });
 }
 
+/** Annule la tentative d'un joueur (partie bloquée par un incident) : la
+ * tentative et la partie sont supprimées, sans score, et le joueur peut en
+ * lancer une nouvelle (même donne). Refusé après la clôture. Renvoie la
+ * tentative effacée, ou null s'il n'y en avait pas. */
+export async function effacerTentative(boss, discordId) {
+  if (boss.cloture) throw new Error(`Boss ${boss.seasonId} déjà clos`);
+  return withLock(cleVerrou(boss.seasonId, discordId), async () => {
+    const tentative = await lireTentative(boss.seasonId, discordId);
+    await getRedis().hdel(cleTentatives(boss.seasonId), discordId);
+    await getRedis().del(clePartie(boss.seasonId, discordId));
+    return tentative;
+  });
+}
+
 // ── Classement et clôture ─────────────────────────────────────────────
 
 /** Pure : tentatives finies, score décroissant puis partie la plus
