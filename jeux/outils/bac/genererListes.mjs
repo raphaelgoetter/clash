@@ -22,7 +22,9 @@
 // déjà dans la liste) : la validation accepte une réponse composée dont le
 // mot principal est dans la liste (bacRules.js).
 //
-// Usage : node jeux/outils/bac/genererListes.mjs [thème…]
+// Usage : node jeux/outils/bac/genererListes.mjs [--retraits] [thème…]
+// (--retraits : applique seulement retraits/<thème>.txt aux listes
+// existantes, sans téléchargement)
 // Téléchargements mis en cache dans le dossier temporaire du système.
 import fs from "fs";
 import os from "os";
@@ -871,9 +873,42 @@ function ajouter(id, t) {
   return { ...t, [champ]: [...u.values()].sort((a, b) => a.localeCompare(b, "fr")) };
 }
 
-const demandes = process.argv.slice(2);
-for (const id of demandes.length ? demandes : Object.keys(THEMES)) {
-  const t = ajouter(id, await THEMES[id]());
+// Retraits relus à la main (retraits/<thème>.txt) : mots que Kévina ne
+// répond plus (argot, faux amis, trop rares), toujours acceptés.
+function lireRetraits(id) {
+  const f = path.join(__dirname, "retraits", `${id}.txt`);
+  if (!fs.existsSync(f)) return [];
+  return fs
+    .readFileSync(f, "utf8")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#"));
+}
+
+// Correspondance exacte (accents compris) : « Jerome » ne retire pas
+// « Jérôme ». À la génération complète (`signaler`), un retrait
+// introuvable est signalé (faute de frappe).
+function retirer(id, t, { signaler = false } = {}) {
+  const retraits = new Set(lireRetraits(id));
+  if (signaler) for (const m of retraits) if (!t.kevina.includes(m)) console.warn(`${id} : retrait « ${m} » absent des mots de Kévina`);
+  return { ...t, kevina: t.kevina.filter((m) => !retraits.has(m)) };
+}
+
+function ecrire(id, t) {
   fs.writeFileSync(path.join(SORTIE, `${id}.json`), `${JSON.stringify(t, null, 0)}\n`);
   console.log(`${id} : ${t.mots.length} mots acceptés, ${t.kevina.length} pour Kévina`);
+}
+
+const args = process.argv.slice(2);
+// --retraits : applique seulement les retraits aux listes existantes, sans
+// rien télécharger ni régénérer
+const seulementRetraits = args.includes("--retraits");
+const demandes = args.filter((a) => !a.startsWith("--"));
+for (const id of demandes.length ? demandes : Object.keys(THEMES)) {
+  if (seulementRetraits) {
+    const f = path.join(SORTIE, `${id}.json`);
+    ecrire(id, retirer(id, JSON.parse(fs.readFileSync(f, "utf8"))));
+  } else {
+    ecrire(id, retirer(id, ajouter(id, await THEMES[id]()), { signaler: true }));
+  }
 }

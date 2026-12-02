@@ -13,6 +13,8 @@ import {
   THEME_ORDER,
   themeOf,
   nextTheme,
+  isPlayableTheme,
+  filterSeedPool,
   MIN_VALID_WORDS,
   MAX_VALID_WORDS,
   weightedRandomLetter,
@@ -105,26 +107,33 @@ async function main() {
   assert.strictEqual(lonelyDraw.validWords.length, 1);
   assert.strictEqual(canFormFromBag("Abo", lonelyDraw.letters), true);
 
-  // Thèmes : alternance d'une manche à l'autre, Pokémon d'abord (y compris
-  // après une manche antérieure aux thèmes)
-  assert.deepStrictEqual(THEME_ORDER, ["pokemon", "capitales"]);
-  assert.strictEqual(nextTheme(null), "pokemon");
-  assert.strictEqual(nextTheme({ seedKey: "Archer Queen" }), "pokemon");
+  // Thèmes : alternance d'une manche à l'autre ; après une manche sans thème
+  // ou d'un thème retiré (Pokémon), on repart du premier
+  assert.deepStrictEqual(THEME_ORDER, ["capitales", "fruitslegumes", "animaux"]);
+  assert.strictEqual(nextTheme(null), "capitales");
+  assert.strictEqual(nextTheme({ seedKey: "Archer Queen" }), "capitales");
   assert.strictEqual(nextTheme({ theme: "pokemon" }), "capitales");
-  assert.strictEqual(nextTheme({ theme: "capitales" }), "pokemon");
-  assert.strictEqual(themeOf({}), "pokemon");
+  assert.strictEqual(nextTheme({ theme: "capitales" }), "fruitslegumes");
+  assert.strictEqual(nextTheme({ theme: "fruitslegumes" }), "animaux");
+  assert.strictEqual(nextTheme({ theme: "animaux" }), "capitales");
+  assert.strictEqual(themeOf({}), null);
+  assert.strictEqual(isPlayableTheme({ theme: "capitales" }), true);
+  assert.strictEqual(isPlayableTheme({ theme: "pokemon" }), false);
+  assert.strictEqual(isPlayableTheme({}), false);
 
-  // Vrais pools : 150 Pokémon (151, Nidoran♀/♂ fusionnés) et 206 capitales
-  // (209 moins les 3 de plus de DRAW_SIZE lettres), sans doublon de lettres ;
-  // chaque nom principal tombe dans la fourchette
-  const expectedSizes = { pokemon: 150, capitales: 206 };
+  // Vrais pools : 206 capitales (209 moins les 3 de plus de DRAW_SIZE lettres), 137 fruits et
+  // légumes et 350 animaux, sans doublon de lettres ; chaque nom principal
+  // (filterSeedPool) tombe dans la fourchette, et presque tous les noms le
+  // sont (Animaux : 14 exclus, Martin-pêcheur, Flamant rose…)
+  const expectedSizes = { capitales: 206, fruitslegumes: 137, animaux: 350 };
   for (const theme of THEME_ORDER) {
     const realPool = await loadEligiblePool(theme);
     assert.strictEqual(realPool.length, expectedSizes[theme], theme);
     assert.strictEqual(new Set(realPool.map((c) => canonicalWordForm(c.fr))).size, realPool.length, theme);
     assert.strictEqual(new Set(realPool.map((c) => c.key)).size, realPool.length, theme);
+    assert.ok(filterSeedPool(realPool).length >= realPool.length * 0.95, theme);
     const rngReal = mulberry32(11);
-    for (const entry of realPool) {
+    for (const entry of filterSeedPool(realPool)) {
       const { letters, validWords } = generateDraw(realPool, entry, rngReal);
       assert.strictEqual(canFormFromBag(entry.fr, letters), true);
       assert.ok(validWords.length >= MIN_VALID_WORDS && validWords.length <= MAX_VALID_WORDS, `${theme} ${entry.fr} : ${validWords.length} mots`);
@@ -140,7 +149,7 @@ async function main() {
   // validateSubmission — les 4 issues possibles
   const pool = [
     { key: "006", fr: "Dracaufeu" },
-    { key: "122", fr: "M. Mime", accept: ["Mr. Mime"] },
+    { key: "122", fr: "M. Mime" },
   ];
   const fullList = [...pool, { key: "X", fr: "Canarticho d'or" }];
   const draw = "DRACAUFEUMMIEM".split(""); // contient "Dracaufeu" et "M. Mime"
@@ -149,8 +158,9 @@ async function main() {
   assert.strictEqual(validateSubmission(pool, fullList, draw, "dracaufeu").length, 9);
   assert.strictEqual(validateSubmission(pool, fullList, draw, "canarticho d or").status, "not-eligible");
   assert.strictEqual(validateSubmission(pool, fullList, draw, "n importe quoi").status, "invalid");
-  // variante acceptée et repli sans espaces, lettres comptées sur le nom officiel
-  assert.strictEqual(validateSubmission(pool, fullList, draw, "Mr Mime").entry.key, "122");
+  // ponctuation ignorée et repli sans espaces ; aucune variante de graphie
+  assert.strictEqual(validateSubmission(pool, fullList, draw, "M Mime").entry.key, "122");
+  assert.strictEqual(validateSubmission(pool, fullList, draw, "Mr Mime").status, "invalid");
   assert.strictEqual(validateSubmission(pool, fullList, draw, "MMime").length, 5);
   // "Dracaufeu" reconnu mais ce tirage précis ne contient pas assez de lettres
   assert.strictEqual(validateSubmission(pool, fullList, ["D", "R", "X"], "dracaufeu").status, "impossible");

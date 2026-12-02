@@ -1,7 +1,7 @@
 // ============================================================
 // pelemele.js — Jeu "Pêle-mêle" (DRAW_SIZE lettres tirées au
-// sort, il faut retrouver les noms du thème de la manche, Pokémon ou
-// capitales, qu'on peut former avec). Couche métier : pool éligible, tirage, validation des
+// sort, il faut retrouver les noms du thème de la manche,
+// capitales, fruits et légumes ou animaux, qu'on peut former avec). Couche métier : pool éligible, tirage, validation des
 // propositions, scoring, classements. Même stockage Upstash Redis et mêmes
 // pièges que les autres mini-jeux (automaticDeserialization/HGETALL, client
 // paresseux — voir les commentaires détaillés dans frames.js), avec des
@@ -42,17 +42,24 @@ import { normalizeAnswer } from "@clash/commun/textNormalize.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Thèmes, en alternance d'une manche à l'autre (ordre de THEME_ORDER),
 // un fichier de noms par thème dans jeux/data/pelemele/ :
-// - pokemon : les 151 Pokémon de 1re génération, noms français officiels
-//   (Poképédia) ; Nidoran♀ et Nidoran♂, mêmes lettres, ne font qu'une entrée ;
 // - capitales : capitales des 193 États de l'ONU, du Vatican et de la
 //   Palestine (Wikipédia, « Liste des capitales du monde »), toutes les
-//   capitales d'un pays qui en a plusieurs.
-export const THEME_ORDER = ["pokemon", "capitales"];
-const THEME_FILES = { pokemon: "pokemon.json", capitales: "capitales.json" };
+//   capitales d'un pays qui en a plusieurs ;
+// - fruitslegumes : fruits et légumes courants au singulier, sans herbes
+//   aromatiques, épices, céréales ni champignons ;
+// - animaux : animaux courants, un nom usuel par espèce, au singulier.
+export const THEME_ORDER = ["capitales", "fruitslegumes", "animaux"];
+const THEME_FILES = { capitales: "capitales.json", fruitslegumes: "fruitslegumes.json", animaux: "animaux.json" };
 
-// Thème d'une manche ; les manches antérieures aux thèmes sont des Pokémon.
+// Thème d'une manche (null pour une manche antérieure aux thèmes).
 export function themeOf(state) {
-  return state?.theme ?? THEME_ORDER[0];
+  return state?.theme ?? null;
+}
+
+// Une manche d'un thème retiré (ou sans thème) n'est plus jouable : la
+// liste de noms de son thème n'existe plus.
+export function isPlayableTheme(state) {
+  return THEME_ORDER.includes(themeOf(state));
 }
 
 // Thème de la manche qui suit `previousState` (le premier si elle n'en a pas).
@@ -192,7 +199,7 @@ export function wordLetterCount(str) {
 // Forme canonique affichée/archivée d'un mot trouvé : uniquement les lettres
 // (accents, espaces, points retirés), cohérent avec le principe du jeu : il
 // n'existe ni tuile espace ni tuile ponctuation parmi les lettres tirées,
-// donc "M. Mime" s'écrit "MMIME", jamais avec sa ponctuation d'origine.
+// donc "N'Djaména" s'écrit "NDJAMENA", jamais avec sa ponctuation d'origine.
 export function canonicalWordForm(str) {
   return bareLetters(str).toUpperCase();
 }
@@ -385,21 +392,17 @@ export function generateDraw(pool, primaryEntry, rng = Math.random, maxTries = 1
 }
 
 // ── Résolution d'une proposition texte → nom du pool ───────────────
-// Égalité stricte sur le nom normalisé (ou l'une de ses variantes
-// acceptées, champ `accept`, ex. "Mr. Mime" pour "M. Mime"), avec repli
+// Égalité stricte sur le nom normalisé, sans variante de graphie (seule
+// l'orthographe française usuelle de `fr` est reconnue), avec repli
 // "compact" (espaces retirés) pour tolérer un joueur qui tape sans les
-// séparateurs. Les lettres comptées restent toujours celles de `fr`.
-function namesOf(entry) {
-  return [entry.fr, ...(entry.accept ?? [])].map(normalizeAnswer);
-}
-
+// séparateurs.
 function matchByFrName(list, rawName) {
   const normalized = normalizeAnswer(rawName);
   if (!normalized) return null;
-  const exact = list.find((c) => namesOf(c).includes(normalized));
+  const exact = list.find((c) => normalizeAnswer(c.fr) === normalized);
   if (exact) return exact;
   const compact = normalized.replace(/\s+/g, "");
-  return list.find((c) => namesOf(c).some((n) => n.replace(/\s+/g, "") === compact)) ?? null;
+  return list.find((c) => normalizeAnswer(c.fr).replace(/\s+/g, "") === compact) ?? null;
 }
 
 // Fonction pure : ne dépend d'aucun état Redis, testable indépendamment.
@@ -460,11 +463,30 @@ export { getCurrentSeasonId };
 // détermine QUE le nom utilisé pour garantir qu'une solution existe dans le
 // tirage ; n'importe quel autre nom du pool qui rentre dans le tirage reste
 // une réponse valide.
+//
+// Nom principal : seulement un nom dont les lettres, à elles seules,
+// contiennent au plus SEED_MAX_OWN_WORDS noms du pool (`filterSeedPool`). Le
+// tirage ajoute des lettres autour : avec plus, il dépasse MAX_VALID_WORDS
+// (« Martin-pêcheur » contient déjà Âne, Ibis, Taon…). Ces noms restent des
+// réponses valides. Marge de 2 vérifiée par pelemele.test.js.
+export const SEED_MAX_OWN_WORDS = MAX_VALID_WORDS - 2;
+const seedPoolCache = new WeakMap();
+export function filterSeedPool(pool) {
+  if (!seedPoolCache.has(pool)) {
+    seedPoolCache.set(
+      pool,
+      pool.filter((c) => computeValidWordsForDraw(pool, canonicalWordForm(c.fr).split("")).length <= SEED_MAX_OWN_WORDS),
+    );
+  }
+  return seedPoolCache.get(pool);
+}
+
 export async function loadSeedOrder(pool, theme = THEME_ORDER[0]) {
+  const seeds = filterSeedPool(pool);
   const stored = fromJson(await getRedis().get(orderKey(theme))) || [];
-  const poolKeySet = new Set(pool.map((c) => c.key));
+  const poolKeySet = new Set(seeds.map((c) => c.key));
   const kept = stored.filter((k) => poolKeySet.has(k));
-  const missing = pool.map((c) => c.key).filter((k) => !kept.includes(k));
+  const missing = seeds.map((c) => c.key).filter((k) => !kept.includes(k));
   const order = [...kept, ...shuffle(missing)];
   if (missing.length > 0 || kept.length !== stored.length) {
     await getRedis().set(orderKey(theme), toJson(order));

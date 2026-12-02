@@ -1,7 +1,7 @@
 // ============================================================
 // pelemele.js — Handlers Discord pour le jeu "Pêle-mêle"
 // (DRAW_SIZE lettres tirées, retrouver les noms du thème de la manche,
-// Pokémon ou capitales, qu'on peut former avec). Embed, bouton, modal. Deux particularités (voir
+// capitales, fruits et légumes ou animaux, qu'on peut former avec). Embed, bouton, modal. Deux particularités (voir
 // jeux/services/pelemele.js pour le détail complet) :
 // - pas de nom secret : n'importe quel nom du pool qui rentre dans
 //   le tirage est une réponse valide, il n'y a donc pas de notion de
@@ -45,6 +45,7 @@ import {
   findTiedRank,
   themeOf,
   nextTheme,
+  isPlayableTheme,
 } from "../../services/pelemele.js";
 import { nomSaison } from "../../services/saison.js";
 import {
@@ -60,19 +61,26 @@ const PELEMELE_COLOR = 0x9b59b6;
 
 // Libellés joueurs de chaque thème (voir THEME_ORDER dans le service).
 const THEME_TEXTES = {
-  pokemon: {
-    caches: "Pokémon de la 1re génération se cachent",
-    tous: "tous",
-    unTrouve: "Pokémon trouvé",
-    trouves: "Pokémon trouvés",
-    tousLes: "TOUS les Pokémon",
-  },
   capitales: {
     caches: "capitales du monde se cachent",
     tous: "toutes",
     unTrouve: "capitale trouvée",
     trouves: "capitales trouvées",
     tousLes: "TOUTES les capitales",
+  },
+  fruitslegumes: {
+    caches: "fruits et légumes se cachent",
+    tous: "tous",
+    unTrouve: "fruit ou légume trouvé",
+    trouves: "fruits et légumes trouvés",
+    tousLes: "TOUS les fruits et légumes",
+  },
+  animaux: {
+    caches: "animaux se cachent",
+    tous: "tous",
+    unTrouve: "animal trouvé",
+    trouves: "animaux trouvés",
+    tousLes: "TOUS les animaux",
   },
 };
 
@@ -121,7 +129,7 @@ export function buildRulesEmbed() {
   return {
     title: "📜 Règles de Pêle-mêle",
     description:
-      `${DRAW_SIZE} lettres sont tirées au sort à chaque manche. Selon la manche, retrouve des **Pokémon de la 1re génération** (les 151 premiers du Pokédex) ou des **capitales du monde** que tu peux former avec ces lettres, autant de fois que tu veux, aucune limite d'essais.\n\n` +
+      `${DRAW_SIZE} lettres sont tirées au sort à chaque manche. Selon la manche, retrouve des **capitales du monde**, des **fruits et légumes** ou des **animaux** que tu peux former avec ces lettres, autant de fois que tu veux, aucune limite d'essais.\n\n` +
       "**Barème**\n" +
       "🏆 **5 pts** pour le (ou les) nom(s) le(s) plus long(s) possible(s) sur ce tirage.\n" +
       "✨ **+1 pt** pour chaque autre nom trouvé.\n" +
@@ -129,10 +137,11 @@ export function buildRulesEmbed() {
       "**Orthographe**\n" +
       "• Les accents ne sont pas obligatoires (é/e, à/a… acceptés indifféremment).\n" +
       "• La casse n'a pas d'importance (majuscules/minuscules).\n" +
-      "• Les noms sont les noms français officiels. La ponctuation est ignorée : **M. Mime** s'écrit **MMIME**, **N'Djaména** s'écrit **NDJAMENA**.\n" +
+      "• Les noms sont les noms français officiels. La ponctuation est ignorée : **N'Djaména** s'écrit **NDJAMENA**.\n" +
       "• Les espaces entre les mots d'un nom sont optionnels.\n" +
-      "• Nidoran♀ et Nidoran♂ comptent pour un seul nom : **Nidoran**.\n" +
-      "• Toutes les capitales d'un pays qui en a plusieurs sont valides (ex. **La Paz** et **Sucre**).",
+      "• Toutes les capitales d'un pays qui en a plusieurs sont valides (ex. **La Paz** et **Sucre**).\n" +
+      "• Fruits et légumes au singulier (ex. **Fraise**, **Petit pois**), sans herbes aromatiques, épices, céréales ni champignons.\n" +
+      "• Animaux au singulier (ex. **Vache**, **Taureau**, **Rouge-gorge**), petits compris (**Veau**, **Chiot**…), sans catégorie générale (insecte, oiseau, poisson…).",
     color: PELEMELE_COLOR,
   };
 }
@@ -538,7 +547,7 @@ export async function handleModalSubmit(
 ) {
   try {
     const state = await readState();
-    if (!state || state.gameId !== gameId) {
+    if (!state || state.gameId !== gameId || !isPlayableTheme(state)) {
       await postEphemeral(webhookUrl, "⚠️ Cette manche est terminée.");
       return;
     }
