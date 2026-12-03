@@ -647,7 +647,7 @@ Ordre : 1) Étoiles actives → immunisés ; 2) **sorts** (bloqués si immunisé
 
 ### Images
 
-- Plateau : `GET /api/marioclash/image?jour=` (`mario-clash-board.jpg` + pions sur `CASE_ANCHORS`, calibrées par détection de pixels ; pion = avatar Discord dans un anneau de la couleur du joueur, créature Clay à défaut, pions d'une même case qui se chevauchent). Illustration : `GET /api/marioclash/illustration` (`mario-clash.webp`). Routes dans `jeux/server/imageRoutes.js`, assets et police via Vercel Blob. Mêmes pièges resvg que Goblin Hunters (JPEG obligatoire, police embarquée).
+- Plateau : `GET /api/marioclash/image?jour=&v=` (JPEG, cache CDN d'un jour : image figée pour la journée et URL propre à chaque publication ; `mario-clash-board.jpg` + pions sur `CASE_ANCHORS`, calibrées par détection de pixels ; pion = avatar Discord dans un anneau de la couleur du joueur, créature Clay à défaut, pions d'une même case qui se chevauchent). Illustration : `GET /api/marioclash/illustration` (`mario-clash.webp`). Routes dans `jeux/server/imageRoutes.js`, assets et police via Vercel Blob. Mêmes pièges resvg que Goblin Hunters (JPEG obligatoire, police embarquée).
 
 ### Redis (`marioclash:*`)
 

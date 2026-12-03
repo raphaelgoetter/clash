@@ -16,7 +16,7 @@
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
-  writeState,
+  enregistrerMessagePublic,
   startGame,
   joinAndDeal,
   toggleKept,
@@ -445,7 +445,7 @@ export async function handleGobeletCommand(
       throw new Error(`Erreur envoi salon Discord (${res.status}): ${errText}`);
     }
     const message = await res.json();
-    await writeState(result.state.gid, { ...result.state, messageId: message.id });
+    await enregistrerMessagePublic(result.state.gid, message.id);
 
     await deleteOriginal(webhookUrl);
   } catch (err) {

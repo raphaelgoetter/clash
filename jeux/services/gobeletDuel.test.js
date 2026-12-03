@@ -1,5 +1,20 @@
 import assert from "assert";
-import { applyJoin, gameIdFor, isMancheReady, isNewHighScore, computeMancheOutcome, buildRanking } from "./gobeletDuel.js";
+import { Redis } from "@upstash/redis";
+import {
+  applyJoin,
+  gameIdFor,
+  isMancheReady,
+  isNewHighScore,
+  computeMancheOutcome,
+  buildRanking,
+  startGame,
+  joinAndDeal,
+  choisir,
+  relance,
+  enregistrerMessagePublic,
+  readState,
+  checkAndResolveManche,
+} from "./gobeletDuel.js";
 
 function baseState(overrides = {}) {
   return {
@@ -151,6 +166,26 @@ async function main() {
   // ── gameIdFor — une partie par joueur en solo, une seule à 2 joueurs ──
   assert.strictEqual(gameIdFor(1, "a"), "a");
   assert.strictEqual(gameIdFor(2, "a"), "pvp");
+
+  // ── enregistrerMessagePublic — un clic Jouer arrivé avant l'enregistrement
+  // du message public garde son inscription, et la manche solo se résout ──
+  if (Redis.isFake) {
+    const { state } = await startGame("salon", "u1", { maxPlayers: 1, totalManches: 5 });
+    const { hand } = await joinAndDeal(state.gid, "u1", "Raph");
+    await enregistrerMessagePublic(state.gid, "m1");
+    const apres = await readState(state.gid);
+    assert.deepStrictEqual(apres.players, ["u1"]);
+    assert.strictEqual(apres.messageId, "m1");
+
+    // Fin de main : deux relances (3ᵉ tirage), puis le Joker si un choix est demandé
+    let r = await relance(state.gid, "u1");
+    r = await relance(state.gid, "u1");
+    if (r.hand.status === "choix") r = await choisir(state.gid, "u1", "Joker");
+    assert.strictEqual(r.hand.status, "termine", `main non terminée (${hand.dice})`);
+    const outcome = await checkAndResolveManche(state.gid);
+    assert.strictEqual(outcome.resolved, true);
+    assert.strictEqual((await readState(state.gid)).manche, 2);
+  }
 
   console.log("✓ gobeletDuel service tests passed");
 }

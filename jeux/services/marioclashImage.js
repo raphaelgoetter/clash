@@ -3,7 +3,8 @@
 // compose le décor statique (jeux/data/marioclash/images/mario-clash-board.jpg)
 // avec les pions des joueurs positionnés sur leur case (0 à 48). Même
 // technique que goblinhuntersImage.js/zoomImage.js : SVG avec un
-// `<image href="data:...">` de fond, rastérisé en PNG via @resvg/resvg-js.
+// `<image href="data:...">` de fond, rastérisé via @resvg/resvg-js puis
+// encodé en JPEG (jpeg-js).
 //
 // ⚠️ JPEG, ni WebP ni AVIF : les deux échouent SILENCIEUSEMENT (aucune
 // exception, l'image de fond reste simplement absente du rendu) — resvg/
@@ -40,6 +41,7 @@
 // ============================================================
 
 import { Resvg } from "@resvg/resvg-js";
+import jpeg from "jpeg-js";
 import { texteAffichable } from "@clash/commun/texteImage.js";
 import { readJoueurs, loadMarioClashConfig, getHistoriqueEntry } from "./marioclash.js";
 import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
@@ -55,6 +57,8 @@ const FONT_FAMILY = "Inter";
 const BOARD_WIDTH = 840;
 const BOARD_HEIGHT = 840;
 const BACKGROUND = "#0f172a";
+// Plateau encodé en JPEG (jpeg-js, comme Meow et le Pont) : ~1,5 Mo en PNG
+const QUALITE_JPEG = 82;
 
 // Y mesuré par rangée (1 à 7) — bandes détectées par pixel, pas régulières.
 const ROW_Y = [126.8, 231.7, 330.7, 431, 530, 626.7, 724.3];
@@ -251,8 +255,9 @@ async function rasterize(svg) {
       defaultFontFamily: FONT_FAMILY,
     },
   });
-  const pngData = resvg.render();
-  return { buffer: Buffer.from(pngData.asPng()), mimeType: "image/png" };
+  const rendu = resvg.render();
+  const buffer = Buffer.from(jpeg.encode({ data: rendu.pixels, width: rendu.width, height: rendu.height }, QUALITE_JPEG).data);
+  return { buffer, mimeType: "image/jpeg" };
 }
 
 // Rendu du plateau pour un état de jeu donné — `joueurs` = liste de

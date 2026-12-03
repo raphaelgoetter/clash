@@ -1,6 +1,6 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
-import { applyJoin, gameIdFor, startGame, writeState, readState, savePublicMessage, clearPublicMessage, takeAbandonedMessage, isMancheReady, isNewHighScore, computeMancheOutcome, buildRanking, resolvePvP } from "./blackjackDuel.js";
+import { applyJoin, gameIdFor, startGame, writeState, readState, joinAndDeal, enregistrerMessagePublic, savePublicMessage, clearPublicMessage, takeAbandonedMessage, isMancheReady, isNewHighScore, computeMancheOutcome, buildRanking, resolvePvP } from "./blackjackDuel.js";
 
 function baseState(overrides = {}) {
   return {
@@ -217,6 +217,17 @@ async function main() {
     await writeState(state.gid, { ...state, termine: true });
     await clearPublicMessage(state.gid);
     assert.strictEqual(await takeAbandonedMessage(state.gid), null);
+  }
+
+  // ── enregistrerMessagePublic — n'efface pas un joueur inscrit entre-temps ──
+  if (Redis.isFake) {
+    const { state } = await startGame("salon", "u2", { maxPlayers: 1, totalManches: 5 });
+    // Clic Jouer avant que le lancement ait enregistré le message public
+    await joinAndDeal(state.gid, "u2", "Raph");
+    await enregistrerMessagePublic(state.gid, "m3");
+    const apres = await readState(state.gid);
+    assert.deepStrictEqual(apres.players, ["u2"]);
+    assert.strictEqual(apres.messageId, "m3");
   }
 
   console.log("✓ blackjackDuel service tests passed");

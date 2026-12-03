@@ -113,6 +113,10 @@ export function gameIdFor(maxPlayers, discordId) {
 }
 
 const stateKey = (gid) => `blackjackduel:${gid}:state`;
+// Identifiant du message public, à part de l'état : l'enregistrer en
+// réécrivant l'état (copie lue au lancement) effaçait l'inscription d'un
+// joueur ayant cliqué Jouer entre-temps, et la manche ne se résolvait plus.
+const messageKey = (gid) => `blackjackduel:${gid}:messageid`;
 const pointsKey = (gid) => `blackjackduel:${gid}:points`;
 const usernamesKey = (gid) => `blackjackduel:${gid}:usernames`;
 const resolvingKey = (gid) => `blackjackduel:${gid}:resolving`;
@@ -148,14 +152,22 @@ export async function readHandWebhooks(gid, manche) {
 // gid absent : bouton d'un ancien message (avant les parties par joueur).
 export async function readState(gid) {
   if (!gid) return null;
-  return fromJson(await getRedis().get(stateKey(gid)));
+  const [brut, messageId] = await Promise.all([getRedis().get(stateKey(gid)), getRedis().get(messageKey(gid))]);
+  const state = fromJson(brut);
+  if (!state) return null;
+  return messageId ? { ...state, messageId: String(messageId) } : state;
+}
+
+// Message public posté au lancement : seule sa clé est écrite, jamais l'état.
+export async function enregistrerMessagePublic(gid, messageId) {
+  await getRedis().set(messageKey(gid), String(messageId), { ex: INACTIVITE_SECONDES });
 }
 
 // Relance aussi l'expiration des clés de la partie écrites plus rarement
 // (points, pseudos, verrous de résolution), pour qu'elles vivent autant que l'état.
 export async function writeState(gid, state) {
   await getRedis().set(stateKey(gid), toJson(state), { ex: INACTIVITE_SECONDES });
-  for (const key of [pointsKey(gid), usernamesKey(gid), resolvingKey(gid)]) {
+  for (const key of [messageKey(gid), pointsKey(gid), usernamesKey(gid), resolvingKey(gid)]) {
     await getRedis().expire(key, INACTIVITE_SECONDES);
   }
 }
@@ -227,7 +239,7 @@ export { buildRanking, canDouble, compareToDealer, dealerHasNatural, pointsForRe
 // ── Remise à zéro ───────────────────────────────────────────────────
 
 async function resetGame(gid) {
-  await getRedis().del(stateKey(gid), pointsKey(gid), usernamesKey(gid), resolvingKey(gid));
+  await getRedis().del(stateKey(gid), messageKey(gid), pointsKey(gid), usernamesKey(gid), resolvingKey(gid));
   await scanDelete(`blackjackduel:${gid}:hand:*`);
   await scanDelete(`blackjackduel:${gid}:webhook:*`);
 }

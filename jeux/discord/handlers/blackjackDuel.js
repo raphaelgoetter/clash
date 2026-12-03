@@ -15,7 +15,7 @@
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
-  writeState,
+  enregistrerMessagePublic,
   startGame,
   joinAndDeal,
   drawOrStand,
@@ -470,7 +470,7 @@ export async function handleBlackjackCommand(webhookUrl, body, { maxPlayers, tot
       throw new Error(`Erreur envoi salon Discord (${res.status}): ${errText}`);
     }
     const message = await res.json();
-    await writeState(result.state.gid, { ...result.state, messageId: message.id });
+    await enregistrerMessagePublic(result.state.gid, message.id);
     await savePublicMessage(result.state.gid, channelId, message.id);
 
     await deleteOriginal(webhookUrl);

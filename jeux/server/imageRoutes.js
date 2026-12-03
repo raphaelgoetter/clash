@@ -2,77 +2,35 @@
 // par le serveur Express qui expose les jeux.
 
 import express from "express";
-import { getCurrentFrameImage, getFrameImageByGameId } from "../services/frames.js";
-import { getZoomCardImage, getZoomHintImage, getZoomRevealImage } from "../services/zoomImage.js";
-import { getZoom2CardImage, getZoom2HintImage, getZoom2RevealImage } from "../services/zoom2Image.js";
-import { getPlatImage } from "../services/platpaysImage.js";
-import { lirePlateau as lireCacheCachePlateau, getPlateauImage as getCacheCachePlateauImage } from "../services/cachecacheImage.js";
-import { getIntrusImage } from "../services/intrusImage.js";
-import { getSekoidonImage } from "../services/sekoidonImage.js";
-import { getPeleMeleRackImage } from "../services/pelemeleImage.js";
-import {
-  getBoardImage as getGoblinHuntersBoardImage,
-  getEndImage as getGoblinHuntersEndImage,
-  getStartImage as getGoblinHuntersStartImage,
-} from "../services/goblinhuntersImage.js";
-import {
-  getBoardImage as getMarioClashBoardImage,
-  getIllustrationImage as getMarioClashIllustrationImage,
-  getFicheVehiculeImage as getMarioClashFicheVehiculeImage,
-} from "../services/marioclashImage.js";
-import {
-  decodeCarte as decodeMeowCarte,
-  getCarteImage as getMeowCarteImage,
-  getIllustrationImage as getMeowIllustrationImage,
-} from "../services/meowImage.js";
-import { getIllustrationImage as getBacIllustrationImage } from "../services/bacImage.js";
-import {
-  decodeFinal as decodePenduFinal,
-  decodeVue as decodePenduVue,
-  getFinalImage as getPenduFinalImage,
-  getVueImage as getPenduVueImage,
-} from "../services/penduImage.js";
-import { decodeFrise, getDecorImage, getFriseImage } from "../services/friseImage.js";
-import { decodePlateau as decodeRobinsonPlateau, getPlateauImage as getRobinsonPlateauImage } from "../services/robinsonImage.js";
-import {
-  decodePublic as decodePotatoPublic,
-  decodeVue as decodePotatoVue,
-  getPublicImage as getPotatoPublicImage,
-  getVueImage as getPotatoVueImage,
-} from "../services/potatoImage.js";
-import {
-  decodeFin as decodeBlackjackFin,
-  decodeMain as decodeBlackjackMain,
-  decodeManche as decodeBlackjackManche,
-  getFinImage as getBlackjackFinImage,
-  getMainImage as getBlackjackMainImage,
-  getMancheImage as getBlackjackMancheImage,
-} from "../services/blackjackImage.js";
-import {
-  decodeFin as decodeGobeletFin,
-  decodeMain as decodeGobeletMain,
-  decodeManche as decodeGobeletManche,
-  getFinImage as getGobeletFinImage,
-  getMainImage as getGobeletMainImage,
-  getMancheImage as getGobeletMancheImage,
-} from "../services/gobeletImage.js";
-import {
-  getMatinImage as getPontMatinImage,
-  getResultatImage as getPontResultatImage,
-  getIllustrationImage as getPontIllustrationImage,
-} from "../services/pontImage.js";
-import { loadPontConfig, jourConfig, getHistoriqueEntry as getPontHistorique, readAvatars as readPontAvatars } from "../services/pont.js";
-import {
-  decodePlateau as decodeCoffrePlateau,
-  getPlateauImage as getCoffrePlateauImage,
-  getJourImage as getCoffreJourImage,
-  getCodeImage as getCoffreCodeImage,
-  getIllustrationImage as getCoffreIllustrationImage,
-} from "../services/coffreImage.js";
-import { loadCoffreConfig, getHistoriqueEntry as getCoffreHistorique } from "../services/coffre.js";
-import { decodeCartes as decodePokedexCartes, decodeCollection as decodePokedexCollection, getCartesImage as getPokedexCartesImage, getCollectionImage as getPokedexCollectionImage } from "../services/pokedexImage.js";
-import { loadPokedex } from "../services/pokedex.js";
-import { decodeGrille as decodeQuatreGrille, getBandeauImage as getQuatreBandeauImage, getGrilleImage as getQuatreGrilleImage } from "../services/quatreImage.js";
+// Services chargés à la demande, route par route : un démarrage à froid de
+// la fonction ne charge que le service de l'image demandée (charger les
+// trente d'un coup coûtait ~90 ms de CPU à chaque démarrage). Chemins
+// littéraux obligatoires : @vercel/nft ne trace que ceux-là dans le bundle.
+const frames = () => import("../services/frames.js");
+const zoom = () => import("../services/zoomImage.js");
+const zoom2 = () => import("../services/zoom2Image.js");
+const platpays = () => import("../services/platpaysImage.js");
+const cachecache = () => import("../services/cachecacheImage.js");
+const intrus = () => import("../services/intrusImage.js");
+const sekoidon = () => import("../services/sekoidonImage.js");
+const pelemele = () => import("../services/pelemeleImage.js");
+const goblinhunters = () => import("../services/goblinhuntersImage.js");
+const marioclash = () => import("../services/marioclashImage.js");
+const meow = () => import("../services/meowImage.js");
+const bac = () => import("../services/bacImage.js");
+const pendu = () => import("../services/penduImage.js");
+const frise = () => import("../services/friseImage.js");
+const robinson = () => import("../services/robinsonImage.js");
+const potato = () => import("../services/potatoImage.js");
+const blackjack = () => import("../services/blackjackImage.js");
+const gobelet = () => import("../services/gobeletImage.js");
+const pontImage = () => import("../services/pontImage.js");
+const pont = () => import("../services/pont.js");
+const coffreImage = () => import("../services/coffreImage.js");
+const coffre = () => import("../services/coffre.js");
+const pokedexImage = () => import("../services/pokedexImage.js");
+const pokedex = () => import("../services/pokedex.js");
+const quatre = () => import("../services/quatreImage.js");
 
 const router = express.Router();
 
@@ -80,9 +38,10 @@ const router = express.Router();
 // - CACHE_IMMUABLE : l'URL désigne une manche déjà postée (`gameId`, et
 //   `stage` pour Zoom) dont l'image ne change plus, contrôle anti-spoiler
 //   déjà passé ;
-// - CACHE_JOUR : illustration fixe (fichier Blob) ou rendu sans état ;
+// - CACHE_JOUR : illustration fixe (fichier Blob), rendu sans état ou image
+//   figée pour la journée (plateau de Mario Clash) ;
 // - no-store : image qui reflète l'état courant (Frame sans gameId,
-//   Pêle-mêle, plateaux des jeux spéciaux) ou dépend d'un état Redis absent
+//   Pêle-mêle, plateau de Goblin Hunters) ou dépend d'un état Redis absent
 //   de l'URL (ordre des Pokémon de l'Intrus).
 const CACHE_IMMUABLE = "public, max-age=31536000, s-maxage=31536000, immutable";
 const CACHE_JOUR = "public, max-age=86400, s-maxage=86400";
@@ -95,6 +54,7 @@ const CACHE_JOUR = "public, max-age=86400, s-maxage=86400";
 // avancé (voir getFrameImageByGameId, gardé par un registre des gameId déjà
 // postés — jamais une manche qui n'a pas encore eu lieu).
 router.get("/api/frames/image", async (req, res) => {
+  const { getCurrentFrameImage, getFrameImageByGameId } = await frames();
   const { gameId } = req.query;
   const image = await (gameId
     ? getFrameImageByGameId(String(gameId))
@@ -113,6 +73,7 @@ router.get("/api/frames/image", async (req, res) => {
 // les trois fonctions vérifient que gameId a réellement été posté (voir
 // isGamePosted dans services/zoom.js), même garde-fou que Frame.
 router.get("/api/zoom/image", async (req, res) => {
+  const { getZoomCardImage, getZoomHintImage, getZoomRevealImage } = await zoom();
   const { gameId, stage } = req.query;
   if (!gameId) return res.status(400).end();
   const getImage = stage === "hint" ? getZoomHintImage : stage === "reveal" ? getZoomRevealImage : getZoomCardImage;
@@ -126,6 +87,7 @@ router.get("/api/zoom/image", async (req, res) => {
 // Jeu Zoom logo : mêmes trois étapes que Zoom truc, même garde-fou
 // anti-spoiler (isGamePosted dans services/zoom2.js).
 router.get("/api/zoom2/image", async (req, res) => {
+  const { getZoom2CardImage, getZoom2HintImage, getZoom2RevealImage } = await zoom2();
   const { gameId, stage } = req.query;
   if (!gameId) return res.status(400).end();
   const getImage = stage === "hint" ? getZoom2HintImage : stage === "reveal" ? getZoom2RevealImage : getZoom2CardImage;
@@ -140,6 +102,7 @@ router.get("/api/zoom2/image", async (req, res) => {
 // anti-spoiler isGamePosted dans services/platpays.js). Une seule image : la
 // photo est montrée entière dès le post, les indices sont textuels.
 router.get("/api/platpays/image", async (req, res) => {
+  const { getPlatImage } = await platpays();
   const { gameId } = req.query;
   if (!gameId) return res.status(400).end();
   const image = await getPlatImage(String(gameId)).catch(() => null);
@@ -154,6 +117,7 @@ router.get("/api/platpays/image", async (req, res) => {
 // isGamePosted dans services/intrus.js). Ordre lu dans Redis (absent de
 // l'URL, retiré au bouclage du catalogue) : pas de cache.
 router.get("/api/intrus/image", async (req, res) => {
+  const { getIntrusImage } = await intrus();
   const { gameId } = req.query;
   if (!gameId) return res.status(400).end();
   const image = await getIntrusImage(String(gameId)).catch(() => null);
@@ -166,6 +130,7 @@ router.get("/api/intrus/image", async (req, res) => {
 // Jeu Sékoidon : photo de l'objet d'une manche déjà postée (garde-fou
 // anti-spoiler isGamePosted dans services/sekoidon.js).
 router.get("/api/sekoidon/image", async (req, res) => {
+  const { getSekoidonImage } = await sekoidon();
   const { gameId } = req.query;
   if (!gameId) return res.status(400).end();
   const image = await getSekoidonImage(String(gameId)).catch(() => null);
@@ -180,6 +145,7 @@ router.get("/api/sekoidon/image", async (req, res) => {
 // la publication — voir pelemeleImage.js). gameId n'est qu'un
 // cache-buster d'URL, comme `jour` pour Goblin Hunters ci-dessous.
 router.get("/api/pelemele/image", async (req, res) => {
+  const { getPeleMeleRackImage } = await pelemele();
   const image = await getPeleMeleRackImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", "image/png");
@@ -194,6 +160,7 @@ router.get("/api/pelemele/image", async (req, res) => {
 // passée ne reste jamais référencée ailleurs. jour sert uniquement à
 // invalider le cache Discord (voir goblinhuntersImage.js).
 router.get("/api/goblinhunters/image", async (req, res) => {
+  const { getBoardImage: getGoblinHuntersBoardImage } = await goblinhunters();
   const { jour } = req.query;
   if (!jour) return res.status(400).end();
   const image = await getGoblinHuntersBoardImage().catch(() => null);
@@ -208,6 +175,7 @@ router.get("/api/goblinhunters/image", async (req, res) => {
 // goblinhuntersImage.js). Pas de paramètre : un seul fichier, inchangé
 // pendant toute la manche.
 router.get("/api/goblinhunters/end-image", async (req, res) => {
+  const { getEndImage: getGoblinHuntersEndImage } = await goblinhunters();
   const image = await getGoblinHuntersEndImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -218,6 +186,7 @@ router.get("/api/goblinhunters/end-image", async (req, res) => {
 // Jeu Goblin Hunters : illustration statique d'inscription (même principe
 // que end-image ci-dessus).
 router.get("/api/goblinhunters/start-image", async (req, res) => {
+  const { getStartImage: getGoblinHuntersStartImage } = await goblinhunters();
   const image = await getGoblinHuntersStartImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -225,22 +194,26 @@ router.get("/api/goblinhunters/start-image", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Jeu Mario Clash : sert l'image du plateau (positions publiques courantes).
-// Même principe que /api/goblinhunters/image — jour sert uniquement à
-// invalider le cache Discord, pas une clé de lookup.
+// Jeu Mario Clash : sert l'image du plateau du jour `jour`, figé pour toute
+// la journée (plateau vide au Jour 1, positions de la clôture de la veille
+// ensuite, voir getBoardImage). Chaque publication a sa propre URL (`v`,
+// horodatage) : cache CDN d'un jour sans risque d'image périmée, Discord
+// re-télécharge la même URL plusieurs fois (miniature, vue agrandie, mobile).
 router.get("/api/marioclash/image", async (req, res) => {
+  const { getBoardImage: getMarioClashBoardImage } = await marioclash();
   const { jour } = req.query;
   if (!jour) return res.status(400).end();
   const image = await getMarioClashBoardImage(jour).catch(() => null);
   if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", "image/png");
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", image.mimeType);
+  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
 // Jeu Mario Clash : illustration statique (jour de présentation / fin de
 // course), servie telle quelle — même principe que /api/goblinhunters/end-image.
 router.get("/api/marioclash/illustration", async (req, res) => {
+  const { getIllustrationImage: getMarioClashIllustrationImage } = await marioclash();
   const image = await getMarioClashIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -250,6 +223,7 @@ router.get("/api/marioclash/illustration", async (req, res) => {
 
 // Jeu Mario Clash : fiche technique d'un véhicule (choix du véhicule).
 router.get("/api/marioclash/vehicule", async (req, res) => {
+  const { getFicheVehiculeImage: getMarioClashFicheVehiculeImage } = await marioclash();
   const image = await getMarioClashFicheVehiculeImage(String(req.query.id || "")).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -260,6 +234,7 @@ router.get("/api/marioclash/vehicule", async (req, res) => {
 // Meow : carte de la maison, rendu sans état à partir de l'état encodé
 // dans l'URL (d, voir encodeCarte), en JPEG.
 router.get("/api/meow/carte", async (req, res) => {
+  const { decodeCarte: decodeMeowCarte, getCarteImage: getMeowCarteImage } = await meow();
   const coins = decodeMeowCarte(req.query.d);
   const image = coins ? await getMeowCarteImage(coins).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -272,6 +247,7 @@ router.get("/api/meow/carte", async (req, res) => {
 // (barre des chauffes), rendu sans état à partir de l'état encodé dans l'URL
 // (d, voir encodeVue / encodePublic).
 router.get("/api/potato/vue", async (req, res) => {
+  const { decodeVue: decodePotatoVue, getVueImage: getPotatoVueImage } = await potato();
   const vue = decodePotatoVue(req.query.d);
   const image = vue ? await getPotatoVueImage(vue).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -281,6 +257,7 @@ router.get("/api/potato/vue", async (req, res) => {
 });
 
 router.get("/api/potato/public", async (req, res) => {
+  const { decodePublic: decodePotatoPublic, getPublicImage: getPotatoPublicImage } = await potato();
   const pub = decodePotatoPublic(req.query.d);
   const image = pub ? await getPotatoPublicImage(pub).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -293,6 +270,7 @@ router.get("/api/potato/public", async (req, res) => {
 // bandeau du pion à jouer au-dessus de la colonne c (0 à 6) : sept images
 // toujours identiques, cache immuable (déplacer le pion ne change que lui).
 router.get("/api/quatre/grille", async (req, res) => {
+  const { decodeGrille: decodeQuatreGrille, getGrilleImage: getQuatreGrilleImage } = await quatre();
   const grille = decodeQuatreGrille(req.query.d);
   const image = grille ? await getQuatreGrilleImage(grille).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -302,6 +280,7 @@ router.get("/api/quatre/grille", async (req, res) => {
 });
 
 router.get("/api/quatre/bandeau", async (req, res) => {
+  const { getBandeauImage: getQuatreBandeauImage } = await quatre();
   const colonne = Number(req.query.c);
   if (!Number.isInteger(colonne) || colonne < 0 || colonne > 6) return res.status(404).end();
   const image = await getQuatreBandeauImage(colonne).catch(() => null);
@@ -315,6 +294,7 @@ router.get("/api/quatre/bandeau", async (req, res) => {
 // de Kévina, rendu sans état à partir de l'état encodé dans l'URL (d, voir
 // encodeMain).
 router.get("/api/blackjack/main", async (req, res) => {
+  const { decodeMain: decodeBlackjackMain, getMainImage: getBlackjackMainImage } = await blackjack();
   const main = decodeBlackjackMain(req.query.d);
   const image = main ? await getBlackjackMainImage(main).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -325,6 +305,7 @@ router.get("/api/blackjack/main", async (req, res) => {
 
 // Blackjack Duel : image de fin de partie (d, voir encodeFin).
 router.get("/api/blackjack/fin", async (req, res) => {
+  const { decodeFin: decodeBlackjackFin, getFinImage: getBlackjackFinImage } = await blackjack();
   const fin = decodeBlackjackFin(req.query.d);
   const image = fin ? await getBlackjackFinImage(fin).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -336,6 +317,7 @@ router.get("/api/blackjack/fin", async (req, res) => {
 // Blackjack Duel : dernière manche terminée, mains côte à côte (message
 // public ; d, voir encodeManche).
 router.get("/api/blackjack/manche", async (req, res) => {
+  const { decodeManche: decodeBlackjackManche, getMancheImage: getBlackjackMancheImage } = await blackjack();
   const manche = decodeBlackjackManche(req.query.d);
   const image = manche ? await getBlackjackMancheImage(manche).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -347,13 +329,14 @@ router.get("/api/blackjack/manche", async (req, res) => {
 // Gobelet Duel : images sans état (d, voir gobeletImage.js) : main du
 // joueur (éphémère), dernière manche (message public), fin de partie.
 for (const [chemin, decode, rendu] of [
-  ["main", decodeGobeletMain, getGobeletMainImage],
-  ["manche", decodeGobeletManche, getGobeletMancheImage],
-  ["fin", decodeGobeletFin, getGobeletFinImage],
+  ["main", "decodeMain", "getMainImage"],
+  ["manche", "decodeManche", "getMancheImage"],
+  ["fin", "decodeFin", "getFinImage"],
 ]) {
   router.get(`/api/gobelet/${chemin}`, async (req, res) => {
-    const donnees = decode(req.query.d);
-    const image = donnees ? await rendu(donnees).catch(() => null) : null;
+    const module = await gobelet();
+    const donnees = module[decode](req.query.d);
+    const image = donnees ? await module[rendu](donnees).catch(() => null) : null;
     if (!image) return res.status(404).end();
     res.setHeader("Content-Type", image.mimeType);
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
@@ -364,6 +347,7 @@ for (const [chemin, decode, rendu] of [
 // Frise : la frise d'une partie (ids des cartes dans l'URL, voir
 // encodeFrise), rendu sans état.
 router.get("/api/frise/image", async (req, res) => {
+  const { decodeFrise, getFriseImage } = await frise();
   const frise = decodeFrise(req.query);
   const image = frise ? await getFriseImage(frise).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -374,6 +358,7 @@ router.get("/api/frise/image", async (req, res) => {
 
 // Frise : frise horizontale décorative (récapitulatif de fin), image fixe.
 router.get("/api/frise/decor", async (req, res) => {
+  const { getDecorImage } = await frise();
   const image = await getDecorImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -384,6 +369,7 @@ router.get("/api/frise/decor", async (req, res) => {
 // Pendu : vue d'un joueur (motif sans le mot, lettres fausses, potence),
 // rendu sans état à partir de l'état encodé dans l'URL (d, voir encodeVue).
 router.get("/api/pendu/vue", async (req, res) => {
+  const { decodeVue: decodePenduVue, getVueImage: getPenduVueImage } = await pendu();
   const vue = decodePenduVue(req.query.d);
   const image = vue ? await getPenduVueImage(vue).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -394,6 +380,7 @@ router.get("/api/pendu/vue", async (req, res) => {
 
 // Pendu : les deux potences et le mot dévoilé (fin de partie).
 router.get("/api/pendu/final", async (req, res) => {
+  const { decodeFinal: decodePenduFinal, getFinalImage: getPenduFinalImage } = await pendu();
   const final = decodePenduFinal(req.query.d);
   const image = final ? await getPenduFinalImage(final).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -406,6 +393,7 @@ router.get("/api/pendu/final", async (req, res) => {
 // frise), rendu sans état à partir de l'état encodé dans l'URL (d, voir
 // encodePlateau). L'URL change avec l'état : cache CDN sans risque.
 router.get("/api/robinson/plateau", async (req, res) => {
+  const { decodePlateau: decodeRobinsonPlateau, getPlateauImage: getRobinsonPlateauImage } = await robinson();
   const plateau = decodeRobinsonPlateau(req.query.d);
   const image = plateau ? await getRobinsonPlateauImage(plateau).catch(() => null) : null;
   if (!image) return res.status(404).end();
@@ -416,6 +404,7 @@ router.get("/api/robinson/plateau", async (req, res) => {
 
 // Meow : illustration statique (présentation et fin de partie).
 router.get("/api/meow/illustration", async (req, res) => {
+  const { getIllustrationImage: getMeowIllustrationImage } = await meow();
   const image = await getMeowIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -425,6 +414,7 @@ router.get("/api/meow/illustration", async (req, res) => {
 
 // Petit Bac : illustration statique du message de fin de partie.
 router.get("/api/bac/illustration", async (req, res) => {
+  const { getIllustrationImage: getBacIllustrationImage } = await bac();
   const image = await getBacIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -437,6 +427,7 @@ router.get("/api/bac/illustration", async (req, res) => {
 // (historique de la partie `partie`, jamais le jour en cours : aucune
 // répartition ne fuit avant le décompte), illustration d'annonce.
 router.get("/api/pont/matin", async (req, res) => {
+  const [{ getMatinImage: getPontMatinImage }, { loadPontConfig, jourConfig }] = await Promise.all([pontImage(), pont()]);
   const jour = Number(req.query.jour);
   const config = await loadPontConfig().catch(() => null);
   if (!config || !Number.isInteger(jour) || jour < 1 || jour > config.duree_jours) return res.status(404).end();
@@ -448,6 +439,7 @@ router.get("/api/pont/matin", async (req, res) => {
 });
 
 router.get("/api/pont/resultat", async (req, res) => {
+  const [{ getResultatImage: getPontResultatImage }, { loadPontConfig, getHistoriqueEntry: getPontHistorique, readAvatars: readPontAvatars }] = await Promise.all([pontImage(), pont()]);
   const entry = await getPontHistorique(String(Number(req.query.jour))).catch(() => null);
   if (!entry || entry.partieId !== String(req.query.partie ?? "")) return res.status(404).end();
   const config = await loadPontConfig();
@@ -459,6 +451,7 @@ router.get("/api/pont/resultat", async (req, res) => {
 });
 
 router.get("/api/pont/illustration", async (req, res) => {
+  const { getIllustrationImage: getPontIllustrationImage } = await pontImage();
   const image = await getPontIllustrationImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
@@ -478,11 +471,13 @@ const envoyerImage = (res, image, cache = "public, max-age=86400, s-maxage=86400
 };
 
 router.get("/api/coffre/plateau", async (req, res) => {
+  const { decodePlateau: decodeCoffrePlateau, getPlateauImage: getCoffrePlateauImage } = await coffreImage();
   const plateau = decodeCoffrePlateau(req.query.d);
   envoyerImage(res, plateau ? await getCoffrePlateauImage(plateau).catch(() => null) : null);
 });
 
 router.get("/api/coffre/jour", async (req, res) => {
+  const [{ getJourImage: getCoffreJourImage }, { loadCoffreConfig }] = await Promise.all([coffreImage(), coffre()]);
   const jour = Number(req.query.jour);
   const config = await loadCoffreConfig().catch(() => null);
   if (!config || !Number.isInteger(jour) || jour < 1 || jour > config.duree_jours) return res.status(404).end();
@@ -490,6 +485,7 @@ router.get("/api/coffre/jour", async (req, res) => {
 });
 
 router.get("/api/coffre/code", async (req, res) => {
+  const [{ getCodeImage: getCoffreCodeImage }, { loadCoffreConfig, getHistoriqueEntry: getCoffreHistorique }] = await Promise.all([coffreImage(), coffre()]);
   const entry = await getCoffreHistorique(String(Number(req.query.jour))).catch(() => null);
   if (!entry || entry.partieId !== String(req.query.partie ?? "")) return res.status(404).end();
   const config = await loadCoffreConfig();
@@ -497,12 +493,14 @@ router.get("/api/coffre/code", async (req, res) => {
 });
 
 router.get("/api/coffre/illustration", async (req, res) => {
+  const { getIllustrationImage: getCoffreIllustrationImage } = await coffreImage();
   envoyerImage(res, await getCoffreIllustrationImage().catch(() => null));
 });
 
 // Pokédex : cartes (capture, Transformer, échange, marché) et collection,
 // rendues sans état depuis `d` (aucun secret : rien à protéger dans l'URL).
 router.get("/api/pokedex/cartes", async (req, res) => {
+  const [{ decodeCartes: decodePokedexCartes, getCartesImage: getPokedexCartesImage }, { loadPokedex }] = await Promise.all([pokedexImage(), pokedex()]);
   const cartes = decodePokedexCartes(req.query.d);
   if (!cartes) return res.status(404).end();
   const { index } = await loadPokedex();
@@ -510,6 +508,7 @@ router.get("/api/pokedex/cartes", async (req, res) => {
 });
 
 router.get("/api/pokedex/collection", async (req, res) => {
+  const [{ decodeCollection: decodePokedexCollection, getCollectionImage: getPokedexCollectionImage }, { loadPokedex }] = await Promise.all([pokedexImage(), pokedex()]);
   const collection = decodePokedexCollection(req.query.d);
   if (!collection) return res.status(404).end();
   const { index } = await loadPokedex();
@@ -520,6 +519,7 @@ router.get("/api/pokedex/collection", async (req, res) => {
 // propositions, record, nombre trouvé une fois la manche gagnée). Rien de
 // secret : le nombre caché n'y figure qu'une fois trouvé.
 router.get("/api/cachecache/plateau", async (req, res) => {
+  const { lirePlateau: lireCacheCachePlateau, getPlateauImage: getCacheCachePlateauImage } = await cachecache();
   const plateau = lireCacheCachePlateau(req.query);
   envoyerImage(res, plateau ? await getCacheCachePlateauImage(plateau).catch(() => null) : null);
 });
