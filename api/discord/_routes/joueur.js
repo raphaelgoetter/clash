@@ -1636,6 +1636,7 @@ export async function routeJoueur(body, res) {
           const imageDecks = gdcImageDecks(warDecks);
           deckImage = await buildWarDecksImage(imageDecks, {
             maxRows: imageDecks.length,
+            cache: true,
           });
         } catch {
           deckImage = null;

@@ -78,6 +78,7 @@ Aucun script planifié ne fait de `git commit`/`push` : ⚠️ chaque commit sur
 | `discordlinks` (hash) | Tag Clash → Discord user ID | `backend/services/discordLinks.js` |
 | `blacklist` (hash) | Liste Noire | `backend/services/blacklist.js` |
 | `matchupPerf:war` (hash) | Cumul matchup GDC 3 semaines | `backend/services/matchupPerformance.js` |
+| `warDecksImage:<sha1>` | PNG (base64) de l'image de decks de `/matchup-gdc`, 24 h ; clé = empreinte de tout ce que l'image dessine (illustrations, pastilles, lignes de combat), rendu dégradé jamais stocké ; `IMAGE_CACHE_VERSION` à incrémenter si le dessin change | `buildWarDecksImage({ cache: true })`, `backend/services/warDecksImage.js` |
 
 ### Liens Discord (`/discord-link`)
 

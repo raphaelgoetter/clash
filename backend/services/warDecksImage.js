@@ -4,7 +4,9 @@
 // et l'Exploit du jour (scripts/notifyWarExploit.js).
 // ============================================================
 
+import { createHash } from "node:crypto";
 import { Resvg } from "@resvg/resvg-js";
+import { Redis } from "@upstash/redis";
 import { fetchCards } from "@clash/clash-royale/clashApi.js";
 import { getOrSet } from "@clash/commun/cache.js";
 import { CARD_ART_OVERRIDES, cardArtUrl, readCardArt } from "@clash/clash-royale/cardArt.js";
@@ -12,6 +14,51 @@ import { readGameFontPaths } from "@clash/commun/blobAssets.js";
 
 const CARD_DEF_CACHE_TTL = 24 * 60 * 60 * 1000;
 const CARD_ICON_CACHE = new Map();
+
+// Cache Redis du PNG (option `cache`, /matchup-gdc) : le rendu resvg est
+// le poste de CPU Vercel le plus lourd de TrustRoyale. Clé = empreinte de
+// tout ce que l'image affiche (illustrations, pastilles, lignes de combat),
+// donc un nouveau deck ou un nouveau résultat produit une autre clé. À
+// incrémenter si le dessin change (dimensions, couleurs, police). TTL
+// court : ~400 Ko de PNG par deck, et les pastilles changent chaque jour de GDC.
+const IMAGE_CACHE_VERSION = 1;
+const IMAGE_CACHE_TTL_SECONDS = 24 * 60 * 60;
+
+let _redis = null;
+function getRedis() {
+  if (!Redis.isFake && !process.env.KV_REST_API_URL) return null;
+  if (!_redis) {
+    _redis = new Redis({
+      url: process.env.KV_REST_API_URL,
+      token: process.env.KV_REST_API_TOKEN,
+      automaticDeserialization: false,
+    });
+  }
+  return _redis;
+}
+
+export function warDecksImageCacheKey(payload) {
+  const hash = createHash("sha1").update(JSON.stringify(payload)).digest("hex");
+  return `warDecksImage:${hash}`;
+}
+
+async function readCachedImage(key) {
+  try {
+    const b64 = await getRedis()?.get(key);
+    return typeof b64 === "string" && b64 ? Buffer.from(b64, "base64") : null;
+  } catch (err) {
+    console.error("Lecture du cache d'image de deck impossible :", err?.message || err);
+    return null;
+  }
+}
+
+async function writeCachedImage(key, buffer) {
+  try {
+    await getRedis()?.set(key, buffer.toString("base64"), { ex: IMAGE_CACHE_TTL_SECONDS });
+  } catch (err) {
+    console.error("Écriture du cache d'image de deck impossible :", err?.message || err);
+  }
+}
 
 async function loadCardDefinitions() {
   const { value } = await getOrSet(
@@ -109,7 +156,10 @@ export function deckNumberEmoji(deckNumber) {
   return `#${deckNumber}`;
 }
 
-export async function buildWarDecksImage(warDecks, { maxRows = 4, kind = "gdc" } = {}) {
+export async function buildWarDecksImage(
+  warDecks,
+  { maxRows = 4, kind = "gdc", cache = false } = {},
+) {
   if (!Array.isArray(warDecks) || warDecks.length === 0) return null;
   let cardDefinitions = [];
   try {
@@ -177,6 +227,35 @@ export async function buildWarDecksImage(warDecks, { maxRows = 4, kind = "gdc" }
       ? `${BLOB_ICON_PREFIX}${card.name}`
       : iconUrl;
   };
+
+  // Tout ce que l'image dessine, pour la clé du cache.
+  const cacheKey = cache
+    ? warDecksImageCacheKey({
+        v: IMAGE_CACHE_VERSION,
+        kind,
+        showBadges,
+        showMatchLines,
+        rows: rows.map((deck, deckIndex) => ({
+          icons: (Array.isArray(deck.cardIds) ? deck.cardIds : [])
+            .slice(0, 8)
+            .map((id, index) => cardIconUrl(deck, id, index)),
+          badge: showBadges
+            ? [deckNumberOf(deck, deckIndex), deck.matches?.[0]?.result]
+            : null,
+          matches: showMatchLines
+            ? (deck.matches ?? [])
+                .slice(0, 4)
+                .map((m) => [m.opponentName, m.score, m.result, m.matchup])
+            : null,
+        })),
+      })
+    : null;
+  if (cacheKey) {
+    const cached = await readCachedImage(cacheKey);
+    if (cached) {
+      return { buffer: cached, mimeType: "image/png", filename: "matchup-decks.png" };
+    }
+  }
 
   const uniqueUrls = new Map();
   for (const deck of rows) {
@@ -308,11 +387,17 @@ export async function buildWarDecksImage(warDecks, { maxRows = 4, kind = "gdc" }
         : {}),
     });
     const pngData = resvg.render();
-    return {
-      buffer: Buffer.from(pngData.asPng()),
-      mimeType: "image/png",
-      filename: "matchup-decks.png",
-    };
+    const buffer = Buffer.from(pngData.asPng());
+    // Pas de mise en cache d'un rendu dégradé (illustration ou police
+    // manquante) : la commande suivante retentera un rendu complet.
+    const complete =
+      rows.every((deck, deckIndex) =>
+        (Array.isArray(deck.cardIds) ? deck.cardIds : [])
+          .slice(0, 8)
+          .every((id, index) => uniqueUrls.get(cardIconUrl(deck, id, index))),
+      ) && (!showBadges || fontPaths.length > 0);
+    if (cacheKey && complete) await writeCachedImage(cacheKey, buffer);
+    return { buffer, mimeType: "image/png", filename: "matchup-decks.png" };
   } catch (err) {
     console.error("Resvg a échoué pour l'image de deck :", err?.message || err);
     return null;
