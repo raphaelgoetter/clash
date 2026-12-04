@@ -515,16 +515,6 @@
   },
   {
     "numero": 38,
-    "answer": "Lexus",
-    "accept": ["Lexus"],
-    "domaine": "Automobile",
-    "image": "lexus.png",
-    "width": 1280,
-    "height": 788,
-    "sourceUrl": "https://en.wikipedia.org/wiki/File:Lexus_division_emblem.svg"
-  },
-  {
-    "numero": 39,
     "answer": "Discord",
     "accept": ["Discord"],
     "domaine": "Application",
@@ -538,7 +528,7 @@
     }
   },
   {
-    "numero": 40,
+    "numero": 39,
     "answer": "Louis Vuitton",
     "accept": ["Louis Vuitton", "Vuitton", "LV"],
     "domaine": "Mode et vêtements",
@@ -552,7 +542,7 @@
     }
   },
   {
-    "numero": 41,
+    "numero": 40,
     "answer": "Le Coq sportif",
     "accept": ["Le Coq sportif", "Coq sportif"],
     "domaine": "Vêtements",
@@ -566,7 +556,7 @@
     }
   },
   {
-    "numero": 42,
+    "numero": 41,
     "answer": "Supercell",
     "accept": ["Supercell"],
     "domaine": "Jeux vidéo",
@@ -576,7 +566,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Supercell-logo.svg"
   },
   {
-    "numero": 43,
+    "numero": 42,
     "answer": "Kodak",
     "accept": ["Kodak"],
     "domaine": "Photographie",
@@ -590,7 +580,7 @@
     }
   },
   {
-    "numero": 44,
+    "numero": 43,
     "answer": "ASUS",
     "accept": ["ASUS"],
     "domaine": "Matériel informatique",
@@ -608,7 +598,7 @@
     }
   },
   {
-    "numero": 45,
+    "numero": 44,
     "answer": "Paramount",
     "accept": ["Paramount", "Paramount Pictures"],
     "domaine": "Cinéma",
@@ -626,7 +616,7 @@
     }
   },
   {
-    "numero": 46,
+    "numero": 45,
     "answer": "Rolex",
     "accept": ["Rolex"],
     "domaine": "Horlogerie",
@@ -640,7 +630,7 @@
     }
   },
   {
-    "numero": 47,
+    "numero": 46,
     "answer": "Subaru",
     "accept": ["Subaru"],
     "domaine": "Automobile",
@@ -658,7 +648,7 @@
     }
   },
   {
-    "numero": 48,
+    "numero": 47,
     "answer": "Starbucks",
     "accept": ["Starbucks", "Starbucks Coffee"],
     "domaine": "Restauration",
@@ -676,7 +666,7 @@
     }
   },
   {
-    "numero": 49,
+    "numero": 48,
     "answer": "Peugeot",
     "accept": ["Peugeot"],
     "domaine": "Automobile",
@@ -694,27 +684,7 @@
     }
   },
   {
-    "numero": 50,
-    "answer": "Plex",
-    "accept": ["Plex"],
-    "domaine": "Multimédia",
-    "image": "plex.png",
-    "width": 152,
-    "height": 152,
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Plex_favicon.png"
-  },
-  {
-    "numero": 51,
-    "answer": "Fujitsu",
-    "accept": ["Fujitsu"],
-    "domaine": "Informatique et électronique",
-    "image": "fujitsu.png",
-    "width": 1280,
-    "height": 623,
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fujitsu-Logo.svg"
-  },
-  {
-    "numero": 52,
+    "numero": 49,
     "answer": "Crédit agricole",
     "accept": ["Crédit agricole"],
     "domaine": "Banque",
@@ -724,7 +694,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cr%C3%A9dit_Agricole_2020_logo.svg"
   },
   {
-    "numero": 53,
+    "numero": 50,
     "answer": "The North Face",
     "accept": ["The North Face", "North Face", "TNF"],
     "domaine": "Vêtements",
@@ -742,7 +712,7 @@
     }
   },
   {
-    "numero": 54,
+    "numero": 51,
     "answer": "NBA",
     "accept": ["NBA", "National Basketball Association"],
     "domaine": "Ligue sportive",
@@ -760,7 +730,7 @@
     }
   },
   {
-    "numero": 55,
+    "numero": 52,
     "answer": "Quiksilver",
     "accept": ["Quiksilver", "Quicksilver"],
     "domaine": "Vêtements",
@@ -770,7 +740,7 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/File:Quiksilver-brand.svg"
   },
   {
-    "numero": 56,
+    "numero": 53,
     "answer": "Philips",
     "accept": ["Philips"],
     "domaine": "Électronique et électroménager",
@@ -780,7 +750,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Philips_shield_(2013).svg"
   },
   {
-    "numero": 57,
+    "numero": 54,
     "answer": "HBO",
     "accept": ["HBO", "HBO Max"],
     "domaine": "Chaîne de télévision",
@@ -790,7 +760,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:HBO_logo.svg"
   },
   {
-    "numero": 58,
+    "numero": 55,
     "answer": "Gameloft",
     "accept": ["Gameloft"],
     "domaine": "Jeux vidéo",
@@ -808,7 +778,7 @@
     }
   },
   {
-    "numero": 59,
+    "numero": 56,
     "answer": "BlackBerry",
     "accept": ["BlackBerry", "Black Berry"],
     "domaine": "Téléphonie",
@@ -826,7 +796,7 @@
     }
   },
   {
-    "numero": 60,
+    "numero": 57,
     "answer": "Ducati",
     "accept": ["Ducati"],
     "domaine": "Motos",
@@ -840,7 +810,7 @@
     }
   },
   {
-    "numero": 61,
+    "numero": 58,
     "answer": "Reddit",
     "accept": ["Reddit"],
     "domaine": "Réseau social",
@@ -858,7 +828,7 @@
     }
   },
   {
-    "numero": 62,
+    "numero": 59,
     "answer": "Kappa",
     "accept": ["Kappa"],
     "domaine": "Vêtements",
@@ -868,7 +838,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kappa_logo.svg"
   },
   {
-    "numero": 63,
+    "numero": 60,
     "answer": "Calvin Klein",
     "accept": ["Calvin Klein", "CK"],
     "domaine": "Mode et vêtements",
@@ -878,7 +848,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:CK_Calvin_Klein_logo.svg"
   },
   {
-    "numero": 64,
+    "numero": 61,
     "answer": "Blizzard",
     "accept": ["Blizzard", "Blizzard Entertainment"],
     "domaine": "Jeux vidéo",
@@ -892,7 +862,7 @@
     }
   },
   {
-    "numero": 65,
+    "numero": 62,
     "answer": "Maserati",
     "accept": ["Maserati"],
     "domaine": "Automobile",
@@ -906,7 +876,7 @@
     }
   },
   {
-    "numero": 66,
+    "numero": 63,
     "answer": "Versace",
     "accept": ["Versace"],
     "domaine": "Mode",
@@ -920,7 +890,7 @@
     }
   },
   {
-    "numero": 67,
+    "numero": 64,
     "answer": "Hyundai",
     "accept": ["Hyundai"],
     "domaine": "Automobile",
@@ -930,7 +900,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hyundai_symbol.svg"
   },
   {
-    "numero": 68,
+    "numero": 65,
     "answer": "Xbox",
     "accept": ["Xbox"],
     "domaine": "Jeux vidéo",
@@ -940,7 +910,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xbox_logo_2012_cropped.svg"
   },
   {
-    "numero": 69,
+    "numero": 66,
     "answer": "Subway",
     "accept": ["Subway"],
     "domaine": "Restauration",
@@ -950,7 +920,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Subway_icon.svg"
   },
   {
-    "numero": 70,
+    "numero": 67,
     "answer": "Mazda",
     "accept": ["Mazda"],
     "domaine": "Automobile",
@@ -960,7 +930,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mazda_logo_with_emblem%2C_new.svg"
   },
   {
-    "numero": 71,
+    "numero": 68,
     "answer": "Acer",
     "accept": ["Acer"],
     "domaine": "Matériel informatique",
@@ -974,7 +944,7 @@
     }
   },
   {
-    "numero": 72,
+    "numero": 69,
     "answer": "Reebok",
     "accept": ["Reebok"],
     "domaine": "Vêtements",
@@ -984,7 +954,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reebok_red_logo.svg"
   },
   {
-    "numero": 73,
+    "numero": 70,
     "answer": "Chanel",
     "accept": ["Chanel"],
     "domaine": "Mode et cosmétiques",
@@ -998,25 +968,7 @@
     }
   },
   {
-    "numero": 74,
-    "answer": "Chevrolet",
-    "accept": ["Chevrolet", "Chevy"],
-    "domaine": "Automobile",
-    "image": "chevrolet.png",
-    "width": 1280,
-    "height": 598,
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chevrolet_simple_logo.svg",
-    "focal": {
-      "x": 0.354,
-      "y": 0.18
-    },
-    "zoomStages": {
-      "stage0": 1.7,
-      "stage1": 1.1
-    }
-  },
-  {
-    "numero": 75,
+    "numero": 71,
     "answer": "Mini",
     "accept": ["Mini", "Mini Cooper"],
     "domaine": "Automobile",
@@ -1026,21 +978,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:MINI_logo.svg"
   },
   {
-    "numero": 76,
-    "answer": "Tinder",
-    "accept": ["Tinder"],
-    "domaine": "Application",
-    "image": "tinder.png",
-    "width": 1280,
-    "height": 1698,
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tinder_icon_(2026).svg",
-    "zoomStages": {
-      "stage0": 1.9,
-      "stage1": 1.3
-    }
-  },
-  {
-    "numero": 77,
+    "numero": 72,
     "answer": "Ligue des champions",
     "accept": [
       "Ligue des champions",
@@ -1055,7 +993,7 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:UEFA_Champions_League_Logo_Wordmark.svg"
   },
   {
-    "numero": 78,
+    "numero": 73,
     "answer": "Tommy Hilfiger",
     "accept": ["Tommy Hilfiger"],
     "domaine": "Mode et vêtements",
@@ -1069,25 +1007,7 @@
     }
   },
   {
-    "numero": 79,
-    "answer": "Netscape",
-    "accept": ["Netscape", "Netscape Navigator"],
-    "domaine": "Navigateur web",
-    "image": "netscape-navigator.png",
-    "width": 1280,
-    "height": 1280,
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Netscape_icon.svg",
-    "focal": {
-      "x": 0.514,
-      "y": 0.471
-    },
-    "zoomStages": {
-      "stage0": 2.9,
-      "stage1": 2.1
-    }
-  },
-  {
-    "numero": 80,
+    "numero": 74,
     "answer": "Warner Bros.",
     "accept": ["Warner Bros.", "Warner", "Warner Brothers"],
     "domaine": "Cinéma",
@@ -1098,6 +1018,330 @@
     "zoomStages": {
       "stage0": 3.5,
       "stage1": 2.5
+    }
+  },
+  {
+    "numero": 75,
+    "answer": "Lidl",
+    "accept": ["Lidl"],
+    "domaine": "Supermarchés",
+    "image": "lidl.png",
+    "width": 1280,
+    "height": 1280,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lidl_logo.svg",
+    "focal": {
+      "x": 0.483,
+      "y": 0.459
+    },
+    "zoomStages": {
+      "stage0": 6.85,
+      "stage1": 4.4
+    }
+  },
+  {
+    "numero": 76,
+    "answer": "Converse",
+    "accept": ["Converse"],
+    "domaine": "Chaussures",
+    "image": "converse.png",
+    "width": 1280,
+    "height": 860,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Converse_logo.svg",
+    "focal": {
+      "x": 0.6,
+      "y": 0.3
+    },
+    "zoomStages": {
+      "stage0": 2.2,
+      "stage1": 1.3
+    }
+  },
+  {
+    "numero": 77,
+    "answer": "Darty",
+    "accept": ["Darty"],
+    "domaine": "Électronique et électroménager",
+    "image": "darty.png",
+    "width": 1280,
+    "height": 1283,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Darty_Logo.svg",
+    "focal": {
+      "x": 0.337,
+      "y": 0.438
+    },
+    "zoomStages": {
+      "stage0": 4,
+      "stage1": 2.5
+    }
+  },
+  {
+    "numero": 78,
+    "answer": "Leroy Merlin",
+    "accept": ["Leroy Merlin"],
+    "domaine": "Bricolage",
+    "image": "leroy-merlin.png",
+    "width": 1280,
+    "height": 769,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Leroy_Merlin_-_logo_(France,_1995-).svg",
+    "focal": {
+      "x": 0.508,
+      "y": 0.542
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 2.05
+    }
+  },
+  {
+    "numero": 79,
+    "answer": "Lindt",
+    "accept": ["Lindt", "Lindt & Sprüngli"],
+    "domaine": "Chocolat",
+    "image": "lindt.png",
+    "width": 1280,
+    "height": 364,
+    "sourceUrl": "https://en.wikipedia.org/wiki/File:Lindt_%26_Spr%C3%BCngli.svg",
+    "focal": {
+      "x": 0.45,
+      "y": 0.27
+    },
+    "zoomStages": {
+      "stage0": 1.7,
+      "stage1": 1.1
+    }
+  },
+  {
+    "numero": 80,
+    "answer": "Quick",
+    "accept": ["Quick"],
+    "domaine": "Restauration",
+    "image": "quick.png",
+    "width": 1280,
+    "height": 2121,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Logo_2015_Quick.svg",
+    "focal": {
+      "x": 0.55,
+      "y": 0.28
+    },
+    "zoomStages": {
+      "stage0": 1.85,
+      "stage1": 1
+    }
+  },
+  {
+    "numero": 81,
+    "answer": "Bic",
+    "accept": ["Bic"],
+    "domaine": "Papeterie",
+    "image": "bic.png",
+    "width": 1280,
+    "height": 486,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bic_logo.svg",
+    "focal": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 1.8
+    }
+  },
+  {
+    "numero": 82,
+    "answer": "Decathlon",
+    "accept": ["Decathlon"],
+    "domaine": "Articles de sport",
+    "image": "decathlon.png",
+    "width": 1280,
+    "height": 254,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Decathlon_-_logo_(France,_2024).svg",
+    "focal": {
+      "x": 0.1,
+      "y": 0.5
+    },
+    "zoomStages": {
+      "stage0": 1.6,
+      "stage1": 1
+    }
+  },
+  {
+    "numero": 83,
+    "answer": "Haribo",
+    "accept": ["Haribo"],
+    "domaine": "Confiserie",
+    "image": "haribo.png",
+    "width": 1280,
+    "height": 396,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Haribo_Logo_2024.svg",
+    "focal": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "zoomStages": {
+      "stage0": 2.35,
+      "stage1": 1.5
+    }
+  },
+  {
+    "numero": 84,
+    "answer": "Fnac",
+    "accept": ["Fnac"],
+    "domaine": "Produits culturels",
+    "image": "fnac.png",
+    "width": 1280,
+    "height": 1321,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fnac_Logo.svg",
+    "focal": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "zoomStages": {
+      "stage0": 4.05,
+      "stage1": 2.4
+    }
+  },
+  {
+    "numero": 85,
+    "answer": "Red Bull",
+    "accept": ["Red Bull", "Redbull"],
+    "domaine": "Boissons",
+    "image": "red-bull.png",
+    "width": 1280,
+    "height": 743,
+    "sourceUrl": "https://en.wikipedia.org/wiki/File:RedBullEnergyDrink.svg",
+    "focal": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 2.05
+    }
+  },
+  {
+    "numero": 86,
+    "answer": "Playmobil",
+    "accept": ["Playmobil"],
+    "domaine": "Jouets",
+    "image": "playmobil.png",
+    "width": 1280,
+    "height": 509,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Playmobil_logo.svg",
+    "focal": {
+      "x": 0.254,
+      "y": 0.774
+    },
+    "zoomStages": {
+      "stage0": 2.75,
+      "stage1": 1.8
+    }
+  },
+  {
+    "numero": 87,
+    "answer": "Yves Rocher",
+    "accept": ["Yves Rocher"],
+    "domaine": "Cosmétiques",
+    "image": "yves-rocher.png",
+    "width": 1280,
+    "height": 270,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yves_Rocher_logo.svg",
+    "focal": {
+      "x": 0.171,
+      "y": 0.483
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 1.8
+    }
+  },
+  {
+    "numero": 88,
+    "answer": "KLM",
+    "accept": ["KLM"],
+    "domaine": "Compagnie aérienne",
+    "image": "klm.png",
+    "width": 1280,
+    "height": 744,
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:KLM_logo.svg",
+    "focal": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 1.8
+    }
+  },
+  {
+    "numero": 89,
+    "answer": "Danone",
+    "accept": ["Danone"],
+    "domaine": "Agroalimentaire",
+    "image": "danone.png",
+    "width": 1280,
+    "height": 1423,
+    "sourceUrl": "https://fr.wikipedia.org/wiki/Fichier:Danone_Logo_corporate.png",
+    "focal": {
+      "x": 0.509,
+      "y": 0.467
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 1.8
+    }
+  },
+  {
+    "numero": 90,
+    "answer": "Roland-Garros",
+    "accept": ["Roland-Garros", "Internationaux de France"],
+    "domaine": "Compétition sportive",
+    "image": "roland-garros.png",
+    "width": 1280,
+    "height": 1280,
+    "sourceUrl": "https://en.wikipedia.org/wiki/File:Logo_Roland-Garros.svg",
+    "focal": {
+      "x": 0.383,
+      "y": 0.471
+    },
+    "zoomStages": {
+      "stage0": 3.85,
+      "stage1": 2.15
+    }
+  },
+  {
+    "numero": 91,
+    "answer": "Dove",
+    "accept": ["Dove"],
+    "domaine": "Hygiène et beauté",
+    "image": "dove.png",
+    "width": 1280,
+    "height": 903,
+    "sourceUrl": "https://en.wikipedia.org/wiki/File:Dove_logo.png",
+    "focal": {
+      "x": 0.458,
+      "y": 0.459
+    },
+    "zoomStages": {
+      "stage0": 3.5,
+      "stage1": 1.8
+    }
+  },
+  {
+    "numero": 92,
+    "answer": "Schweppes",
+    "accept": ["Schweppes"],
+    "domaine": "Boissons",
+    "image": "schweppes.png",
+    "width": 1280,
+    "height": 848,
+    "sourceUrl": "https://en.wikipedia.org/wiki/File:Schweppes_wordmark.svg",
+    "focal": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "zoomStages": {
+      "stage0": 3.85,
+      "stage1": 1.8
     }
   }
 ]
