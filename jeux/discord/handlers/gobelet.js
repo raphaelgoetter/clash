@@ -48,6 +48,7 @@ import {
   JOKER,
   NO_COMBINATION,
 } from "../../services/gobelet.js";
+import { emojisDesGobeletDisponibles, formatDesGobelet } from "../../services/desGobelet.js";
 import {
   getRoleIdByName,
   buildRolePingFields,
@@ -90,26 +91,11 @@ const DAY1_INTRO =
   "**Le Gobelet est prêt !** Lance tes dés deux fois par jour pendant 7 jours pour cumuler des points. Clique sur *Règles* pour le barème complet.";
 
 // ── Dés — rendu texte ──────────────────────────────────────────────
-// Chiffres "keycap" (1️⃣-6️⃣) plutôt que les glyphes Unicode de dés
-// (⚀-⚅) : mêmes raisons que le choix rang+couleur pour les cartes de
-// Blackjack (29/08) — les keycaps sont de vrais emoji couleur qui
-// s'agrandissent normalement sous un titre H1, contrairement aux glyphes
-// texte qui resteraient minuscules. Les faces de dé communes
-// (jeux/services/dices.js) ne servent pas ici : la sélection des dés était
-// moins lisible (décision du 27/10).
-const DICE_FACES = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"];
-
-function formatDie(value) {
-  return DICE_FACES[value - 1];
-}
-
-function formatDice(dice) {
-  return dice.map(formatDie).join(" ");
-}
-
-function formatDiceBlock(dice) {
-  return [`# ${formatDice(dice)}`];
-}
+// Dés ivoire en emojis d'application (desGobelet.js, comme le Gobelet
+// Duel), keycaps 1️⃣-6️⃣ en repli. Jamais les glyphes Unicode ⚀-⚅ :
+// minuscules sur Discord. Les boutons de dés (🔒/🎲 et valeur) ne
+// changent pas (décision du 27/10 : sélection plus lisible).
+const formatDice = formatDesGobelet;
 
 // ── Résolution d'un jour — rendu texte partagé (recap + révélation finale) ──
 // Résumé plutôt que liste exhaustive (même principe que Blackjack, 29/08) :
@@ -625,16 +611,24 @@ function formatUsedLine(used, creneau) {
   return used.length ? ["", `🚫 Déjà réalisées (${creneau === SOIR ? "soir" : "journée"}) : ${used.join(", ")}`] : [];
 }
 
-function buildHandEmbed(jour, hand, kept, used, creneau, message = null) {
+// Vue de main : les 5 dés seuls dans `content` (taille géante) quand les
+// emojis sont uploadés, sinon en titre H1 dans l'embed (keycaps). À étaler
+// dans le PATCH : { content, embeds }.
+function buildHandMessage(jour, hand, kept, used, creneau, message = null) {
+  const enEmojis = emojisDesGobeletDisponibles();
   return {
-    title: `${EMOJI_CRENEAU[creneau]} Ta main ${DE_CRENEAU[creneau]} (Jour ${jour})`,
-    description: [
-      ...formatDiceBlock(hand.dice),
-      "",
-      message ?? buildHandStatusMessage(hand, kept, jour, creneau),
-      ...formatUsedLine(used, creneau),
-    ].join("\n"),
-    color: GOBELET_COLOR,
+    content: enEmojis ? formatDice(hand.dice) : "",
+    embeds: [
+      {
+        title: `${EMOJI_CRENEAU[creneau]} Ta main ${DE_CRENEAU[creneau]} (Jour ${jour})`,
+        description: [
+          ...(enEmojis ? [] : [`# ${formatDice(hand.dice)}`, ""]),
+          message ?? buildHandStatusMessage(hand, kept, jour, creneau),
+          ...formatUsedLine(used, creneau),
+        ].join("\n"),
+        color: GOBELET_COLOR,
+      },
+    ],
   };
 }
 
@@ -751,7 +745,7 @@ async function contexteMain(webhookUrl, jour, creneauBouton, discordId) {
   // sera résolue à la clôture sur ses dés courants
   if (creneauJouable(state.publishedAt) !== creneau) {
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, hand, NO_KEPT, used, creneau, `Le créneau ${DE_CRENEAU[creneau]} est terminé, ta main est figée.`)],
+      ...buildHandMessage(jour, hand, NO_KEPT, used, creneau, `Le créneau ${DE_CRENEAU[creneau]} est terminé, ta main est figée.`),
       components: [],
     });
     return null;
@@ -762,7 +756,7 @@ async function contexteMain(webhookUrl, jour, creneauBouton, discordId) {
 // Main déjà finie : repeint son état réel, sans action
 async function repeindreMainFinie(webhookUrl, jour, { hand, used, creneau }) {
   await patchOriginal(webhookUrl, {
-    embeds: [buildHandEmbed(jour, hand, NO_KEPT, used, creneau)],
+    ...buildHandMessage(jour, hand, NO_KEPT, used, creneau),
     components: buildHandComponents(jour, hand, NO_KEPT, used, creneau),
   });
 }
@@ -789,7 +783,7 @@ async function jouer(webhookUrl, jour, discordId, username) {
           ? await readKept(jour, discordId, creneau)
           : NO_KEPT;
       await patchOriginal(webhookUrl, {
-        embeds: [buildHandEmbed(jour, existing, kept, used, creneau)],
+        ...buildHandMessage(jour, existing, kept, used, creneau),
         components: buildHandComponents(jour, existing, kept, used, creneau),
       });
       return;
@@ -808,7 +802,7 @@ async function jouer(webhookUrl, jour, discordId, username) {
     await resetKept(jour, discordId, creneau);
 
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, hand, NO_KEPT, used, creneau)],
+      ...buildHandMessage(jour, hand, NO_KEPT, used, creneau),
       components: buildHandComponents(jour, hand, NO_KEPT, used, creneau),
     });
   } catch (err) {
@@ -829,7 +823,7 @@ export async function handleToggle(webhookUrl, jour, index, creneauBouton, disco
     const updatedKept = kept.map((k, idx) => (idx === i ? !k : k));
 
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, hand, updatedKept, used, creneau)],
+      ...buildHandMessage(jour, hand, updatedKept, used, creneau),
       components: buildHandComponents(jour, hand, updatedKept, used, creneau),
     });
   } catch (err) {
@@ -864,7 +858,7 @@ async function relancer(webhookUrl, jour, creneauBouton, discordId) {
     await writeHand(jour, discordId, updated, creneau);
 
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, updated, nextKept, used, creneau)],
+      ...buildHandMessage(jour, updated, nextKept, used, creneau),
       components: buildHandComponents(jour, updated, nextKept, used, creneau),
     });
   } catch (err) {
@@ -890,7 +884,7 @@ async function validerMain(webhookUrl, jour, creneauBouton, discordId) {
       // réel plutôt que de figer une main sans combinaison.
       const kept = await readKept(jour, discordId, creneau);
       await patchOriginal(webhookUrl, {
-        embeds: [buildHandEmbed(jour, hand, kept, used, creneau)],
+        ...buildHandMessage(jour, hand, kept, used, creneau),
         components: buildHandComponents(jour, hand, kept, used, creneau),
       });
       return;
@@ -901,7 +895,7 @@ async function validerMain(webhookUrl, jour, creneauBouton, discordId) {
     await resetKept(jour, discordId, creneau);
 
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, updated, NO_KEPT, used, creneau)],
+      ...buildHandMessage(jour, updated, NO_KEPT, used, creneau),
       components: buildHandComponents(jour, updated, NO_KEPT, used, creneau),
     });
   } catch (err) {

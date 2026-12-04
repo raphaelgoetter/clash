@@ -32,13 +32,15 @@ import {
   INACTIVITE_SECONDES,
 } from "../../services/gobeletDuel.js";
 import {
+  COMBINATIONS,
   computeBestCombination,
   formatBaremeLines,
   listChoices,
   JOKER,
   NO_COMBINATION,
 } from "../../services/gobelet.js";
-import { encodeFin, encodeMain, encodeManche, meilleureCombinaison } from "../../services/gobeletImage.js";
+import { COURTS, encodeFin, encodeMain, encodeManche, meilleureCombinaison } from "../../services/gobeletImage.js";
+import { emojisDesGobeletDisponibles, formatDesGobelet } from "../../services/desGobelet.js";
 import {
   getRoleIdByName,
   MINI_JEUX_ROLE_NAME,
@@ -514,6 +516,7 @@ async function scoreLine(state, discordId) {
   return `🏆 Score : toi **${moi}**${autres.length ? `, ${autres.join(", ")}` : ""}`;
 }
 
+// Repli tant que les emojis de dés ne sont pas uploadés : image de la main.
 // Indépendant des dés gardés (affichés par les boutons) : un clic sur un dé
 // n'édite que les composants, sans recharger l'image.
 async function buildHandEmbed(state, hand, used, opponents, discordId) {
@@ -522,6 +525,56 @@ async function buildHandEmbed(state, hand, used, opponents, discordId) {
     description: `${buildHandStatusMessage(hand, state.manche)}\n${await scoreLine(state, discordId)}`,
     image: { url: urlImageMain(state, hand, used, opponents) },
     color: GOBELETDUEL_COLOR,
+  };
+}
+
+// Grille des combinaisons en texte (vue en emojis) : libellés courts de
+// l'image, réalisées barrées, 🟠 devant celles de l'adversaire, retenue en
+// gras ; Joker sans points (valeur variable). Lignes de 4, 5 et 4.
+const GRILLE_TEXTE = [...COMBINATIONS.map((c) => ({ label: c.label, points: c.points })), { label: JOKER, points: null }];
+const COUPES_GRILLE = [4, 5, 4];
+
+function lignesCombinaisons(hand, used, adversaire) {
+  const retenue = hand.status === "termine" ? hand.category : null;
+  const cases = GRILLE_TEXTE.map((c) => {
+    const texte = `${COURTS[c.label] ?? c.label}${c.points == null ? "" : ` ${c.points}`}`;
+    const marque = adversaire?.used?.includes(c.label) ? "🟠 " : "";
+    if (c.label === retenue) return `${marque}**${texte}**`;
+    return `${marque}${(used ?? []).includes(c.label) ? `~~${texte}~~` : texte}`;
+  });
+  const lignes = [];
+  let debut = 0;
+  for (const n of COUPES_GRILLE) {
+    lignes.push(cases.slice(debut, debut + n).join(" · "));
+    debut += n;
+  }
+  const legende = adversaire ? ` (🟠 déjà faite par ${adversaire.username || "l'adversaire"})` : "";
+  return [`**Combinaisons**${legende}`, ...lignes];
+}
+
+// Vue de main en emojis de dés (desGobelet.js) à la place de l'image (rendu
+// resvg, CPU Vercel) : les 5 dés seuls dans `content` (taille géante), puis
+// statut, score et grille dans l'embed. Dés gardés visibles sur les seuls
+// boutons, comme avec l'image. Repli sur l'image tant que les emojis ne
+// sont pas uploadés. À étaler dans le PATCH : { content, embeds }.
+async function buildHandMessage(state, hand, used, opponents, discordId) {
+  if (!emojisDesGobeletDisponibles()) {
+    return { content: "", embeds: [await buildHandEmbed(state, hand, used, opponents, discordId)] };
+  }
+  return {
+    content: formatDesGobelet(hand.dice),
+    embeds: [
+      {
+        title: `🎲 Ta main (Manche ${state.manche})`,
+        description: [
+          buildHandStatusMessage(hand, state.manche),
+          await scoreLine(state, discordId),
+          "",
+          ...lignesCombinaisons(hand, used, opponents?.[0]),
+        ].join("\n"),
+        color: GOBELETDUEL_COLOR,
+      },
+    ],
   };
 }
 
@@ -683,8 +736,8 @@ async function refreshPublicMessage(gid) {
 async function afterHandAction(webhookUrl, discordId, result, kept, { refresh = true } = {}) {
   const { state, hand, used, opponents } = result;
   if (hand.status !== "termine") {
-    const embeds = [await buildHandEmbed(state, hand, used, opponents, discordId)];
-    await patchOriginal(webhookUrl, { embeds, components: buildHandComponents(state, hand, kept, used) });
+    const vue = await buildHandMessage(state, hand, used, opponents, discordId);
+    await patchOriginal(webhookUrl, { ...vue, components: buildHandComponents(state, hand, kept, used) });
     if (refresh) await refreshPublicMessage(state.gid);
     return;
   }
@@ -693,9 +746,9 @@ async function afterHandAction(webhookUrl, discordId, result, kept, { refresh = 
   // Résolution prise par un clic concurrent : la manche est close aussi.
   const ready = !outcome.inactive && (outcome.resolved || Boolean(outcome.alreadyResolving));
   // Après la résolution : le score inclut la manche qui vient de finir.
-  const embeds = [await buildHandEmbed(state, hand, used, opponents, discordId)];
+  const vue = await buildHandMessage(state, hand, used, opponents, discordId);
   await patchOriginal(webhookUrl, {
-    embeds,
+    ...vue,
     components: buildNextComponents(state.gid, state.manche, state.totalManches, ready),
   });
   if (!outcome.resolved || outcome.final) return;
@@ -767,7 +820,7 @@ export async function handleToggle(webhookUrl, gid, discordId, index) {
     }
     if (result.alreadyDone) {
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, result.used, result.opponents, discordId)],
+        ...(await buildHandMessage(result.state, result.hand, result.used, result.opponents, discordId)),
         components: result.hand.status === "choix" ? buildHandComponents(result.state, result.hand, NO_KEPT, result.used) : [],
       });
       return;
@@ -802,7 +855,7 @@ export async function handleRelancer(webhookUrl, gid, discordId) {
     }
     if (result.alreadyDone) {
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, result.used, result.opponents, discordId)],
+        ...(await buildHandMessage(result.state, result.hand, result.used, result.opponents, discordId)),
         components: result.hand.status === "choix" ? buildHandComponents(result.state, result.hand, NO_KEPT, result.used) : [],
       });
       return;
@@ -834,7 +887,7 @@ export async function handleValider(webhookUrl, gid, discordId) {
     }
     if (result.alreadyDone) {
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, result.used, result.opponents, discordId)],
+        ...(await buildHandMessage(result.state, result.hand, result.used, result.opponents, discordId)),
         components: result.hand.status === "choix" ? buildHandComponents(result.state, result.hand, NO_KEPT, result.used) : [],
       });
       return;
@@ -844,7 +897,7 @@ export async function handleValider(webhookUrl, gid, discordId) {
       // Garde-fou : le bouton ne devrait normalement pas être cliquable
       // dans ce cas (voir buildHandComponents) — on repeint juste l'état réel.
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, result.used, result.opponents, discordId)],
+        ...(await buildHandMessage(result.state, result.hand, result.used, result.opponents, discordId)),
         components: buildHandComponents(result.state, result.hand, result.kept, result.used),
       });
       return;
@@ -878,7 +931,7 @@ export async function handleChoisir(webhookUrl, gid, discordId, category) {
 
     if (result.alreadyDone) {
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, result.used, result.opponents, discordId)],
+        ...(await buildHandMessage(result.state, result.hand, result.used, result.opponents, discordId)),
         components: buildHandComponents(result.state, result.hand, NO_KEPT, result.used),
       });
       return;

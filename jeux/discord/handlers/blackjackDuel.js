@@ -35,6 +35,7 @@ import {
   INACTIVITE_SECONDES,
 } from "../../services/blackjackDuel.js";
 import { encodeFin, encodeMain, encodeManche, meilleureMain } from "../../services/blackjackImage.js";
+import { emojisCartesDisponibles, formatCarte, formatCartes, formatDos } from "../../services/cartesEmojis.js";
 
 import {
   getRoleIdByName,
@@ -530,7 +531,8 @@ function handStatusMessage(hand, dealer, isSolo) {
   return `${introMain(hand)} ${croupier}, pas de point cette manche.`;
 }
 
-// Image de la main (blackjackImage.js) : contre le Croupier, sa carte visible
+// Repli tant que les emojis de cartes ne sont pas uploadés : image de la
+// main (blackjackImage.js). Contre le Croupier, sa carte visible
 // et une carte cachée tant que la main est en cours (⚠️ rien d'autre ne
 // doit fuiter), sa main entière ensuite ; main du joueur en bas, pastille
 // colorée par l'issue quand elle est connue. En 1v1, la main du joueur seule.
@@ -569,12 +571,53 @@ async function scoreLine(state, discordId) {
   return `🏆 Score : toi **${moi}**${autres.length ? `, ${autres.join(", ")}` : ""}`;
 }
 
-async function buildHandEmbed(state, hand, message, discordId) {
+// Table en emojis de cartes (cartesEmojis.js), à la place de l'image de la
+// main (rendu resvg, poste de CPU Vercel le plus lourd des duels) : cartes
+// du joueur seules dans `content`, que Discord affiche alors en taille
+// géante ; Croupier en ligne dans l'embed, carte visible et dos tant que la
+// main est en cours (⚠️ rien d'autre ne doit fuiter), main entière ensuite.
+function lignesTable(state, hand) {
+  const isSolo = state.maxPlayers === 1;
+  const { dealer } = state;
+  const lignes = [];
+  if (isSolo) {
+    lignes.push(
+      hand.status === "en_cours"
+        ? `🎩 Croupier : ${formatCarte(dealer.cards[0])} ${formatDos()}`
+        : `🎩 Croupier : ${formatCartes(dealer.cards)} (**${dealer.score}**)`,
+    );
+  }
+  lignes.push(`🃏 Ta main : **${hand.score}**${hand.double ? " (mise doublée)" : ""}`);
+  return lignes;
+}
+
+// Contenu de la vue éphémère : `content` + `embeds`, à étaler dans le PATCH
+// (content vidé quand l'image sert de repli, emojis pas encore uploadés).
+async function buildHandMessage(state, hand, message, discordId) {
+  const titre = `🃏 Ta main (Manche ${state.manche})`;
+  const score = await scoreLine(state, discordId);
+  if (!emojisCartesDisponibles()) {
+    return {
+      content: "",
+      embeds: [
+        {
+          title: titre,
+          description: `${message}\n${score}`,
+          image: { url: urlImageMain(state, hand) },
+          color: BLACKJACKDUEL_COLOR,
+        },
+      ],
+    };
+  }
   return {
-    title: `🃏 Ta main (Manche ${state.manche})`,
-    description: `${message}\n${await scoreLine(state, discordId)}`,
-    image: { url: urlImageMain(state, hand) },
-    color: BLACKJACKDUEL_COLOR,
+    content: formatCartes(hand.cards),
+    embeds: [
+      {
+        title: titre,
+        description: [...lignesTable(state, hand), "", message, score].join("\n"),
+        color: BLACKJACKDUEL_COLOR,
+      },
+    ],
   };
 }
 
@@ -684,8 +727,8 @@ async function refreshPublicMessage(gid) {
 async function afterHandAction(webhookUrl, discordId, state, hand, { refresh = true } = {}) {
   const message = handStatusMessage(hand, state.dealer, state.maxPlayers === 1);
   if (hand.status === "en_cours") {
-    const embeds = [await buildHandEmbed(state, hand, message, discordId)];
-    await patchOriginal(webhookUrl, { embeds, components: buildHandComponents(state, hand) });
+    const vue = await buildHandMessage(state, hand, message, discordId);
+    await patchOriginal(webhookUrl, { ...vue, components: buildHandComponents(state, hand) });
     if (refresh) await refreshPublicMessage(state.gid);
     return;
   }
@@ -694,9 +737,9 @@ async function afterHandAction(webhookUrl, discordId, state, hand, { refresh = t
   // Résolution prise par un clic concurrent : la manche est close aussi.
   const ready = !outcome.inactive && (outcome.resolved || Boolean(outcome.alreadyResolving));
   // Après la résolution : le score inclut la manche qui vient de finir.
-  const embeds = [await buildHandEmbed(state, hand, message, discordId)];
+  const vue = await buildHandMessage(state, hand, message, discordId);
   await patchOriginal(webhookUrl, {
-    embeds,
+    ...vue,
     components: buildNextComponents(state.gid, state.manche, state.totalManches, ready),
   });
   if (!outcome.resolved || outcome.final) return;
@@ -767,14 +810,14 @@ async function handleDrawOrStand(webhookUrl, gid, discordId, { draw, double = fa
     }
     if (result.cannotDouble) {
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, "On ne peut doubler que sur ses 2 premières cartes.", discordId)],
+        ...(await buildHandMessage(result.state, result.hand, "On ne peut doubler que sur ses 2 premières cartes.", discordId)),
         components: buildHandComponents(result.state, result.hand),
       });
       return;
     }
     if (result.alreadyDone) {
       await patchOriginal(webhookUrl, {
-        embeds: [await buildHandEmbed(result.state, result.hand, "Ta main est déjà terminée pour cette manche.", discordId)],
+        ...(await buildHandMessage(result.state, result.hand, "Ta main est déjà terminée pour cette manche.", discordId)),
         components: [],
       });
       return;

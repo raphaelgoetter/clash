@@ -50,6 +50,7 @@ import { URL_JEUX } from "../../services/urlJeux.js";
 // voir buildRanking()).
 const memeRang = (a, b) => a.points === b.points && a.cards === b.cards;
 import { encodeMain } from "../../services/blackjackImage.js";
+import { emojisCartesDisponibles, formatCarte, formatCartes, formatDos } from "../../services/cartesEmojis.js";
 import {
   JOURNEE,
   SOIR,
@@ -92,17 +93,11 @@ const dealerDuCreneau = (state, creneau) => (creneau === SOIR ? state.dealerSoir
 
 // ── Cartes — rendu texte ────────────────────────────────────────────
 
-function formatCard(card) {
-  return `${card.rank}${card.suit}`;
-}
-
-function formatCards(cards) {
-  return cards.map(formatCard).join(" ");
-}
-
+// Cartes en emojis d'application (cartesEmojis.js, texte « K♣️ » en repli),
+// au bilan et au Journal comme dans la vue de main.
 // ⚠️ Pas de glyphes Unicode de cartes (bloc U+1F0A0-1F0DF) : minuscules
-// sur Discord. Les mains sont en image (blackjackImage.js) ; ce rendu texte
-// ne sert qu'à la carte visible du Croupier, au bilan et au Journal.
+// sur Discord.
+const formatCards = formatCartes;
 
 // ── Résolution d'un jour — rendu texte partagé (recap + révélation finale) ──
 // Résumé plutôt que liste exhaustive (29/08, retour utilisateur) : avec
@@ -160,7 +155,7 @@ async function formatBilanJour({ dealer, results, dealerSoir, resultsSoir }) {
 // joueurs, dévoilée à la clôture. ⚠️ Rien d'autre ne doit fuiter de sa main.
 function buildDealerTargetSection(dealer) {
   return [
-    `## 🎩 Carte visible du Croupier : ${formatCard(dealer.cards[0])}`,
+    `## 🎩 Carte visible du Croupier : ${formatCarte(dealer.cards[0])}`,
     "Sa seconde carte est cachée. Il jouera après toi (il pioche jusqu'à 17) et dévoilera sa main demain à la clôture.",
     "",
     `☀️ Main de la journée de ${debut()} à 20h, 🌙 main du soir de 20h à 8h contre un nouveau Croupier.`,
@@ -654,7 +649,8 @@ function journalStatusMessage(hand, dealer) {
   return "En cours.";
 }
 
-// Image de la main (blackjackImage.js) : carte visible du Croupier et sa
+// Repli tant que les emojis de cartes ne sont pas uploadés : image de la
+// main (blackjackImage.js), carte visible du Croupier et sa
 // carte cachée en haut (main entière seulement sur un Blackjack, déjà
 // connu du joueur), main du joueur en bas.
 function urlImageMain(jour, hand, dealer, creneau) {
@@ -676,12 +672,27 @@ function urlImageMain(jour, hand, dealer, creneau) {
   return `${URL_JEUX}/api/blackjack/main?d=${param}`;
 }
 
-function buildHandEmbed(jour, hand, message, dealer, creneau) {
+// Vue de main en emojis de cartes (comme le Blackjack Duel) : cartes du
+// joueur seules dans `content` (taille géante), Croupier en ligne dans
+// l'embed, carte visible et dos (main entière seulement sur son Blackjack,
+// déjà connu du joueur). Repli sur l'image tant que les emojis ne sont pas
+// uploadés. À étaler dans le PATCH : { content, embeds }.
+function buildHandMessage(jour, hand, message, dealer, creneau) {
+  const title = `${EMOJI_CRENEAU[creneau]} Ta main ${creneau === SOIR ? "du soir" : "de la journée"} (Jour ${jour})`;
+  if (!emojisCartesDisponibles()) {
+    return {
+      content: "",
+      embeds: [{ title, description: message, image: { url: urlImageMain(jour, hand, dealer, creneau) }, color: BLACKJACK_COLOR }],
+    };
+  }
+  const blackjackCroupier = dealerHasNatural(dealer) && hand.status !== "en_cours";
+  const croupier = blackjackCroupier
+    ? `🎩 Croupier : ${formatCartes(dealer.cards)} (**Blackjack**)`
+    : `🎩 Croupier : ${formatCarte(dealer.cards[0])} ${formatDos()}`;
+  const main = `🃏 Ta main : **${hand.score}**${hand.double ? " (mise doublée)" : ""}`;
   return {
-    title: `${EMOJI_CRENEAU[creneau]} Ta main ${creneau === SOIR ? "du soir" : "de la journée"} (Jour ${jour})`,
-    description: message,
-    image: { url: urlImageMain(jour, hand, dealer, creneau) },
-    color: BLACKJACK_COLOR,
+    content: formatCartes(hand.cards),
+    embeds: [{ title, description: [croupier, main, "", message].join("\n"), color: BLACKJACK_COLOR }],
   };
 }
 
@@ -727,7 +738,7 @@ export async function handleJouer(webhookUrl, jour, discordId, username) {
     const existing = await readHand(jour, discordId, creneau);
     if (existing) {
       await patchOriginal(webhookUrl, {
-        embeds: [buildHandEmbed(jour, existing, handStatusMessage(existing, dealer, creneau), dealer, creneau)],
+        ...buildHandMessage(jour, existing, handStatusMessage(existing, dealer, creneau), dealer, creneau),
         components: buildHandComponents(jour, existing, creneau),
       });
       return;
@@ -738,7 +749,7 @@ export async function handleJouer(webhookUrl, jour, discordId, username) {
     await writeHand(jour, discordId, hand, creneau);
 
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, hand, handStatusMessage(hand, dealer, creneau), dealer, creneau)],
+      ...buildHandMessage(jour, hand, handStatusMessage(hand, dealer, creneau), dealer, creneau),
       components: buildHandComponents(jour, hand, creneau),
     });
   } catch (err) {
@@ -763,14 +774,14 @@ async function handleDrawOrStand(webhookUrl, jour, creneauBouton, discordId, { d
     // Créneau terminé (20h ou décompte de 8h) : la main reste figée
     if (creneauJouable(state.publishedAt) !== creneau) {
       await patchOriginal(webhookUrl, {
-        embeds: [buildHandEmbed(jour, hand, `Le créneau ${creneau === SOIR ? "du soir" : "de la journée"} est terminé, ta main est figée à ${hand.score}.`, dealer, creneau)],
+        ...buildHandMessage(jour, hand, `Le créneau ${creneau === SOIR ? "du soir" : "de la journée"} est terminé, ta main est figée à ${hand.score}.`, dealer, creneau),
         components: [],
       });
       return;
     }
     if (hand.status !== "en_cours") {
       await patchOriginal(webhookUrl, {
-        embeds: [buildHandEmbed(jour, hand, "Cette main est déjà terminée.", dealer, creneau)],
+        ...buildHandMessage(jour, hand, "Cette main est déjà terminée.", dealer, creneau),
         components: [],
       });
       return;
@@ -778,7 +789,7 @@ async function handleDrawOrStand(webhookUrl, jour, creneauBouton, discordId, { d
 
     if (double && !canDouble(hand)) {
       await patchOriginal(webhookUrl, {
-        embeds: [buildHandEmbed(jour, hand, "On ne peut doubler que sur ses 2 premières cartes.", dealer, creneau)],
+        ...buildHandMessage(jour, hand, "On ne peut doubler que sur ses 2 premières cartes.", dealer, creneau),
         components: buildHandComponents(jour, hand, creneau),
       });
       return;
@@ -787,7 +798,7 @@ async function handleDrawOrStand(webhookUrl, jour, creneauBouton, discordId, { d
     await writeHand(jour, discordId, updated, creneau);
 
     await patchOriginal(webhookUrl, {
-      embeds: [buildHandEmbed(jour, updated, handStatusMessage(updated, dealer, creneau), dealer, creneau)],
+      ...buildHandMessage(jour, updated, handStatusMessage(updated, dealer, creneau), dealer, creneau),
       components: buildHandComponents(jour, updated, creneau),
     });
   } catch (err) {

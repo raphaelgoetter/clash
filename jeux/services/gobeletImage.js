@@ -224,7 +224,7 @@ function tirages(cx, cy, tirage) {
 }
 
 // Libellés courts de la grille (les règles gardent les libellés complets)
-const COURTS = { "Double quelconque": "Double", "Tout différent": "Tout diff.", "Petite Suite": "P. Suite", "Grande Suite": "G. Suite" };
+export const COURTS = { "Double quelconque": "Double", "Tout différent": "Tout diff.", "Petite Suite": "P. Suite", "Grande Suite": "G. Suite" };
 
 // Grille des combinaisons, 2 colonnes : points à droite, réalisées barrées,
 // point orange devant celles de l'adversaire, combinaison retenue en or.
