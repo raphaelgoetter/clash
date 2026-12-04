@@ -20,6 +20,7 @@
 // ============================================================
 
 import { noterVictoireDuel } from "./passeport.js";
+import { recordDuMois } from "./saison.js";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -130,7 +131,7 @@ export async function agirDuel(discordId, fn, { nom = null, now = new Date() } =
 // remise à 0 par une défaite, intacte sur un match nul. Contre Kévina, une
 // partie abandonnée ou remplacée compte comme une défaite (`enCours` encore
 // vrai au lancement suivant). Record de chaque mode et difficulté : plus
-// longue série, JAMAIS effacé.
+// longue série du mois, remis à zéro chaque mois (`recordDuMois()`).
 
 const CLE_SERIES = { bot: "bacduel:series:bot", pvp: "bacduel:series:pvp" };
 const CLE_RECORDS = "bacduel:records";
@@ -160,8 +161,9 @@ async function ecrireSerie(mode, discordId, difficulte, serie) {
   await getRedis().hset(CLE_SERIES[mode] + sfxDifficulte(difficulte), { [discordId]: JSON.stringify(serie) });
 }
 
-export async function lireRecord(mode, difficulte = "normal") {
-  return fromJson(await getRedis().hget(CLE_RECORDS, mode + sfxDifficulte(difficulte)));
+// Record du mois en cours (null s'il date d'un mois passé).
+export async function lireRecord(mode, difficulte = "normal", now = new Date()) {
+  return recordDuMois(fromJson(await getRedis().hget(CLE_RECORDS, mode + sfxDifficulte(difficulte))), now);
 }
 
 // Renvoie le record du mode et de la difficulté à jour (nouveau ou
@@ -169,7 +171,7 @@ export async function lireRecord(mode, difficulte = "normal") {
 async function majRecord(mode, difficulte, discordId, username, serie, now) {
   const champ = mode + sfxDifficulte(difficulte);
   return withLock(`record:${champ}`, async () => {
-    const actuel = await lireRecord(mode, difficulte);
+    const actuel = await lireRecord(mode, difficulte, now);
     if (!isNewRecord(actuel, serie)) return actuel;
     const record = { discordId, username: username || null, serie, at: now.toISOString() };
     await getRedis().hset(CLE_RECORDS, { [champ]: JSON.stringify(record) });
@@ -202,7 +204,7 @@ async function finSeriesPvp(partie, now) {
   const g = partie.duel.gagnant;
   series.record =
     g === "nul"
-      ? await lireRecord("pvp", difficulte)
+      ? await lireRecord("pvp", difficulte, now)
       : await majRecord("pvp", difficulte, partie.sieges[g], partie.noms[partie.sieges[g]], series[g].serie, now);
   return series;
 }

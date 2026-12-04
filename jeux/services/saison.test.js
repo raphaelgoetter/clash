@@ -10,6 +10,7 @@ import {
   countRemainingWeekdayOccurrences,
   parisOffsetMs,
   formatUtcTimeAsParis,
+  recordDuMois,
 } from "./saison.js";
 
 console.log("Running saison tests...");
@@ -64,3 +65,11 @@ assert.strictEqual(parisOffsetMs(new Date("2026-10-25T01:30:00Z")), H, "après l
 assert.strictEqual(formatUtcTimeAsParis(8, 0, new Date("2026-11-25T12:00:00Z")), "9h00");
 assert.strictEqual(formatUtcTimeAsParis(13, 4, new Date("2026-07-01T12:00:00Z")), "15h04");
 console.log("✓ heure de Paris");
+
+// Records des duels : remis à zéro au 1er du mois, heure de Paris.
+const rec = { serie: 3, at: "2026-11-30T22:30:00Z" }; // 30 nov. 23h30 à Paris
+assert.strictEqual(recordDuMois(rec, new Date("2026-11-30T22:59:00Z")), rec);
+assert.strictEqual(recordDuMois(rec, new Date("2026-11-30T23:00:00Z")), null, "1er déc. 0h à Paris");
+assert.strictEqual(recordDuMois(null, new Date()), null);
+assert.strictEqual(recordDuMois({ serie: 2 }, new Date()), null, "record sans date");
+console.log("✓ records du mois");

@@ -26,6 +26,7 @@
 // ============================================================
 
 import { noterVictoireDuel } from "./passeport.js";
+import { recordDuMois } from "./saison.js";
 import { Redis } from "@upstash/redis";
 import {
   rollDice,
@@ -124,9 +125,9 @@ const resolvingKey = (gid) => `gobeletduel:${gid}:resolving`;
 const usedKey = (gid) => `gobeletduel:${gid}:used`;
 const handKey = (gid, manche) => `gobeletduel:${gid}:hand:${manche}`;
 const webhookKey = (gid, manche) => `gobeletduel:${gid}:webhook:${manche}`;
-// Meilleur score final de tous les temps, un record par format (5 ou 10
-// manches : des totaux non comparables). JAMAIS effacé par la remise à zéro
-// d'une partie.
+// Meilleur score final du mois, un record par format (5 ou 10 manches : des
+// totaux non comparables). Remis à zéro chaque mois (`recordDuMois()` : un
+// record d'un mois passé est ignoré), jamais par la remise à zéro d'une partie.
 const HIGHSCORE_KEY = "gobeletduel:highscore";
 
 // Webhook de la main éphémère de chaque joueur ayant fini sa manche : à la
@@ -626,14 +627,15 @@ export function isNewHighScore(current, points) {
   return points > 0 && (!current || points > current.points);
 }
 
-// Record d'un format (5 ou 10 manches), null s'il n'y en a pas (/mini-jeux).
-export async function lireHighScore(totalManches) {
-  return fromJson(await getRedis().hget(HIGHSCORE_KEY, String(totalManches)));
+// Record du mois d'un format (5 ou 10 manches), null s'il n'y en a pas ou
+// s'il date d'un mois passé (/mini-jeux).
+export async function lireHighScore(totalManches, now = new Date()) {
+  return recordDuMois(fromJson(await getRedis().hget(HIGHSCORE_KEY, String(totalManches))), now);
 }
 
 async function updateHighScore(gid, totalManches, ranking) {
   const field = String(totalManches);
-  const current = fromJson(await getRedis().hget(HIGHSCORE_KEY, field));
+  const current = await lireHighScore(totalManches);
   const top = ranking?.[0];
   if (!top || !isNewHighScore(current, top.points)) return current;
   const username = await getRedis().hget(usernamesKey(gid), top.discordId);

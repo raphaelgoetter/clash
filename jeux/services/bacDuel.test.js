@@ -30,7 +30,7 @@ if (Redis.isFake) {
   assert.strictEqual((await finir("nul")).duel.series.serie, 1); // nul : série intacte
   await nouveauDuel("1");
   assert.strictEqual((await finir("joueur")).duel.series.serie, 2);
-  assert.strictEqual((await lireRecord("bot")).serie, 2);
+  assert.strictEqual((await lireRecord("bot", "normal", now)).serie, 2);
 
   // Partie abandonnée (relance sans finir) : comptée comme une défaite
   await nouveauDuel("1");
@@ -42,8 +42,8 @@ if (Redis.isFake) {
   await nouveauDuel("1", { difficulte: "difficile" });
   const dif = (await finir("joueur")).duel;
   assert.deepStrictEqual([dif.difficulte, dif.series.avant, dif.series.serie], ["difficile", 0, 1]);
-  assert.strictEqual((await lireRecord("bot", "difficile")).serie, 1);
-  assert.strictEqual((await lireRecord("bot")).serie, 2);
+  assert.strictEqual((await lireRecord("bot", "difficile", now)).serie, 1);
+  assert.strictEqual((await lireRecord("bot", "normal", now)).serie, 2);
   await nouveauDuel("1");
   assert.strictEqual((await finir("joueur")).duel.series.serie, 2);
 }

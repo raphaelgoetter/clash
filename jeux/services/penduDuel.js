@@ -24,6 +24,7 @@ import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { appliquerDelais, creerDuel } from "./penduRules.js";
 import { noterVictoireDuel } from "./passeport.js";
+import { recordDuMois } from "./saison.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_JSON_PATH = path.resolve(__dirname, "..", "data", "pendu", "duel.json");
@@ -81,7 +82,8 @@ async function withLock(nom, fn) {
 // victoires d'affilée) : +1 par victoire, remise à 0 par une défaite,
 // intacte sur un match nul. En solo, une partie abandonnée ou remplacée
 // compte comme une défaite (`enCours` encore vrai au lancement suivant).
-// Record de chaque mode : plus longue série, JAMAIS effacé.
+// Record de chaque mode : plus longue série du mois, remis à zéro chaque
+// mois (`recordDuMois()`).
 
 const CLE_SERIES = { solo: "penduduel:series:solo", pvp: "penduduel:series:pvp" };
 const CLE_RECORDS = "penduduel:records";
@@ -108,14 +110,15 @@ async function ecrireSerie(mode, discordId, serie) {
   await getRedis().hset(CLE_SERIES[mode], { [discordId]: JSON.stringify(serie) });
 }
 
-export async function lireRecord(mode) {
-  return fromJson(await getRedis().hget(CLE_RECORDS, mode));
+// Record du mois en cours (null s'il date d'un mois passé).
+export async function lireRecord(mode, now = new Date()) {
+  return recordDuMois(fromJson(await getRedis().hget(CLE_RECORDS, mode)), now);
 }
 
 // Renvoie le record du mode à jour (nouveau ou inchangé), null sans record.
 async function majRecord(mode, discordId, username, serie, now) {
   return withLock(`record:${mode}`, async () => {
-    const actuel = await lireRecord(mode);
+    const actuel = await lireRecord(mode, now);
     if (!isNewRecord(actuel, serie)) return actuel;
     const record = { discordId, username: username || null, serie, at: now.toISOString() };
     await getRedis().hset(CLE_RECORDS, { [mode]: JSON.stringify(record) });
@@ -143,7 +146,7 @@ async function finSeries(partie, now) {
   series.record =
     g && g !== "nul"
       ? await majRecord(partie.mode, partie.sieges[g], partie.noms[partie.sieges[g]], series[g].serie, now)
-      : await lireRecord(partie.mode);
+      : await lireRecord(partie.mode, now);
   return series;
 }
 

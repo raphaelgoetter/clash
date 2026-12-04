@@ -83,6 +83,14 @@ export function seasonIdForDate(date = new Date()) {
   );
 }
 
+/** Record des duels remis à zéro chaque mois : `record` (avec `at`) s'il a
+ * été établi dans le mois de `now` (heure de Paris), null sinon. Rien n'est
+ * effacé : un record d'un mois passé est simplement ignoré. */
+export function recordDuMois(record, now = new Date()) {
+  if (!record?.at) return null;
+  return seasonIdForDate(new Date(record.at)) === seasonIdForDate(now) ? record : null;
+}
+
 /** Saison en cours. Asynchrone pour rester compatible avec les appelants. */
 export async function getCurrentSeasonId(now = new Date()) {
   return seasonIdForDate(now);

@@ -25,6 +25,7 @@ import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { adversaire, creerDuel } from "./grilleRules.js";
 import { noterVictoireDuel } from "./passeport.js";
+import { recordDuMois } from "./saison.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_JSON_PATH = path.resolve(__dirname, "..", "data", "grille", "duel.json");
@@ -145,7 +146,7 @@ export async function agirDuel(discordId, fn, { nom = null, now = new Date() } =
 // remise à 0 par une défaite, intacte sur un match nul. Contre Kévina, une
 // partie abandonnée ou remplacée compte comme une défaite (`enCours` encore
 // vrai au lancement suivant). Record de chaque mode : plus longue série,
-// JAMAIS effacé. L'ancien high score (`grilleduel:highscore`) n'est plus lu.
+// remis à zéro chaque mois (`recordDuMois()`). L'ancien high score (`grilleduel:highscore`) n'est plus lu.
 
 const CLE_SERIES = { bot: "grilleduel:series:bot", pvp: "grilleduel:series:pvp" };
 const CLE_RECORDS = "grilleduel:records";
@@ -173,14 +174,15 @@ async function ecrireSerie(mode, discordId, serie) {
 }
 
 // Record du mode (/mini-jeux), null s'il n'y en a pas.
-export async function lireRecord(mode) {
-  return fromJson(await getRedis().hget(CLE_RECORDS, mode));
+// Record du mois en cours (null s'il date d'un mois passé).
+export async function lireRecord(mode, now = new Date()) {
+  return recordDuMois(fromJson(await getRedis().hget(CLE_RECORDS, mode)), now);
 }
 
 // Renvoie le record du mode à jour (nouveau ou inchangé), null sans record.
 async function majRecord(mode, discordId, username, serie, now) {
   return withLock(`record:${mode}`, async () => {
-    const actuel = await lireRecord(mode);
+    const actuel = await lireRecord(mode, now);
     if (!isNewRecord(actuel, serie)) return actuel;
     const record = { discordId, username: username || null, serie, at: now.toISOString() };
     await getRedis().hset(CLE_RECORDS, { [mode]: JSON.stringify(record) });
@@ -212,7 +214,7 @@ async function finSeriesPvp(partie, now) {
   const g = partie.duel.gagnant;
   series.record =
     g === "nul"
-      ? await lireRecord("pvp")
+      ? await lireRecord("pvp", now)
       : await majRecord("pvp", partie.sieges[g], partie.noms[partie.sieges[g]], series[g].serie, now);
   return series;
 }

@@ -38,7 +38,7 @@ if (Redis.isFake) {
   assert.deepStrictEqual(resultat.delais, ["bot"]);
   assert.strictEqual(resultat.vientDeFinir, true);
   assert.deepStrictEqual([fin.statut, fin.duel.gagnant, fin.series.joueur.serie, fin.series.bot.serie], ["fini", "joueur", 1, 0]);
-  assert.strictEqual((await lireRecord("pvp")).username, "Alice");
+  assert.strictEqual((await lireRecord("pvp", new Date(t0))).username, "Alice");
 
   // Partie finie : une nouvelle peut s'ouvrir
   assert.strictEqual((await ouvrirPvp({ channelId: "salon", lanceur: "C", nom: "Chloé" })).partie.statut, "lobby");
@@ -59,7 +59,7 @@ if (Redis.isFake) {
   await nouvelleSolo({ channelId: "salon", discordId: "S", nom: "Sam", now: t0 });
   r = await trouver();
   assert.strictEqual(r.partie.series.joueur.serie, 2);
-  assert.strictEqual((await lireRecord("solo")).serie, 2);
+  assert.strictEqual((await lireRecord("solo", new Date(t0))).serie, 2);
   // Relancée sans finir : défaite, série remise à 0
   const { ancienne } = await nouvelleSolo({ channelId: "salon", discordId: "S", nom: "Sam", now: t0 });
   assert.strictEqual(ancienne, null); // la précédente était finie

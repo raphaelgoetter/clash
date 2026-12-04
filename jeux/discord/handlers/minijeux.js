@@ -171,7 +171,7 @@ async function buildDuelsBlock() {
     DUEL_COMMANDS.map(async ({ commande, precision, record }) => {
       // Un record illisible ne doit pas casser l'embed /mini-jeux.
       const r = await record().catch(() => null);
-      const libelle = ["Record", valeurRecord(r), precision && `(${precision})`].filter(Boolean).join(" ");
+      const libelle = ["Record du mois", valeurRecord(r), precision && `(${precision})`].filter(Boolean).join(" ");
       return `- \`${commande}\` · ${libelle} : ${r?.username ?? "aucun"}`;
     }),
   );

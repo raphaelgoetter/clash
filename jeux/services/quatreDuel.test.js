@@ -24,14 +24,14 @@ if (Redis.isFake) {
   assert.strictEqual((await finir("nul")).duel.series.serie, 1); // nul : série intacte
   await nouveauDuel("1");
   assert.strictEqual((await finir("joueur")).duel.series.serie, 2);
-  assert.strictEqual((await lireRecord("bot")).serie, 2);
+  assert.strictEqual((await lireRecord("bot", now)).serie, 2);
 
   // Partie abandonnée (relance sans finir) : comptée comme une défaite
   await nouveauDuel("1");
   await nouveauDuel("1");
   const { duel } = await finir("joueur");
   assert.deepStrictEqual([duel.series.avant, duel.series.serie], [0, 1]);
-  assert.strictEqual((await lireRecord("bot")).serie, 2);
+  assert.strictEqual((await lireRecord("bot", now)).serie, 2);
 }
 
 console.log("quatreDuel.test.js OK");
