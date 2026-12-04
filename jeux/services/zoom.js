@@ -390,7 +390,7 @@ export async function archiveSolve(state, entry, discordId, username, score, sol
 
 // Tous les résultats archivés, toutes saisons CR confondues — voir
 // getAllArchivedResults() de frames.js pour le détail (même patron, utilisé
-// par /mini-jeux-history).
+// par miniJeuxStats.js).
 export async function getAllArchivedResults() {
   const keys = await clesArchives(getRedis(), "zoom");
   if (keys.length === 0) return [];

@@ -1,7 +1,7 @@
 // ============================================================
 // miniJeuxStats.js — Statistiques de participation aux mini-jeux (bouton
 // "📊 Stats" de /mini-jeux), recalculées à la demande à partir des archives
-// déjà tenues par chaque jeu (même source que miniJeuxHistory.js) : aucun
+// déjà tenues par chaque jeu : aucun
 // registre dédié, lecture seule.
 //
 // - Jeux hebdomadaires : une entrée archivée = un joueur ayant joué une

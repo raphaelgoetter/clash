@@ -244,7 +244,6 @@ Règles officielles (choix validés par simulation, `jeux/outils/blackjack-simul
 - Main doublée : points ×2 (victoire 4, égalité 2). Le drapeau `double` suit la main jusqu'au résultat (`resolveDay()`).
 
 - `buildRanking(points, usernames, cardsDrawn)` : points décroissants, puis **moins de cartes piochées** sur la manche (`sumCardsPerPlayer()`, jours clôturés seulement, les deux créneaux, d'après `blackjack:historique`). Deux joueurs ne sont ex aequo qu'à points **et** cartes égaux. Le critère n'est pas affiché dans les embeds, seulement dans `blackjack:status`/`blackjack:scores` (colonne `Cartes`).
-- Score de manche cumulé dans l'historique de saison des mini-jeux (`miniJeuxHistory.js`, champ `points`).
 
 ### Interface (Blackjack)
 
@@ -749,7 +748,7 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, chaque membre traverse le
 - Pièces stockées en **centièmes entiers** (`HINCRBY`, jamais de flottant). Le gain par joueur est en **pièces entières, arrondi à l'entier supérieur** dès `resoudreJour()` (`Math.ceil`, multiple de 100 centièmes) : « 3 × 12 ÷ 16 = 2,25 » rapporte 3 pièces ; un passage réussi rapporte toujours au moins 1 pièce. Choix validé par simulation (5 000 parties, 15 à 20 joueurs) : même vainqueur qu'au dixième dans 98 % des parties, mais 1re place encore ex aequo après départage dans 14 % des parties (7 % au dixième) ; un barème ×10 sans décimale a été écarté (moins lisible).
 - Tout passant entre au classement, même à 0 pièce.
 - `buildRanking()` : pièces décroissantes, puis **nombre de jours passés** (sans être attrapé) décroissant ; ex aequo au-delà (`rangExAequo()`). Le classement affiché donne les deux critères pour chaque joueur : « 3. Gérard (9 pièces, 3 passages) ».
-- Score de manche cumulé dans l'historique de saison des mini-jeux (`miniJeuxHistory.js`, champ `points` de l'archive, en pièces arrondies à l'unité) et compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`).
+- Score de manche (champ `points` de l'archive, en pièces arrondies à l'unité) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`).
 - `/mini-jeux` : participation du jour (le matin : a répondu au Vrai/Faux ; l'après-midi : a traversé, jamais le pont choisi), nombre de participants de la phase et score de la partie.
 
 ### Interface (Pont du Troll)
@@ -858,7 +857,7 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, un nouveau coffre fermé 
 - Coffre ouvert au N-ième essai : `6 - N` points (`pointsOuverture()` : 5, 4, 3, 2, 1), ajoutés dès l'ouverture. Pas de bonus de rapidité : l'heure de jeu ne change rien.
 - Tout joueur entre au classement dès son premier essai, même à 0 point. `buildRanking()` : points décroissants, puis **le moins d'essais utilisés** sur la partie (`coffre:essais_total`) ; ex aequo au-delà (`rangExAequo()`).
 - Simulation (300 parties, 12 à 20 joueurs, bots de trois niveaux) : 76 % de coffres ouverts, 3,8 essais en moyenne, environ 25 % de 1re place ex aequo aux points seuls (d'où le départage aux essais).
-- Score de manche cumulé dans l'historique de saison des mini-jeux (`miniJeuxHistory.js`, champ `points`) et compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`). `/mini-jeux` : « a joué » = au moins un essai du jour, nombre de joueurs du jour, score de la partie.
+- Score de manche (champ `points`) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`). `/mini-jeux` : « a joué » = au moins un essai du jour, nombre de joueurs du jour, score de la partie.
 
 ### Interface (Le Coffre)
 

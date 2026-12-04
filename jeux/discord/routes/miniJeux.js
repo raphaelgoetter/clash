@@ -1,7 +1,7 @@
 // Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle,
 // Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon,
 // Cache-cache),
-// sondage d'idées, /mini-jeux et /mini-jeux-history (commandes, boutons,
+// sondage d'idées, /mini-jeux et /mini-jeux-champions (commandes, boutons,
 // modals de réponse).
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
@@ -65,10 +65,7 @@ import {
   handleMiniJeuxParticipation,
   handleMiniJeuxStats,
 } from "../handlers/minijeux.js";
-import {
-  handleMiniJeuxHistory,
-  handleMiniJeuxHistoryPage,
-} from "../handlers/miniJeuxHistory.js";
+import { handleMiniJeuxChampions } from "../handlers/miniJeuxChampions.js";
 import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInteractions.js";
 
 export async function routeMiniJeux(body, res) {
@@ -517,28 +514,11 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── /mini-jeux-history : historique des vainqueurs de saisons mini-jeux ──
-  if (body.type === 2 && body.data?.name === "mini-jeux-history") {
+  // ── /mini-jeux-champions : palmarès des Boss de fin de saison ──
+  if (body.type === 2 && body.data?.name === "mini-jeux-champions") {
     res.status(200).json({ type: 5 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleMiniJeuxHistory(webhookUrl));
-    return;
-  }
-
-  // ── /mini-jeux-history : bouton "Précédentes" ──
-  if (
-    body.type === 3 &&
-    typeof body.data?.custom_id === "string" &&
-    body.data.custom_id.startsWith("minijeux_history_page:")
-  ) {
-    const [, offsetStr] = body.data.custom_id.split(":");
-    const offset = parseInt(offsetStr, 10) || 0;
-    res.status(200).json({ type: 6 });
-    const webhookUrl = buildDiscordWebhookUrl(body);
-    const originalWebhookUrl = webhookUrl
-      ? `${webhookUrl}/messages/@original`
-      : null;
-    runBackground(() => handleMiniJeuxHistoryPage(originalWebhookUrl, offset));
+    runBackground(() => handleMiniJeuxChampions(webhookUrl));
     return;
   }
 

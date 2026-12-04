@@ -2,7 +2,8 @@ import assert from "assert";
 import { Redis } from "@upstash/redis";
 import {
   BOSS_JEUX,
-  championsBoss,
+  entreePalmares,
+  lirePalmares,
   jeuDeSaison,
   classer,
   clotureDe,
@@ -135,10 +136,25 @@ if (Redis.isFake) {
   assert.deepStrictEqual(await lireCompteurs("2"), { passeports: 1, boss: 0 });
   assert.deepStrictEqual(await lireCompteurs("3"), { passeports: 0, boss: 0 });
 
-  // Historique : champion(s) seulement si Kévina est vaincue, rien avant la clôture
-  const champions = await championsBoss(139);
-  assert.deepStrictEqual(champions.champions, r.tentative.resultat === "victoire" ? ["un"] : []);
-  assert.strictEqual(await championsBoss(140), null);
+  // Palmarès permanent : champion seulement si Kévina est vaincue, autres qualifiés en finalistes
+  const [palmares, ...autres] = await lirePalmares();
+  assert.strictEqual(autres.length, 0);
+  assert.strictEqual(palmares.seasonId, 139);
+  const victoire = r.tentative.resultat === "victoire";
+  assert.deepStrictEqual(palmares.champions.map((j) => j.pseudo), victoire ? ["un"] : []);
+  assert.deepStrictEqual(palmares.finalistes.map((j) => j.discordId).sort(), victoire ? ["2"] : ["1", "2"]);
+}
+
+// Pure : ex aequo vainqueurs tous champions, qualifié sans tentative en finaliste
+{
+  const t = (discordId, score, resultat, rang) => ({ discordId, pseudo: `p${discordId}`, score, resultat, rang });
+  const entree = entreePalmares({ seasonId: 140, jeu: "frise", qualifies: ["a", "b", "c", "d"] }, [t("b", 120, "victoire", 1), t("a", 120, "victoire", 1), t("c", 30, "defaite", 3)]);
+  assert.deepStrictEqual(entree.champions.map((j) => j.discordId), ["b", "a"]);
+  assert.deepStrictEqual(entree.finalistes, [{ discordId: "c", pseudo: "pc" }, { discordId: "d", pseudo: null }]);
+  // Kévina invaincue : pas de champion, tous finalistes
+  const invaincue = entreePalmares({ seasonId: 140, jeu: "frise", qualifies: ["a"] }, [t("a", 40, "defaite", 1)]);
+  assert.deepStrictEqual(invaincue.champions, []);
+  assert.strictEqual(invaincue.finalistes.length, 1);
 }
 
 console.log("boss.test.js OK");

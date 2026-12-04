@@ -16,8 +16,6 @@
 // affichés changent.
 // ============================================================
 
-import { seasonIdForDate } from "./saison.js";
-
 // Saison de bascule par groupe : 138 = novembre 2026.
 export const REFONTE_SEASON = {
   culture: 138,
@@ -85,9 +83,4 @@ export function getWiredGame(group, seasonId, game) {
 /** Libellé affiché du groupe pour une saison donnée. */
 export function groupLabel(group, seasonId) {
   return isRefonteSeason(group, seasonId) ? LABELS[group].apres : LABELS[group].avant;
-}
-
-/** Libellé affiché du groupe pour la saison contenant `date`. */
-export function groupLabelForDate(group, date) {
-  return groupLabel(group, seasonIdForDate(date));
 }

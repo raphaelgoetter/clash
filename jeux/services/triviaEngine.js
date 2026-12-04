@@ -383,7 +383,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
   }
 
   // Tous les résultats archivés, toutes saisons confondues — pour
-  // miniJeuxHistory.js et miniJeuxStats.js.
+  // miniJeuxStats.js.
   async function getAllArchivedResults() {
     const keys = await clesArchives(getRedis(), prefix);
     if (keys.length === 0) return [];

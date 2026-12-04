@@ -376,7 +376,7 @@ export async function archiveSolve(state, entry, discordId, username, score, sol
   return result;
 }
 
-// Tous les résultats archivés, toutes saisons confondues (/mini-jeux-history).
+// Tous les résultats archivés, toutes saisons confondues (miniJeuxStats.js).
 export async function getAllArchivedResults() {
   const keys = await clesArchives(getRedis(), "zoom2");
   if (keys.length === 0) return [];

@@ -44,6 +44,8 @@ const cleTentatives = (seasonId) => `boss:${seasonId}:tentatives`;
 const clePartie = (seasonId, discordId) => `boss:${seasonId}:partie:${discordId}`;
 const cleCloture = (seasonId) => `boss:${seasonId}:cloture`;
 const cleVerrou = (seasonId, discordId) => `boss:${seasonId}:lock:${discordId}`;
+// Palmarès permanent (sans expiration) : seasonId → entrée de palmarès
+const CLE_PALMARES = "boss:palmares";
 
 let _redis = null;
 function getRedis() {
@@ -286,16 +288,34 @@ export async function listerTentatives(seasonId) {
   return tentatives.filter((t) => t.statut);
 }
 
-/** Champions d'un Boss clos, pour /mini-jeux-history : { champions:
- * [pseudo] } (premiers du classement s'ils ont vaincu Kévina, sinon liste
- * vide : Kévina invaincue). null si le Boss n'existe pas (ou plus : 120
- * jours), n'est pas clos ou n'avait aucun qualifié. */
-export async function championsBoss(seasonId) {
-  const boss = await lireBoss(seasonId);
-  if (!boss?.cloture || !boss.qualifies?.length) return null;
-  const classement = classer(await listerTentatives(seasonId));
-  const champions = classement.filter((t) => t.rang === 1 && t.resultat === "victoire").map((t) => t.pseudo ?? "?");
-  return { jeu: boss.jeu, champions };
+/** Pure : entrée de palmarès d'un Boss clos : { seasonId, jeu, champions,
+ * finalistes }, listes de { discordId, pseudo }. Champions : premiers du
+ * classement s'ils ont vaincu Kévina (sinon liste vide : Kévina invaincue) ;
+ * finalistes : les autres qualifiés, classés puis sans tentative. */
+export function entreePalmares(boss, classement) {
+  const champions = classement.filter((t) => t.rang === 1 && t.resultat === "victoire");
+  const idsChampions = new Set(champions.map((t) => t.discordId));
+  const pseudos = new Map(classement.map((t) => [t.discordId, t.pseudo ?? null]));
+  const ordre = [...classement.map((t) => t.discordId), ...boss.qualifies.filter((id) => !pseudos.has(id))];
+  const joueur = (discordId) => ({ discordId, pseudo: pseudos.get(discordId) ?? null });
+  return {
+    seasonId: boss.seasonId,
+    jeu: boss.jeu,
+    champions: champions.map((t) => joueur(t.discordId)),
+    finalistes: ordre.filter((id) => !idsChampions.has(id)).map(joueur),
+  };
+}
+
+/** Palmarès des Boss clos avec au moins un qualifié, du plus récent au plus
+ * ancien (/mini-jeux-champions). Permanent, contrairement aux clés du Boss. */
+export async function lirePalmares() {
+  // Sans désérialisation automatique, HGETALL renvoie [champ, valeur, …]
+  const brut = (await getRedis().hgetall(CLE_PALMARES)) ?? [];
+  return brut
+    .filter((_, i) => i % 2 === 1)
+    .map(fromJson)
+    .filter(Boolean)
+    .sort((a, b) => b.seasonId - a.seasonId);
 }
 
 /** Clôture (le 8) : parties encore en cours perdues, classement, compteurs
@@ -323,5 +343,10 @@ export async function cloturerBoss(seasonId, { now = new Date() } = {}) {
     boss.cloture = true;
     await ecrireBoss(boss);
   }
-  return { boss: await lireBoss(seasonId), classement: classer(await listerTentatives(seasonId)), deja };
+  const classement = classer(await listerTentatives(seasonId));
+  // Hors du marqueur : une clôture interrompue complète le palmarès en repassant
+  if (boss.qualifies?.length) {
+    await getRedis().hset(CLE_PALMARES, { [seasonId]: JSON.stringify(entreePalmares(boss, classement)) });
+  }
+  return { boss: await lireBoss(seasonId), classement, deja };
 }

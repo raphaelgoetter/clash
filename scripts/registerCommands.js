@@ -25,7 +25,7 @@ const botJeuxConfigure = Boolean(jeuxAppId && jeuxToken);
 // Commandes servies par jeux/discord/routes/ (bot des jeux).
 const JEUX_COMMANDS = new Set([
   "mini-jeux",
-  "mini-jeux-history",
+  "mini-jeux-champions",
   "bang",
   "quatre",
   "punto",
@@ -513,8 +513,8 @@ const commands = [
     options: [],
   },
   {
-    name: "mini-jeux-history",
-    description: "Affiche l'historique des vainqueurs des saisons mini-jeux.",
+    name: "mini-jeux-champions",
+    description: "Affiche les champions mensuels du Boss des mini-jeux et leurs finalistes.",
     options: [],
   },
   {

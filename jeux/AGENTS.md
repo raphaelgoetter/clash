@@ -56,7 +56,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 | Commande | Description |
 | --- | --- |
 | `/mini-jeux` | Jeux en cours, « 🛂 Mon passeport », « 📊 Stats » |
-| `/mini-jeux-history` | Vainqueurs par saison, champion du Boss |
+| `/mini-jeux-champions` | Champions et finalistes du Boss de chaque mois |
 | `/pokemon` | Pokédex : collectionneurs, légendaires, top 10, Pokémon le plus rare (réponse publique) |
 | `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, rôle MINI-JEUX |
 | `/gobelet adversaire:bot\|1v1` | Gobelet Duel en solo ou à 2 joueurs, rôle MINI-JEUX |

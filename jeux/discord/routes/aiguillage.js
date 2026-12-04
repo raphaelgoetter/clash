@@ -25,7 +25,7 @@ const CHARGEURS = {
 // Commandes slash (body.type 2, data.name) → route.
 export const ROUTE_PAR_COMMANDE = {
   "mini-jeux": "miniJeux",
-  "mini-jeux-history": "miniJeux",
+  "mini-jeux-champions": "miniJeux",
   blackjack: "duels",
   gobelet: "duels",
   bang: "duels",

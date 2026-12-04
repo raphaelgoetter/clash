@@ -73,7 +73,10 @@ Déroulé (`postBoss.js`, cron `boss.yml`, chaque jour 7h20 UTC, idempotent) :
 | `boss:<seasonId>:tentatives`                         | HASH          | `discordId` → `{ pseudo, statut, debutAt, finAt, resultat, score, inactif? }` |
 | `boss:<seasonId>:partie:<discordId>`                 | STRING (JSON) | `{ etat, dernierCoupAt }`                                                     |
 | `boss:<seasonId>:annonce`, `boss:<seasonId>:cloture` | HASH          | marqueurs d'idempotence                                                       |
+| `boss:palmares`                                      | HASH          | `seasonId` → `{ seasonId, jeu, champions, finalistes }` (listes de `{ discordId, pseudo }`) |
 
-Toutes ces clés expirent après 120 jours.
+Toutes ces clés expirent après 120 jours, sauf `boss:palmares` (permanent).
 
-`/mini-jeux-history` affiche le champion du Boss clos sur la ligne du mois (`**Novembre 2026** · 👑 Pseudo`, ex aequo séparés par « / », « 👑 Kévina invaincue » si personne ne l'a battue, rien sans qualifié) via `championsBoss()` : historique limité à 120 jours, comme les clés.
+**Palmarès** : à chaque passage de `cloturerBoss()` (hors du marqueur, pour compléter une clôture interrompue), le Boss clos avec au moins un qualifié est inscrit dans `boss:palmares` (`entreePalmares()`) : champions = premiers du classement s'ils ont vaincu Kévina (ex aequo tous champions), finalistes = les autres qualifiés, dans l'ordre du classement puis ceux sans tentative.
+
+`/mini-jeux-champions` (`jeux/discord/handlers/miniJeuxChampions.js`, réponse publique) liste, du plus récent au plus ancien, un bloc par mois : `### Novembre 2026 (Quatre à la suite)`, `👑 **Pseudo**` (ex aequo séparés par « / ») ou « 🐉 Kévina invaincue », puis `Finalistes : …`. Le Boss en cours (`bossEnCours()`) vient en tête : « ⏳ En cours jusqu'au <date> » et ses qualifiés en finalistes. Pseudos actuels (`resolveDisplayName`, repli sur le pseudo stocké) ; les mois les plus anciens sont coupés au-delà de 4096 caractères.

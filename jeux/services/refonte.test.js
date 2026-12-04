@@ -1,5 +1,5 @@
 import assert from "assert";
-import { REFONTE_SEASON, REFONTE_PAIRS, REMPLACEMENTS, getRefonteGame, getWiredGame, groupLabel, groupLabelForDate } from "./refonte.js";
+import { REFONTE_SEASON, REFONTE_PAIRS, REMPLACEMENTS, getRefonteGame, getWiredGame, groupLabel } from "./refonte.js";
 import { getActiveCultureGame } from "./jeuxculture.js";
 import { getActiveBlindGame } from "./jeuxaveugle.js";
 import { getActiveLetterGame } from "./jeuxdelettres.js";
@@ -86,7 +86,4 @@ console.log("✓ groupe Clash (alternance et créneau du mardi)");
 
 assert.strictEqual(groupLabel("aveugle", 137), "🙈 Jeux à l'aveugle");
 assert.strictEqual(groupLabel("aveugle", 138), "🎮 Culture geek");
-// Frontière Paris/UTC : 1er novembre 00h30 à Paris = 31 octobre 23h30 UTC.
-assert.strictEqual(groupLabelForDate("culture", new Date("2026-10-31T23:30:00Z")), "🎬 Ciné-club");
-assert.strictEqual(groupLabelForDate("culture", new Date("2026-10-31T22:30:00Z")), "🎬 Jeux de culture");
 console.log("✓ libellés de groupe selon la saison");
