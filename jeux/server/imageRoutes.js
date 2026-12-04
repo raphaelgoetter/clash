@@ -348,8 +348,9 @@ for (const [chemin, decode, rendu] of [
 // encodeFrise), rendu sans état.
 router.get("/api/frise/image", async (req, res) => {
   const { decodeFrise, getFriseImage } = await frise();
-  const frise = decodeFrise(req.query);
-  const image = frise ? await getFriseImage(frise).catch(() => null) : null;
+  // Pas de variable `frise` : elle masquerait le chargeur `frise()`
+  const etat = decodeFrise(req.query);
+  const image = etat ? await getFriseImage(etat).catch(() => null) : null;
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
   res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
