@@ -185,7 +185,7 @@ if (vues.some((v) => aplatir(v.components).some((c) => c.custom_id === "frisedue
 for (const v of [...vues.filter((v) => menus(v).length), ...salon]) {
   const [url] = images(v);
   if (!url && menus(v).length) throw new Error("image de frise absente");
-  if (url && !url.endsWith("/api/frise/decor") && !decodeFrise(Object.fromEntries(new URL(url).searchParams))) throw new Error(`URL d'image illisible : ${url}`);
+  if (url && !url.includes("/api/frise/decor") && !decodeFrise(Object.fromEntries(new URL(url).searchParams))) throw new Error(`URL d'image illisible : ${url}`);
 }
 await h.handleFriseRegles(W);
 verifier(vues.at(-1));
@@ -198,7 +198,7 @@ const recapSolo = salon.find((m) => m.method === "POST" && /bat (Kévina|Testeur
 // Récapitulatifs : frise décorative, jamais la frise de la partie ; erreurs listées
 // Messages en cours (« Au tour de ») exclus : ce ne sont pas des récapitulatifs
 for (const m of salon.filter((m) => m.method === "POST" && !texte(m).includes("Au tour de") && /bat |Match nul|abandonne|à temps/.test(texte(m)))) {
-  if (images(m)[0] !== "https://kevina-jeux.vercel.app/api/frise/decor") throw new Error("récapitulatif sans frise décorative");
+  if (images(m)[0] !== "https://kevina-jeux.vercel.app/api/frise/decor?v=2") throw new Error("récapitulatif sans frise décorative");
 }
 if (!salon.some((m) => m.method === "POST" && texte(m).includes("**Erreurs**"))) throw new Error("erreurs jamais listées");
 console.log("\n--- Récap contre Kévina ---\n" + texte(recapSolo));

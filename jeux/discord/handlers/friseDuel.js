@@ -210,7 +210,7 @@ export const imageFrise = (d, bleu = "joueur") => ({ url: `${URL_JEUX}/api/frise
 
 // Récapitulatif de fin : frise horizontale décorative (image fixe), à la
 // place de la frise de la partie.
-const IMAGE_DECOR = { url: `${URL_JEUX}/api/frise/decor` };
+const IMAGE_DECOR = { url: `${URL_JEUX}/api/frise/decor?v=2` };
 
 // Erreurs de la partie (récapitulatif de fin), par joueur dans l'ordre des
 // sièges ; rien s'il n'y en a eu aucune. `nom(siege)` : pseudo.
