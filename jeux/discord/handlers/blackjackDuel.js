@@ -736,6 +736,14 @@ async function afterHandAction(webhookUrl, discordId, state, hand, { refresh = t
   const outcome = await refreshPublicMessage(state.gid);
   // Résolution prise par un clic concurrent : la manche est close aussi.
   const ready = !outcome.inactive && (outcome.resolved || Boolean(outcome.alreadyResolving));
+  // Fin de partie : le récap est posté en public, les éphémères de main ne
+  // servent plus. Celui qui résout supprime ceux de tous les joueurs
+  // (webhooks de la dernière manche) ; un clic concurrent supprime le sien.
+  if (!outcome.inactive && state.manche >= state.totalManches && (outcome.final || outcome.alreadyResolving)) {
+    const webhooks = outcome.final ? await readHandWebhooks(state.gid, state.manche) : {};
+    await Promise.all([...new Set([webhookUrl, ...Object.values(webhooks)])].map(deleteOriginal));
+    return;
+  }
   // Après la résolution : le score inclut la manche qui vient de finir.
   const vue = await buildHandMessage(state, hand, message, discordId);
   await patchOriginal(webhookUrl, {
