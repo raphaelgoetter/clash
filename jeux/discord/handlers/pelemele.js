@@ -140,8 +140,8 @@ export function buildRulesEmbed() {
       "• Les noms sont les noms français officiels. La ponctuation est ignorée : **N'Djaména** s'écrit **NDJAMENA**.\n" +
       "• Les espaces entre les mots d'un nom sont optionnels.\n" +
       "• Toutes les capitales d'un pays qui en a plusieurs sont valides (ex. **La Paz** et **Sucre**).\n" +
-      "• Fruits et légumes au singulier (ex. **Fraise**, **Petit pois**), sans herbes aromatiques, épices, céréales ni champignons.\n" +
-      "• Animaux au singulier (ex. **Vache**, **Cheval**, **Rouge-gorge**), petits compris (**Veau**, **Chiot**…), sans catégorie générale (insecte, oiseau, poisson…).",
+      "• Fruits et légumes connus de tous, au singulier (ex. **Fraise**, **Petit pois**), sans herbes aromatiques, épices, céréales ni champignons.\n" +
+      "• Animaux connus de tous, au singulier (ex. **Vache**, **Cheval**, **Rouge-gorge**), petits compris (**Veau**, **Chiot**…), sans catégorie générale (insecte, oiseau, poisson…).",
     color: PELEMELE_COLOR,
   };
 }
