@@ -9,11 +9,8 @@ on:
   # (jamais d'heure ronde), voir jeux/docs/mini-jeux.md.
   # Cache-cache est hors paires : pas d'orchestrateur, le script poste le
   # bilan de la manche précédente puis la nouvelle manche.
-  # EN PAUSE jusqu'à la migration de Kévina vers son nouveau serveur
-  # (jeux/docs/mini-jeux.md, « Pause des mini-jeux hebdomadaires ») :
-  # décommenter les deux lignes suivantes pour reprendre.
-  # schedule:
-  #   - cron: "12 18 * * 4"
+  schedule:
+    - cron: "12 18 * * 4"
   workflow_dispatch: {}
 
 jobs:

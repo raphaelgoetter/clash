@@ -20,14 +20,14 @@ Cinq groupes ; chacun fait tourner **un seul jeu par saison** (voir « Saison et
 
 Tous les groupes publient entre 18:02 et 18:10 UTC, et Cache-cache le jeudi à 18:12 (`12 18 * * 4`, `jeux-cachecache.yml`) : une minute paire distincte par jeu, jamais l'heure ronde, soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
 
-### Pause des mini-jeux hebdomadaires
+### Mettre en pause les mini-jeux hebdomadaires
 
-Les 5 groupes et Cache-cache sont **en pause** jusqu'à la migration de Kévina vers son nouveau serveur : le `schedule` de chaque workflow du tableau ci-dessus et de `jeux-cachecache.yml` est commenté (seul `workflow_dispatch` reste, pour un lancement manuel). Pendant la pause :
+Pause : commenter le `schedule` des 5 workflows du tableau ci-dessus et de `jeux-cachecache.yml` (seul `workflow_dispatch` reste, pour un lancement manuel). Pendant la pause :
 
 - aucune nouvelle manche ni récap de fin de saison n'est publié ; les dernières manches publiées restent jouables ;
 - les tampons « jeux » et « manches » du passeport (`jeux/docs/passeport-boss.md`) ne peuvent plus être validés, donc aucun passeport complet ni Boss pour les saisons concernées.
 
-Reprise : décommenter le `schedule` des 5 workflows et de `jeux-cachecache.yml`. L'alternance reprend d'elle-même selon la saison en cours (`getRefonteGame`). Sur une base Redis neuve, aucun récap n'est posté (`<groupe>:last_season_id` absent) ; sur la base actuelle, supprimer les 5 clés `jeux<groupe>:last_season_id` (`jeuxculture`, `jeuxdelettres`, `jeuxvisuels`, `jeuxaveugle`, `jeuxclash`) avant la reprise, sinon le premier passage poste le récap d'une saison sans manche. Les récaps de la dernière saison jouée sont déjà publiés, sans annonce de la saison suivante (`newSeasonId` à `null` dans `postSeasonRecap`).
+Reprise : décommenter ces `schedule`. L'alternance reprend d'elle-même selon la saison en cours (`getRefonteGame`). Avant de reprendre, lire les 5 clés `jeux<groupe>:last_season_id` (`jeuxculture`, `jeuxdelettres`, `jeuxvisuels`, `jeuxaveugle`, `jeuxclash`) : si elles valent la saison en cours, ne rien faire ; si elles désignent une saison passée sans manche, les supprimer, sinon le premier passage poste le récap de cette saison vide. Clé absente (base Redis neuve) : aucun récap.
 
 - Les clés de groupe et `<groupe>:last_season_id` sont des identifiants techniques historiques ; seul le libellé est affiché (`groupLabel`).
 - Trivia et Zoom (sous le nom Zoom carte) ont tourné dans d'autres groupes avant novembre 2026 et y gardent leurs résultats : `/mini-jeux` n'attribue une manche à un groupe que si le jeu y était actif pour la saison de la manche (`state.seasonId`). Leur jour de publication dépend aussi de la saison (`publicationWeekday`, `jeuxclash.js`). Zoom truc (décembre, février…) et Zoom logo (novembre, janvier…) ne tombent jamais le même mois. Une manche plus ancienne que la saison précédente n'est jamais affichée comme en cours (`resolvePairGame`).
