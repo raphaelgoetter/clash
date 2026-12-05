@@ -32,6 +32,14 @@ if (Redis.isFake) {
   const { duel } = await finir("joueur");
   assert.deepStrictEqual([duel.series.avant, duel.series.serie], [0, 1]);
   assert.strictEqual((await lireRecord("bot", now)).serie, 2);
+
+  // Nouveau mois : série et record repartent de zéro
+  const novembre = new Date("2026-11-02T20:00:00Z");
+  assert.strictEqual(await lireRecord("bot", novembre), null);
+  await nouveauDuel("1");
+  const fin = await agirDuel("1", (d) => Object.assign(d, { termine: true, gagnant: "joueur" }), { nom: "libertade", now: novembre });
+  assert.deepStrictEqual([fin.duel.series.avant, fin.duel.series.serie], [0, 1]);
+  assert.strictEqual((await lireRecord("bot", novembre)).serie, 1);
 }
 
 console.log("quatreDuel.test.js OK");

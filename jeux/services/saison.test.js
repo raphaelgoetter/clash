@@ -11,6 +11,7 @@ import {
   parisOffsetMs,
   formatUtcTimeAsParis,
   recordDuMois,
+  serieDuMois,
 } from "./saison.js";
 
 console.log("Running saison tests...");
@@ -73,3 +74,7 @@ assert.strictEqual(recordDuMois(rec, new Date("2026-11-30T23:00:00Z")), null, "1
 assert.strictEqual(recordDuMois(null, new Date()), null);
 assert.strictEqual(recordDuMois({ serie: 2 }, new Date()), null, "record sans date");
 console.log("✓ records du mois");
+assert.deepStrictEqual(serieDuMois({ serie: 4, mois: 139 }, new Date("2026-12-05T12:00:00Z")), { serie: 4, mois: 139 });
+assert.deepStrictEqual(serieDuMois({ serie: 4, mois: 138 }, new Date("2026-12-05T12:00:00Z")), { serie: 0 });
+assert.deepStrictEqual(serieDuMois({ serie: 4 }, new Date("2026-12-05T12:00:00Z")), { serie: 0 }, "série sans mois");
+console.log("✓ séries du mois");

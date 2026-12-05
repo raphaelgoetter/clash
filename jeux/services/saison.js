@@ -91,6 +91,13 @@ export function recordDuMois(record, now = new Date()) {
   return seasonIdForDate(new Date(record.at)) === seasonIdForDate(now) ? record : null;
 }
 
+/** Série de victoires des duels remise à zéro chaque mois : `serie`
+ * (avec `mois`, saison de la dernière partie terminée) si elle date du mois
+ * de `now`, une série vierge sinon. */
+export function serieDuMois(serie, now = new Date()) {
+  return serie?.mois === seasonIdForDate(now) ? serie : { serie: 0 };
+}
+
 /** Saison en cours. Asynchrone pour rester compatible avec les appelants. */
 export async function getCurrentSeasonId(now = new Date()) {
   return seasonIdForDate(now);

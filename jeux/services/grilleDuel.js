@@ -25,7 +25,7 @@ import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { adversaire, creerDuel } from "./grilleRules.js";
 import { noterVictoireDuel } from "./passeport.js";
-import { recordDuMois } from "./saison.js";
+import { recordDuMois, seasonIdForDate, serieDuMois } from "./saison.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_JSON_PATH = path.resolve(__dirname, "..", "data", "grille", "duel.json");
@@ -99,7 +99,7 @@ export async function nouveauDuel(discordId) {
     const ancien = await readDuel(discordId);
     const s = await lireSerie("bot", discordId);
     // Partie précédente abandonnée ou remplacée : comptée comme une défaite
-    await ecrireSerie("bot", discordId, { serie: s.enCours ? 0 : s.serie, enCours: true });
+    await ecrireSerie("bot", discordId, { ...s, serie: s.enCours ? 0 : s.serie, enCours: true });
     const duel = creerDuel({ commence: "joueur" });
     duel.tourDepuis = Date.now();
     await writeDuel(discordId, duel);
@@ -165,8 +165,11 @@ export function isNewRecord(actuel, serie) {
 
 const issueDe = (gagnant, siege) => (gagnant === "nul" ? "nul" : gagnant === siege ? "victoire" : "defaite");
 
-async function lireSerie(mode, discordId) {
-  return fromJson(await getRedis().hget(CLE_SERIES[mode], discordId)) ?? { serie: 0 };
+// Avec `now` (fin de partie) : série remise à zéro si elle date d'un mois
+// passé. Sans `now` (lancement) : série brute, `mois` conservé.
+async function lireSerie(mode, discordId, now = null) {
+  const s = fromJson(await getRedis().hget(CLE_SERIES[mode], discordId)) ?? { serie: 0 };
+  return now ? serieDuMois(s, now) : s;
 }
 
 async function ecrireSerie(mode, discordId, serie) {
@@ -193,9 +196,9 @@ async function majRecord(mode, discordId, username, serie, now) {
 // Fin d'une partie contre Kévina : { avant, serie, record }.
 async function finSerieSolo(discordId, nom, gagnant, now) {
   if (gagnant === "joueur") await noterVictoireDuel(discordId, "grille", "bot", now);
-  const { serie: avant } = await lireSerie("bot", discordId);
+  const { serie: avant } = await lireSerie("bot", discordId, now);
   const serie = serieApres(avant, issueDe(gagnant, "joueur"));
-  await ecrireSerie("bot", discordId, { serie, enCours: false });
+  await ecrireSerie("bot", discordId, { serie, enCours: false, mois: seasonIdForDate(now) });
   return { avant, serie, record: await majRecord("bot", discordId, nom, serie, now) };
 }
 
@@ -206,9 +209,9 @@ async function finSeriesPvp(partie, now) {
   if (vainqueur !== "nul") await noterVictoireDuel(partie.sieges[vainqueur], "grille", "pvp", now);
   const series = {};
   for (const [siege, id] of Object.entries(partie.sieges)) {
-    const { serie: avant } = await lireSerie("pvp", id);
+    const { serie: avant } = await lireSerie("pvp", id, now);
     const serie = serieApres(avant, issueDe(partie.duel.gagnant, siege));
-    await ecrireSerie("pvp", id, { serie });
+    await ecrireSerie("pvp", id, { serie, mois: seasonIdForDate(now) });
     series[siege] = { avant, serie };
   }
   const g = partie.duel.gagnant;
