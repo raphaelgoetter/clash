@@ -363,11 +363,15 @@ export async function joinAndDeal(gid, discordId, username) {
 
 // ── Boutons [Piocher] / [Arrêter] / [Doubler] ────────────────────────
 
-export async function drawOrStand(gid, discordId, { draw, double = false }) {
+// `manche` : celle du bouton cliqué. Un bouton d'une vue périmée (autre
+// manche, ou vue en double après « Reprendre ma partie ») ne joue rien : il
+// renvoie `noHand`, et l'appelant affiche la main de la manche en cours.
+export async function drawOrStand(gid, discordId, { draw, double = false, manche: mancheBouton = null }) {
   const state = await readState(gid);
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
+  if (mancheBouton != null && Number(mancheBouton) !== manche) return { noHand: true, state };
   const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
   if (hand.status !== "en_cours") return { alreadyDone: true, state, hand };

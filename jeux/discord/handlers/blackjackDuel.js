@@ -198,12 +198,8 @@ async function deletePublicMessage(state) {
 // d'un NOUVEAU joueur une fois les inscriptions verrouillées est géré
 // côté serveur (joinAndDeal) avec un message de rejet éphémère, pas en
 // désactivant le bouton pour tout le monde.
-// Libellé du bouton de la partie : Jouer tant qu'une place est libre, puis
-// Reprendre ma partie (règle commune des duels), même action.
-function nomBoutonJouer(state) {
-  return state?.rosterLocked ? "Reprendre ma partie" : "Jouer";
-}
-
+// Libellé : Jouer tant qu'une place est libre, puis Reprendre ma partie
+// (règle commune des duels), même action.
 function buildJoinComponents(state) {
   return [
     {
@@ -661,7 +657,7 @@ function buildHandComponents(state, hand) {
         {
           type: 2,
           style: 1,
-          label: "Arrêter",
+          label: "Stop",
           emoji: { name: "🛑" },
           custom_id: `blackjackduel_arreter:${manche}:${state.gid}`,
         },
@@ -799,9 +795,12 @@ export async function handleJouer(webhookUrl, gid, discordId, username) {
   }
 }
 
-async function handleDrawOrStand(webhookUrl, gid, discordId, { draw, double = false }) {
+// `manche` : celle du bouton cliqué. Bouton d'une vue périmée (manche
+// passée, ou vue en double après « Reprendre ma partie ») : rien n'est joué,
+// la vue affiche la main de la manche en cours, comme « Reprendre ma partie ».
+async function handleDrawOrStand(webhookUrl, gid, discordId, { draw, double = false, manche, username }) {
   try {
-    const result = await drawOrStand(gid, discordId, { draw, double });
+    const result = await drawOrStand(gid, discordId, { draw, double, manche });
 
     if (result.inactive) {
       await patchOriginal(webhookUrl, { content: MESSAGE_INACTIVE, embeds: [], components: [] });
@@ -809,11 +808,7 @@ async function handleDrawOrStand(webhookUrl, gid, discordId, { draw, double = fa
       return;
     }
     if (result.noHand) {
-      await patchOriginal(webhookUrl, {
-        content: `Clique d'abord sur **${nomBoutonJouer(result.state)}** pour recevoir tes 2 premières cartes !`,
-        embeds: [],
-        components: [],
-      });
+      await handleJouer(webhookUrl, gid, discordId, username);
       return;
     }
     if (result.cannotDouble) {
@@ -837,16 +832,16 @@ async function handleDrawOrStand(webhookUrl, gid, discordId, { draw, double = fa
   }
 }
 
-export async function handlePiocher(webhookUrl, gid, discordId) {
-  return handleDrawOrStand(webhookUrl, gid, discordId, { draw: true });
+export async function handlePiocher(webhookUrl, gid, discordId, { manche, username } = {}) {
+  return handleDrawOrStand(webhookUrl, gid, discordId, { draw: true, manche, username });
 }
 
-export async function handleArreter(webhookUrl, gid, discordId) {
-  return handleDrawOrStand(webhookUrl, gid, discordId, { draw: false });
+export async function handleArreter(webhookUrl, gid, discordId, { manche, username } = {}) {
+  return handleDrawOrStand(webhookUrl, gid, discordId, { draw: false, manche, username });
 }
 
-export async function handleDoubler(webhookUrl, gid, discordId) {
-  return handleDrawOrStand(webhookUrl, gid, discordId, { draw: true, double: true });
+export async function handleDoubler(webhookUrl, gid, discordId, { manche, username } = {}) {
+  return handleDrawOrStand(webhookUrl, gid, discordId, { draw: true, double: true, manche, username });
 }
 
 // ── Bouton [📖 Règles] — éphémère, statique ────────────────────────
@@ -864,7 +859,7 @@ function buildReglesEmbed() {
       "**Déroulement (1 main par manche) :**",
       "🃏 **Jouer** (puis **Reprendre ma partie**) : reçois 2 cartes.",
       "👆 **Piocher** : reçois une carte de plus (autant de fois que tu veux).",
-      "🛑 **Arrêter** : fige ton score pour cette manche.",
+      "🛑 **Stop** : fige ton score pour cette manche.",
       "💰 **Doubler** : sur tes 2 premières cartes seulement, une seule carte de plus puis ta main s'arrête, points doublés.",
       "Dépasser 21 = main perdue immédiatement pour la manche.",
       "",

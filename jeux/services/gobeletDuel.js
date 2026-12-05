@@ -395,11 +395,19 @@ async function joinAndDealUnlocked(gid, discordId, username) {
 
 // ── Sélection des dés à conserver / relance ─────────────────────────
 
-export async function toggleKept(gid, discordId, index) {
+// `mancheBouton` : manche du bouton cliqué. Un bouton d'une vue périmée
+// (autre manche, ou vue en double après « Reprendre ma partie ») ne joue
+// rien : `noHand`, et l'appelant affiche la main de la manche en cours.
+function boutonPerime(mancheBouton, manche) {
+  return mancheBouton != null && Number(mancheBouton) !== manche;
+}
+
+export async function toggleKept(gid, discordId, index, mancheBouton = null) {
   const state = await readState(gid);
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
+  if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
   const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
   if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used: await readUsedCategories(gid, discordId), opponents: await readOpponentsUsed(state, discordId) };
@@ -416,15 +424,16 @@ export async function toggleKept(gid, discordId, index) {
   return { state: newState, hand, kept: updatedKept, used, opponents };
 }
 
-export async function relance(gid, discordId) {
-  return withHandLock(handLockKey(discordId), () => relanceUnlocked(gid, discordId));
+export async function relance(gid, discordId, mancheBouton = null) {
+  return withHandLock(handLockKey(discordId), () => relanceUnlocked(gid, discordId, mancheBouton));
 }
 
-async function relanceUnlocked(gid, discordId) {
+async function relanceUnlocked(gid, discordId, mancheBouton) {
   const state = await readState(gid);
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
+  if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
   const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
   if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used: await readUsedCategories(gid, discordId), opponents: await readOpponentsUsed(state, discordId) };
@@ -458,15 +467,16 @@ async function relanceUnlocked(gid, discordId) {
 // Fige la main immédiatement si les dés courants forment déjà une
 // combinaison (n'importe laquelle sauf "Aucune combinaison"), sans attendre
 // les 2 relances — même règle que le jeu spécial (gobelet.js).
-export async function valider(gid, discordId) {
-  return withHandLock(handLockKey(discordId), () => validerUnlocked(gid, discordId));
+export async function valider(gid, discordId, mancheBouton = null) {
+  return withHandLock(handLockKey(discordId), () => validerUnlocked(gid, discordId, mancheBouton));
 }
 
-async function validerUnlocked(gid, discordId) {
+async function validerUnlocked(gid, discordId, mancheBouton) {
   const state = await readState(gid);
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
+  if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
   const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
   if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used: await readUsedCategories(gid, discordId), opponents: await readOpponentsUsed(state, discordId) };
@@ -492,15 +502,16 @@ async function validerUnlocked(gid, discordId) {
 // Combinaison choisie dans le select de fin de main (main en statut
 // "choix", voir finishHand dans gobelet.js). Un choix invalide (ancien
 // message, main déjà figée) renvoie simplement l'état réel.
-export async function choisir(gid, discordId, category) {
-  return withHandLock(handLockKey(discordId), () => choisirUnlocked(gid, discordId, category));
+export async function choisir(gid, discordId, category, mancheBouton = null) {
+  return withHandLock(handLockKey(discordId), () => choisirUnlocked(gid, discordId, category, mancheBouton));
 }
 
-async function choisirUnlocked(gid, discordId, category) {
+async function choisirUnlocked(gid, discordId, category, mancheBouton) {
   const state = await readState(gid);
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
+  if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
   const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
 

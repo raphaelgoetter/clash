@@ -632,8 +632,8 @@ export async function routeDuels(body, res) {
       body.data.custom_id.startsWith("blackjackduel_arreter:") ||
       body.data.custom_id.startsWith("blackjackduel_doubler:"))
   ) {
-    const [action, , gid] = body.data.custom_id.split(":");
-    const { discordId } = extractBlackjackDuelMember(body);
+    const [action, manche, gid] = body.data.custom_id.split(":");
+    const { discordId, username } = extractBlackjackDuelMember(body);
     // type 6 = DEFERRED_UPDATE_MESSAGE : édite en place le message éphémère
     // déjà affiché, comme blackjack_piocher:/blackjack_arreter: existants.
     res.status(200).json({ type: 6 });
@@ -644,7 +644,7 @@ export async function routeDuels(body, res) {
         : action === "blackjackduel_doubler"
           ? handleBlackjackDuelDoubler
           : handleBlackjackDuelArreter;
-    runBackground(() => handler(webhookUrl, gid, discordId));
+    runBackground(() => handler(webhookUrl, gid, discordId, { manche, username }));
     return;
   }
 
@@ -698,11 +698,11 @@ export async function routeDuels(body, res) {
     typeof body.data?.custom_id === "string" &&
     body.data.custom_id.startsWith("gobeletduel_toggle:")
   ) {
-    const [, , index, gid] = body.data.custom_id.split(":");
-    const { discordId } = extractGobeletDuelMember(body);
+    const [, manche, index, gid] = body.data.custom_id.split(":");
+    const { discordId, username } = extractGobeletDuelMember(body);
     res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleGobeletDuelToggle(webhookUrl, gid, discordId, index));
+    runBackground(() => handleGobeletDuelToggle(webhookUrl, gid, discordId, index, { manche, username }));
     return;
   }
 
@@ -712,13 +712,13 @@ export async function routeDuels(body, res) {
     typeof body.data?.custom_id === "string" &&
     body.data.custom_id.startsWith("gobeletduel_relancer:")
   ) {
-    const gid = body.data.custom_id.split(":")[2];
-    const { discordId } = extractGobeletDuelMember(body);
+    const [, manche, gid] = body.data.custom_id.split(":");
+    const { discordId, username } = extractGobeletDuelMember(body);
     // type 6 = DEFERRED_UPDATE_MESSAGE : édite en place le message éphémère
     // déjà affiché, comme blackjackduel_piocher:/blackjackduel_arreter:.
     res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleGobeletDuelRelancer(webhookUrl, gid, discordId));
+    runBackground(() => handleGobeletDuelRelancer(webhookUrl, gid, discordId, { manche, username }));
     return;
   }
 
@@ -729,11 +729,11 @@ export async function routeDuels(body, res) {
     typeof body.data?.custom_id === "string" &&
     body.data.custom_id.startsWith("gobeletduel_valider:")
   ) {
-    const gid = body.data.custom_id.split(":")[2];
-    const { discordId } = extractGobeletDuelMember(body);
+    const [, manche, gid] = body.data.custom_id.split(":");
+    const { discordId, username } = extractGobeletDuelMember(body);
     res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleGobeletDuelValider(webhookUrl, gid, discordId));
+    runBackground(() => handleGobeletDuelValider(webhookUrl, gid, discordId, { manche, username }));
     return;
   }
 
@@ -743,12 +743,12 @@ export async function routeDuels(body, res) {
     typeof body.data?.custom_id === "string" &&
     body.data.custom_id.startsWith("gobeletduel_choix:")
   ) {
-    const gid = body.data.custom_id.split(":")[2];
-    const { discordId } = extractGobeletDuelMember(body);
+    const [, manche, gid] = body.data.custom_id.split(":");
+    const { discordId, username } = extractGobeletDuelMember(body);
     const category = body.data.values?.[0];
     res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleGobeletDuelChoisir(webhookUrl, gid, discordId, category));
+    runBackground(() => handleGobeletDuelChoisir(webhookUrl, gid, discordId, category, { manche, username }));
     return;
   }
 

@@ -228,7 +228,7 @@ Règles officielles (choix validés par simulation, `jeux/outils/blackjack-simul
 ### Main du joueur
 
 - `drawCard()` : rang uniforme parmi 13 (sabot virtuel par joueur, pas de deck partagé), couleur cosmétique. As = 11 ou 1. `drawUniqueCard()` évite deux fois la même carte exacte dans une main.
-- 🃏 **Jouer** (2 cartes, `dealHand()`, `stand` automatique sur 21), 👆 **Piocher** (répétable), 🛑 **Arrêter**, 💰 **Doubler** (seulement sur les 2 cartes de départ, `canDouble()` : une seule carte de plus, puis la main s'arrête, `double: true`). Actions pures dans `applyHandAction()`. Au-delà de 21 : `bust`, main perdue, même si le Croupier dépasse aussi.
+- 🃏 **Jouer** (2 cartes, `dealHand()`, `stand` automatique sur 21), 👆 **Piocher** (répétable), 🛑 **Stop**, 💰 **Doubler** (seulement sur les 2 cartes de départ, `canDouble()` : une seule carte de plus, puis la main s'arrête, `double: true`). Actions pures dans `applyHandAction()`. Au-delà de 21 : `bust`, main perdue, même si le Croupier dépasse aussi.
 - **Blackjack naturel** (`isNatural()`) : 21 avec les 2 cartes de départ ; il bat un 21 en 3 cartes ou plus.
 - Tout se joue en éphémère : rien n'est repatché sur le message public, la main reste secrète jusqu'au bilan du lendemain.
 

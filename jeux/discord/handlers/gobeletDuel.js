@@ -810,20 +810,19 @@ export async function handleJouer(webhookUrl, gid, discordId, username) {
   }
 }
 
-export async function handleToggle(webhookUrl, gid, discordId, index) {
+// `manche` : celle du bouton cliqué. Bouton d'une vue périmée (manche
+// passée, ou vue en double après « Reprendre ma partie ») : rien n'est joué,
+// la vue affiche la main de la manche en cours, comme « Reprendre ma partie ».
+export async function handleToggle(webhookUrl, gid, discordId, index, { manche, username } = {}) {
   try {
-    const result = await toggleKept(gid, discordId, Number(index));
+    const result = await toggleKept(gid, discordId, Number(index), manche);
 
     if (result.inactive) {
       await patchOriginal(webhookUrl, { content: MESSAGE_INACTIVE, embeds: [], components: [] });
       return;
     }
     if (result.noHand) {
-      await patchOriginal(webhookUrl, {
-        content: `Clique d'abord sur **${nomBoutonJouer(result.state)}** pour lancer tes 5 dés !`,
-        embeds: [],
-        components: [],
-      });
+      await handleJouer(webhookUrl, gid, discordId, username);
       return;
     }
     if (result.alreadyDone) {
@@ -843,9 +842,9 @@ export async function handleToggle(webhookUrl, gid, discordId, index) {
   }
 }
 
-export async function handleRelancer(webhookUrl, gid, discordId) {
+export async function handleRelancer(webhookUrl, gid, discordId, { manche, username } = {}) {
   try {
-    const result = await relance(gid, discordId);
+    const result = await relance(gid, discordId, manche);
     // Clic simultané d'un même joueur : le clic en cours repeint le message.
     if (result.busy) return;
 
@@ -854,11 +853,7 @@ export async function handleRelancer(webhookUrl, gid, discordId) {
       return;
     }
     if (result.noHand) {
-      await patchOriginal(webhookUrl, {
-        content: `Clique d'abord sur **${nomBoutonJouer(result.state)}** pour lancer tes 5 dés !`,
-        embeds: [],
-        components: [],
-      });
+      await handleJouer(webhookUrl, gid, discordId, username);
       return;
     }
     if (result.alreadyDone) {
@@ -875,9 +870,9 @@ export async function handleRelancer(webhookUrl, gid, discordId) {
   }
 }
 
-export async function handleValider(webhookUrl, gid, discordId) {
+export async function handleValider(webhookUrl, gid, discordId, { manche, username } = {}) {
   try {
-    const result = await valider(gid, discordId);
+    const result = await valider(gid, discordId, manche);
     // Clic simultané d'un même joueur : le clic en cours repeint le message.
     if (result.busy) return;
 
@@ -886,11 +881,7 @@ export async function handleValider(webhookUrl, gid, discordId) {
       return;
     }
     if (result.noHand) {
-      await patchOriginal(webhookUrl, {
-        content: `Clique d'abord sur **${nomBoutonJouer(result.state)}** pour lancer tes 5 dés !`,
-        embeds: [],
-        components: [],
-      });
+      await handleJouer(webhookUrl, gid, discordId, username);
       return;
     }
     if (result.alreadyDone) {
@@ -918,9 +909,9 @@ export async function handleValider(webhookUrl, gid, discordId) {
 }
 
 // Select de fin de main : fige la combinaison choisie par le joueur.
-export async function handleChoisir(webhookUrl, gid, discordId, category) {
+export async function handleChoisir(webhookUrl, gid, discordId, category, { manche, username } = {}) {
   try {
-    const result = await choisir(gid, discordId, category);
+    const result = await choisir(gid, discordId, category, manche);
     // Clic simultané d'un même joueur : le clic en cours repeint le message.
     if (result.busy) return;
 
@@ -929,11 +920,7 @@ export async function handleChoisir(webhookUrl, gid, discordId, category) {
       return;
     }
     if (result.noHand) {
-      await patchOriginal(webhookUrl, {
-        content: `Clique d'abord sur **${nomBoutonJouer(result.state)}** pour lancer tes 5 dés !`,
-        embeds: [],
-        components: [],
-      });
+      await handleJouer(webhookUrl, gid, discordId, username);
       return;
     }
 

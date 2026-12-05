@@ -705,7 +705,7 @@ function buildHandComponents(jour, hand, creneau) {
       type: 1,
       components: [
         { type: 2, style: 2, label: "Piocher", emoji: { name: "👆" }, custom_id: id("piocher") },
-        { type: 2, style: 1, label: "Arrêter", emoji: { name: "🛑" }, custom_id: id("arreter") },
+        { type: 2, style: 1, label: "Stop", emoji: { name: "🛑" }, custom_id: id("arreter") },
         ...(canDouble(hand)
           ? [{ type: 2, style: 2, label: "Doubler", emoji: { name: "💰" }, custom_id: id("doubler") }]
           : []),
@@ -942,7 +942,7 @@ function buildReglesEmbed(config) {
       "**Déroulement d'une main :**",
       "🃏 **Jouer** : reçois 2 cartes.",
       "👆 **Piocher** : reçois une carte de plus (autant de fois que tu veux).",
-      "🛑 **Arrêter** : fige ton score.",
+      "🛑 **Stop** : fige ton score.",
       "💰 **Doubler** : sur tes 2 premières cartes seulement, une seule carte de plus puis ta main s'arrête, points doublés.",
       "Dépasser 21 = main perdue immédiatement.",
       "",

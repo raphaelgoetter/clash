@@ -1,6 +1,6 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
-import { applyJoin, gameIdFor, startGame, writeState, readState, joinAndDeal, enregistrerMessagePublic, savePublicMessage, clearPublicMessage, takeAbandonedMessage, isMancheReady, isNewHighScore, computeMancheOutcome, buildRanking, resolvePvP } from "./blackjackDuel.js";
+import { applyJoin, gameIdFor, startGame, writeState, readState, joinAndDeal, drawOrStand, readHand, enregistrerMessagePublic, savePublicMessage, clearPublicMessage, takeAbandonedMessage, isMancheReady, isNewHighScore, computeMancheOutcome, buildRanking, resolvePvP } from "./blackjackDuel.js";
 
 function baseState(overrides = {}) {
   return {
@@ -228,6 +228,26 @@ async function main() {
     const apres = await readState(state.gid);
     assert.deepStrictEqual(apres.players, ["u2"]);
     assert.strictEqual(apres.messageId, "m3");
+  }
+
+  // ── drawOrStand — un bouton d'une manche passée ne joue rien ──
+  if (Redis.isFake) {
+    const { state } = await startGame("salon", "u3", { maxPlayers: 1, totalManches: 5 });
+    await joinAndDeal(state.gid, "u3", "Raph");
+    // La partie est passée en manche 2, la main y est déjà distribuée
+    const enManche2 = { ...(await readState(state.gid)), manche: 2 };
+    await writeState(state.gid, enManche2);
+    await joinAndDeal(state.gid, "u3", "Raph");
+    const avant = await readHand(state.gid, 2, "u3");
+    // Piocher sur la vue de la manche 1 : aucune carte tirée en manche 2
+    const perime = await drawOrStand(state.gid, "u3", { draw: true, manche: "1" });
+    assert.strictEqual(perime.noHand, true);
+    assert.deepStrictEqual(await readHand(state.gid, 2, "u3"), avant);
+    // Le bouton de la manche en cours trouve la main (Blackjack d'emblée
+    // possible : main déjà finie, d'où pas d'assertion sur son statut)
+    const ok = await drawOrStand(state.gid, "u3", { draw: false, manche: "2" });
+    assert.strictEqual(ok.noHand, undefined);
+    assert.ok(ok.hand);
   }
 
   console.log("✓ blackjackDuel service tests passed");
