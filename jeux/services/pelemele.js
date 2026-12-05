@@ -216,6 +216,39 @@ export async function loadFullList(theme = THEME_ORDER[0]) {
   return fullListCache.get(theme);
 }
 
+// ── Listes d'une manche précise ────────────────────────────────────
+// Une manche lancée avant la règle des noms courts (état sans `listVersion`)
+// garde les noms retirés depuis de sa liste (RETIRED_FILES) : un nom
+// valide au lancement le reste jusqu'au remplacement de la manche.
+export const LIST_VERSION = 2;
+const RETIRED_FILES = { animaux: "animaux-retires.json" };
+const retiredListCache = new Map();
+
+async function loadRetiredList(theme) {
+  if (!RETIRED_FILES[theme]) return [];
+  if (!retiredListCache.has(theme)) {
+    const txt = await fs.readFile(path.resolve(__dirname, "..", "data", "pelemele", RETIRED_FILES[theme]), "utf-8");
+    retiredListCache.set(theme, JSON.parse(txt));
+  }
+  return retiredListCache.get(theme);
+}
+
+export function usesRetiredNames(state) {
+  return (state?.listVersion ?? 1) < LIST_VERSION && Boolean(RETIRED_FILES[themeOf(state)]);
+}
+
+const roundListsCache = new Map();
+export async function loadRoundLists(state) {
+  const theme = themeOf(state);
+  const [pool, fullList] = await Promise.all([loadEligiblePool(theme), loadFullList(theme)]);
+  if (!usesRetiredNames(state)) return { pool, fullList };
+  if (!roundListsCache.has(theme)) {
+    const retired = await loadRetiredList(theme);
+    roundListsCache.set(theme, { pool: [...pool, ...filterEligiblePool(retired)], fullList: [...fullList, ...retired] });
+  }
+  return roundListsCache.get(theme);
+}
+
 // Fonction pure exportée séparément (testable sans I/O) — le filtre lui-même
 // ne dépend d'aucun état, seulement de la liste en entrée.
 export function filterEligiblePool(fullList) {
@@ -372,10 +405,21 @@ function distanceToRange(count, { min, max }) {
   return 0;
 }
 
+// ── Noms courts ────────────────────────────────────────────────────
+// Au plus MAX_SHORT_WORDS nom(s) de SHORT_WORD_LENGTH lettres ou moins par
+// tirage (Âne, Rat, Boa… se trouvent trop facilement). Aucun nom du pool ne
+// doit en contenir davantage à lui seul (vérifié par pelemele.test.js).
+export const SHORT_WORD_LENGTH = 3;
+export const MAX_SHORT_WORDS = 1;
+
+export function countShortWords(validWords) {
+  return validWords.filter((w) => w.length <= SHORT_WORD_LENGTH).length;
+}
+
 // Retire second nom + lettres de complément jusqu'à tomber dans la
-// fourchette ; maxTries est un filet de sécurité : à défaut, garde le
-// tirage le plus proche de la fourchette plutôt que de bloquer la
-// génération d'une manche.
+// fourchette sans dépasser la limite de noms courts ; maxTries est un filet
+// de sécurité : à défaut, garde le tirage le plus proche plutôt que de
+// bloquer la génération d'une manche.
 export function generateDraw(pool, primaryEntry, rng = Math.random, maxTries = 1000) {
   const range = VALID_WORDS_RANGE;
   let best = null;
@@ -384,7 +428,7 @@ export function generateDraw(pool, primaryEntry, rng = Math.random, maxTries = 1
     const seedFrs = secondaryEntry ? [primaryEntry.fr, secondaryEntry.fr] : [primaryEntry.fr];
     const letters = buildLetterBagFromSeeds(seedFrs, rng);
     const validWords = computeValidWordsForDraw(pool, letters);
-    const distance = distanceToRange(validWords.length, range);
+    const distance = distanceToRange(validWords.length, range) + Math.max(0, countShortWords(validWords) - MAX_SHORT_WORDS);
     if (!best || distance < best.distance) best = { letters, validWords, distance };
     if (distance === 0) break;
   }
@@ -467,7 +511,7 @@ export { getCurrentSeasonId };
 // Nom principal : seulement un nom dont les lettres, à elles seules,
 // contiennent au plus SEED_MAX_OWN_WORDS noms du pool (`filterSeedPool`). Le
 // tirage ajoute des lettres autour : avec plus, il dépasse MAX_VALID_WORDS
-// (« Martin-pêcheur » contient déjà Âne, Ibis, Taon…). Ces noms restent des
+// (« Grenouille » contient déjà Gorille, Grillon, Gnou…). Ces noms restent des
 // réponses valides. Marge de 2 vérifiée par pelemele.test.js.
 export const SEED_MAX_OWN_WORDS = MAX_VALID_WORDS - 2;
 const seedPoolCache = new WeakMap();
@@ -532,13 +576,15 @@ export async function listPreparedDraws(theme = THEME_ORDER[0]) {
 }
 
 // Les tirages dont le nom principal a quitté le pool (changement de liste)
-// sont d'abord retirés de la file. La rotation reprend après le dernier nom
+// ou qui dépassent la limite de noms courts sont d'abord retirés de la file. La rotation reprend après le dernier nom
 // en file, sinon après celui de la dernière manche de ce thème.
 export async function refillPreparedDraws(theme = THEME_ORDER[0], target = PREPARED_DRAWS_TARGET) {
   const pool = await loadEligiblePool(theme);
   const order = await loadSeedOrder(pool, theme);
   const stored = await listPreparedDraws(theme);
-  const queued = stored.filter((draw) => order.includes(draw.seedKey));
+  const queued = stored.filter(
+    (draw) => order.includes(draw.seedKey) && countShortWords(computeValidWordsForDraw(pool, draw.letters)) <= MAX_SHORT_WORDS,
+  );
   if (queued.length !== stored.length) {
     await getRedis().del(drawsKey(theme));
     if (queued.length) await getRedis().rpush(drawsKey(theme), ...queued.map(toJson));
@@ -560,7 +606,8 @@ export async function refillPreparedDraws(theme = THEME_ORDER[0], target = PREPA
 }
 
 // Retire le prochain tirage de la file (en la remplissant d'abord si elle
-// est vide) ; un tirage dont le nom principal a quitté le pool est jeté.
+// est vide) ; un tirage dont le nom principal a quitté le pool, ou qui
+// dépasse la limite de noms courts, est jeté.
 async function takeNextDraw(pool, order, theme) {
   for (;;) {
     let draw = fromJson(await getRedis().lpop(drawsKey(theme)));
@@ -569,7 +616,9 @@ async function takeNextDraw(pool, order, theme) {
       draw = fromJson(await getRedis().lpop(drawsKey(theme)));
     }
     const currentIndex = order.indexOf(draw.seedKey);
-    if (currentIndex >= 0) return { currentIndex, seedKey: draw.seedKey, letters: draw.letters };
+    if (currentIndex < 0) continue;
+    if (countShortWords(computeValidWordsForDraw(pool, draw.letters)) > MAX_SHORT_WORDS) continue;
+    return { currentIndex, seedKey: draw.seedKey, letters: draw.letters };
   }
 }
 
@@ -596,6 +645,7 @@ export async function startNewGame(channelId) {
 
   const newState = {
     theme,
+    listVersion: LIST_VERSION,
     currentIndex,
     seedKey,
     gameId,

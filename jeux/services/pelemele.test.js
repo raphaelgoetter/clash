@@ -15,6 +15,10 @@ import {
   nextTheme,
   isPlayableTheme,
   filterSeedPool,
+  countShortWords,
+  loadRoundLists,
+  LIST_VERSION,
+  MAX_SHORT_WORDS,
   MIN_VALID_WORDS,
   MAX_VALID_WORDS,
   weightedRandomLetter,
@@ -107,6 +111,27 @@ async function main() {
   assert.strictEqual(lonelyDraw.validWords.length, 1);
   assert.strictEqual(canFormFromBag("Abo", lonelyDraw.letters), true);
 
+  // Noms courts : aucun nom du pool n'en contient plus de MAX_SHORT_WORDS à
+  // lui seul (sinon aucun tirage ne pourrait le contenir)
+  for (const theme of THEME_ORDER) {
+    const themePool = await loadEligiblePool(theme);
+    for (const entry of themePool) {
+      const own = computeValidWordsForDraw(themePool, canonicalWordForm(entry.fr).split(""));
+      assert.ok(countShortWords(own) <= MAX_SHORT_WORDS, `${theme} ${entry.fr} contient trop de noms courts`);
+    }
+  }
+
+  // Manche lancée avant la règle des noms courts (sans listVersion) : garde
+  // les noms retirés depuis ; nouvelle manche : nouvelle liste seulement
+  const oldRound = await loadRoundLists({ theme: "animaux" });
+  const newRound = await loadRoundLists({ theme: "animaux", listVersion: LIST_VERSION });
+  assert.ok(oldRound.pool.some((c) => c.fr === "Taureau"));
+  assert.ok(oldRound.fullList.some((c) => c.fr === "Taureau"));
+  assert.strictEqual(oldRound.pool.length, 350);
+  assert.ok(!newRound.pool.some((c) => c.fr === "Taureau"));
+  assert.strictEqual(newRound.pool, await loadEligiblePool("animaux"));
+  assert.strictEqual((await loadRoundLists({ theme: "capitales" })).pool, await loadEligiblePool("capitales"));
+
   // Thèmes : alternance d'une manche à l'autre ; après une manche sans thème
   // ou d'un thème retiré (Pokémon), on repart du premier
   assert.deepStrictEqual(THEME_ORDER, ["animaux", "fruitslegumes", "capitales"]);
@@ -122,10 +147,10 @@ async function main() {
   assert.strictEqual(isPlayableTheme({}), false);
 
   // Vrais pools : 206 capitales (209 moins les 3 de plus de DRAW_SIZE lettres), 137 fruits et
-  // légumes et 350 animaux, sans doublon de lettres ; chaque nom principal
+  // légumes et 314 animaux, sans doublon de lettres ; chaque nom principal
   // (filterSeedPool) tombe dans la fourchette, et presque tous les noms le
-  // sont (Animaux : 14 exclus, Martin-pêcheur, Flamant rose…)
-  const expectedSizes = { capitales: 206, fruitslegumes: 137, animaux: 350 };
+  // sont (Animaux : 6 exclus, Grenouille, Sanglier…)
+  const expectedSizes = { capitales: 206, fruitslegumes: 137, animaux: 314 };
   for (const theme of THEME_ORDER) {
     const realPool = await loadEligiblePool(theme);
     assert.strictEqual(realPool.length, expectedSizes[theme], theme);
@@ -137,6 +162,7 @@ async function main() {
       const { letters, validWords } = generateDraw(realPool, entry, rngReal);
       assert.strictEqual(canFormFromBag(entry.fr, letters), true);
       assert.ok(validWords.length >= MIN_VALID_WORDS && validWords.length <= MAX_VALID_WORDS, `${theme} ${entry.fr} : ${validWords.length} mots`);
+      assert.ok(countShortWords(validWords) <= MAX_SHORT_WORDS, `${theme} ${entry.fr} : trop de noms courts`);
     }
   }
 

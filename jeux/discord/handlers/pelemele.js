@@ -25,7 +25,7 @@ import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import {
   DRAW_SIZE,
   loadEligiblePool,
-  loadFullList,
+  loadRoundLists,
   getCurrentSeasonId,
   readState,
   writeState,
@@ -141,7 +141,7 @@ export function buildRulesEmbed() {
       "• Les espaces entre les mots d'un nom sont optionnels.\n" +
       "• Toutes les capitales d'un pays qui en a plusieurs sont valides (ex. **La Paz** et **Sucre**).\n" +
       "• Fruits et légumes au singulier (ex. **Fraise**, **Petit pois**), sans herbes aromatiques, épices, céréales ni champignons.\n" +
-      "• Animaux au singulier (ex. **Vache**, **Taureau**, **Rouge-gorge**), petits compris (**Veau**, **Chiot**…), sans catégorie générale (insecte, oiseau, poisson…).",
+      "• Animaux au singulier (ex. **Vache**, **Cheval**, **Rouge-gorge**), petits compris (**Veau**, **Chiot**…), sans catégorie générale (insecte, oiseau, poisson…).",
     color: PELEMELE_COLOR,
   };
 }
@@ -552,10 +552,7 @@ export async function handleModalSubmit(
       return;
     }
 
-    const [pool, fullList] = await Promise.all([
-      loadEligiblePool(themeOf(state)),
-      loadFullList(themeOf(state)),
-    ]);
+    const { pool, fullList } = await loadRoundLists(state);
     const result = validateSubmission(pool, fullList, state.letters, rawAnswer);
 
     if (result.status === "invalid") {
