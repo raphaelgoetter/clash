@@ -15,7 +15,7 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
+import { postPokedex, majCompteur, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
@@ -128,6 +128,18 @@ if (Redis.isFake) {
       const marche = boutons.find((b) => b.custom_id === "pokedex_marche:t");
       assert.ok(marche?.disabled, "Marché grisé sans double à échanger");
       assert.ok(apres.components.flatMap((c) => c.components ?? []).filter((c) => c.type === 1).every((row) => row.components.length <= 5));
+    });
+    await resetPokedex("test");
+  });
+
+  test("compteur : l'édition du message garde la mention du lancement (faux Redis)", async () => {
+    await resetPokedex("test");
+    const state = { jour: 1, channelId: "c", messageId: "m", marche: [], termine: null, embeds: [{ title: "T", description: "D" }], components: [], roleId: "r1" };
+    await avecDiscord(async (appels) => {
+      await majCompteur("test", state, { force: true });
+      const patch = appels.find((a) => a.method === "PATCH");
+      assert.ok(JSON.stringify(patch.body).includes("<@&r1>"), "mention conservée");
+      assert.deepEqual(patch.body.allowed_mentions, { parse: [], roles: ["r1"] });
     });
     await resetPokedex("test");
   });

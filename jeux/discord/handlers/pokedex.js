@@ -155,7 +155,9 @@ async function publishAndWriteState(espace, channelId, previousState, { jour, ma
   const res = await discordFetch(`/channels/${channelId}/messages`, { method: "POST", body: JSON.stringify(versV2(embeds, components, roleId)) });
   if (!res.ok) throw new Error(`Erreur envoi salon Discord (${res.status}): ${await res.text().catch(() => "")}`);
   const message = await res.json();
-  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, termine: null, embeds, components };
+  // `roleId` : ping du lancement, gardé pour que les éditions du message
+  // (compteur, fin de partie) n'effacent pas la mention et sa notification
+  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, termine: null, embeds, components, roleId };
   await writeState(espace, state);
   return { jour, embeds, message, state };
 }
@@ -237,7 +239,7 @@ export async function annoncerVictoire(espace, discordId, joueur) {
   const termine = { discordId, username: joueur.n || "Collectionneur", jour: state.jour, at: new Date().toISOString() };
   await writeState(espace, { ...state, termine });
   try {
-    await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(state.embeds ?? [], [])) });
+    await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(state.embeds ?? [], [], state.roleId)) });
   } catch (err) {
     console.warn("[Pokédex] Échec retrait des boutons du message du jour:", err.message);
   }
@@ -307,7 +309,7 @@ export async function majCompteur(espace, state, { force = false } = {}) {
   if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer: footerJour(joueurs) } : e));
   try {
-    const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(embeds, state.components ?? [])) });
+    const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(embeds, state.components ?? [], state.roleId)) });
     if (res.ok) await noterCompteurAffiche(espace, state.jour, joueurs);
     else console.warn(`[Pokédex] Échec mise à jour du compteur (${res.status}).`);
   } catch (err) {

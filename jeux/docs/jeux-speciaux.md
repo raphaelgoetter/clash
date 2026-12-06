@@ -942,7 +942,7 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 - Garde-fou anti-double-publication : un jour publié depuis moins de 8 h n'est pas clos (`isTooSoonSinceLastClosure()`), sauf `--force` (automatique hors `--public`).
 - **Salon de test séparé** : hors `--public`, toutes les clés passent sous `pokedex:test:*`. `/pokemon` lancée dans le salon de test (`DISCORD_CHANNEL_JEUX_TEST`) lit l'espace de test.
 - **PNJ du salon de test** : 5 joueurs fictifs (`pnj-1` à `pnj-5`) jouent à chaque publication (capture, Chance, Transformer tant qu'ils gardent un double par rareté, échange du Pokémon le plus rare possible). Jamais sur le salon public. `--sans-pnj` les désactive.
-- **Ping** : seule la présentation du lancement pingue le rôle `MINI-JEUX`. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPokedex()`, en plus de `NO_PING` dans le script, et test qui le vérifie.
+- **Ping** : seule la présentation du lancement pingue le rôle `MINI-JEUX`. ⚠️ Toute édition du message (compteur, fin de partie) repasse `state.roleId` à `versV2()` : une édition sans la mention l'efface, et la notification avec. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPokedex()`, en plus de `NO_PING` dans le script, et test qui le vérifie.
 
 ### Règles (Pokédex)
 
@@ -988,7 +988,7 @@ Hors `--public`, mêmes clés sous `pokedex:test:*`.
 
 | Clé                              | Type   | Contenu                                                                                     |
 | -------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `pokedex:state`                  | STRING | `{ jour, channelId, messageId, publishedAt, pause, marche, termine, embeds, components }`  |
+| `pokedex:state`                  | STRING | `{ jour, channelId, messageId, publishedAt, pause, marche, termine, embeds, components, roleId }` (`roleId` : rôle pingé au lancement, repris à chaque édition du message pour ne pas effacer la mention) |
 | `pokedex:joueur:<id>`            | STRING | `{ c: [151 compteurs], j: dernier jour de capture, b: bonus de la prochaine capture, m: jour du dernier échange, k: jour de la dernière Chance, n: pseudo }`, `EX` = `inactivite_jours` renouvelé à chaque action |
 | `pokedex:inscrits`               | SET    | joueurs ayant une collection (lus par `MGET` pour le top et `/pokemon` ; une clé expirée en sort) |
 | `pokedex:perdus`                 | SET    | joueurs dont la collection a expiré (message au retour)                                     |

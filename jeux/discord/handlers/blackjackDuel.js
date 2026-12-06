@@ -558,8 +558,9 @@ function urlImageMain(state, hand) {
 
 // Ligne de score sous le statut de la main : le sien seul contre
 // le Croupier, les deux en 1v1 (le joueur d'abord).
-async function scoreLine(state, discordId) {
-  const scores = await readScores(state);
+// `scores` déjà lus (bouton de main) : pas de nouvel aller-retour Redis.
+async function scoreLine(state, discordId, scores = null) {
+  scores ??= await readScores(state);
   const moi = scores.find((s) => s.discordId === discordId)?.points ?? 0;
   const pts = (n) => `${n} pt${n > 1 ? "s" : ""}`;
   if (state.maxPlayers === 1) return `🏆 Score : **${pts(moi)}**`;
@@ -589,9 +590,9 @@ function lignesTable(state, hand) {
 
 // Contenu de la vue éphémère : `content` + `embeds`, à étaler dans le PATCH
 // (content vidé quand l'image sert de repli, emojis pas encore uploadés).
-async function buildHandMessage(state, hand, message, discordId) {
+async function buildHandMessage(state, hand, message, discordId, scores = null) {
   const titre = `🃏 Ta main (Manche ${state.manche})`;
-  const score = await scoreLine(state, discordId);
+  const score = await scoreLine(state, discordId, scores);
   if (!emojisCartesDisponibles()) {
     return {
       content: "",
@@ -681,8 +682,8 @@ function buildHandComponents(state, hand) {
 // vérifie si la manche (ou la partie) doit se résoudre, puis rafraîchit le
 // message public en place. Seule la fin de partie est repostée
 // (postFinalMessage).
-async function refreshPublicMessage(gid) {
-  const outcome = await checkAndResolveManche(gid);
+async function refreshPublicMessage(gid, manche = null) {
+  const outcome = await checkAndResolveManche(gid, { manche });
   if (outcome.inactive) return outcome;
 
   if (!outcome.resolved) {
@@ -720,16 +721,18 @@ async function refreshPublicMessage(gid) {
 // « Manche suivante » déjà dans son état final (deux PATCH rapprochés sur le
 // même jeton d'interaction : le second, celui qui activait le bouton, était
 // refusé par Discord). Les éphémères des autres joueurs sont activés ensuite.
-async function afterHandAction(webhookUrl, discordId, state, hand, { refresh = true } = {}) {
+// `scores` : déjà lus avec la main (vue d'une main en cours seulement : une
+// main terminée peut résoudre la manche et changer les points).
+async function afterHandAction(webhookUrl, discordId, state, hand, { refresh = true, scores = null } = {}) {
   const message = handStatusMessage(hand, state.dealer, state.maxPlayers === 1);
   if (hand.status === "en_cours") {
-    const vue = await buildHandMessage(state, hand, message, discordId);
+    const vue = await buildHandMessage(state, hand, message, discordId, scores);
     await patchOriginal(webhookUrl, { ...vue, components: buildHandComponents(state, hand) });
-    if (refresh) await refreshPublicMessage(state.gid);
+    if (refresh) await refreshPublicMessage(state.gid, state.manche);
     return;
   }
   await saveHandWebhook(state.gid, state.manche, discordId, webhookUrl);
-  const outcome = await refreshPublicMessage(state.gid);
+  const outcome = await refreshPublicMessage(state.gid, state.manche);
   // Résolution prise par un clic concurrent : la manche est close aussi.
   const ready = !outcome.inactive && (outcome.resolved || Boolean(outcome.alreadyResolving));
   // Fin de partie : le récap est posté en public, les éphémères de main ne
@@ -789,6 +792,7 @@ export async function handleJouer(webhookUrl, gid, discordId, username) {
     // Main déjà en cours : rien à rafraîchir côté public.
     await afterHandAction(webhookUrl, discordId, result.state, result.hand, {
       refresh: result.isNew || result.hand.status !== "en_cours",
+      scores: result.scores,
     });
   } catch (err) {
     console.error("[BlackjackDuel] Échec Jouer:", err.message);
@@ -813,20 +817,20 @@ async function handleDrawOrStand(webhookUrl, gid, discordId, { draw, double = fa
     }
     if (result.cannotDouble) {
       await patchOriginal(webhookUrl, {
-        ...(await buildHandMessage(result.state, result.hand, "On ne peut doubler que sur ses 2 premières cartes.", discordId)),
+        ...(await buildHandMessage(result.state, result.hand, "On ne peut doubler que sur ses 2 premières cartes.", discordId, result.scores)),
         components: buildHandComponents(result.state, result.hand),
       });
       return;
     }
     if (result.alreadyDone) {
       await patchOriginal(webhookUrl, {
-        ...(await buildHandMessage(result.state, result.hand, "Ta main est déjà terminée pour cette manche.", discordId)),
+        ...(await buildHandMessage(result.state, result.hand, "Ta main est déjà terminée pour cette manche.", discordId, result.scores)),
         components: [],
       });
       return;
     }
 
-    await afterHandAction(webhookUrl, discordId, result.state, result.hand);
+    await afterHandAction(webhookUrl, discordId, result.state, result.hand, { scores: result.scores });
   } catch (err) {
     console.error(`[BlackjackDuel] Échec ${double ? "Doubler" : draw ? "Piocher" : "Arrêter"}:`, err.message);
   }

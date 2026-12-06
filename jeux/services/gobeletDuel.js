@@ -78,13 +78,16 @@ async function hgetallRaw(key) {
   return pairsToObject((await getRedis().hgetall(key)) || []);
 }
 
-async function hgetallJson(key) {
-  const raw = await hgetallRaw(key);
+function jsonDepuis(flat) {
   const result = {};
-  for (const [field, value] of Object.entries(raw)) {
+  for (const [field, value] of Object.entries(pairsToObject(flat || []))) {
     result[field] = fromJson(value);
   }
   return result;
+}
+
+async function hgetallJson(key) {
+  return jsonDepuis((await getRedis().hgetall(key)) || []);
 }
 
 async function scanKeys(pattern) {
@@ -137,8 +140,11 @@ const WEBHOOK_TTL_SECONDS = 15 * 60;
 
 export async function saveHandWebhook(gid, manche, discordId, webhookUrl) {
   if (!webhookUrl) return;
-  await getRedis().hset(webhookKey(gid, manche), { [discordId]: webhookUrl });
-  await getRedis().expire(webhookKey(gid, manche), WEBHOOK_TTL_SECONDS);
+  await getRedis()
+    .pipeline()
+    .hset(webhookKey(gid, manche), { [discordId]: webhookUrl })
+    .expire(webhookKey(gid, manche), WEBHOOK_TTL_SECONDS)
+    .exec();
 }
 
 export async function readHandWebhooks(gid, manche) {
@@ -148,12 +154,16 @@ export async function readHandWebhooks(gid, manche) {
 // ── État de la partie ──────────────────────────────────────────────
 
 // gid absent : bouton d'un ancien message (avant les parties par joueur).
-export async function readState(gid) {
-  if (!gid) return null;
-  const [brut, messageId] = await Promise.all([getRedis().get(stateKey(gid)), getRedis().get(messageKey(gid))]);
+function etatDepuis(brut, messageId) {
   const state = fromJson(brut);
   if (!state) return null;
   return messageId ? { ...state, messageId: String(messageId) } : state;
+}
+
+export async function readState(gid) {
+  if (!gid) return null;
+  const [brut, messageId] = await getRedis().pipeline().get(stateKey(gid)).get(messageKey(gid)).exec();
+  return etatDepuis(brut, messageId);
 }
 
 // Message public posté au lancement : seule sa clé est écrite, jamais l'état.
@@ -164,11 +174,17 @@ export async function enregistrerMessagePublic(gid, messageId) {
 // Relance aussi l'expiration des clés de la partie écrites plus rarement
 // (points, pseudos, verrous de résolution, combinaisons réalisées), pour
 // qu'elles vivent autant que l'état.
-export async function writeState(gid, state) {
-  await getRedis().set(stateKey(gid), toJson(state), { ex: INACTIVITE_SECONDES });
+// Commandes ajoutées à un pipeline : un seul aller-retour Upstash par clic.
+function pipelineEtat(pipeline, gid, state) {
+  pipeline.set(stateKey(gid), toJson(state), { ex: INACTIVITE_SECONDES });
   for (const key of [messageKey(gid), pointsKey(gid), usernamesKey(gid), resolvingKey(gid), usedKey(gid)]) {
-    await getRedis().expire(key, INACTIVITE_SECONDES);
+    pipeline.expire(key, INACTIVITE_SECONDES);
   }
+  return pipeline;
+}
+
+export async function writeState(gid, state) {
+  await pipelineEtat(getRedis().pipeline(), gid, state).exec();
 }
 
 // ── Mains des joueurs (une par manche, hash `gobeletduel:<gid>:hand:<manche>`) ──
@@ -177,12 +193,25 @@ export async function readHand(gid, manche, discordId) {
   return fromJson(await getRedis().hget(handKey(gid, manche), discordId));
 }
 
-async function writeHand(gid, manche, discordId, hand) {
-  await getRedis().hset(handKey(gid, manche), { [discordId]: toJson(hand) });
-  await getRedis().expire(handKey(gid, manche), INACTIVITE_SECONDES);
-  if (hand.username) {
-    await getRedis().hset(usernamesKey(gid), { [discordId]: hand.username });
+function pipelineMain(pipeline, gid, manche, discordId, hand) {
+  pipeline.hset(handKey(gid, manche), { [discordId]: toJson(hand) });
+  pipeline.expire(handKey(gid, manche), INACTIVITE_SECONDES);
+  if (hand.username) pipeline.hset(usernamesKey(gid), { [discordId]: hand.username });
+  return pipeline;
+}
+
+// Écritures d'une action en un seul aller-retour, dans cet ordre : main
+// (si `hand`), dés gardés (`kept` : remis à zéro avec "reset", ou
+// { index, value } pour un dé), puis état de la partie.
+async function ecrireAction(gid, manche, discordId, { hand = null, kept = null, state }) {
+  const pipeline = getRedis().pipeline();
+  if (hand) pipelineMain(pipeline, gid, manche, discordId, hand);
+  if (kept === "reset") pipeline.del(keptKey(gid, manche, discordId));
+  else if (kept) {
+    pipeline.hset(keptKey(gid, manche, discordId), { [String(kept.index)]: kept.value ? "1" : "0" });
+    pipeline.expire(keptKey(gid, manche, discordId), INACTIVITE_SECONDES);
   }
+  await pipelineEtat(pipeline, gid, state).exec();
 }
 
 export async function listHands(gid, manche) {
@@ -199,18 +228,13 @@ function keptKey(gid, manche, discordId) {
   return `gobeletduel:${gid}:kept:${manche}:${discordId}`;
 }
 
-export async function readKept(gid, manche, discordId) {
-  const raw = await hgetallRaw(keptKey(gid, manche, discordId));
+function keptDepuis(flat) {
+  const raw = pairsToObject(flat || []);
   return [0, 1, 2, 3, 4].map((i) => raw[String(i)] === "1");
 }
 
-async function setKeptField(gid, manche, discordId, index, value) {
-  await getRedis().hset(keptKey(gid, manche, discordId), { [String(index)]: value ? "1" : "0" });
-  await getRedis().expire(keptKey(gid, manche, discordId), INACTIVITE_SECONDES);
-}
-
-async function resetKept(gid, manche, discordId) {
-  await getRedis().del(keptKey(gid, manche, discordId));
+export async function readKept(gid, manche, discordId) {
+  return keptDepuis(await getRedis().hgetall(keptKey(gid, manche, discordId)));
 }
 
 // ── Combinaisons déjà réalisées (partie en cours) ───────────────────
@@ -226,11 +250,16 @@ export async function readUsedCategories(gid, discordId) {
 // Combinaisons déjà réalisées par les ADVERSAIRES du joueur (duel
 // uniquement — pas dans le jeu spécial, où les joueurs sont trop nombreux) :
 // aspect tactique, chacun voit ce que les autres ont déjà "consommé".
+function opponentsDepuis(state, discordId, allUsed, usernames) {
+  return state.players
+    .filter((id) => id !== discordId)
+    .map((id) => ({ discordId: id, username: usernames[id] || null, used: allUsed[id] || [] }));
+}
+
 export async function readOpponentsUsed(state, discordId) {
-  const others = state.players.filter((id) => id !== discordId);
-  if (others.length === 0) return [];
-  const [allUsed, usernames] = await Promise.all([hgetallJson(usedKey(state.gid)), hgetallRaw(usernamesKey(state.gid))]);
-  return others.map((id) => ({ discordId: id, username: usernames[id] || null, used: allUsed[id] || [] }));
+  if (!state.players.some((id) => id !== discordId)) return [];
+  const [allUsed, usernames] = await getRedis().pipeline().hgetall(usedKey(state.gid)).hgetall(usernamesKey(state.gid)).exec();
+  return opponentsDepuis(state, discordId, jsonDepuis(allUsed), pairsToObject(usernames || []));
 }
 
 async function writeUsedCategories(gid, discordId, used) {
@@ -255,10 +284,50 @@ export async function readPoints(gid) {
 
 // Score cumulé de chaque joueur inscrit (manches résolues), pour la vue de
 // la main : il oriente les choix en cours de partie.
-export async function readScores(state) {
-  const [points, usernames] = await Promise.all([readPoints(state.gid), hgetallRaw(usernamesKey(state.gid))]);
-  return state.players.map((id) => ({ discordId: id, username: usernames[id] || null, points: points[id] || 0 }));
+function scoresDepuis(state, points, usernames) {
+  return state.players.map((id) => ({ discordId: id, username: usernames[id] || null, points: Number(points[id]) || 0 }));
 }
+
+export async function readScores(state) {
+  const [points, usernames] = await getRedis().pipeline().hgetall(pointsKey(state.gid)).hgetall(usernamesKey(state.gid)).exec();
+  return scoresDepuis(state, pairsToObject(points || []), pairsToObject(usernames || []));
+}
+
+// Manches dont « Jouer » lit d'avance la main du joueur (la manche en cours
+// n'est connue qu'avec l'état) : le plus long format de partie.
+const MANCHES_LUES_A_JOUER = 10;
+const MANCHES_JOUER = Array.from({ length: MANCHES_LUES_A_JOUER }, (_, i) => i + 1);
+
+// Tout ce qu'une action lit, en un seul aller-retour Upstash : état, main et
+// dés gardés du joueur pour chacune des `manches` candidates, combinaisons
+// réalisées, pseudos et points. Rend la main de la manche en cours (relue à
+// part si elle n'était pas candidate), ses dés gardés, `used`, `opponents`
+// et `scores` (pour la vue). `table(state)` recalcule ces deux derniers
+// pour un autre état (joueur qui vient de s'asseoir).
+async function lireAction(gid, discordId, manches) {
+  if (!gid) return { state: null };
+  const pipeline = getRedis().pipeline().get(stateKey(gid)).get(messageKey(gid));
+  for (const m of manches) pipeline.hget(handKey(gid, m), discordId).hgetall(keptKey(gid, m, discordId));
+  pipeline.hgetall(usedKey(gid)).hgetall(usernamesKey(gid)).hgetall(pointsKey(gid));
+  const [brut, messageId, ...reste] = await pipeline.exec();
+  const points = pairsToObject(reste.pop() || []);
+  const usernames = pairsToObject(reste.pop() || []);
+  const allUsed = jsonDepuis(reste.pop());
+  const state = etatDepuis(brut, messageId);
+  if (!state) return { state: null };
+  const i = manches.indexOf(state.manche);
+  const hand = i >= 0 ? fromJson(reste[2 * i]) : await readHand(gid, state.manche, discordId);
+  const kept = i >= 0 ? keptDepuis(reste[2 * i + 1]) : await readKept(gid, state.manche, discordId);
+  const table = (st) => ({
+    opponents: opponentsDepuis(st, discordId, allUsed, usernames),
+    scores: scoresDepuis(st, points, usernames),
+  });
+  return { state, hand, kept, used: allUsed[discordId] || [], ...table(state), table };
+}
+
+// Bouton de main : sa manche suffit (bouton périmé : main absente, `noHand`).
+const manchesBouton = (mancheBouton) =>
+  mancheBouton != null && Number.isInteger(Number(mancheBouton)) ? [Number(mancheBouton)] : MANCHES_JOUER;
 
 export { buildRanking };
 
@@ -361,16 +430,15 @@ export async function joinAndDeal(gid, discordId, username) {
 }
 
 async function joinAndDealUnlocked(gid, discordId, username) {
-  const state = await readState(gid);
+  const lu = await lireAction(gid, discordId, MANCHES_JOUER);
+  const { state, used, opponents, scores } = lu;
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
-  const existingHand = await readHand(gid, manche, discordId);
-  const used = await readUsedCategories(gid, discordId);
-  const opponents = await readOpponentsUsed(state, discordId);
+  const existingHand = lu.hand;
   if (existingHand) {
-    const kept = existingHand.status === "en_cours" ? await readKept(gid, manche, discordId) : [false, false, false, false, false];
-    return { state, hand: existingHand, kept, used, opponents, isNew: false };
+    const kept = existingHand.status === "en_cours" ? lu.kept : [false, false, false, false, false];
+    return { state, hand: existingHand, kept, used, opponents, scores, isNew: false };
   }
 
   const decision = applyJoin(state, discordId);
@@ -379,18 +447,16 @@ async function joinAndDealUnlocked(gid, discordId, username) {
 
   const dice = rollDice(5);
   const hand = { dice, tirage: 1, status: "en_cours", category: null, points: null, username };
-  await writeHand(gid, manche, discordId, hand);
-  await resetKept(gid, manche, discordId);
-
   const newState = {
     ...state,
     players: decision.players,
     rosterLocked: decision.rosterLocked,
     lastActivityAt: new Date().toISOString(),
   };
-  await writeState(gid, newState);
+  await ecrireAction(gid, manche, discordId, { hand, kept: "reset", state: newState });
 
-  return { state: newState, hand, kept: [false, false, false, false, false], used, opponents, isNew: true };
+  // Joueur qui vient de s'asseoir : adversaires et scores avec son siège
+  return { state: newState, hand, kept: [false, false, false, false, false], used, ...lu.table(newState), isNew: true };
 }
 
 // ── Sélection des dés à conserver / relance ─────────────────────────
@@ -403,25 +469,20 @@ function boutonPerime(mancheBouton, manche) {
 }
 
 export async function toggleKept(gid, discordId, index, mancheBouton = null) {
-  const state = await readState(gid);
+  const lu = await lireAction(gid, discordId, manchesBouton(mancheBouton));
+  const { state, hand, kept, used, opponents, scores } = lu;
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
   if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
-  const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
-  if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used: await readUsedCategories(gid, discordId), opponents: await readOpponentsUsed(state, discordId) };
+  if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used, opponents, scores };
 
-  const kept = await readKept(gid, manche, discordId);
-  await setKeptField(gid, manche, discordId, index, !kept[index]);
   const updatedKept = kept.map((k, i) => (i === index ? !k : k));
-  const used = await readUsedCategories(gid, discordId);
-  const opponents = await readOpponentsUsed(state, discordId);
-
   const newState = { ...state, lastActivityAt: new Date().toISOString() };
-  await writeState(gid, newState);
+  await ecrireAction(gid, manche, discordId, { kept: { index, value: updatedKept[index] }, state: newState });
 
-  return { state: newState, hand, kept: updatedKept, used, opponents };
+  return { state: newState, hand, kept: updatedKept, used, opponents, scores };
 }
 
 export async function relance(gid, discordId, mancheBouton = null) {
@@ -429,25 +490,21 @@ export async function relance(gid, discordId, mancheBouton = null) {
 }
 
 async function relanceUnlocked(gid, discordId, mancheBouton) {
-  const state = await readState(gid);
+  const lu = await lireAction(gid, discordId, manchesBouton(mancheBouton));
+  const { state, hand, kept, used, opponents, scores } = lu;
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
   if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
-  const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
-  if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used: await readUsedCategories(gid, discordId), opponents: await readOpponentsUsed(state, discordId) };
+  if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used, opponents, scores };
 
-  const kept = await readKept(gid, manche, discordId);
-  const used = await readUsedCategories(gid, discordId);
-  const opponents = await readOpponentsUsed(state, discordId);
   const dice = rerollKept(hand.dice, kept, Math.random);
   const tirage = hand.tirage + 1;
   let updated;
   let nextKept;
   if (tirage >= 3) {
     updated = finishHand({ ...hand, dice, tirage }, used);
-    await resetKept(gid, manche, discordId);
     nextKept = [false, false, false, false, false];
   } else {
     updated = { ...hand, dice, tirage };
@@ -456,12 +513,10 @@ async function relanceUnlocked(gid, discordId, mancheBouton) {
     // suivant.
     nextKept = kept;
   }
-  await writeHand(gid, manche, discordId, updated);
-
   const newState = { ...state, lastActivityAt: new Date().toISOString() };
-  await writeState(gid, newState);
+  await ecrireAction(gid, manche, discordId, { hand: updated, kept: tirage >= 3 ? "reset" : null, state: newState });
 
-  return { state: newState, hand: updated, kept: nextKept, used, opponents };
+  return { state: newState, hand: updated, kept: nextKept, used, opponents, scores };
 }
 
 // Fige la main immédiatement si les dés courants forment déjà une
@@ -472,31 +527,25 @@ export async function valider(gid, discordId, mancheBouton = null) {
 }
 
 async function validerUnlocked(gid, discordId, mancheBouton) {
-  const state = await readState(gid);
+  const lu = await lireAction(gid, discordId, manchesBouton(mancheBouton));
+  const { state, hand, kept, used, opponents, scores } = lu;
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
   if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
-  const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
-  if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used: await readUsedCategories(gid, discordId), opponents: await readOpponentsUsed(state, discordId) };
+  if (hand.status !== "en_cours") return { alreadyDone: true, state, hand, used, opponents, scores };
 
-  const used = await readUsedCategories(gid, discordId);
-  const opponents = await readOpponentsUsed(state, discordId);
   const { category } = computeBestCombination(hand.dice, used, { allowJoker: false });
   if (category === NO_COMBINATION) {
-    const kept = await readKept(gid, manche, discordId);
-    return { notEligible: true, state, hand, kept, used, opponents };
+    return { notEligible: true, state, hand, kept, used, opponents, scores };
   }
 
   const updated = finishHand(hand, used);
-  await writeHand(gid, manche, discordId, updated);
-  await resetKept(gid, manche, discordId);
-
   const newState = { ...state, lastActivityAt: new Date().toISOString() };
-  await writeState(gid, newState);
+  await ecrireAction(gid, manche, discordId, { hand: updated, kept: "reset", state: newState });
 
-  return { state: newState, hand: updated, kept: [false, false, false, false, false], used, opponents };
+  return { state: newState, hand: updated, kept: [false, false, false, false, false], used, opponents, scores };
 }
 
 // Combinaison choisie dans le select de fin de main (main en statut
@@ -507,24 +556,21 @@ export async function choisir(gid, discordId, category, mancheBouton = null) {
 }
 
 async function choisirUnlocked(gid, discordId, category, mancheBouton) {
-  const state = await readState(gid);
+  const lu = await lireAction(gid, discordId, manchesBouton(mancheBouton));
+  const { state, hand, used, opponents, scores } = lu;
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
   if (boutonPerime(mancheBouton, manche)) return { noHand: true, state };
-  const hand = await readHand(gid, manche, discordId);
   if (!hand) return { noHand: true, state };
 
-  const used = await readUsedCategories(gid, discordId);
-  const opponents = await readOpponentsUsed(state, discordId);
   const updated = pickChoice(hand, used, category);
-  if (!updated) return { alreadyDone: true, state, hand, used, opponents };
+  if (!updated) return { alreadyDone: true, state, hand, used, opponents, scores };
 
-  await writeHand(gid, manche, discordId, updated);
   const newState = { ...state, lastActivityAt: new Date().toISOString() };
-  await writeState(gid, newState);
+  await ecrireAction(gid, manche, discordId, { hand: updated, state: newState });
 
-  return { state: newState, hand: updated, kept: [false, false, false, false, false], used, opponents };
+  return { state: newState, hand: updated, kept: [false, false, false, false, false], used, opponents, scores };
 }
 
 // ── Résolution de fin de manche (concurrence) ───────────────────────
@@ -553,12 +599,27 @@ export function isMancheReady(state, hands) {
 // vérifie si tous les joueurs inscrits ont fini leur main pour la manche en
 // cours, et résout si c'est le cas.
 // `now` : date de la victoire au passeport (fin de partie).
-export async function checkAndResolveManche(gid, { now = new Date() } = {}) {
-  const state = await readState(gid);
+// `manche` (facultatif) : manche attendue, lue avec l'état en un seul
+// aller-retour ; relue si l'état est déjà passé à une autre manche.
+export async function checkAndResolveManche(gid, { now = new Date(), manche: mancheAttendue = null } = {}) {
+  let state;
+  let hands = null;
+  if (gid && mancheAttendue != null) {
+    const [brut, messageId, mains] = await getRedis()
+      .pipeline()
+      .get(stateKey(gid))
+      .get(messageKey(gid))
+      .hgetall(handKey(gid, mancheAttendue))
+      .exec();
+    state = etatDepuis(brut, messageId);
+    if (state && state.manche === mancheAttendue) hands = jsonDepuis(mains);
+  } else {
+    state = await readState(gid);
+  }
   if (!state || state.termine) return { inactive: true };
 
   const manche = state.manche;
-  const hands = await listHands(gid, manche);
+  if (!hands) hands = await listHands(gid, manche);
   if (!isMancheReady(state, hands)) return { resolved: false, state };
 
   const claimed = await claimResolution(gid, manche);
