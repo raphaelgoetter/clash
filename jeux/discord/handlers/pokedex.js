@@ -606,21 +606,10 @@ export async function buildResume(espace) {
   if (!state) return messageSeul("Le Pokédex n'a pas encore commencé.");
   const ranking = await classementActifs(espace);
   const lignes = [`👥 ${pluriel(ranking.length, "collectionneur")}`];
-  const avecLegendaire = ranking.filter((r) => r.legendaires > 0).length;
-  lignes.push(`🟡 ${avecLegendaire} avec au moins un légendaire`);
-  // Possesseurs par Pokémon : légendaires, et le plus rare en circulation
-  const possesseurs = new Map();
-  for (const r of ranking) for (let id = 1; id <= NB_A_COLLECTIONNER; id++) if (r.joueur.c[id - 1] > 0) possesseurs.set(id, (possesseurs.get(id) ?? 0) + 1);
-  if (avecLegendaire) lignes.push(index.parRarete.legendaire.map((id) => `${index.nom(id)} ${possesseurs.get(id) ?? 0}`).join(" · "));
+  // Légendaires attrapés : somme des légendaires possédés par chaque collectionneur
+  lignes.push(`🟡 Nombre de légendaires attrapés : ${ranking.reduce((n, r) => n + r.legendaires, 0)}`);
   if (state.termine) lignes.push("", `🏆 **${state.termine.username}** a complété le Pokédex au jour ${state.termine.jour}.`);
   if (ranking.length) lignes.push("", `**🏆 Top ${config.top_commande}**`, ...lignesTop(ranking, config.top_commande));
-  const enCirculation = [...possesseurs.entries()].sort(
-    ([a, na], [b, nb]) => na - nb || RARETES.indexOf(index.rarete(b)) - RARETES.indexOf(index.rarete(a)) || a - b,
-  );
-  if (enCirculation.length) {
-    const [id, n] = enCirculation[0];
-    lignes.push("", `🔎 Le plus rare en circulation : ${nomRarete(index, id)} (${pluriel(n, "collectionneur")})`);
-  }
   // Lien vers le salon du message du jour (une mention de salon ne notifie personne)
   if (!state.termine && state.channelId) lignes.push("", `🎒 Pour jouer, rendez-vous dans <#${state.channelId}> !`);
   // Pas de bouton Jouer : `/pokemon` est lancée dans le salon des commandes, on joue dans celui des jeux

@@ -970,7 +970,7 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 - **Chance** (vue du panneau, `pokedex_chance:<e>`) : image des 3 Poké Balls numérotées, boutons `[1]` `[2]` `[3]` (`pokedex_ball:<e>:<n>`) et `[⬅️ Retour]`. Résultat en tête du panneau : « Pas de chance : aujourd'hui tu n'as rien attrapé. » ou « Félicitations, tu obtiens un nouveau Pokémon ! » avec la carte du Pokémon.
 - **Marché** (vue du panneau) : image des 5 Pokémon et menu des échanges possibles (`pokedex_echange:<e>:<jour>` : un menu d'un jour passé répond « Le marché a changé »), bouton `[⬅️ Retour]`.
 - **Collection** (nouvel éphémère) : image de la grille complète.
-- **`/pokemon`** (réponse publique) : jour, nombre de collectionneurs actifs, nombre de possesseurs d'au moins un légendaire et possesseurs de chaque légendaire, gagnant si la partie est finie, top 10, Pokémon le plus rare en circulation (le moins possédé, la rareté la plus haute à égalité). Partie en cours : ligne « 🎒 Pour jouer, rendez-vous dans #salon ! » (mention du salon du message du jour, `state.channelId`). Bouton `[🖼️ Ma collection]` (`pokedex_collection:<e>`) seul : pas de `[🎒 Jouer]`, la commande est lancée dans le salon des commandes et non dans celui des jeux.
+- **`/pokemon`** (réponse publique) : jour, nombre de collectionneurs actifs, « Nombre de légendaires attrapés » (somme des légendaires possédés par les collectionneurs actifs), gagnant si la partie est finie, top 10. Partie en cours : ligne « 🎒 Pour jouer, rendez-vous dans #salon ! » (mention du salon du message du jour, `state.channelId`). Bouton `[🖼️ Ma collection]` (`pokedex_collection:<e>`) seul : pas de `[🎒 Jouer]`, la commande est lancée dans le salon des commandes et non dans celui des jeux.
 
 ### Images (Pokédex)
 
