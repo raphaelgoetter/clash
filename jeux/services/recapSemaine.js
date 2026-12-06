@@ -219,7 +219,8 @@ export function construireRecap({ joueurs, manches, victoires, nouveautes = [], 
   ].filter(Boolean);
   if (faits.length) blocs.push(`## ✨ Faits marquants\n${faits.map((f) => `- ${f}`).join("\n")}`);
   const salon = salonJeux ? `<#${salonJeux}>` : "#mini-jeux";
-  blocs.push(`Viens jouer dans ${salon} (rôle MINI-JEUX dans <id:customize>).`);
+  // Rôle MINI-JEUX : salon des rôles du serveur (pas « Salons et rôles »), sans lien.
+  blocs.push(`Viens jouer dans ${salon} (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).`);
   return blocs.join("\n\n");
 }
 

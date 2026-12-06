@@ -134,7 +134,7 @@ Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **g�
      - 🔥 Records du mois des duels établis dans la semaine et toujours en place (liste `jeux/services/recordsDuels.js`, partagée avec `/mini-jeux`), séries de moins de 3 victoires exclues (`SEUIL_SERIE`) et records en points (Blackjack, Gobelet) exclus la première semaine du mois (mois commencé depuis moins de 7 jours au moment du récap) : les records repartent de zéro le 1er.
      - 🐉 Légendaires du Pokédex, regroupés par joueur : « Chloé (Mewtwo, Électhor) ».
      - 🛂 Passeports devenus complets dans la semaine (registre `hebdo:<semaine>:passeports`, pseudo demandé à Discord).
-  4. « Viens jouer dans #mini-jeux (rôle MINI-JEUX dans Salons et rôles). » : mention du salon `DISCORD_CHANNEL_JEUX_PUBLIC` (`<#id>`) et lien natif `<id:customize>`.
+  4. « Viens jouer dans #mini-jeux (rôle MINI-JEUX dans le salon « Rôles-et-notifs »). » : mention du salon `DISCORD_CHANNEL_JEUX_PUBLIC` (`<#id>`) ; salon des rôles nommé en texte, sans lien (pas « Salons et rôles » de Discord).
 - **Semaine calme** : moins de 3 joueurs (`MIN_JOUEURS`), rien n'est posté.
 - **Données** :
   - joueurs, manches et victoires : registre de la semaine du passeport (`lireHebdo()`, voir `jeux/docs/passeport-boss.md`), plus les collectionneurs du Pokédex (`pokedex:joueurs:<jour>`) ;

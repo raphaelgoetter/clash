@@ -145,13 +145,13 @@ assert.strictEqual(
       "- 🐉 Légendaires : Chloé (Mewtwo, Électhor) et Alice (Artikodin)",
       "- 🛂 Passeports complets : Alice, Bob, Chloé et 1 autre",
     ].join("\n"),
-    "Viens jouer dans <#123> (rôle MINI-JEUX dans <id:customize>).",
+    "Viens jouer dans <#123> (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).",
   ].join("\n\n"),
 );
 // Semaine sans fait marquant ni duel : ni section vide ni chiffre à zéro
 assert.strictEqual(
   construireRecap({ joueurs: 4, manches: 6, victoires: 0, salonJeux: "123" }),
-  "# 🎲 La semaine des jeux\n**4 joueurs** cette semaine : 6 manches de mini-jeux.\n\nViens jouer dans <#123> (rôle MINI-JEUX dans <id:customize>).",
+  "# 🎲 La semaine des jeux\n**4 joueurs** cette semaine : 6 manches de mini-jeux.\n\nViens jouer dans <#123> (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).",
 );
 
 // ── Payload : jamais de ping, illustration de /mini-jeux ──
