@@ -25,6 +25,8 @@ import {
   tirerManquant,
   chanceDisponible,
   ligneManquants,
+  estJourLegendaire,
+  poidsDuJour,
   BADGES,
   badgesObtenus,
   compterDetenteurs,
@@ -194,6 +196,25 @@ test("vitrine : Mew, puis rareté, puis les moins détenus, puis n°", () => {
   assert.equal(detenteurs[l1 - 1], 3);
   assert.deepEqual(plusRares(j, index, detenteurs), [151, l2, l1, r2, r1]);
   assert.deepEqual(plusRares(j, index, compterDetenteurs([j])), [151, l1, l2, r1, r2], "à égalité de détenteurs : par n°");
+});
+
+test("jour légendaire : tous les 10 jours, légendaire à 5 % pris sur les communs", () => {
+  assert.deepEqual([9, 10, 11, 20, 30].map((j) => estJourLegendaire(j, config)), [false, true, false, true, true]);
+  assert.equal(poidsDuJour(9, config), config.poids);
+  const p = poidsDuJour(10, config);
+  assert.equal(p.legendaire, 5);
+  assert.equal(p.commun, config.poids.commun - 4);
+  assert.equal(Object.values(p).reduce((a, b) => a + b, 0), 100, "total inchangé");
+  // Tirage juste sous 100 % : légendaire seulement si son poids compte
+  const j = nouveauJoueur();
+  const rngLeg = () => 0.97;
+  assert.ok(capturer(j, 10, index, config, rngLeg).every((c) => index.rarete(c.id) === "legendaire"), "jour légendaire : 97e centile = légendaire");
+  const k = nouveauJoueur();
+  assert.ok(capturer(k, 9, index, config, rngLeg).every((c) => index.rarete(c.id) === "rare"), "jour normal : 97e centile = rare");
+  // Chance : rareté du manquant tirée avec les poids du jour
+  const suite = () => { const t = [0.1, 0.97, 0.5]; let i = 0; return () => t[Math.min(i++, t.length - 1)]; };
+  assert.equal(index.rarete(tenterChance(nouveauJoueur(), 10, index, config, suite()).id), "legendaire");
+  assert.equal(index.rarete(tenterChance(nouveauJoueur(), 9, index, config, suite()).id), "rare");
 });
 
 test("panneau : manquants listés par rareté à partir de 10", () => {

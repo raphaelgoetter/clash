@@ -49,6 +49,7 @@ import {
   ligneRaretes,
   ligneDoubles,
   ligneManquants,
+  estJourLegendaire,
   encoderBits,
   encoderDoubles,
   badgesObtenus,
@@ -131,6 +132,17 @@ export function lignesTop(ranking, limite) {
   return ranking
     .slice(0, limite)
     .map((r, i, l) => `${rangExAequo(l, i, memeRang)}\\. ${r.username} : ${r.total}/${NB_A_COLLECTIONNER}${r.legendaires ? ` (🟡 ${r.legendaires})` : ""}`);
+}
+
+// Taux du jour légendaire, pour les textes : « 5 % de légendaires au lieu de 1 % »
+const tauxJourLegendaire = (config) => `${config.jour_legendaire.legendaire} % de légendaires au lieu de ${config.poids.legendaire} %`;
+
+// Annonce du jour légendaire dans le message du jour : le jour même, et la
+// veille. Pure.
+export function lignesJourLegendaire(jour, config) {
+  if (estJourLegendaire(jour, config)) return ["### 🟡 Jour légendaire", `Aujourd'hui, ${tauxJourLegendaire(config)} !`];
+  if (estJourLegendaire(jour + 1, config)) return [`🟡 Demain : jour légendaire (${tauxJourLegendaire(config)}) !`];
+  return [];
 }
 
 const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
@@ -219,7 +231,10 @@ export async function postPokedex(
     const top = lignesTop(await classementActifs(espace), config.top_recap);
     if (top.length) description.push("**🏆 Top**", ...top, "");
   }
+  const legendaire = lignesJourLegendaire(jour, config);
+  if (estJourLegendaire(jour, config)) description.push(...legendaire);
   description.push("### 🛒 Marché du jour", ligneMarche(marche, index));
+  if (legendaire.length && !estJourLegendaire(jour, config)) description.push("", ...legendaire);
   const embeds = [
     {
       title: `📕 Pokédex : jour ${jour}`,
@@ -379,6 +394,7 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
   const manque = ligneManquants(j, index);
   if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
+  if (estJourLegendaire(state.jour, config)) texte.push(`🟡 Jour légendaire : ${tauxJourLegendaire(config)} aujourd'hui !`);
   if (j.j === state.jour) texte.push(`Demain : ${pluriel(capturesDemain(j, state.jour, config), "capture")}.`);
   return {
     content: "",
@@ -690,6 +706,7 @@ function buildReglesEmbed(config) {
       "",
       `🎯 **Capturer** : ${base} Pokémon par jour, ${base + 1} si tu as joué la veille, ${base + bonus} dès le 3e jour d'affilée. Chaque jour manqué retire une capture.`,
       `Chances à chaque capture : ${RARETES.map((r) => `${INFO_RARETE[r].emoji} ${INFO_RARETE[r].nom} ${config.poids[r]} %`).join(", ")}.`,
+      `🟡 **Jour légendaire** : tous les ${config.jour_legendaire.tous_les} jours, ${tauxJourLegendaire(config)}, à la capture comme à la Chance.`,
       `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${NB_POKEBALLS}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
       `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,
       `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.`,

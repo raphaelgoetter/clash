@@ -15,7 +15,7 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, majCompteur, footerJour, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2 } from "../discord/handlers/pokedex.js";
+import { postPokedex, majCompteur, footerJour, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2, lignesJourLegendaire } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
@@ -23,6 +23,14 @@ test("pied du jour : légendaires seulement s'il y en a", () => {
   assert.equal(footerJour(19).text, "🎒 19 collectionneurs aujourd'hui");
   assert.equal(footerJour(19, 1).text, "🎒 19 collectionneurs et 1 légendaire attrapé aujourd'hui");
   assert.equal(footerJour(19, 3).text, "🎒 19 collectionneurs et 3 légendaires attrapés aujourd'hui");
+});
+
+test("jour légendaire : annonce la veille et le jour même", () => {
+  const config = { poids: { legendaire: 1 }, jour_legendaire: { tous_les: 10, legendaire: 5 } };
+  assert.deepEqual(lignesJourLegendaire(8, config), []);
+  assert.deepEqual(lignesJourLegendaire(9, config), ["🟡 Demain : jour légendaire (5 % de légendaires au lieu de 1 %) !"]);
+  assert.deepEqual(lignesJourLegendaire(10, config), ["### 🟡 Jour légendaire", "Aujourd'hui, 5 % de légendaires au lieu de 1 % !"]);
+  assert.deepEqual(lignesJourLegendaire(11, config), []);
 });
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {

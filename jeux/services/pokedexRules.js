@@ -91,14 +91,28 @@ export const tirerPokemon = (index, rarete, rng = Math.random) => {
   return ids[Math.floor(rng() * ids.length)];
 };
 
+// ── Jour légendaire ───────────────────────────────────────────────
+
+// Tous les `jour_legendaire.tous_les` jours de partie (10, 20, 30…)
+export const estJourLegendaire = (jour, config) => jour > 0 && jour % config.jour_legendaire.tous_les === 0;
+
+// Poids de rareté du jour (capture et Chance) : un jour légendaire, le
+// légendaire passe à `jour_legendaire.legendaire` %, pris sur les communs
+export function poidsDuJour(jour, config) {
+  if (!estJourLegendaire(jour, config)) return config.poids;
+  const ecart = config.jour_legendaire.legendaire - config.poids.legendaire;
+  return { ...config.poids, commun: config.poids.commun - ecart, legendaire: config.jour_legendaire.legendaire };
+}
+
 // Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite
 export function capturer(joueur, jour, index, config, rng = Math.random) {
   const nb = capturesDuJour(joueur, jour, config);
   if (!nb) return null;
   const bonus = nb - config.captures_base;
+  const poids = poidsDuJour(jour, config);
   const prises = [];
   for (let i = 0; i < nb; i++) {
-    const id = tirerPokemon(index, tirerRarete(config.poids, rng), rng);
+    const id = tirerPokemon(index, tirerRarete(poids, rng), rng);
     prises.push({ id, nouveau: ajouter(joueur, id) });
   }
   joueur.j = jour;
@@ -128,7 +142,7 @@ export function tirerManquant(joueur, index, poids, rng = Math.random) {
 export function tenterChance(joueur, jour, index, config, rng = Math.random) {
   if (!chanceDisponible(joueur, jour)) return { statut: "deja" };
   joueur.k = jour;
-  const id = rng() < 1 / config.chance_sur ? tirerManquant(joueur, index, config.poids, rng) : null;
+  const id = rng() < 1 / config.chance_sur ? tirerManquant(joueur, index, poidsDuJour(jour, config), rng) : null;
   if (id === null) return { statut: "ok", gagne: false, id: null };
   ajouter(joueur, id);
   return { statut: "ok", gagne: true, id };

@@ -12,7 +12,11 @@
     "marche_taille": 5,
     "chance_sur": 3,
     "inactivite_jours": 30,
-    "top_recap": 5
+    "top_recap": 5,
+    "jour_legendaire": {
+      "tous_les": 10,
+      "legendaire": 5
+    }
   },
   "pokemons": [
     {
