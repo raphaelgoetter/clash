@@ -64,23 +64,19 @@ const records = recordsDeLaSemaine(
   ],
   semaine,
 );
-// Semaine du 6/12 : mois commencé depuis 5 jours, records en points exclus
-assert.deepStrictEqual(records, ["Bob (Quatre à la suite, 7 d'affilée)"]);
-// Semaine suivante (mois commencé depuis 12 jours) : records en points cités
-const semaine2 = { debut: new Date("2026-12-06T23:00:00Z"), fin: new Date("2026-12-13T18:14:00Z") };
+assert.deepStrictEqual(records, ["Bob (Quatre à la suite, 7 d'affilée)", "Alice (Gobelet 10 manches, 112 pts)"]);
+// Plusieurs records d'un même joueur : une seule entrée
 assert.deepStrictEqual(
   recordsDeLaSemaine(
     [
-      { nom: "Gobelet", precision: "10 manches", record: { username: "Alice", points: 112, at: "2026-12-10T20:00:00Z" } },
-      { nom: "Quatre à la suite", record: { username: "Bob", serie: 7, at: "2026-12-08T20:00:00Z" } },
+      { nom: "Blackjack", precision: "5 manches", record: { discordId: "9", username: "libertade", points: 13, at: "2026-12-06T17:23:00Z" } },
+      { nom: "Blackjack", precision: "10 manches", record: { discordId: "9", username: "libertade", points: 7, at: "2026-12-04T17:23:00Z" } },
+      { nom: "Gobelet", precision: "5 manches", record: { discordId: "8", username: "displaynone", points: 163, at: "2026-12-03T17:23:00Z" } },
     ],
-    semaine2,
+    semaine,
   ),
-  ["Alice (Gobelet 10 manches, 112 pts)", "Bob (Quatre à la suite, 7 d'affilée)"],
+  ["libertade (Blackjack 5 manches, 13 pts ; Blackjack 10 manches, 7 pts)", "displaynone (Gobelet 5 manches, 163 pts)"],
 );
-// 1er du mois un dimanche : récap du jour, première semaine ; dimanche suivant (7 jours) : cités
-const record1er = [{ nom: "Blackjack", precision: "5 manches", record: { username: "Alice", points: 40, at: "2026-11-01T10:00:00Z" } }];
-assert.deepStrictEqual(recordsDeLaSemaine(record1er, { debut: new Date("2026-10-25T23:00:00Z"), fin: new Date("2026-11-01T18:14:00Z") }), []);
 
 // ── legendairesParJoueur : regroupés par joueur, sans doublon ──
 const noms = { 144: "Artikodin", 145: "Électhor", 150: "Mewtwo" };
@@ -141,7 +137,7 @@ assert.strictEqual(
       "## ✨ Faits marquants",
       "- ⚡ Les plus rapides : Alice (Trivia Geek, Concept), Bob (Plat Pays) et Chloé (Pêle-mêle)",
       "- 🫣 Cache-cache : Kévina trouvée jeudi en 23 essais",
-      "- 🔥 Records du mois : Bob (Quatre à la suite, 7 d'affilée)",
+      "- 🔥 Records du mois : Bob (Quatre à la suite, 7 d'affilée) et Alice (Gobelet 10 manches, 112 pts)",
       "- 🐉 Légendaires : Chloé (Mewtwo, Électhor) et Alice (Artikodin)",
       "- 🛂 Passeports complets : Alice, Bob, Chloé et 1 autre",
     ].join("\n"),

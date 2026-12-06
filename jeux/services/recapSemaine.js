@@ -14,7 +14,7 @@
 
 import { Redis } from "@upstash/redis";
 import { resolveDiscordUsername } from "@clash/commun/discordUsers.js";
-import { debutSemaine, getCurrentSeasonBounds, getSeasonBoundsById, semaineDe } from "./saison.js";
+import { debutSemaine, getSeasonBoundsById, semaineDe } from "./saison.js";
 import { lireHebdo } from "./passeport.js";
 import { lireRecordsDuels } from "./recordsDuels.js";
 import { WEEKLY_GAMES } from "./miniJeuxStats.js";
@@ -32,10 +32,6 @@ export const MAX_NOMS = 3;
 // repartent de zéro le 1er : en début de mois, une série de 1 est déjà un
 // record).
 export const SEUIL_SERIE = 3;
-// Records en points (Blackjack, Gobelet) : pas cités la première semaine du
-// mois (mois commencé depuis moins de 7 jours au moment du récap), pour la
-// même raison.
-const PREMIERE_SEMAINE_MS = 7 * 24 * 3600 * 1000;
 // Une nouveauté est annoncée une seule fois, au premier récap publié dans ce
 // délai après son lancement (une semaine trop calme n'est pas publiée).
 const DELAI_NOUVEAUTE_MS = 30 * 24 * 3600 * 1000;
@@ -159,19 +155,20 @@ export function completsPeleMele(resultats, state) {
 }
 
 /** Records du mois des duels établis dans la semaine (et toujours en
- * place), séries de moins de SEUIL_SERIE victoires exclues, records en
- * points exclus la première semaine du mois. */
+ * place), séries de moins de SEUIL_SERIE victoires exclues, regroupés par
+ * joueur : « Pseudo (Blackjack 5 manches, 13 pts ; Punto, 4 d'affilée) »,
+ * du plus de records au moins. */
 export function recordsDeLaSemaine(records, semaine) {
-  const premiereSemaine = semaine.fin.getTime() - getCurrentSeasonBounds(semaine.fin).start.getTime() < PREMIERE_SEMAINE_MS;
-  return records
-    .filter(({ record: r }) => {
-      if (!r || !dansLaSemaine(r.at, semaine)) return false;
-      return r.points != null ? !premiereSemaine : r.serie >= SEUIL_SERIE;
-    })
-    .map(({ nom, precision, record: r }) => {
-      const valeur = r.points != null ? pluriel(r.points, "pt") : `${r.serie} d'affilée`;
-      return `${r.username || "Inconnu"} (${[nom, precision].filter(Boolean).join(" ")}, ${valeur})`;
-    });
+  const parJoueur = new Map();
+  for (const { nom, precision, record: r } of records) {
+    if (!r || !dansLaSemaine(r.at, semaine) || (r.points == null && !(r.serie >= SEUIL_SERIE))) continue;
+    const cle = r.discordId ?? r.username;
+    if (!parJoueur.has(cle)) parJoueur.set(cle, { pseudo: r.username || "Inconnu", records: [] });
+    const valeur = r.points != null ? pluriel(r.points, "pt") : `${r.serie} d'affilée`;
+    parJoueur.get(cle).records.push(`${[nom, precision].filter(Boolean).join(" ")}, ${valeur}`);
+  }
+  // Tri stable : à égalité, ordre de RECORDS_DUELS.
+  return [...parJoueur.values()].sort((a, b) => b.records.length - a.records.length).map((j) => `${j.pseudo} (${j.records.join(" ; ")})`);
 }
 
 /** Légendaires attrapés, regroupés par joueur : « Pseudo (Mewtwo, Électhor) »,
