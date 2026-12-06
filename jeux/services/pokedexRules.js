@@ -28,6 +28,8 @@ export const NB_POKEMON = 151;
 export const NB_A_COLLECTIONNER = 150;
 export const ID_SPECIAL = 151; // Mew, offert à qui complète le Pokédex
 export const PALIERS = [50, 100, 140];
+// Raretés dont la collection complète est annoncée dans le récap public
+export const RARETES_RECAP = ["rare", "legendaire"];
 // Grille de la collection (planches pré-rendues par l'outil du catalogue)
 export const PLANCHE = { colonnes: 15, cellule: 64, marge: 4 };
 
@@ -207,7 +209,8 @@ export function bilan(joueur, index) {
 export const manquants = (joueur, index) => RARETES.flatMap((r) => index.parRarete[r]).filter((id) => !possede(joueur, id));
 
 // Moments forts d'une action : lignes de la réponse privée et événements
-// du récap public (nouveaux légendaires, 100/150, plus qu'un Pokémon).
+// du récap public (nouveaux légendaires, collections rare et légendaire
+// complètes, paliers 50, 100 et 140/150, plus qu'un Pokémon).
 // `nouveaux` : n° des Pokémon nouveaux, dans l'ordre d'obtention.
 export function momentsForts(avant, apres, nouveaux, joueur, index) {
   const lignes = [];
@@ -222,12 +225,15 @@ export function momentsForts(avant, apres, nouveaux, joueur, index) {
   if (avant.parRarete.rare.a === 0 && apres.parRarete.rare.a > 0) lignes.push("🔵 **Ta première rare !**");
   for (const r of RARETES) {
     const { n } = apres.parRarete[r];
-    if (avant.parRarete[r].a < n && apres.parRarete[r].a === n) lignes.push(`🏅 **Tous les ${INFO_RARETE[r].pluriel} sont à toi (${n}/${n}) !**`);
+    if (avant.parRarete[r].a < n && apres.parRarete[r].a === n) {
+      lignes.push(`🏅 **Tous les ${INFO_RARETE[r].pluriel} sont à toi (${n}/${n}) !**`);
+      if (RARETES_RECAP.includes(r)) evenements.push({ type: "complete", rarete: r });
+    }
   }
   for (const p of PALIERS) {
     if (avant.total < p && apres.total >= p) {
       lignes.push(`🎉 **${p}/${NB_A_COLLECTIONNER} !**`);
-      if (p === 100) evenements.push({ type: "palier", valeur: p });
+      evenements.push({ type: "palier", valeur: p });
     }
   }
   if (avant.total < NB_A_COLLECTIONNER - 1 && apres.total === NB_A_COLLECTIONNER - 1) {

@@ -166,14 +166,19 @@ export async function compteurJour(espace, jour) {
   return Number(await getRedis().scard(cle.joueursDuJour(espace, jour))) || 0;
 }
 
-// Nombre affiché dans le pied (null si jamais noté)
-export async function lireCompteurAffiche(espace, jour) {
-  const v = await getRedis().get(cle.compteurAffiche(espace, jour));
-  return v === null || v === undefined ? null : Number(v);
+// Nouveaux légendaires du jour (événements du récap, toutes sources)
+export async function legendairesDuJour(espace, jour) {
+  return (await lireEvenements(espace, jour)).filter((e) => e.type === "legendaire").length;
 }
 
-export async function noterCompteurAffiche(espace, jour, joueurs) {
-  await getRedis().set(cle.compteurAffiche(espace, jour), String(joueurs), { ex: TTL_JOUR_SECONDES });
+// Texte affiché dans le pied (null si jamais noté)
+export async function lireCompteurAffiche(espace, jour) {
+  const v = await getRedis().get(cle.compteurAffiche(espace, jour));
+  return v === null || v === undefined ? null : String(v);
+}
+
+export async function noterCompteurAffiche(espace, jour, texte) {
+  await getRedis().set(cle.compteurAffiche(espace, jour), texte, { ex: TTL_JOUR_SECONDES });
 }
 
 // true au plus une fois toutes les MAJ_COMPTEUR_SECONDES par jour (SET NX EX)

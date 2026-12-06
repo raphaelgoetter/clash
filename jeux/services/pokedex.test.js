@@ -15,9 +15,15 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, majCompteur, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
+import { postPokedex, majCompteur, footerJour, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
+
+test("pied du jour : légendaires seulement s'il y en a", () => {
+  assert.equal(footerJour(19).text, "🎒 19 collectionneurs aujourd'hui");
+  assert.equal(footerJour(19, 1).text, "🎒 19 collectionneurs et 1 légendaire attrapé aujourd'hui");
+  assert.equal(footerJour(19, 3).text, "🎒 19 collectionneurs et 3 légendaires attrapés aujourd'hui");
+});
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
   assert.equal(heurePublication(new Date(Date.UTC(2026, 11, 3))), "8h18");
@@ -30,11 +36,23 @@ test("récap et top : pseudos sans mention, rang au point échappé", () => {
     [
       { type: "legendaire", username: "Alice", id: 150 },
       { type: "palier", valeur: 100, username: "Bob" },
+      { type: "palier", valeur: 140, username: "Dan" },
+      { type: "palier", valeur: 50, username: "Eve" },
+      { type: "complete", rarete: "legendaire", username: "Alice" },
+      { type: "complete", rarete: "rare", username: "Bob" },
       { type: "presque", username: "Chloé", id: 150 },
     ],
     index,
   );
-  assert.deepEqual(lignes, ["🟡 Nouveaux légendaires : Alice (Mewtwo)", "💯 100/150 : Bob", "⏳ Plus qu'un Pokémon : Chloé"]);
+  assert.deepEqual(lignes, [
+    "🟡 Nouveaux légendaires : Alice (Mewtwo)",
+    "🔵 Collection rare complète : Bob",
+    "🟡 Collection légendaire complète : Alice",
+    "🎉 50/150 : Eve",
+    "💯 100/150 : Bob",
+    "🔥 140/150 : Dan",
+    "⏳ Plus qu'un Pokémon : Chloé",
+  ]);
   const top = lignesTop(
     [
       { username: "A", total: 90, legendaires: 2 },

@@ -17,6 +17,7 @@ import {
   lireJoueursActifs,
   lireEvenements,
   compteurJour,
+  legendairesDuJour,
   reserverMajCompteur,
   lireCompteurAffiche,
   noterCompteurAffiche,
@@ -29,6 +30,7 @@ import {
 } from "../../services/pokedex.js";
 import {
   RARETES,
+  RARETES_RECAP,
   INFO_RARETE,
   TRANSFORMABLES,
   NB_A_COLLECTIONNER,
@@ -94,8 +96,14 @@ export function lignesRecap(evenements, index) {
   const lignes = [];
   const legendaires = evenements.filter((e) => e.type === "legendaire");
   if (legendaires.length) lignes.push(`🟡 Nouveaux légendaires : ${listeNoms(legendaires.map((e) => `${e.username} (${index.nom(e.id)})`))}`);
-  const paliers = evenements.filter((e) => e.type === "palier");
-  if (paliers.length) lignes.push(`💯 ${paliers[0].valeur}/${NB_A_COLLECTIONNER} : ${listeNoms(paliers.map((e) => e.username))}`);
+  for (const r of RARETES_RECAP) {
+    const completes = evenements.filter((e) => e.type === "complete" && e.rarete === r);
+    if (completes.length) lignes.push(`${INFO_RARETE[r].emoji} Collection ${INFO_RARETE[r].nom} complète : ${listeNoms(completes.map((e) => e.username))}`);
+  }
+  for (const [p, emoji] of [[50, "🎉"], [100, "💯"], [140, "🔥"]]) {
+    const paliers = evenements.filter((e) => e.type === "palier" && e.valeur === p);
+    if (paliers.length) lignes.push(`${emoji} ${p}/${NB_A_COLLECTIONNER} : ${listeNoms(paliers.map((e) => e.username))}`);
+  }
   const presque = evenements.filter((e) => e.type === "presque");
   if (presque.length) lignes.push(`⏳ Plus qu'un Pokémon : ${listeNoms(presque.map((e) => e.username))}`);
   return lignes;
@@ -121,7 +129,12 @@ export function lignesTop(ranking, limite) {
 
 const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
 
-const footerJour = (joueurs) => ({ text: `🎒 ${pluriel(joueurs, "collectionneur")} aujourd'hui` });
+// Pied du message du jour ; les légendaires seulement s'il y en a eu
+export const footerJour = (joueurs, legendaires = 0) => ({
+  text: legendaires
+    ? `🎒 ${pluriel(joueurs, "collectionneur")} et ${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""} aujourd'hui`
+    : `🎒 ${pluriel(joueurs, "collectionneur")} aujourd'hui`,
+});
 
 // ── Boutons publics ───────────────────────────────────────────────
 
@@ -304,13 +317,14 @@ async function etatJouable(webhookUrl, espace) {
 // suivante (capture, ouverture du panneau, /pokemon).
 export async function majCompteur(espace, state, { force = false } = {}) {
   if (!state?.embeds?.length || !state.messageId || state.termine) return false;
-  const joueurs = await compteurJour(espace, state.jour);
-  if (!force && joueurs === ((await lireCompteurAffiche(espace, state.jour)) ?? 0)) return false;
+  const [joueurs, legendaires] = await Promise.all([compteurJour(espace, state.jour), legendairesDuJour(espace, state.jour)]);
+  const footer = footerJour(joueurs, legendaires);
+  if (!force && footer.text === ((await lireCompteurAffiche(espace, state.jour)) ?? footerJour(0).text)) return false;
   if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
-  const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer: footerJour(joueurs) } : e));
+  const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer } : e));
   try {
     const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(embeds, state.components ?? [], state.roleId)) });
-    if (res.ok) await noterCompteurAffiche(espace, state.jour, joueurs);
+    if (res.ok) await noterCompteurAffiche(espace, state.jour, footer.text);
     else console.warn(`[Pokédex] Échec mise à jour du compteur (${res.status}).`);
   } catch (err) {
     console.warn("[Pokédex] Erreur réseau à la mise à jour du compteur:", err.message);
@@ -467,6 +481,7 @@ export async function handlePokeball(webhookUrl, espace, discordId, username) {
     const lignes = [...avant, "❓ **Félicitations, tu obtiens un nouveau Pokémon !**", `✨ ${nomRarete(index, r.id)}`, ...apres];
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+    else await majCompteur(espace, state);
   } catch (err) {
     console.error("[Pokédex] Échec Poké Ball:", err.message);
   }
@@ -569,6 +584,7 @@ export async function handleEchange(webhookUrl, espace, discordId, username, jou
     const lignes = [...avant, `🛒 **Tu donnes ${index.nom(r.donne)}, tu reçois ${nomRarete(index, r.id)} (nouveau !)**`, ...apres];
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+    else await majCompteur(espace, state);
   } catch (err) {
     console.error("[Pokédex] Échec Échange:", err.message);
   }

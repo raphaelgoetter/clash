@@ -959,10 +959,10 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 ### Messages (Pokédex)
 
 - **Message public en Components V2** (`versV2()`), un bloc et une image. Boutons `[🎒 Jouer]` (`pokedex_jouer:<e>`) et `[📖 Règles]` (`pokedex_regles`).
-  - Récap d'hier (pseudos en texte, jamais de mention), lu dans `pokedex:evenements:<jour>` : nouveaux légendaires (« Pseudo (Mewtwo) »), joueurs passés à 100/150, joueurs à qui il ne manque plus qu'un Pokémon.
+  - Récap d'hier (pseudos en texte, jamais de mention), lu dans `pokedex:evenements:<jour>` : nouveaux légendaires (« Pseudo (Mewtwo) »), collections rare et légendaire complètes (« 🔵 Collection rare complète : Pseudo », `RARETES_RECAP`), joueurs passés à 50, 100 et 140/150 (🎉, 💯, 🔥), joueurs à qui il ne manque plus qu'un Pokémon.
   - Top 5 des joueurs actifs : « 1\. Pseudo : 131/150 (🟡 3) », tri par Pokémon possédés puis légendaires, ex aequo sur les deux.
   - Marché du jour : noms avec la pastille de rareté, image des 5 cartes.
-  - Pied : « 🎒 N collectionneurs aujourd’hui » (`SCARD pokedex:joueurs:<jour>`), mis à jour à chaque capture, un PATCH au plus toutes les 30 s par jour (`SET pokedex:maj_compteur:<jour> NX EX 30`). Le nombre affiché est noté (`pokedex:compteur_affiche:<jour>`) : un compteur déjà juste ne consomme pas le limiteur, et une mise à jour sautée est rattrapée à l'interaction suivante (capture, Jouer/Retour, `/pokemon`).
+  - Pied : « 🎒 N collectionneurs aujourd’hui » (`SCARD pokedex:joueurs:<jour>`), ou « 🎒 N collectionneurs et X légendaires attrapés aujourd'hui » si des légendaires nouveaux ont été obtenus ce jour (capture, Chance ou marché : événements `legendaire` de `pokedex:evenements:<jour>`, `legendairesDuJour()`), mis à jour à chaque capture, Chance ou échange, un PATCH au plus toutes les 30 s par jour (`SET pokedex:maj_compteur:<jour> NX EX 30`). Le texte affiché est noté (`pokedex:compteur_affiche:<jour>`) : un compteur déjà juste ne consomme pas le limiteur, et une mise à jour sautée est rattrapée à l'interaction suivante (capture, Jouer/Retour, `/pokemon`).
 - **Réponses en Components V2** (`enV2()`) : panneau, marché, collection, Règles et `/pokemon`, pour une image affichée en grand (une image d'embed est limitée à ~300 px de haut).
 - **Panneau privé** (éphémère, édité en place par chaque action, réponse `type: 6`) : titre « 📕 Mon Pokédex : 88/150 », possédés par rareté (« ⚪ 50/65 · 🟢 25/50 · 🔵 10/30 · 🟡 3/5 »), doubles par rareté, captures de demain une fois celles du jour faites. Boutons sur deux lignes : `[🎯 Capturer (N)]` (N captures du jour, « Capturé » grisé ensuite), `[❓ Chance]` (grisé une fois tentée), `[🛒 Marché]` (grisé une fois l'échange fait ou sans échange possible), `[🖼️ Collection]`, puis `[♻️ 3 ⚪ → 1 🟢]`, `[♻️ 3 🟢 → 1 🔵]` (grisés sans 3 doubles).
 - **Résultat d'une action** en tête du panneau, avec l'image des cartes obtenues : capture (« 🎯 5 captures : 88/150 (+3) », nouveaux, doubles), Transformer, échange.
@@ -996,7 +996,7 @@ Hors `--public`, mêmes clés sous `pokedex:test:*`.
 | `pokedex:evenements:<jour>`      | SET    | événements du récap (`{ type, discordId, username, id?, valeur? }`)                         |
 | `pokedex:verrou:<id>`            | STRING | verrou d'action (10 s)                                                                      |
 | `pokedex:maj_compteur:<jour>`    | STRING | limiteur du PATCH du compteur public (`SET NX EX 30`)                                       |
-| `pokedex:compteur_affiche:<jour>` | STRING | dernier nombre de joueurs affiché dans le pied (rattrapage d'une mise à jour sautée)     |
+| `pokedex:compteur_affiche:<jour>` | STRING | dernier texte affiché dans le pied (rattrapage d'une mise à jour sautée)     |
 | `pokedex:gagnant`                | STRING | `discordId` du gagnant (`SET NX`)                                                           |
 
 `joueurs:<jour>` et `evenements:<jour>` expirent après 40 jours.

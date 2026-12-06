@@ -99,7 +99,7 @@ test("marché : 5 Pokémon distincts, au moins un par rareté ; échange d'un do
   assert.equal(echanger(j, 2, index, marche, commun).statut, "possede");
 });
 
-test("moments forts : premier légendaire, première rare, palier 100, plus qu'un Pokémon", () => {
+test("moments forts : premier légendaire, première rare, paliers, collection complète, plus qu'un Pokémon", () => {
   const j = nouveauJoueur();
   for (let id = 1; id <= 99; id++) j.c[id - 1] = 1;
   const avant = bilan(j, index);
@@ -116,6 +116,13 @@ test("moments forts : premier légendaire, première rare, palier 100, plus qu'u
   const m2 = momentsForts(avant2, bilan(k, index), [3], k, index);
   assert.ok(m2.lignes.includes("⏳ **Plus qu'un Pokémon : Mewtwo !**"));
   assert.ok(m2.lignes.includes("🏅 **Tous les rares sont à toi (30/30) !**"));
+  assert.deepEqual(m2.evenements, [{ type: "complete", rarete: "rare" }, { type: "presque", id: 150 }]);
+  // Paliers 50 et 140 aussi dans le récap
+  const p = nouveauJoueur();
+  for (let id = 1; id <= 49; id++) p.c[id - 1] = 1;
+  const avant4 = bilan(p, index);
+  p.c[49] = 1;
+  assert.deepEqual(momentsForts(avant4, bilan(p, index), [50], p, index).evenements, [{ type: "palier", valeur: 50 }]);
 
   const v = nouveauJoueur();
   const avant3 = bilan(v, index);
