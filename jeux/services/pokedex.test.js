@@ -201,6 +201,8 @@ if (Redis.isFake) {
       const resume = JSON.stringify(await buildResume("test"));
       assert.ok(resume.includes("5 collectionneurs"));
       assert.ok(resume.includes("Top 10"));
+      assert.ok(!resume.includes("pokedex_jouer"), "pas de bouton Jouer dans /pokemon");
+      assert.ok(resume.includes("<#salon-test>"), "renvoi vers le salon des jeux");
       assert.equal(await readState("public"), null);
 
       // Salon public : jamais de PNJ, même demandés

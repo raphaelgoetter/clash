@@ -611,15 +611,10 @@ export async function buildResume(espace) {
     const [id, n] = enCirculation[0];
     lignes.push("", `🔎 Le plus rare en circulation : ${nomRarete(index, id)} (${pluriel(n, "dresseur")})`);
   }
-  const components = [
-    {
-      type: 1,
-      components: [
-        { type: 2, style: 2, label: "Ma collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) },
-        ...(state.termine ? [] : [boutonJouer(espace)]),
-      ],
-    },
-  ];
+  // Lien vers le salon du message du jour (une mention de salon ne notifie personne)
+  if (!state.termine && state.channelId) lignes.push("", `🎒 Pour jouer, rendez-vous dans <#${state.channelId}> !`);
+  // Pas de bouton Jouer : `/pokemon` est lancée dans le salon des commandes, on joue dans celui des jeux
+  const components = [{ type: 1, components: [{ type: 2, style: 2, label: "Ma collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) }] }];
   return {
     content: "",
     embeds: [{ title: `📕 Pokédex (jour ${state.jour})`, description: lignes.join("\n"), color: POKEDEX_COLOR }],
