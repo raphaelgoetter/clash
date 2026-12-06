@@ -48,6 +48,7 @@ import {
   memeRang,
   ligneRaretes,
   ligneDoubles,
+  ligneManquants,
   encoderBits,
   encoderDoubles,
   badgesObtenus,
@@ -376,6 +377,8 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   const b = bilan(j, index);
   if (texte.length) texte.push("");
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
+  const manque = ligneManquants(j, index);
+  if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
   if (j.j === state.jour) texte.push(`Demain : ${pluriel(capturesDemain(j, state.jour, config), "capture")}.`);
   return {
     content: "",

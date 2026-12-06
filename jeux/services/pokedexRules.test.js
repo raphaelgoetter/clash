@@ -24,6 +24,7 @@ import {
   tenterChance,
   tirerManquant,
   chanceDisponible,
+  ligneManquants,
   BADGES,
   badgesObtenus,
   compterDetenteurs,
@@ -111,7 +112,9 @@ test("moments forts : premier légendaire, première rare, paliers, collection c
   j.c[143] = 1; // Artikodin (100e)
   const m = momentsForts(avant, bilan(j, index), [144], j, index);
   assert.ok(m.lignes.includes("🟡 **Ton premier légendaire : Artikodin !**"));
-  assert.ok(m.lignes.includes("🎉 **100/150 !**"));
+  assert.ok(m.lignes.includes("🏅 **Bravo : tu viens de remporter le badge « Premier légendaire » !**"));
+  assert.ok(m.lignes.includes("🏅 **Bravo : tu viens de remporter le badge « 100 Pokémon collectés » !**"));
+  assert.ok(!m.lignes.some((l) => l.includes("50 Pokémon")), "badge déjà obtenu : pas de message");
   assert.deepEqual(m.evenements.map((e) => e.type), ["legendaire", "palier"]);
 
   const k = nouveauJoueur();
@@ -120,7 +123,7 @@ test("moments forts : premier légendaire, première rare, paliers, collection c
   k.c[2] = 1; // Florizarre : 149/150, il manque Mewtwo
   const m2 = momentsForts(avant2, bilan(k, index), [3], k, index);
   assert.ok(m2.lignes.includes("⏳ **Plus qu'un Pokémon : Mewtwo !**"));
-  assert.ok(m2.lignes.includes("🏅 **Tous les rares sont à toi (30/30) !**"));
+  assert.ok(m2.lignes.includes("🏅 **Bravo : tu viens de remporter le badge « Tous les rares » !**"));
   assert.deepEqual(m2.evenements, [{ type: "complete", rarete: "rare" }, { type: "presque", id: 150 }]);
   // Paliers 50 et 140 aussi dans le récap
   const p = nouveauJoueur();
@@ -191,6 +194,20 @@ test("vitrine : Mew, puis rareté, puis les moins détenus, puis n°", () => {
   assert.equal(detenteurs[l1 - 1], 3);
   assert.deepEqual(plusRares(j, index, detenteurs), [151, l2, l1, r2, r1]);
   assert.deepEqual(plusRares(j, index, compterDetenteurs([j])), [151, l1, l2, r1, r2], "à égalité de détenteurs : par n°");
+});
+
+test("panneau : manquants listés par rareté à partir de 10", () => {
+  const j = nouveauJoueur();
+  for (let id = 1; id <= 150; id++) j.c[id - 1] = 1;
+  assert.equal(ligneManquants(j, index), null, "complet : rien");
+  const [c1, c2] = index.parRarete.commun;
+  const r1 = index.parRarete.rare[0];
+  for (const id of [c1, c2, r1]) j.c[id - 1] = 0;
+  assert.equal(ligneManquants(j, index), `${index.nom(c1)}, ${index.nom(c2)} (communs), ${index.nom(r1)} (rare)`);
+  for (const id of index.parRarete.peu_commun.slice(0, 7)) j.c[id - 1] = 0;
+  assert.ok(ligneManquants(j, index), "10 manquants : listés");
+  j.c[index.parRarete.peu_commun[7] - 1] = 0;
+  assert.equal(ligneManquants(j, index), null, "11 manquants : rien");
 });
 
 test("vitrine : Pokémon le plus en double, plus petit n° à égalité", () => {

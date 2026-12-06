@@ -206,10 +206,25 @@ export function bilan(joueur, index) {
   return { total, complet: total === NB_A_COLLECTIONNER, special: possede(joueur, ID_SPECIAL), parRarete };
 }
 
+// Pokémon manquants listés dans le panneau à partir de ce nombre
+export const MANQUANTS_LISTES = 10;
+
+// « Ramoloss, Mimitoss (communs), Dracaufeu (rare) » : manquants par
+// rareté, ou null s'il en manque plus de MANQUANTS_LISTES (ou aucun)
+export function ligneManquants(joueur, index) {
+  const ids = manquants(joueur, index);
+  if (!ids.length || ids.length > MANQUANTS_LISTES) return null;
+  return RARETES.map((r) => ids.filter((id) => index.rarete(id) === r))
+    .map((liste, i) => (liste.length ? `${liste.map((id) => index.nom(id)).join(", ")} (${liste.length > 1 ? INFO_RARETE[RARETES[i]].pluriel : INFO_RARETE[RARETES[i]].nom})` : null))
+    .filter(Boolean)
+    .join(", ");
+}
+
 export const manquants = (joueur, index) => RARETES.flatMap((r) => index.parRarete[r]).filter((id) => !possede(joueur, id));
 
-// Moments forts d'une action : lignes de la réponse privée et événements
-// du récap public (nouveaux légendaires, collections rare et légendaire
+// Moments forts d'une action : lignes de la réponse privée (légendaires,
+// première rare, badges remportés, plus qu'un Pokémon) et événements du
+// récap public (nouveaux légendaires, collections rare et légendaire
 // complètes, paliers 50, 100 et 140/150, plus qu'un Pokémon).
 // `nouveaux` : n° des Pokémon nouveaux, dans l'ordre d'obtention.
 export function momentsForts(avant, apres, nouveaux, joueur, index) {
@@ -223,19 +238,16 @@ export function momentsForts(avant, apres, nouveaux, joueur, index) {
     evenements.push({ type: "legendaire", id });
   }
   if (avant.parRarete.rare.a === 0 && apres.parRarete.rare.a > 0) lignes.push("🔵 **Ta première rare !**");
+  // Badges remportés (paliers et raretés complètes compris)
+  const dejaObtenus = badgesObtenus(avant);
+  for (const badge of badgesObtenus(apres)) {
+    if (!dejaObtenus.includes(badge)) lignes.push(`🏅 **Bravo : tu viens de remporter le badge « ${nomBadge(badge)} » !**`);
+  }
   for (const r of RARETES) {
     const { n } = apres.parRarete[r];
-    if (avant.parRarete[r].a < n && apres.parRarete[r].a === n) {
-      lignes.push(`🏅 **Tous les ${INFO_RARETE[r].pluriel} sont à toi (${n}/${n}) !**`);
-      if (RARETES_RECAP.includes(r)) evenements.push({ type: "complete", rarete: r });
-    }
+    if (avant.parRarete[r].a < n && apres.parRarete[r].a === n && RARETES_RECAP.includes(r)) evenements.push({ type: "complete", rarete: r });
   }
-  for (const p of PALIERS) {
-    if (avant.total < p && apres.total >= p) {
-      lignes.push(`🎉 **${p}/${NB_A_COLLECTIONNER} !**`);
-      evenements.push({ type: "palier", valeur: p });
-    }
-  }
+  for (const p of PALIERS) if (avant.total < p && apres.total >= p) evenements.push({ type: "palier", valeur: p });
   if (avant.total < NB_A_COLLECTIONNER - 1 && apres.total === NB_A_COLLECTIONNER - 1) {
     const [dernier] = manquants(joueur, index);
     lignes.push(`⏳ **Plus qu'un Pokémon : ${index.nom(dernier)} !**`);
@@ -264,6 +276,14 @@ export const BADGES = [
   ...PALIERS.map((p) => `palier_${p}`),
   ...RARETES.map((r) => `complet_${r}`),
 ];
+
+// Nom d'un badge dans les messages
+export function nomBadge(badge) {
+  if (badge === "premier_legendaire") return "Premier légendaire";
+  const palier = /^palier_(\d+)$/.exec(badge);
+  if (palier) return `${palier[1]} Pokémon collectés`;
+  return `Tous les ${INFO_RARETE[badge.replace(/^complet_/, "")].pluriel}`;
+}
 
 // Badges obtenus (`b` : bilan()), dans l'ordre de BADGES
 export function badgesObtenus(b) {
