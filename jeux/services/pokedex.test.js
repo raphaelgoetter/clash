@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
 import {
   actionCapturer,
+  actionChance,
   actionEchanger,
   actionTransformer,
   readJoueur,
@@ -14,7 +15,7 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
+import { postPokedex, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
@@ -87,6 +88,47 @@ if (Redis.isFake) {
     assert.equal((await actionCapturer("test", "u1", "Sacha", 2)).prises.length, 4);
     // Rien dans l'espace public
     assert.equal(await readJoueur("public", "u1"), null);
+    await resetPokedex("test");
+  });
+
+  test("Chance : une par jour, nouveau Pokémon enregistré, victoire possible (faux Redis)", async () => {
+    await resetPokedex("test");
+    const perdu = await actionChance("test", "u1", "Sacha", 1, () => 0.99);
+    assert.equal(perdu.statut, "ok");
+    assert.equal(perdu.gagne, false);
+    assert.equal((await readJoueur("test", "u1")).k, 1);
+    assert.equal((await actionChance("test", "u1", "Sacha", 1, () => 0)).statut, "deja");
+    // Il ne manque que Mewtwo : la Chance gagnante complète le Pokédex
+    const { Redis: R } = await import("@upstash/redis");
+    const j = nouveauJoueur("Ondine");
+    for (let n = 1; n <= 149; n++) j.c[n - 1] = 1;
+    await new R({ url: "x", token: "x" }).set("pokedex:test:joueur:u2", JSON.stringify(j));
+    const r = await actionChance("test", "u2", "Ondine", 2, () => 0);
+    assert.ok(r.gagne);
+    assert.equal(r.id, 150);
+    assert.ok(r.victoire);
+    await resetPokedex("test");
+  });
+
+  test("Chance dans Discord : bouton du panneau, 3 Poké Balls, puis grisé (faux Redis)", async () => {
+    await resetPokedex("test");
+    await writeState("test", { jour: 1, channelId: "c", messageId: "m", marche: [1, 2, 3, 4, 150], termine: null });
+    await avecDiscord(async (appels) => {
+      await handleChance("https://w", "test", "u1");
+      const vue = JSON.stringify(appels.at(-1).body);
+      assert.ok(vue.includes("/api/pokedex/pokeballs"));
+      for (const n of [1, 2, 3]) assert.ok(vue.includes(`"pokedex_ball:t:${n}"`));
+      await handlePokeball("https://w", "test", "u1", "Sacha");
+      const apres = appels.at(-1).body;
+      const texte = JSON.stringify(apres);
+      assert.ok(texte.includes("Pas de chance") || texte.includes("Félicitations"));
+      const boutons = apres.components.flatMap((c) => c.components ?? []).flatMap((c) => (c.type === 1 ? c.components : [c]));
+      const chance = boutons.find((b) => b.custom_id === "pokedex_chance:t");
+      assert.ok(chance?.disabled, "Chance grisée une fois tentée");
+      const marche = boutons.find((b) => b.custom_id === "pokedex_marche:t");
+      assert.ok(marche?.disabled, "Marché grisé sans double à échanger");
+      assert.ok(apres.components.flatMap((c) => c.components ?? []).filter((c) => c.type === 1).every((row) => row.components.length <= 5));
+    });
     await resetPokedex("test");
   });
 

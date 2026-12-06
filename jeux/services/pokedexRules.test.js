@@ -21,6 +21,9 @@ import {
   encoderDoubles,
   decoderDoubles,
   RARETES,
+  tenterChance,
+  tirerManquant,
+  chanceDisponible,
 } from "./pokedexRules.js";
 import { decodeCartes, encodeCartes, decodeCollection, encodeCollection } from "./pokedexImage.js";
 
@@ -151,4 +154,44 @@ test("encodages des images : collection et cartes, aller-retour et refus", () =>
   assert.deepEqual(decodeCartes(encodeCartes(cartes)), cartes);
   assert.equal(decodeCartes("0n"), null);
   assert.equal(decodeCartes("1n-2n-3n-4n-5n-6n"), null);
+});
+
+test("Chance : une fois par jour, une sur `chance_sur`, toujours un Pokémon qui manque", () => {
+  assert.equal(config.chance_sur, 3);
+  const j = nouveauJoueur();
+  for (let n = 1; n <= 60; n++) j.c[n - 1] = 1;
+  // Tirage gagnant (rng 0) puis perdant (rng 0,99)
+  const r = tenterChance(j, 4, index, config, () => 0);
+  assert.equal(r.statut, "ok");
+  assert.ok(r.gagne);
+  assert.ok(r.id > 60 && j.c[r.id - 1] === 1, "nouveau Pokémon ajouté");
+  assert.equal(chanceDisponible(j, 4), false);
+  assert.equal(tenterChance(j, 4, index, config, () => 0).statut, "deja");
+  const perdu = tenterChance(j, 5, index, config, () => 0.99);
+  assert.deepEqual(perdu, { statut: "ok", gagne: false, id: null });
+  assert.equal(j.k, 5);
+  // Fréquence proche d'une sur trois
+  const rng = graine(7);
+  let gains = 0;
+  for (let jour = 1; jour <= 3000; jour++) if (tenterChance(nouveauJoueur(), jour, index, config, rng).gagne) gains++;
+  assert.ok(gains > 900 && gains < 1100, `${gains} gains sur 3000`);
+});
+
+test("Chance : rareté pondérée parmi les raretés où il manque un Pokémon", () => {
+  // Il ne manque que 2 rares et 3 légendaires : rare 7/8, légendaire 1/8
+  const j = nouveauJoueur();
+  for (let n = 1; n <= 150; n++) j.c[n - 1] = 1;
+  const manquants = [...index.parRarete.rare.slice(0, 2), ...index.parRarete.legendaire.slice(0, 3)];
+  for (const id of manquants) j.c[id - 1] = 0;
+  const rng = graine(3);
+  const compte = { rare: 0, legendaire: 0 };
+  for (let i = 0; i < 4000; i++) {
+    const id = tirerManquant(j, index, config.poids, rng);
+    assert.ok(manquants.includes(id));
+    compte[index.rarete(id)]++;
+  }
+  assert.ok(compte.legendaire > 350 && compte.legendaire < 650, `${compte.legendaire} légendaires sur 4000`);
+  // Rien ne manque : aucun tirage
+  for (const id of manquants) j.c[id - 1] = 1;
+  assert.equal(tirerManquant(j, index, config.poids, rng), null);
 });

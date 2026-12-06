@@ -2,8 +2,8 @@
 // pokedex.js — Handlers Discord du Pokédex (jeu quotidien de collection).
 // Publication une fois par jour (postPokedex, appelée uniquement par
 // jeux/scripts/postPokedex.js) : récap de la veille, top, marché du jour.
-// Le bouton Jouer ouvre le panneau privé (éphémère) : Capturer, Transformer,
-// Marché, Collection. `/pokemon` : résumé public de la partie.
+// Le bouton Jouer ouvre le panneau privé (éphémère) : Capturer, Chance,
+// Transformer, Marché, Collection. `/pokemon` : résumé public de la partie.
 // Règles : jeux/docs/jeux-speciaux.md, section « Pokédex ».
 // ============================================================
 
@@ -19,6 +19,7 @@ import {
   compteurJour,
   reserverMajCompteur,
   actionCapturer,
+  actionChance,
   actionTransformer,
   actionEchanger,
   jouerPnj,
@@ -35,6 +36,8 @@ import {
   bilan,
   capturesDuJour,
   capturesDemain,
+  chanceDisponible,
+  NB_POKEBALLS,
   tirerMarche,
   echangeables,
   classement,
@@ -71,6 +74,7 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
 // ── URLs d'images ─────────────────────────────────────────────────
 
 const urlCartes = (cartes) => `${URL_JEUX}/api/pokedex/cartes?d=${encodeCartes(cartes)}`;
+const urlPokeballs = `${URL_JEUX}/api/pokedex/pokeballs`;
 const urlCollection = (joueur) => `${URL_JEUX}/api/pokedex/collection?d=${encodeCollection({ bits: encoderBits(joueur), doubles: encoderDoubles(joueur), nom: joueur.n })}`;
 
 // ── Textes ────────────────────────────────────────────────────────
@@ -309,22 +313,27 @@ export async function majCompteur(espace, state, { force = false } = {}) {
 
 const cust = (action, espace, suite = "") => `pokedex_${action}:${codeEspace(espace)}${suite ? `:${suite}` : ""}`;
 
-function boutonsPanneau(espace, state, joueur, b, config) {
+function boutonsPanneau(espace, state, joueur, b, config, index) {
   const nb = capturesDuJour(joueur, state.jour, config);
-  const boutons = [
+  const actions = [
     { type: 2, style: 3, label: nb ? `Capturer (${nb})` : "Capturé", emoji: { name: "🎯" }, custom_id: cust("capturer", espace), disabled: !nb },
-    ...TRANSFORMABLES.map((r) => ({
-      type: 2,
-      style: 2,
-      label: `${config.transformer_cout} ${INFO_RARETE[r].emoji} → 1 ${INFO_RARETE[rareteSuivante(r)].emoji}`,
-      emoji: { name: "♻️" },
-      custom_id: cust("transformer", espace, r),
-      disabled: b.parRarete[r].doubles < config.transformer_cout,
-    })),
-    { type: 2, style: 2, label: "Marché", emoji: { name: "🛒" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour },
+    { type: 2, style: 1, label: "Chance", emoji: { name: "❓" }, custom_id: cust("chance", espace), disabled: !chanceDisponible(joueur, state.jour) },
+    // Grisé une fois l'échange fait ou sans échange possible (le marché reste visible dans le message du jour)
+    { type: 2, style: 2, label: "Marché", emoji: { name: "🛒" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour || !echangeables(joueur, index, state.marche ?? []).length },
     { type: 2, style: 2, label: "Collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) },
   ];
-  return [{ type: 1, components: boutons }];
+  const transformations = TRANSFORMABLES.map((r) => ({
+    type: 2,
+    style: 2,
+    label: `${config.transformer_cout} ${INFO_RARETE[r].emoji} → 1 ${INFO_RARETE[rareteSuivante(r)].emoji}`,
+    emoji: { name: "♻️" },
+    custom_id: cust("transformer", espace, r),
+    disabled: b.parRarete[r].doubles < config.transformer_cout,
+  }));
+  return [
+    { type: 1, components: actions },
+    { type: 1, components: transformations },
+  ];
 }
 
 // `lignes` : résultat de l'action en tête ; `cartes` : image du résultat
@@ -350,7 +359,7 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
         ...(cartes ? { image: { url: urlCartes(cartes) } } : {}),
       },
     ],
-    components: boutonsPanneau(espace, state, j, b, config),
+    components: boutonsPanneau(espace, state, j, b, config, index),
   };
 }
 
@@ -398,6 +407,58 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     else await majCompteur(espace, state);
   } catch (err) {
     console.error("[Pokédex] Échec Capturer:", err.message);
+  }
+}
+
+// Vue de la Chance : les Poké Balls numérotées, une à choisir
+export async function handleChance(webhookUrl, espace, discordId) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const joueur = (await readJoueur(espace, discordId)) ?? nouveauJoueur();
+    if (!chanceDisponible(joueur, state.jour)) {
+      return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur, lignes: [ligneChanceDeja] }));
+    }
+    const balles = Array.from({ length: NB_POKEBALLS }, (_, i) => ({ type: 2, style: 1, label: String(i + 1), custom_id: cust("ball", espace, i + 1) }));
+    const retour = { type: 2, style: 2, label: "Retour", emoji: { name: "⬅️" }, custom_id: cust("retour", espace) };
+    await patchOriginal(webhookUrl, {
+      content: "",
+      embeds: [
+        {
+          title: "❓ Chance du jour",
+          description: "Une Poké Ball contient un Pokémon qui te manque. Choisis-en une !",
+          color: POKEDEX_COLOR,
+          image: { url: urlPokeballs },
+        },
+      ],
+      components: [{ type: 1, components: [...balles, retour] }],
+    });
+  } catch (err) {
+    console.error("[Pokédex] Échec Chance:", err.message);
+  }
+}
+
+const ligneChanceDeja = "Tu as déjà tenté ta chance aujourd'hui.";
+
+// Poké Ball choisie : le numéro ne change rien aux chances
+export async function handlePokeball(webhookUrl, espace, discordId, username) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const { config, index } = await loadPokedex();
+    const r = await actionChance(espace, discordId, username, state.jour);
+    if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
+    if (r.statut === "deja") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: [ligneChanceDeja] }));
+    const { avant, apres } = lignesApres(r, config);
+    if (!r.gagne) {
+      const lignes = [...avant, "❓ **Pas de chance : aujourd'hui tu n'as rien attrapé.**"];
+      return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes }));
+    }
+    const lignes = [...avant, "❓ **Félicitations, tu obtiens un nouveau Pokémon !**", `✨ ${nomRarete(index, r.id)}`, ...apres];
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
+    if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+  } catch (err) {
+    console.error("[Pokédex] Échec Poké Ball:", err.message);
   }
 }
 
@@ -586,6 +647,7 @@ function buildReglesEmbed(config) {
       "",
       `🎯 **Capturer** : ${base} Pokémon par jour, ${base + 1} si tu as joué la veille, ${base + bonus} dès le 3e jour d'affilée. Chaque jour manqué retire une capture.`,
       `Chances à chaque capture : ${RARETES.map((r) => `${INFO_RARETE[r].emoji} ${INFO_RARETE[r].nom} ${config.poids[r]} %`).join(", ")}.`,
+      `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${NB_POKEBALLS}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
       `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,
       `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.`,
       "",

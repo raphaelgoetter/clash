@@ -134,6 +134,7 @@ test("routePour : boutons, selects et modales par famille, familles proches dist
   assert.equal(bouton("gobelet_regles"), "jeuxSpeciaux");
   assert.equal(bouton("gobeletduel_regles"), "duels");
   assert.equal(bouton("pokedex_echange:p:4"), "jeuxSpeciaux");
+  assert.equal(bouton("pokedex_ball:p:2"), "jeuxSpeciaux");
   assert.equal(routePour({ type: 2, data: { name: "pokemon" } }), "jeuxSpeciaux");
   assert.equal(bouton("penduduel_mot:1:solo", 5), "duels");
   assert.equal(familleCustomId("pelemele_rules"), "pelemele");

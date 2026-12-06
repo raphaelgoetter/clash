@@ -3,6 +3,8 @@
 // - cartes : 1 à 5 Pokémon (capture, Transformer, échange, marché du
 //   jour), liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
 //   pour un double (600 px de large) ;
+// - Poké Balls : les 3 balles numérotées de la Chance (dessin SVG, aucune
+//   image lue) ;
 // - collection : grille des 150 Pokémon (possédés en couleur, manquants
 //   en silhouette) et Mew, en paysage (15 × 10, 1 000 px). Deux planches pré-rendues (couleur et
 //   silhouettes, jeux/outils/pokedex/genererCatalogue.mjs) : la planche
@@ -186,6 +188,31 @@ export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planc
   const defs = `<defs><filter id="silhouette" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.28  0 0 0 0 0.40  0 0 0 1 0"/></filter></defs>`;
   return cadre(H, defs + s, L);
 }
+
+// ── Poké Balls de la Chance ───────────────────────────────────────
+
+const POKEBALL_R = 70;
+
+function pokeball(cx, cy, r = POKEBALL_R) {
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f4f4f4" stroke="#111" stroke-width="8"/>
+  <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="#e3350d" stroke="#111" stroke-width="8"/>
+  <line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#111" stroke-width="12"/>
+  <circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="#f4f4f4" stroke="#111" stroke-width="10"/>
+  <circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="#f4f4f4" stroke="#111" stroke-width="4"/>`;
+}
+
+// `nb` balles numérotées de 1 à `nb`, réparties sur la largeur
+export function buildPokeballsSvg(nb = 3) {
+  const cy = 30 + POKEBALL_R;
+  const H = cy + POKEBALL_R + 80;
+  const balles = Array.from({ length: nb }, (_, i) => {
+    const cx = Math.round((W * (2 * i + 1)) / (2 * nb));
+    return pokeball(cx, cy) + texte(cx, cy + POKEBALL_R + 60, String(i + 1), { taille: 44 });
+  });
+  return cadre(H, balles.join("\n"));
+}
+
+export const getPokeballsImage = (nb = 3) => rendre(buildPokeballsSvg(nb));
 
 // ── Rendu ─────────────────────────────────────────────────────────
 

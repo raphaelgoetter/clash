@@ -1,6 +1,6 @@
 // ============================================================
 // pokedexRules.js — Règles pures du Pokédex (jeu quotidien de collection) :
-// captures et série, Transformer, marché, bilan d'une collection, moments
+// captures et série, Chance, Transformer, marché, bilan d'une collection, moments
 // forts, classement, encodage de la collection pour l'image.
 // Aucun accès Redis ni Discord. Règles : jeux/docs/jeux-speciaux.md,
 // section « Pokédex ».
@@ -8,7 +8,7 @@
 // Joueur (une clé Redis par joueur) :
 //   { c: [151 compteurs, index = n° - 1], j: dernier jour de capture,
 //     b: bonus de série de la prochaine capture, m: jour du dernier échange,
-//     n: pseudo }
+//     k: jour de la dernière Chance, n: pseudo }
 // ============================================================
 
 export const RARETES = ["commun", "peu_commun", "rare", "legendaire"];
@@ -46,7 +46,7 @@ export function indexer(pokemons) {
 
 // ── Joueur ────────────────────────────────────────────────────────
 
-export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j: 0, b: 0, m: 0, n: pseudo });
+export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j: 0, b: 0, m: 0, k: 0, n: pseudo });
 export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
 export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
 
@@ -102,6 +102,34 @@ export function capturer(joueur, jour, index, config, rng = Math.random) {
   joueur.j = jour;
   joueur.b = Math.min(config.bonus_serie_max, bonus + 1);
   return prises;
+}
+
+// ── Chance ────────────────────────────────────────────────────────
+
+export const NB_POKEBALLS = 3;
+export const chanceDisponible = (joueur, jour) => joueur.k !== jour;
+
+// Pokémon qui manque au joueur : rareté tirée selon les poids parmi celles
+// où il lui manque un Pokémon, puis uniforme dans la rareté ; null si
+// rien ne manque
+export function tirerManquant(joueur, index, poids, rng = Math.random) {
+  const manquantsPar = Object.fromEntries(RARETES.map((r) => [r, index.parRarete[r].filter((id) => !possede(joueur, id))]));
+  const poidsUtiles = Object.fromEntries(RARETES.map((r) => [r, manquantsPar[r].length ? poids[r] || 0 : 0]));
+  if (!RARETES.some((r) => poidsUtiles[r] > 0)) return null;
+  const ids = manquantsPar[tirerRarete(poidsUtiles, rng)];
+  return ids[Math.floor(rng() * ids.length)];
+}
+
+// Chance du jour (mute `joueur`) : une Poké Ball sur `chance_sur` contient
+// un Pokémon qui manque. La balle choisie ne change rien aux chances.
+// { statut: "ok" | "deja", gagne, id }
+export function tenterChance(joueur, jour, index, config, rng = Math.random) {
+  if (!chanceDisponible(joueur, jour)) return { statut: "deja" };
+  joueur.k = jour;
+  const id = rng() < 1 / config.chance_sur ? tirerManquant(joueur, index, config.poids, rng) : null;
+  if (id === null) return { statut: "ok", gagne: false, id: null };
+  ajouter(joueur, id);
+  return { statut: "ok", gagne: true, id };
 }
 
 // ── Doubles, Transformer, marché ──────────────────────────────────

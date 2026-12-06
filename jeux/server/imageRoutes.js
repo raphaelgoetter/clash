@@ -508,6 +508,12 @@ router.get("/api/pokedex/cartes", async (req, res) => {
   envoyerImage(res, await getPokedexCartesImage(cartes, index).catch(() => null));
 });
 
+// Poké Balls de la Chance : image fixe, dessinée sans aucune lecture
+router.get("/api/pokedex/pokeballs", async (req, res) => {
+  const { getPokeballsImage } = await pokedexImage();
+  envoyerImage(res, await getPokeballsImage().catch(() => null));
+});
+
 router.get("/api/pokedex/collection", async (req, res) => {
   const [{ decodeCollection: decodePokedexCollection, getCollectionImage: getPokedexCollectionImage }, { loadPokedex }] = await Promise.all([pokedexImage(), pokedex()]);
   const collection = decodePokedexCollection(req.query.d);

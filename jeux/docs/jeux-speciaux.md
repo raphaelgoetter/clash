@@ -925,7 +925,7 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Règles pures (captures, série, Transformer, marché, bilan, moments forts, classement, encodages) | `jeux/services/pokedexRules.js` |
 | Catalogue, Redis, actions, victoire, PNJ          | `jeux/services/pokedex.js`                                                                          |
-| Images (cartes, collection)                       | `jeux/services/pokedexImage.js`                                                                     |
+| Images (cartes, Poké Balls, collection)                       | `jeux/services/pokedexImage.js`                                                                     |
 | Discord (`postPokedex()`, panneau privé, marché, victoire, `/pokemon`, Règles) | `jeux/discord/handlers/pokedex.js`                                     |
 | Routage des boutons, du menu et de `/pokemon`     | `jeux/discord/routes/jeuxSpeciaux.js`                                                               |
 | Publication quotidienne, statut, remise à zéro    | `jeux/scripts/postPokedex.js`, `jeux/scripts/pokedexStatus.js`, `jeux/scripts/resetPokedex.js`      |
@@ -941,19 +941,20 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 - **Fin de partie** : à la victoire, l'état reçoit `termine` (gagnant, jour), les boutons du message du jour sont retirés et une annonce publique (sans ping) donne le gagnant, le classement final (10 premiers) et l'image de sa collection. Le cron ne publie plus rien (`reason: "termine"`) ; une nouvelle partie demande `npm run pokedex:reset -- --public` puis un lancement manuel.
 - Garde-fou anti-double-publication : un jour publié depuis moins de 8 h n'est pas clos (`isTooSoonSinceLastClosure()`), sauf `--force` (automatique hors `--public`).
 - **Salon de test séparé** : hors `--public`, toutes les clés passent sous `pokedex:test:*`. `/pokemon` lancée dans le salon de test (`DISCORD_CHANNEL_JEUX_TEST`) lit l'espace de test.
-- **PNJ du salon de test** : 5 joueurs fictifs (`pnj-1` à `pnj-5`) jouent à chaque publication (capture, Transformer tant qu'ils gardent un double par rareté, échange du Pokémon le plus rare possible). Jamais sur le salon public. `--sans-pnj` les désactive.
+- **PNJ du salon de test** : 5 joueurs fictifs (`pnj-1` à `pnj-5`) jouent à chaque publication (capture, Chance, Transformer tant qu'ils gardent un double par rareté, échange du Pokémon le plus rare possible). Jamais sur le salon public. `--sans-pnj` les désactive.
 - **Ping** : seule la présentation du lancement pingue le rôle `MINI-JEUX`. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPokedex()`, en plus de `NO_PING` dans le script, et test qui le vérifie.
 
 ### Règles (Pokédex)
 
 - **Catalogue** : 150 Pokémon à collectionner (n°1 à 150) et Mew (n°151, rareté `special`, jamais capturable). Raretés : **65 communs** (formes de base et Pokémon seuls ordinaires), **50 peu communs** (stade 2), **30 rares** (stade 3, Pokémon seuls emblématiques comme Ronflex ou Lokhlass, évolutions d'Évoli, Léviator, fossiles évolués), **5 légendaires** (Artikodin, Électhor, Sulfura, Dracolosse, Mewtwo). Listes fixées dans `genererCatalogue.mjs`.
 - **Capturer** : une fois par jour, `captures_base` (3) Pokémon, plus le bonus de série (`bonus_serie_max` 2) : 3 le premier jour, 4 le lendemain, 5 dès le 3e jour d'affilée. Chaque jour de jeu manqué retire 1 au bonus (`bonusDuJour()`). Rareté tirée selon `poids` (70/22/7/1 %, affichés dans les Règles), puis Pokémon uniforme dans la rareté. Avec 65 communs et 5 légendaires, un légendaire précis tombe moins souvent qu'un commun précis (0,2 % contre 1,1 % par capture).
+- **Chance** : une fois par jour, le joueur choisit une Poké Ball parmi 3 (`NB_POKEBALLS`). Une chance sur `chance_sur` (3) d'obtenir un Pokémon qui lui manque, quelle que soit la balle choisie : rareté tirée selon `poids` parmi les raretés où il lui manque au moins un Pokémon, puis Pokémon manquant uniforme dans la rareté (`tenterChance()`, `tirerManquant()`). Indépendante de la capture.
 - **Transformer** (sans limite par jour) : `transformer_cout` (3) doubles d'une même rareté donnent 1 Pokémon de la rareté au-dessus, **en priorité un qui manque** (sinon un double). Seulement commun → peu commun et peu commun → rare : les légendaires ne s'obtiennent que par capture ou au marché.
 - **Marché** : `marche_taille` (5) Pokémon par jour, les mêmes pour tous, au moins un par rareté. **Un échange par jour** : un double de même rareté contre un Pokémon du marché qui manque au joueur.
 - **Double** donné (Transformer, marché) : toujours celui du Pokémon le plus en exemplaires (plus petit numéro à égalité) : les doubles d'une rareté se valent, le joueur ne choisit pas.
 - **Inactivité** : la clé du joueur expire après `inactivite_jours` (30) sans action ; la collection est perdue. À son retour, le joueur repart de zéro (message « Ta collection a été perdue… »).
 - **Victoire** : la collection atteint 150/150 ; Mew est ajouté et la victoire réservée par `SET NX` (un seul gagnant même en cas d'actions simultanées).
-- Simulation (100 joueurs, 3 à 5 captures selon la série) : fin de partie vers 53 jours si tous jouent chaque jour, vers 63 jours pour une population d'assiduité variée ; à la fin, il manque surtout des légendaires aux poursuivants.
+- Simulation (100 joueurs, 3 à 5 captures selon la série, Chance comprise) : fin de partie vers 44 jours si tous jouent chaque jour, vers 46 jours pour une population d'assiduité variée (sans la Chance : 54 et 60 jours) ; à la fin, il manque surtout des légendaires aux poursuivants.
 
 ### Messages (Pokédex)
 
@@ -963,9 +964,10 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
   - Marché du jour : noms avec la pastille de rareté, image des 5 cartes.
   - Pied : « 🎒 N dresseurs aujourd'hui » (`SCARD pokedex:joueurs:<jour>`), mis à jour à chaque capture, un PATCH au plus toutes les 30 s par jour (`SET pokedex:maj_compteur:<jour> NX EX 30`).
 - **Réponses en Components V2** (`enV2()`) : panneau, marché, collection, Règles et `/pokemon`, pour une image affichée en grand (une image d'embed est limitée à ~300 px de haut).
-- **Panneau privé** (éphémère, édité en place par chaque action, réponse `type: 6`) : titre « 📕 Mon Pokédex : 88/150 », possédés par rareté (« ⚪ 50/65 · 🟢 25/50 · 🔵 10/30 · 🟡 3/5 »), doubles par rareté, captures de demain une fois celles du jour faites. Boutons : `[🎯 Capturer (N)]` (N captures du jour, « Capturé » grisé ensuite), `[♻️ 3 ⚪ → 1 🟢]`, `[♻️ 3 🟢 → 1 🔵]` (grisés sans 3 doubles), `[🛒 Marché]` (grisé une fois l'échange fait), `[🖼️ Collection]`.
+- **Panneau privé** (éphémère, édité en place par chaque action, réponse `type: 6`) : titre « 📕 Mon Pokédex : 88/150 », possédés par rareté (« ⚪ 50/65 · 🟢 25/50 · 🔵 10/30 · 🟡 3/5 »), doubles par rareté, captures de demain une fois celles du jour faites. Boutons sur deux lignes : `[🎯 Capturer (N)]` (N captures du jour, « Capturé » grisé ensuite), `[❓ Chance]` (grisé une fois tentée), `[🛒 Marché]` (grisé une fois l'échange fait ou sans échange possible), `[🖼️ Collection]`, puis `[♻️ 3 ⚪ → 1 🟢]`, `[♻️ 3 🟢 → 1 🔵]` (grisés sans 3 doubles).
 - **Résultat d'une action** en tête du panneau, avec l'image des cartes obtenues : capture (« 🎯 5 captures : 88/150 (+3) », nouveaux, doubles), Transformer, échange.
 - **Moments forts** (lignes en plus, `momentsForts()`) : premier légendaire puis « Légendaire n°k/5 », première rare, rareté complète, paliers 50, 100 et 140/150, « Plus qu'un Pokémon : X », victoire.
+- **Chance** (vue du panneau, `pokedex_chance:<e>`) : image des 3 Poké Balls numérotées, boutons `[1]` `[2]` `[3]` (`pokedex_ball:<e>:<n>`) et `[⬅️ Retour]`. Résultat en tête du panneau : « Pas de chance : aujourd'hui tu n'as rien attrapé. » ou « Félicitations, tu obtiens un nouveau Pokémon ! » avec la carte du Pokémon.
 - **Marché** (vue du panneau) : image des 5 Pokémon et menu des échanges possibles (`pokedex_echange:<e>:<jour>` : un menu d'un jour passé répond « Le marché a changé »), bouton `[⬅️ Retour]`.
 - **Collection** (nouvel éphémère) : image de la grille complète.
 - **`/pokemon`** (réponse publique) : jour, nombre de collectionneurs actifs, nombre de possesseurs d'au moins un légendaire et possesseurs de chaque légendaire, gagnant si la partie est finie, top 10, Pokémon le plus rare en circulation (le moins possédé, la rareté la plus haute à égalité). Boutons `[🖼️ Ma collection]` (`pokedex_collection:<e>`) et `[🎒 Jouer]`.
@@ -974,6 +976,7 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 
 - `jeux/services/pokedexImage.js` : SVG **600 px de large**, style sombre, rastérisé par `@resvg/resvg-js` (police `readGameFontPaths()`). Aucun texte de moins de 24 px.
 - **Cartes** (`/api/pokedex/cartes?d=<n°+état>`, 600 px de large, 1 à 5 cartes, 3 par ligne) : artwork 150 px, nom (♀ et ♂ de Nidoran dessinés en SVG : aucune police embarquée ne les contient), liseré de la couleur de la rareté, pastille « Nouveau », double grisé. `d` : `25n-16d-150x` (`n` nouveau, `d` double, `x` neutre pour le marché).
+- **Poké Balls** (`/api/pokedex/pokeballs`, 600 px de large) : les 3 balles de la Chance numérotées (chiffres de 44 px), dessinées en SVG sans aucune image lue.
 - **Collection** (`/api/pokedex/collection?d=<base64url>`) : **paysage, 1 000 px de large** (donc aucun texte sous 40 px) ; en-tête (pseudo, total, compte par rareté avec la couleur), Mew en couleur une fois offert, en silhouette sinon ; grille 15 × 10 des n°1 à 150 (cases de 64 px), fond teinté de la rareté pour un Pokémon possédé, **« +N » en bas à droite pour N doubles** (plafonné à 9), sans fond, blanc cerné de noir pour rester lisible sur toute case sans masquer le Pokémon. `d` encode les possédés (151 bits, `encoderBits()`), les doubles (151 chiffres, `encoderDoubles()`) et le pseudo.
 - Rendu en deux images seulement : la planche des silhouettes en fond, puis la planche couleur visible dans les seules cases possédées (`clipPath`). Planches pré-rendues par l'outil (`PLANCHE` de `pokedexRules.js` : 15 colonnes, cases de 64 px ; à régénérer et renvoyer sur Blob si elle change).
 - Images dans Vercel Blob : artworks `jeux-visuels/intrus/images/<n°>.png` (220 px, **banque partagée avec L'Intrus du Pokédex**, complétée par l'outil pour les n°1 à 151), `pokedex/planche.png`, `pokedex/planche-silhouettes.png`. Après régénération : `npm run assets:upload-blob -- jeux-visuels/intrus pokedex`.
@@ -986,7 +989,7 @@ Hors `--public`, mêmes clés sous `pokedex:test:*`.
 | Clé                              | Type   | Contenu                                                                                     |
 | -------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
 | `pokedex:state`                  | STRING | `{ jour, channelId, messageId, publishedAt, pause, marche, termine, embeds, components }`  |
-| `pokedex:joueur:<id>`            | STRING | `{ c: [151 compteurs], j: dernier jour de capture, b: bonus de la prochaine capture, m: jour du dernier échange, n: pseudo }`, `EX` = `inactivite_jours` renouvelé à chaque action |
+| `pokedex:joueur:<id>`            | STRING | `{ c: [151 compteurs], j: dernier jour de capture, b: bonus de la prochaine capture, m: jour du dernier échange, k: jour de la dernière Chance, n: pseudo }`, `EX` = `inactivite_jours` renouvelé à chaque action |
 | `pokedex:inscrits`               | SET    | joueurs ayant une collection (lus par `MGET` pour le top et `/pokemon` ; une clé expirée en sort) |
 | `pokedex:perdus`                 | SET    | joueurs dont la collection a expiré (message au retour)                                     |
 | `pokedex:joueurs:<jour>`         | SET    | joueurs ayant capturé ce jour (compteur du pied)                                            |

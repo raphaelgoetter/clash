@@ -25,6 +25,7 @@ import {
   ajouter,
   possede,
   capturer,
+  tenterChance,
   transformer,
   echanger,
   echangeables,
@@ -233,6 +234,14 @@ export async function actionCapturer(espace, discordId, username, jour, rng = Ma
   return r;
 }
 
+// Chance du jour : { statut: "ok" | "deja", gagne, id }
+export function actionChance(espace, discordId, username, jour, rng = Math.random) {
+  return agir(espace, discordId, username, jour, (joueur, { config, index }) => {
+    const res = tenterChance(joueur, jour, index, config, rng);
+    return res.statut === "ok" ? { ...res, nouveaux: res.gagne ? [res.id] : [] } : res;
+  });
+}
+
 // Transformer : { statut: "ok" | "interdit" | "pas_assez", donnes, id, nouveau }
 export function actionTransformer(espace, discordId, username, jour, rarete, rng = Math.random) {
   return agir(espace, discordId, username, jour, (joueur, { config, index }) => {
@@ -254,7 +263,7 @@ export function actionEchanger(espace, discordId, username, jour, marche, id) {
 export const PNJ = ["Josette", "Gérard", "Ginette", "Jean-Mi", "Bernadette"];
 export const estPnj = (discordId) => String(discordId).startsWith("pnj-");
 
-// Chaque PNJ capture, transforme tant qu'il garde un double par rareté,
+// Chaque PNJ capture, tente sa Chance, transforme tant qu'il garde un double par rareté,
 // puis prend au marché le Pokémon le plus rare qui lui manque. Jamais sur
 // le salon public. Renvoie les résultats qui ont fini la partie.
 export async function jouerPnj(espace, jour, marche, rng = Math.random) {
@@ -263,7 +272,7 @@ export async function jouerPnj(espace, jour, marche, rng = Math.random) {
   const victoires = [];
   for (const [i, nom] of PNJ.entries()) {
     const id = `pnj-${i + 1}`;
-    const resultats = [await actionCapturer(espace, id, nom, jour, rng)];
+    const resultats = [await actionCapturer(espace, id, nom, jour, rng), await actionChance(espace, id, nom, jour, rng)];
     for (const rarete of TRANSFORMABLES) {
       for (let garde = 0; garde < 50; garde++) {
         const joueur = await readJoueur(espace, id);
