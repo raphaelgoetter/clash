@@ -18,7 +18,7 @@ Cinq groupes ; chacun fait tourner **un seul jeu par saison** (voir « Saison et
 | `aveugle`              | 🎮 Culture geek    | Trivia Geek / L'Intrus du Pokédex       | lundi 18:02 (`2 18 * * 1`)    | `jeux-aveugle.yml`    | `postJeuxAveugle.js`              | `aveugle:*` |
 | `clash`                | 🧐 Curiosités      | Trivia, puis Sékoidon / Zoom truc          | mardi 18:04 (`4 18 * * 2`)    | `jeux-clash.yml`      | `postJeuxClash.js`                | `clash:*`   |
 
-Tous les groupes publient entre 18:02 et 18:10 UTC, et Cache-cache le jeudi à 18:12 (`12 18 * * 4`, `jeux-cachecache.yml`) : une minute paire distincte par jeu, jamais l'heure ronde, soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
+Tous les groupes publient entre 18:02 et 18:10 UTC, Cache-cache le jeudi à 18:12 (`12 18 * * 4`, `jeux-cachecache.yml`) et le récap hebdomadaire du salon général le dimanche à 18:14 (`14 18 * * 0`, `jeux-recap-semaine.yml`) : une minute paire distincte par jeu, jamais l'heure ronde, soit vers 19h à Paris en hiver et 20h à l'heure d'été (les crons GitHub sont en UTC). Service d'alternance par groupe : `jeux/services/jeux<groupe>.js` (`getActive<…>Game`, suivi `<groupe>:last_season_id`).
 
 ### Mettre en pause les mini-jeux hebdomadaires
 
@@ -119,6 +119,31 @@ Posté sur le salon public juste avant la manche 1 de la nouvelle saison (jamais
 - rien n'est posté si personne n'a marqué.
 
 Prévisualisation : `npm run <groupe>:public:dry` ou `<jeu>:test:dry`.
+
+### Récap hebdomadaire (salon général)
+
+Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **général** un récap de la semaine des jeux, destiné aux membres qui ne jouent pas encore. Service `jeux/services/recapSemaine.js` (collecte en lecture seule, `construireRecap()` pure, tests `recapSemaine.test.js`), publication `jeux/discord/handlers/recapSemaine.js`, script `jeux/scripts/postRecapSemaine.js`, cron `jeux-recap-semaine.yml` (dimanche 18:14 UTC, `14 18 * * 0` ; le script refuse un autre jour UTC sans `--force`).
+
+- **Semaine** : du lundi minuit (heure de Paris, `debutSemaine()`/`semaineDe()` de `saison.js`) jusqu'à la publication.
+- **Message** : un embed, titre `#` puis sections `##`, illustration de `/mini-jeux` (`BLACKJACK_START_IMAGE_URL`), pseudos en texte. **Jamais de ping**, même en public (`allowed_mentions: { parse: [] }`), aucun `content`.
+  1. `# 🎲 La semaine des jeux` : joueurs distincts, manches de mini-jeux jouées, victoires en duel (un chiffre nul n'est pas affiché).
+  2. `## 🆕 Nouveauté(s)`, si une nouveauté est à annoncer (voir plus bas).
+  3. `## ✨ Faits marquants`, **une ligne par catégorie**, au plus 3 noms (`MAX_NOMS`) puis « et X autres », catégorie absente sans événement :
+     - ⚡ Les plus rapides : premier à trouver chaque manche publiée dans la semaine (heure de réponse `solvedAt` des archives, réponse juste seulement), regroupés par joueur : « Alice (Plat Pays, Concept) » (`NOMS_MINI_JEUX`). Pêle-mêle : premier à trouver **tous** les mots de la manche (`completsPeleMele()` : nombre de mots `totalValidWords` lu dans l'état de la manche en cours, heure du dernier mot trouvé `lastFoundAt`) ; personne si aucun joueur n'a tout trouvé.
+     - 🫣 Cache-cache (manche publiée dans la semaine) : « Kévina trouvée jeudi en 23 essais » (`state.trouve`), sinon « Kévina n'a pas encore été trouvée ».
+     - 🔥 Records du mois des duels établis dans la semaine et toujours en place (liste `jeux/services/recordsDuels.js`, partagée avec `/mini-jeux`), séries de moins de 3 victoires exclues (`SEUIL_SERIE`) et records en points (Blackjack, Gobelet) exclus la première semaine du mois (mois commencé depuis moins de 7 jours au moment du récap) : les records repartent de zéro le 1er.
+     - 🐉 Légendaires du Pokédex, regroupés par joueur : « Chloé (Mewtwo, Électhor) ».
+     - 🛂 Passeports devenus complets dans la semaine (registre `hebdo:<semaine>:passeports`, pseudo demandé à Discord).
+  4. « Viens jouer dans #mini-jeux (rôle MINI-JEUX dans Salons et rôles). » : mention du salon `DISCORD_CHANNEL_JEUX_PUBLIC` (`<#id>`) et lien natif `<id:customize>`.
+- **Semaine calme** : moins de 3 joueurs (`MIN_JOUEURS`), rien n'est posté.
+- **Données** :
+  - joueurs, manches et victoires : registre de la semaine du passeport (`lireHebdo()`, voir `jeux/docs/passeport-boss.md`), plus les collectionneurs du Pokédex (`pokedex:joueurs:<jour>`) ;
+  - Pokédex : jours de jeu de la publication du jour et des 6 précédents, seulement si le Pokédex a publié dans la semaine (`pokedex:evenements:<jour>`, type `legendaire`).
+  - Une manche compte pour la semaine de la première interaction du joueur avec elle dans le mois ; un joueur qui n'a que perdu ses duels n'est pas compté.
+- **Nouveautés** : annoncées une seule fois, au premier récap publié dans les 30 jours suivant le lancement. Nouveaux mini-jeux des paires : automatiques (`REMPLACEMENTS` de `refonte.js`, s'ils sont dans `REFONTE_PRETS`, datés du 1er de leur saison). Autres lancements (jeu quotidien, duel, jeu spécial) : **ajouter une entrée à `NOUVEAUTES`** (`cle`, `date` du lancement, `texte`) dans le même changement que le lancement.
+- **Redis** (écrit seulement après une publication `--public`) : `recapsemaine:derniere` (semaine du dernier récap publié, anti-doublon sauf `--force`), `recapsemaine:nouveautes` (SET des clés de nouveautés annoncées).
+- **Variables** : `DISCORD_CHANNEL_GENERAL` (salon général, `--public`), `DISCORD_CHANNEL_JEUX_TEST` (sinon), `DISCORD_CHANNEL_JEUX_PUBLIC` (lien du message) ; secrets GitHub du workflow : ceux de Cache-cache plus `DISCORD_CHANNEL_GENERAL`. Le bot des jeux doit pouvoir écrire et joindre des liens dans le salon général.
+- **Scripts** : `recapsemaine:test` (salon de test, `--force`), `recapsemaine:test:dry`, `recapsemaine:public` (cron), `recapsemaine:public:dry` (aperçu console, sans écrire ni poster).
 
 ### Scripts npm (convention)
 

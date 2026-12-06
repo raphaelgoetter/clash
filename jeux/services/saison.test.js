@@ -12,6 +12,8 @@ import {
   formatUtcTimeAsParis,
   recordDuMois,
   serieDuMois,
+  debutSemaine,
+  semaineDe,
 } from "./saison.js";
 
 console.log("Running saison tests...");
@@ -78,3 +80,12 @@ assert.deepStrictEqual(serieDuMois({ serie: 4, mois: 139 }, new Date("2026-12-05
 assert.deepStrictEqual(serieDuMois({ serie: 4, mois: 138 }, new Date("2026-12-05T12:00:00Z")), { serie: 0 });
 assert.deepStrictEqual(serieDuMois({ serie: 4 }, new Date("2026-12-05T12:00:00Z")), { serie: 0 }, "série sans mois");
 console.log("✓ séries du mois");
+
+// Semaine : du lundi minuit (Paris) au dimanche soir.
+assert.strictEqual(semaineDe(new Date("2026-12-06T18:14:00Z")), "2026-11-30", "dimanche soir : semaine du lundi 30/11");
+assert.strictEqual(semaineDe(new Date("2026-11-30T00:30:00Z")), "2026-11-30", "lundi 1h30 à Paris");
+assert.strictEqual(semaineDe(new Date("2026-11-29T22:59:00Z")), "2026-11-23", "dimanche 23h59 à Paris");
+assert.strictEqual(debutSemaine(new Date("2026-12-06T18:14:00Z")).toISOString(), "2026-11-29T23:00:00.000Z", "lundi minuit en hiver");
+assert.strictEqual(debutSemaine(new Date("2026-07-12T18:14:00Z")).toISOString(), "2026-07-05T22:00:00.000Z", "lundi minuit en été");
+assert.strictEqual(semaineDe(new Date("2027-01-03T18:00:00Z")), "2026-12-28", "à cheval sur l'année");
+console.log("✓ semaines");

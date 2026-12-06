@@ -166,6 +166,11 @@ export async function compteurJour(espace, jour) {
   return Number(await getRedis().scard(cle.joueursDuJour(espace, jour))) || 0;
 }
 
+// Joueurs ayant capturé ce jour-là (récap hebdomadaire du salon général)
+export async function lireJoueursDuJour(espace, jour) {
+  return ((await getRedis().smembers(cle.joueursDuJour(espace, jour))) ?? []).map(String);
+}
+
 // Nouveaux légendaires du jour (événements du récap, toutes sources)
 export async function legendairesDuJour(espace, jour) {
   return (await lireEvenements(espace, jour)).filter((e) => e.type === "legendaire").length;

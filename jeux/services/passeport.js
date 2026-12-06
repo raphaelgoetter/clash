@@ -7,12 +7,15 @@
 // pas celui de la manche : une manche publiée fin novembre et jouée le
 // 2 décembre compte pour décembre.
 //
+// Tient aussi le registre de la semaine (clés `hebdo:*`), lu par le récap
+// hebdomadaire du salon général (recapSemaine.js).
+//
 // Les écritures ne lèvent jamais : un incident Redis ne doit pas casser le
 // jeu qui les appelle.
 // ============================================================
 
 import { Redis } from "@upstash/redis";
-import { seasonIdForDate } from "./saison.js";
+import { seasonIdForDate, semaineDe } from "./saison.js";
 
 // Conservation des registres : la saison, le Boss du mois suivant, et une
 // marge pour les consultations.
@@ -64,6 +67,17 @@ const CHAMP_AMORCE = "_amorce";
 // Compteurs permanents (jamais effacés) : discordId → { passeports, boss }.
 const CLE_COMPTEURS = "passeport:compteurs";
 
+// Registre de la semaine (lundi-dimanche, heure de Paris, `semaineDe()`),
+// pour le récap hebdomadaire. Manches jouées : `<discordId>|<jeu>:<gameId>`
+// (les joueurs s'en déduisent) ; joueurs des jeux spéciaux et vainqueurs de
+// duels à part ; nombre de victoires en duel.
+const TTL_HEBDO_SECONDES = 21 * 24 * 3600;
+const cleHebdoManches = (semaine) => `hebdo:${semaine}:manches`;
+const cleHebdoJoueurs = (semaine) => `hebdo:${semaine}:joueurs`;
+const cleHebdoVictoires = (semaine) => `hebdo:${semaine}:victoires`;
+// Joueurs dont le passeport est devenu complet dans la semaine.
+const cleHebdoPasseports = (semaine) => `hebdo:${semaine}:passeports`;
+
 let _redis = null;
 function getRedis() {
   if (!_redis) {
@@ -90,7 +104,14 @@ async function verifierComplet(seasonId, discordId, now) {
   const redis = getRedis();
   if ((await redis.hget(cleComplets(seasonId), discordId)) != null) return;
   if (!(await lirePasseport(discordId, { now, seasonId })).complet) return;
-  await redis.pipeline().hsetnx(cleComplets(seasonId), discordId, "").expire(cleComplets(seasonId), TTL_SECONDES).exec();
+  const hebdo = cleHebdoPasseports(semaineDe(now));
+  await redis
+    .pipeline()
+    .hsetnx(cleComplets(seasonId), discordId, "")
+    .expire(cleComplets(seasonId), TTL_SECONDES)
+    .sadd(hebdo, discordId)
+    .expire(hebdo, TTL_HEBDO_SECONDES)
+    .exec();
 }
 
 async function sansErreur(libelle, fn) {
@@ -109,9 +130,16 @@ export async function noterManche(discordId, jeu, gameId, now = new Date()) {
     const seasonId = seasonIdForDate(now);
     const cle = cleManches(seasonId, discordId);
     // Manche déjà notée (cas courant : chaque tentative passe par ici) : une
-    // seule commande.
+    // seule commande. La semaine retenue est donc celle de la première
+    // interaction du mois avec la manche.
     if (Number(await getRedis().sadd(cle, `${jeu}:${gameId}`)) === 0) return;
-    await indexer(getRedis().pipeline().expire(cle, TTL_SECONDES), seasonId, discordId).exec();
+    const hebdo = cleHebdoManches(semaineDe(now));
+    const pipeline = getRedis()
+      .pipeline()
+      .expire(cle, TTL_SECONDES)
+      .sadd(hebdo, `${discordId}|${jeu}:${gameId}`)
+      .expire(hebdo, TTL_HEBDO_SECONDES);
+    await indexer(pipeline, seasonId, discordId).exec();
     await verifierComplet(seasonId, discordId, now);
   });
 }
@@ -122,8 +150,17 @@ export async function noterVictoireDuel(discordId, jeu, mode, now = new Date()) 
   await sansErreur("noterVictoireDuel", async () => {
     const seasonId = seasonIdForDate(now);
     const cle = cleDuels(seasonId, discordId);
+    const semaine = semaineDe(now);
     // Compteurs (non idempotents) : un seul aller-retour.
-    const pipeline = getRedis().pipeline().hincrby(cle, mode, 1).hincrby(cle, `${mode}:${jeu}`, 1).expire(cle, TTL_SECONDES);
+    const pipeline = getRedis()
+      .pipeline()
+      .hincrby(cle, mode, 1)
+      .hincrby(cle, `${mode}:${jeu}`, 1)
+      .expire(cle, TTL_SECONDES)
+      .incr(cleHebdoVictoires(semaine))
+      .expire(cleHebdoVictoires(semaine), TTL_HEBDO_SECONDES)
+      .sadd(cleHebdoJoueurs(semaine), discordId)
+      .expire(cleHebdoJoueurs(semaine), TTL_HEBDO_SECONDES);
     await indexer(pipeline, seasonId, discordId).exec();
     await verifierComplet(seasonId, discordId, now);
   });
@@ -135,8 +172,13 @@ export async function noterJeuSpecial(discordId, jeu, now = new Date()) {
   await sansErreur("noterJeuSpecial", async () => {
     const seasonId = seasonIdForDate(now);
     const cleJoueur = cleSpeciauxJoueur(seasonId, discordId);
-    // Jeu déjà noté pour ce joueur (donc aussi pour le mois) : une commande.
-    if (Number(await getRedis().sadd(cleJoueur, jeu)) === 0) return;
+    const hebdo = cleHebdoJoueurs(semaineDe(now));
+    // Un seul aller-retour dans le cas courant (jeu déjà noté pour le mois) :
+    // le joueur est noté pour la semaine à chaque appel, car un jeu spécial
+    // joué tout le mois ne passerait sinon que la première semaine.
+    const [ajoutMois, ajoutSemaine] = await getRedis().pipeline().sadd(cleJoueur, jeu).sadd(hebdo, discordId).exec();
+    if (Number(ajoutSemaine) > 0) await getRedis().expire(hebdo, TTL_HEBDO_SECONDES);
+    if (Number(ajoutMois) === 0) return;
     const pipeline = getRedis()
       .pipeline()
       .expire(cleJoueur, TTL_SECONDES)
@@ -271,6 +313,27 @@ function pairsToObject(flat) {
   const obj = {};
   for (let i = 0; i + 1 < flat.length; i += 2) obj[flat[i]] = flat[i + 1];
   return obj;
+}
+
+/** Registre de la semaine `semaine` (voir semaineDe()) : joueurs distincts
+ * (manches, jeux spéciaux, victoires en duel), manches jouées, victoires en
+ * duel et joueurs dont le passeport est devenu complet. */
+export async function lireHebdo(semaine) {
+  const [manches, joueurs, victoires, passeports] = await getRedis()
+    .pipeline()
+    .smembers(cleHebdoManches(semaine))
+    .smembers(cleHebdoJoueurs(semaine))
+    .get(cleHebdoVictoires(semaine))
+    .smembers(cleHebdoPasseports(semaine))
+    .exec();
+  const ids = new Set((joueurs ?? []).map(String));
+  for (const m of manches ?? []) ids.add(String(m).split("|")[0]);
+  return {
+    joueurs: [...ids],
+    manches: (manches ?? []).length,
+    victoires: Number(victoires) || 0,
+    passeports: (passeports ?? []).map(String),
+  };
 }
 
 /** Compteurs permanents d'un joueur : { passeports, boss }. */

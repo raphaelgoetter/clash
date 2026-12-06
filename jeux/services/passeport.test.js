@@ -1,6 +1,7 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
-import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets, noterJeuSpecial, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
+import { semaineDe } from "./saison.js";
+import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lireHebdo, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets, noterJeuSpecial, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
 
 const base = { manches: [], victoiresKevina: 0, victoiresQuete: 0, quete: QUETES_DU_MOIS[0], speciauxJoueur: [], speciauxMois: [], moisTermine: false };
 const valides = (registre) => calculerTampons({ ...base, ...registre }).map((t) => t.valide);
@@ -108,9 +109,14 @@ if (Redis.isFake) {
   await noterVictoireDuel("21", "quatre", "bot", fevrier);
   assert.strictEqual((await lirePasseportsComplets(141, { now: fevrier })).length, 1); // pas encore de jeu spécial
   await noterJeuSpecial("21", "meow", fevrier);
-  // Manche ou jeu spécial déjà notés : une seule commande, sans pipeline
+  // Manche déjà notée : une seule commande, sans pipeline. Jeu spécial déjà
+  // noté (mois et semaine) : un seul aller-retour, sans EXPIRE.
   assert.strictEqual(await compter("pipeline", () => noterManche("21", "frame", "m0", fevrier)), 0);
-  assert.strictEqual(await compter("pipeline", () => noterJeuSpecial("21", "meow", fevrier)), 0);
+  assert.strictEqual(await compter("pipeline", () => noterJeuSpecial("21", "meow", fevrier)), 1);
+  assert.strictEqual(await compter("expire", () => noterJeuSpecial("21", "meow", fevrier)), 0);
+
+  // Passeport devenu complet : noté dans la semaine de l'action
+  assert.deepStrictEqual((await lireHebdo(semaineDe(fevrier))).passeports, ["21"]);
 
   // Clic : l'index seul, aucun passeport relu
   let complets;
@@ -126,6 +132,32 @@ if (Redis.isFake) {
     (await lirePasseportsComplets(141, { now: new Date("2027-03-02T12:00:00Z") })).map((c) => c.pseudo),
     ["displaynone", ""],
   );
+}
+
+// ── Registre de la semaine (lundi-dimanche, heure de Paris) ──
+if (Redis.isFake) {
+  const mardi = new Date("2027-04-06T19:00:00Z");
+  const samedi = new Date("2027-04-10T19:00:00Z");
+  const lundiSuivant = new Date("2027-04-12T19:00:00Z");
+  await noterManche("50", "frame", "h001", mardi);
+  await noterManche("50", "frame", "h001", samedi); // même manche : une fois
+  await noterManche("51", "frame", "h001", samedi);
+  await noterManche("51", "concept", "h002", lundiSuivant); // semaine suivante
+  await noterVictoireDuel("52", "quatre", "bot", mardi);
+  await noterVictoireDuel("52", "quatre", "bot", samedi);
+  // Jeu spécial joué toute la semaine suivante : compté aussi cette semaine-là
+  await noterJeuSpecial("53", "coffre", mardi);
+  await noterJeuSpecial("53", "coffre", lundiSuivant);
+
+  const semaine = await lireHebdo("2027-04-05");
+  assert.deepStrictEqual(semaine.joueurs.sort(), ["50", "51", "52", "53"]);
+  assert.strictEqual(semaine.manches, 2);
+  assert.strictEqual(semaine.victoires, 2);
+  assert.deepStrictEqual(semaine.passeports, []);
+  const suivante = await lireHebdo("2027-04-12");
+  assert.deepStrictEqual(suivante.joueurs.sort(), ["51", "53"]);
+  assert.strictEqual(suivante.manches, 1);
+  assert.strictEqual(suivante.victoires, 0);
 }
 
 console.log("passeport.test.js OK");

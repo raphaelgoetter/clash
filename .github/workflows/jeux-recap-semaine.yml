@@ -1,0 +1,42 @@
+name: Récap hebdomadaire des jeux (dimanche)
+
+permissions:
+  contents: read
+
+on:
+  # Dimanche 18:14 UTC (19h14 à Paris en hiver, 20h14 en été) : seul jour
+  # sans mini-jeu. Minute paire distincte des autres jeux (18:02 à 18:12),
+  # jamais l'heure ronde, voir jeux/docs/mini-jeux.md.
+  schedule:
+    - cron: "14 18 * * 0"
+  workflow_dispatch: {}
+
+jobs:
+  post-recap-semaine:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      # Bot des jeux (jeux/env.js) : vides tant que les secrets n'existent pas.
+      DISCORD_JEUX_TOKEN: ${{ secrets.DISCORD_JEUX_TOKEN }}
+      DISCORD_JEUX_APP_ID: ${{ secrets.DISCORD_JEUX_APP_ID }}
+      DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+      # Salon général (publication) et salon des mini-jeux (lien du message).
+      DISCORD_CHANNEL_GENERAL: ${{ secrets.DISCORD_CHANNEL_GENERAL }}
+      DISCORD_CHANNEL_JEUX_PUBLIC: ${{ secrets.DISCORD_CHANNEL_JEUX_PUBLIC }}
+      KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
+      KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Post récap hebdomadaire (salon général)
+        run: npm run recapsemaine:public

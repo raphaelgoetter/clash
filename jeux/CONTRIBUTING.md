@@ -66,7 +66,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 
 | Fichier | Contenu |
 | ------- | ------- |
-| [`docs/mini-jeux.md`](docs/mini-jeux.md) | Mini-jeux hebdomadaires : fonctionnement commun (groupes, alternance, saison, Redis, images, récap), puis une section par jeu |
+| [`docs/mini-jeux.md`](docs/mini-jeux.md) | Mini-jeux hebdomadaires : fonctionnement commun (groupes, alternance, saison, Redis, images, récap de fin de saison, récap hebdomadaire du salon général), puis une section par jeu |
 | [`docs/jeux-speciaux.md`](docs/jeux-speciaux.md) | Jeux spéciaux : fonctionnement commun, crons GitHub Actions, une section par jeu, Pokédex (jeu quotidien) |
 | [`docs/duels.md`](docs/duels.md) | Duels à la demande : fonctionnement commun, faces de dé, cartes de Punto, une section par duel |
 | [`docs/passeport-boss.md`](docs/passeport-boss.md) | Passeport mensuel et Boss de fin de saison |

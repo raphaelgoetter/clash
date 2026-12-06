@@ -27,15 +27,7 @@ import * as intrusSvc from "../../services/intrus.js";
 import * as sekoidonSvc from "../../services/sekoidon.js";
 import * as conceptSvc from "../../services/concept.js";
 import * as synopsisSvc from "../../services/synopsis.js";
-import * as blackjackDuelSvc from "../../services/blackjackDuel.js";
-import * as gobeletDuelSvc from "../../services/gobeletDuel.js";
-import * as grilleDuelSvc from "../../services/grilleDuel.js";
-import * as quatreDuelSvc from "../../services/quatreDuel.js";
-import * as puntoDuelSvc from "../../services/puntoDuel.js";
-import * as friseDuelSvc from "../../services/friseDuel.js";
-import * as potatoDuelSvc from "../../services/potatoDuel.js";
-import * as bacDuelSvc from "../../services/bacDuel.js";
-import * as penduDuelSvc from "../../services/penduDuel.js";
+import { lireRecordsDuels } from "../../services/recordsDuels.js";
 import {
   getCurrentSeasonId as getAveugleSeasonId,
   getActiveBlindGame,
@@ -141,23 +133,9 @@ import { boutonLancer } from "./boss.js";
 const MINIJEUX_COLOR = 0x5865f2;
 
 // Duels à la demande (voir « Duels à la demande » dans jeux/docs/duels.md),
-// affichés par /mini-jeux avec le record contre Kévina (ou solo) et son
-// détenteur, une ligne par format (5 et 10 manches) ou difficulté (Petit Bac). `precision` : mode affiché entre parenthèses après « Record ».
-// À tenir à jour à chaque ajout ou archivage.
-const DUEL_COMMANDS = [
-  { commande: "/blackjack", precision: "5 manches", record: () => blackjackDuelSvc.lireHighScore(5) },
-  { commande: "/blackjack", precision: "10 manches", record: () => blackjackDuelSvc.lireHighScore(10) },
-  { commande: "/gobelet", precision: "5 manches", record: () => gobeletDuelSvc.lireHighScore(5) },
-  { commande: "/gobelet", precision: "10 manches", record: () => gobeletDuelSvc.lireHighScore(10) },
-  { commande: "/bang", record: () => grilleDuelSvc.lireRecord("bot") },
-  { commande: "/quatre", record: () => quatreDuelSvc.lireRecord("bot") },
-  { commande: "/punto", record: () => puntoDuelSvc.lireRecord("bot") },
-  { commande: "/frise", record: () => friseDuelSvc.lireRecord("bot") },
-  { commande: "/potato", record: () => potatoDuelSvc.lireRecord("bot") },
-  { commande: "/bac", precision: "normal", record: () => bacDuelSvc.lireRecord("bot", "normal") },
-  { commande: "/bac", precision: "difficile", record: () => bacDuelSvc.lireRecord("bot", "difficile") },
-  { commande: "/pendu", record: () => penduDuelSvc.lireRecord("solo") },
-];
+// affichés par /mini-jeux avec le record du mois contre Kévina (ou solo) et
+// son détenteur, une ligne par format ou difficulté (liste :
+// services/recordsDuels.js).
 
 // Valeur d'un record : points (high score) ou plus longue série de victoires.
 function valeurRecord(r) {
@@ -167,14 +145,10 @@ function valeurRecord(r) {
 }
 
 async function buildDuelsBlock() {
-  const lignes = await Promise.all(
-    DUEL_COMMANDS.map(async ({ commande, precision, record }) => {
-      // Un record illisible ne doit pas casser l'embed /mini-jeux.
-      const r = await record().catch(() => null);
-      const libelle = ["Record du mois", valeurRecord(r), precision && `(${precision})`].filter(Boolean).join(" ");
-      return `- \`${commande}\` · ${libelle} : ${r?.username ?? "aucun"}`;
-    }),
-  );
+  const lignes = (await lireRecordsDuels()).map(({ commande, precision, record: r }) => {
+    const libelle = ["Record du mois", valeurRecord(r), precision && `(${precision})`].filter(Boolean).join(" ");
+    return `- \`${commande}\` · ${libelle} : ${r?.username ?? "aucun"}`;
+  });
   return `## Les mini-jeux Duels de Kévina:\n${lignes.join("\n")}`;
 }
 const BAR_SEGMENTS = 7;

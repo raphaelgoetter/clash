@@ -63,14 +63,34 @@ export function formatUtcTimeAsParis(h, m = 0, now = new Date()) {
   return `${paris.getUTCHours()}h${String(paris.getUTCMinutes()).padStart(2, "0")}`;
 }
 
-// Instant UTC du 1er du mois à minuit, heure de Paris (moisIndex peut
-// déborder : 12 = janvier de l'année suivante).
-function debutDuMois(annee, moisIndex) {
-  const guess = Date.UTC(annee, moisIndex, 1);
+// Instant UTC d'un jour à minuit, heure de Paris (moisIndex et jour peuvent
+// déborder : moisIndex 12 = janvier de l'année suivante, jour 0 = veille du 1er).
+function debutDuJour(annee, moisIndex, jour) {
+  const guess = Date.UTC(annee, moisIndex, jour);
   const p = parisParts(new Date(guess));
   const decalage =
     Date.UTC(p.annee, p.moisIndex, p.jour, p.heure, p.minute, p.seconde) - guess;
   return new Date(guess - decalage);
+}
+
+// Instant UTC du 1er du mois à minuit, heure de Paris.
+function debutDuMois(annee, moisIndex) {
+  return debutDuJour(annee, moisIndex, 1);
+}
+
+/** Lundi à minuit (heure de Paris) de la semaine contenant `date`. */
+export function debutSemaine(date = new Date()) {
+  const { annee, moisIndex, jour } = parisParts(date);
+  // Jour de la semaine de la date de Paris : 0 = dimanche … 6 = samedi
+  const jourSemaine = new Date(Date.UTC(annee, moisIndex, jour)).getUTCDay();
+  return debutDuJour(annee, moisIndex, jour - ((jourSemaine + 6) % 7));
+}
+
+/** Identifiant de la semaine contenant `date` : date de son lundi à Paris
+ * (« 2026-12-07 »). */
+export function semaineDe(date = new Date()) {
+  const { annee, moisIndex, jour } = parisParts(debutSemaine(date));
+  return `${annee}-${String(moisIndex + 1).padStart(2, "0")}-${String(jour).padStart(2, "0")}`;
 }
 
 /** Identifiant de la saison (mois calendaire, heure de Paris) contenant `date`. */
