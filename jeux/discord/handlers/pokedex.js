@@ -18,6 +18,8 @@ import {
   lireEvenements,
   compteurJour,
   reserverMajCompteur,
+  lireCompteurAffiche,
+  noterCompteurAffiche,
   actionCapturer,
   actionChance,
   actionTransformer,
@@ -105,7 +107,7 @@ async function classementActifs(espace) {
   const actifs = await lireJoueursActifs(espace);
   const entrees = actifs.map(({ discordId, joueur }) => {
     const b = bilan(joueur, index);
-    return { discordId, username: joueur.n || "Dresseur", total: b.total, legendaires: b.parRarete.legendaire.a, joueur };
+    return { discordId, username: joueur.n || "Collectionneur", total: b.total, legendaires: b.parRarete.legendaire.a, joueur };
   });
   return classement(entrees);
 }
@@ -119,7 +121,7 @@ export function lignesTop(ranking, limite) {
 
 const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
 
-const footerJour = (joueurs) => ({ text: `🎒 ${pluriel(joueurs, "dresseur")} aujourd'hui` });
+const footerJour = (joueurs) => ({ text: `🎒 ${pluriel(joueurs, "collectionneur")} aujourd'hui` });
 
 // ── Boutons publics ───────────────────────────────────────────────
 
@@ -232,7 +234,7 @@ export async function annoncerVictoire(espace, discordId, joueur) {
   const { index } = await loadPokedex();
   const state = await readState(espace);
   if (!state || state.termine) return false;
-  const termine = { discordId, username: joueur.n || "Dresseur", jour: state.jour, at: new Date().toISOString() };
+  const termine = { discordId, username: joueur.n || "Collectionneur", jour: state.jour, at: new Date().toISOString() };
   await writeState(espace, { ...state, termine });
   try {
     await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(state.embeds ?? [], [])) });
@@ -294,15 +296,20 @@ async function etatJouable(webhookUrl, espace) {
 }
 
 // Compteur du message public (pied), lu par SCARD. Un PATCH toutes les
-// 30 s au plus par jour ; `force` (PNJ du cron) ignore le limiteur.
+// 30 s au plus par jour ; `force` (PNJ du cron) ignore le limiteur. Le
+// nombre affiché est noté : un compteur déjà à jour ne consomme pas le
+// limiteur, et une mise à jour sautée est rattrapée à l'interaction
+// suivante (capture, ouverture du panneau, /pokemon).
 export async function majCompteur(espace, state, { force = false } = {}) {
   if (!state?.embeds?.length || !state.messageId || state.termine) return false;
-  if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
   const joueurs = await compteurJour(espace, state.jour);
+  if (!force && joueurs === ((await lireCompteurAffiche(espace, state.jour)) ?? 0)) return false;
+  if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer: footerJour(joueurs) } : e));
   try {
     const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(embeds, state.components ?? [])) });
-    if (!res.ok) console.warn(`[Pokédex] Échec mise à jour du compteur (${res.status}).`);
+    if (res.ok) await noterCompteurAffiche(espace, state.jour, joueurs);
+    else console.warn(`[Pokédex] Échec mise à jour du compteur (${res.status}).`);
   } catch (err) {
     console.warn("[Pokédex] Erreur réseau à la mise à jour du compteur:", err.message);
   }
@@ -377,6 +384,7 @@ export async function handleJouer(webhookUrl, espace, discordId) {
     const state = await etatJouable(webhookUrl, espace);
     if (!state) return;
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId));
+    await majCompteur(espace, state);
   } catch (err) {
     console.error("[Pokédex] Échec Jouer:", err.message);
   }
@@ -575,7 +583,7 @@ export async function handleCollection(webhookUrl, espace, discordId) {
       content: "",
       embeds: [
         {
-          title: `🖼️ Pokédex de ${joueur.n || "Dresseur"} : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
+          title: `🖼️ Pokédex de ${joueur.n || "Collectionneur"} : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
           description: ligneRaretes(b),
           color: POKEDEX_COLOR,
           image: { url: urlCollection(joueur) },
@@ -609,7 +617,7 @@ export async function buildResume(espace) {
   );
   if (enCirculation.length) {
     const [id, n] = enCirculation[0];
-    lignes.push("", `🔎 Le plus rare en circulation : ${nomRarete(index, id)} (${pluriel(n, "dresseur")})`);
+    lignes.push("", `🔎 Le plus rare en circulation : ${nomRarete(index, id)} (${pluriel(n, "collectionneur")})`);
   }
   // Lien vers le salon du message du jour (une mention de salon ne notifie personne)
   if (!state.termine && state.channelId) lignes.push("", `🎒 Pour jouer, rendez-vous dans <#${state.channelId}> !`);
@@ -627,7 +635,13 @@ export async function handleCommande(webhookUrl, espace) {
     await patchOriginal(webhookUrl, await buildResume(espace));
   } catch (err) {
     console.error("[Pokédex] Échec /pokemon:", err.message);
-    await patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
+    return patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
+  }
+  // Rattrapage du compteur public, sans effet sur la réponse déjà envoyée
+  try {
+    await majCompteur(espace, await readState(espace));
+  } catch (err) {
+    console.warn("[Pokédex] Rattrapage du compteur:", err.message);
   }
 }
 

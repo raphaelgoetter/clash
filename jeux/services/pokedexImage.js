@@ -145,7 +145,7 @@ export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planc
   const aMew = possedes[ID_SPECIAL - 1];
 
   let s = texte(28, 76, "Pokédex", { taille: 64, ancre: "start" });
-  s += texte(28, 130, `${tronquer(nom || "Dresseur", 22)} · ${total}/${NB_A_COLLECTIONNER}`, { taille: 44, couleur: total === NB_A_COLLECTIONNER ? ROSE : GRIS_TEXTE, ancre: "start" });
+  s += texte(28, 130, `${tronquer(nom || "Collectionneur", 22)} · ${total}/${NB_A_COLLECTIONNER}`, { taille: 44, couleur: total === NB_A_COLLECTIONNER ? ROSE : GRIS_TEXTE, ancre: "start" });
   // Raretés : pastille de couleur et compte
   RARETES.forEach((r, i) => {
     const ids = Object.keys(raretes).filter((id) => raretes[id] === r).map(Number);

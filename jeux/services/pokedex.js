@@ -88,6 +88,8 @@ const cle = {
   evenements: (e, jour) => `${prefixe(e)}:evenements:${jour}`,
   verrou: (e, id) => `${prefixe(e)}:verrou:${id}`,
   majCompteur: (e, jour) => `${prefixe(e)}:maj_compteur:${jour}`,
+  // Dernier nombre de joueurs affiché dans le pied du message public
+  compteurAffiche: (e, jour) => `${prefixe(e)}:compteur_affiche:${jour}`,
   gagnant: (e) => `${prefixe(e)}:gagnant`,
 };
 
@@ -162,6 +164,16 @@ export async function lireJoueursActifs(espace) {
 
 export async function compteurJour(espace, jour) {
   return Number(await getRedis().scard(cle.joueursDuJour(espace, jour))) || 0;
+}
+
+// Nombre affiché dans le pied (null si jamais noté)
+export async function lireCompteurAffiche(espace, jour) {
+  const v = await getRedis().get(cle.compteurAffiche(espace, jour));
+  return v === null || v === undefined ? null : Number(v);
+}
+
+export async function noterCompteurAffiche(espace, jour, joueurs) {
+  await getRedis().set(cle.compteurAffiche(espace, jour), String(joueurs), { ex: TTL_JOUR_SECONDES });
 }
 
 // true au plus une fois toutes les MAJ_COMPTEUR_SECONDES par jour (SET NX EX)
