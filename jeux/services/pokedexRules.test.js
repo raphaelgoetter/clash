@@ -24,8 +24,13 @@ import {
   tenterChance,
   tirerManquant,
   chanceDisponible,
+  BADGES,
+  badgesObtenus,
+  compterDetenteurs,
+  plusRares,
+  plusEnDouble,
 } from "./pokedexRules.js";
-import { decodeCartes, encodeCartes, decodeCollection, encodeCollection } from "./pokedexImage.js";
+import { decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg } from "./pokedexImage.js";
 
 const { config, pokemons } = JSON.parse(fs.readFileSync(new URL("../data/pokedex/pokedex.json", import.meta.url), "utf8"));
 const index = indexer(pokemons);
@@ -161,6 +166,53 @@ test("encodages des images : collection et cartes, aller-retour et refus", () =>
   assert.deepEqual(decodeCartes(encodeCartes(cartes)), cartes);
   assert.equal(decodeCartes("0n"), null);
   assert.equal(decodeCartes("1n-2n-3n-4n-5n-6n"), null);
+});
+
+test("vitrine : badges déduits de la collection, dans l'ordre d'affichage", () => {
+  const j = nouveauJoueur("Sacha");
+  assert.deepEqual(badgesObtenus(bilan(j, index)), []);
+  for (const id of index.parRarete.commun) j.c[id - 1] = 1;
+  j.c[index.parRarete.legendaire[0] - 1] = 1;
+  assert.deepEqual(badgesObtenus(bilan(j, index)), ["premier_legendaire", "palier_50", "complet_commun"]);
+  for (const r of ["peu_commun", "rare", "legendaire"]) for (const id of index.parRarete[r]) j.c[id - 1] = 1;
+  assert.deepEqual(badgesObtenus(bilan(j, index)), BADGES, "collection complète : tous les badges");
+});
+
+test("vitrine : Mew, puis rareté, puis les moins détenus, puis n°", () => {
+  const [l1, l2] = index.parRarete.legendaire;
+  const [r1, r2] = index.parRarete.rare;
+  const c1 = index.parRarete.commun[0];
+  const j = nouveauJoueur("Sacha");
+  for (const id of [c1, r1, r2, l1, l2, 151]) j.c[id - 1] = 1;
+  // l2 et r2 détenus par un seul joueur, l1 et r1 par trois
+  const autre = nouveauJoueur("Ondine");
+  for (const id of [l1, r1]) autre.c[id - 1] = 1;
+  const detenteurs = compterDetenteurs([j, autre, autre]);
+  assert.equal(detenteurs[l1 - 1], 3);
+  assert.deepEqual(plusRares(j, index, detenteurs), [151, l2, l1, r2, r1]);
+  assert.deepEqual(plusRares(j, index, compterDetenteurs([j])), [151, l1, l2, r1, r2], "à égalité de détenteurs : par n°");
+});
+
+test("vitrine : Pokémon le plus en double, plus petit n° à égalité", () => {
+  const j = nouveauJoueur("Sacha");
+  j.c[0] = 1;
+  assert.equal(plusEnDouble(j), null);
+  j.c[15] = 4;
+  j.c[9] = 4;
+  j.c[3] = 2;
+  assert.deepEqual(plusEnDouble(j), { id: 10, doubles: 3 });
+});
+
+test("vitrine : encodage de l'image, aller-retour, refus et dessin", () => {
+  const vitrine = { ids: [151, 150, 6], badges: ["premier_legendaire", "palier_50", "complet_rare"] };
+  assert.deepEqual(decodeVitrine(encodeVitrine(vitrine)), vitrine);
+  assert.deepEqual(decodeVitrine("25."), { ids: [25], badges: [] });
+  assert.equal(decodeVitrine("0.a"), null);
+  assert.equal(decodeVitrine("1-2-3-4-5-6.a"), null);
+  assert.equal(decodeVitrine("25.z"), null);
+  const svg = buildVitrineSvg({ cartes: [{ id: 6, etat: "neutre", nom: "Dracaufeu", rarete: "rare", dataUrl: "" }], badges: BADGES });
+  assert.ok(svg.includes("Badges") && svg.includes("légendaires") && svg.includes(">140<"));
+  assert.ok(!buildVitrineSvg({ cartes: [{ id: 6, etat: "neutre", nom: "Dracaufeu", rarete: "rare", dataUrl: "" }] }).includes("Badges"), "sans badge : pas de titre");
 });
 
 test("Chance : une fois par jour, une sur `chance_sur`, toujours un Pokémon qui manque", () => {

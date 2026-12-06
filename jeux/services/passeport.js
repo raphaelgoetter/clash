@@ -69,12 +69,12 @@ const CLE_COMPTEURS = "passeport:compteurs";
 
 // Registre de la semaine (lundi-dimanche, heure de Paris, `semaineDe()`),
 // pour le récap hebdomadaire. Manches jouées : `<discordId>|<jeu>:<gameId>`
-// (les joueurs s'en déduisent) ; joueurs des jeux spéciaux et vainqueurs de
-// duels à part ; nombre de victoires en duel.
+// (les joueurs s'en déduisent) ; joueurs des jeux spéciaux et des duels à
+// part ; nombre de duels joués (victoire, défaite ou nul).
 const TTL_HEBDO_SECONDES = 21 * 24 * 3600;
 const cleHebdoManches = (semaine) => `hebdo:${semaine}:manches`;
 const cleHebdoJoueurs = (semaine) => `hebdo:${semaine}:joueurs`;
-const cleHebdoVictoires = (semaine) => `hebdo:${semaine}:victoires`;
+const cleHebdoDuels = (semaine) => `hebdo:${semaine}:duels`;
 // Joueurs dont le passeport est devenu complet dans la semaine.
 const cleHebdoPasseports = (semaine) => `hebdo:${semaine}:passeports`;
 
@@ -150,19 +150,32 @@ export async function noterVictoireDuel(discordId, jeu, mode, now = new Date()) 
   await sansErreur("noterVictoireDuel", async () => {
     const seasonId = seasonIdForDate(now);
     const cle = cleDuels(seasonId, discordId);
-    const semaine = semaineDe(now);
     // Compteurs (non idempotents) : un seul aller-retour.
     const pipeline = getRedis()
       .pipeline()
       .hincrby(cle, mode, 1)
       .hincrby(cle, `${mode}:${jeu}`, 1)
-      .expire(cle, TTL_SECONDES)
-      .incr(cleHebdoVictoires(semaine))
-      .expire(cleHebdoVictoires(semaine), TTL_HEBDO_SECONDES)
-      .sadd(cleHebdoJoueurs(semaine), discordId)
-      .expire(cleHebdoJoueurs(semaine), TTL_HEBDO_SECONDES);
+      .expire(cle, TTL_SECONDES);
     await indexer(pipeline, seasonId, discordId).exec();
     await verifierComplet(seasonId, discordId, now);
+  });
+}
+
+/** Partie de duel terminée (victoire, défaite ou nul, contre Kévina ou en
+ * 1v1), pour le récap hebdomadaire : +1 duel joué, participants comptés
+ * parmi les joueurs de la semaine. À appeler une fois par partie. */
+export async function noterDuelJoue(discordIds, now = new Date()) {
+  const ids = [...new Set(discordIds.filter(Boolean))];
+  if (!ids.length) return;
+  await sansErreur("noterDuelJoue", async () => {
+    const semaine = semaineDe(now);
+    await getRedis()
+      .pipeline()
+      .incr(cleHebdoDuels(semaine))
+      .expire(cleHebdoDuels(semaine), TTL_HEBDO_SECONDES)
+      .sadd(cleHebdoJoueurs(semaine), ...ids)
+      .expire(cleHebdoJoueurs(semaine), TTL_HEBDO_SECONDES)
+      .exec();
   });
 }
 
@@ -316,14 +329,13 @@ function pairsToObject(flat) {
 }
 
 /** Registre de la semaine `semaine` (voir semaineDe()) : joueurs distincts
- * (manches, jeux spéciaux, victoires en duel), manches jouées, victoires en
- * duel et joueurs dont le passeport est devenu complet. */
+ * (manches, jeux spéciaux, duels), manches jouées, duels joués et joueurs dont le passeport est devenu complet. */
 export async function lireHebdo(semaine) {
-  const [manches, joueurs, victoires, passeports] = await getRedis()
+  const [manches, joueurs, duels, passeports] = await getRedis()
     .pipeline()
     .smembers(cleHebdoManches(semaine))
     .smembers(cleHebdoJoueurs(semaine))
-    .get(cleHebdoVictoires(semaine))
+    .get(cleHebdoDuels(semaine))
     .smembers(cleHebdoPasseports(semaine))
     .exec();
   const ids = new Set((joueurs ?? []).map(String));
@@ -331,7 +343,7 @@ export async function lireHebdo(semaine) {
   return {
     joueurs: [...ids],
     manches: (manches ?? []).length,
-    victoires: Number(victoires) || 0,
+    duels: Number(duels) || 0,
     passeports: (passeports ?? []).map(String),
   };
 }

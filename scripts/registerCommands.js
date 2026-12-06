@@ -644,7 +644,7 @@ const commands = [
   },
   {
     name: "pokemon",
-    description: "Pokédex : classement, collectionneurs et légendaires de la partie en cours.",
+    description: "Pokédex : ta vitrine (tes Pokémon les plus rares, tes badges, ton rang).",
   },
   {
     name: "pendu-generator",

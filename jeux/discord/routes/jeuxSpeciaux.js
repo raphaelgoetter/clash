@@ -100,13 +100,13 @@ import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInte
 const pseudoDe = (body) => body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
 
 export async function routeJeuxSpeciaux(body, res) {
-  // ── Pokédex : /pokemon, résumé public. Espace de test si la commande
+  // ── Pokédex : /pokemon, vitrine publique du joueur. Espace de test si la commande
   // est lancée dans le salon de test ──
   if (body.type === 2 && body.data?.name === "pokemon") {
     res.status(200).json({ type: 5 });
     const espace = body.channel_id && body.channel_id === process.env.DISCORD_CHANNEL_JEUX_TEST ? "test" : "public";
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handlePokedexCommande(webhookUrl, espace));
+    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id));
     return;
   }
 

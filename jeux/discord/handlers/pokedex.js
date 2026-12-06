@@ -3,7 +3,7 @@
 // Publication une fois par jour (postPokedex, appelée uniquement par
 // jeux/scripts/postPokedex.js) : récap de la veille, top, marché du jour.
 // Le bouton Jouer ouvre le panneau privé (éphémère) : Capturer, Chance,
-// Transformer, Marché, Collection. `/pokemon` : résumé public de la partie.
+// Transformer, Marché, Collection. `/pokemon` : vitrine publique du joueur.
 // Règles : jeux/docs/jeux-speciaux.md, section « Pokédex ».
 // ============================================================
 
@@ -50,8 +50,12 @@ import {
   ligneDoubles,
   encoderBits,
   encoderDoubles,
+  badgesObtenus,
+  compterDetenteurs,
+  plusRares,
+  plusEnDouble,
 } from "../../services/pokedexRules.js";
-import { encodeCartes, encodeCollection } from "../../services/pokedexImage.js";
+import { encodeCartes, encodeCollection, encodeVitrine } from "../../services/pokedexImage.js";
 import { heureCron } from "../../services/horairesCrons.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -79,6 +83,7 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
 
 const urlCartes = (cartes) => `${URL_JEUX}/api/pokedex/cartes?d=${encodeCartes(cartes)}`;
 const urlPokeballs = `${URL_JEUX}/api/pokedex/pokeballs`;
+const urlVitrine = (vitrine) => `${URL_JEUX}/api/pokedex/vitrine?d=${encodeVitrine(vitrine)}`;
 const urlCollection = (joueur) => `${URL_JEUX}/api/pokedex/collection?d=${encodeCollection({ bits: encoderBits(joueur), doubles: encoderDoubles(joueur), nom: joueur.n })}`;
 
 // ── Textes ────────────────────────────────────────────────────────
@@ -614,32 +619,51 @@ export async function handleCollection(webhookUrl, espace, discordId) {
   }
 }
 
-// ── /pokemon : résumé public de la partie ─────────────────────────
+// ── /pokemon : vitrine publique du joueur ─────────────────────────
 
-export async function buildResume(espace) {
-  const { config, index } = await loadPokedex();
+const rangTexte = (rang) => (rang === 1 ? "1er" : `${rang}e`);
+
+// Vitrine de `discordId` : total, raretés, rang, doubles, puis image des
+// 5 plus rares et des badges obtenus
+export async function buildVitrine(espace, discordId) {
+  const { index } = await loadPokedex();
   const state = await readState(espace);
   if (!state) return messageSeul("Le Pokédex n'a pas encore commencé.");
   const ranking = await classementActifs(espace);
-  const lignes = [`👥 ${pluriel(ranking.length, "collectionneur")}`];
-  // Légendaires attrapés : somme des légendaires possédés par chaque collectionneur
-  lignes.push(`🟡 Nombre de légendaires attrapés : ${ranking.reduce((n, r) => n + r.legendaires, 0)}`);
+  const position = ranking.findIndex((r) => r.discordId === discordId);
+  const salon = !state.termine && state.channelId ? `<#${state.channelId}>` : null;
+  if (position < 0) return messageSeul(salon ? `Tu n'as encore aucun Pokémon : rendez-vous dans ${salon} pour jouer !` : "Tu n'as aucun Pokémon dans cette partie.");
+
+  const { joueur, username } = ranking[position];
+  const b = bilan(joueur, index);
+  const lignes = [ligneRaretes(b), `🏆 ${rangTexte(rangExAequo(ranking, position, memeRang))} sur ${pluriel(ranking.length, "collectionneur")}`];
+  const nbDoubles = RARETES.reduce((n, r) => n + b.parRarete[r].doubles, 0);
+  const top = plusEnDouble(joueur);
+  if (top) lignes.push(`♻️ ${pluriel(nbDoubles, "double")} (${index.nom(top.id)} ×${top.doubles})`);
   if (state.termine) lignes.push("", `🏆 **${state.termine.username}** a complété le Pokédex au jour ${state.termine.jour}.`);
-  if (ranking.length) lignes.push("", `**🏆 Top ${config.top_commande}**`, ...lignesTop(ranking, config.top_commande));
   // Lien vers le salon du message du jour (une mention de salon ne notifie personne)
-  if (!state.termine && state.channelId) lignes.push("", `🎒 Pour jouer, rendez-vous dans <#${state.channelId}> !`);
+  if (salon) lignes.push("", `🎒 Pour jouer, rendez-vous dans ${salon} !`);
+
+  const ids = plusRares(joueur, index, compterDetenteurs(ranking.map((r) => r.joueur)));
   // Pas de bouton Jouer : `/pokemon` est lancée dans le salon des commandes, on joue dans celui des jeux
   const components = [{ type: 1, components: [{ type: 2, style: 2, label: "Ma collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) }] }];
   return {
     content: "",
-    embeds: [{ title: `📕 Pokédex (jour ${state.jour})`, description: lignes.join("\n"), color: POKEDEX_COLOR }],
+    embeds: [
+      {
+        title: `📕 Pokédex de ${username} : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
+        description: lignes.join("\n"),
+        color: POKEDEX_COLOR,
+        image: { url: urlVitrine({ ids, badges: badgesObtenus(b) }) },
+      },
+    ],
     components,
   };
 }
 
-export async function handleCommande(webhookUrl, espace) {
+export async function handleCommande(webhookUrl, espace, discordId) {
   try {
-    await patchOriginal(webhookUrl, await buildResume(espace));
+    await patchOriginal(webhookUrl, await buildVitrine(espace, discordId));
   } catch (err) {
     console.error("[Pokédex] Échec /pokemon:", err.message);
     return patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
@@ -669,7 +693,7 @@ function buildReglesEmbed(config) {
       "",
       "🏆 Le premier à réunir les 150 reçoit Mew et gagne : la partie s'arrête.",
       `⏳ ${config.inactivite_jours} jours sans jouer et ta collection est perdue.`,
-      "`/pokemon` : classement et chiffres de la partie.",
+      "`/pokemon` : ta vitrine (tes plus rares, tes badges, ton rang).",
     ].join("\n"),
     color: POKEDEX_COLOR,
   };

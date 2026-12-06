@@ -5,6 +5,8 @@
 //   pour un double (600 px de large) ;
 // - Poké Balls : les 3 balles numérotées de la Chance (dessin SVG, aucune
 //   image lue) ;
+// - vitrine (/pokemon) : les 5 Pokémon les plus rares du joueur en cartes,
+//   puis ses badges en médaillons dessinés en SVG (600 px de large) ;
 // - collection : grille des 150 Pokémon (possédés en couleur, manquants
 //   en silhouette) et Mew, en paysage (15 × 10, 1 000 px). Deux planches pré-rendues (couleur et
 //   silhouettes, jeux/outils/pokedex/genererCatalogue.mjs) : la planche
@@ -19,7 +21,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
 import { texteAffichable, tronquer } from "@clash/commun/texteImage.js";
-import { INFO_RARETE, RARETES, PLANCHE, NB_POKEMON, NB_A_COLLECTIONNER, ID_SPECIAL, decoderBits, decoderDoubles } from "./pokedexRules.js";
+import { INFO_RARETE, RARETES, PLANCHE, NB_POKEMON, NB_A_COLLECTIONNER, ID_SPECIAL, BADGES, decoderBits, decoderDoubles } from "./pokedexRules.js";
 
 const FONT_FAMILY = "Inter";
 const W = 600;
@@ -61,6 +63,22 @@ export function decodeCartes(param) {
   return cartes;
 }
 
+// Vitrine : n° des cartes (1 à 5) puis badges, une lettre par badge
+// (rang dans BADGES) : `150-144-6.abe`
+const LETTRES_BADGES = "abcdefghijklmnopqrstuvwxyz".slice(0, BADGES.length);
+
+export const encodeVitrine = ({ ids, badges }) =>
+  `${ids.join("-")}.${badges.map((badge) => LETTRES_BADGES[BADGES.indexOf(badge)] ?? "").join("")}`;
+
+export function decodeVitrine(param) {
+  const r = new RegExp(`^(\\d{1,3}(?:-\\d{1,3}){0,4})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
+  if (!r) return null;
+  const ids = r[1].split("-").map(Number);
+  if (ids.some((id) => id < 1 || id > NB_POKEMON)) return null;
+  const badges = BADGES.filter((_, i) => r[2].includes(LETTRES_BADGES[i]));
+  return { ids, badges };
+}
+
 // Collection : possédés (encoderBits), doubles (encoderDoubles) et pseudo
 export const encodeCollection = ({ bits, doubles, nom }) =>
   Buffer.from(JSON.stringify({ b: bits, d: doubles, n: String(nom ?? "").slice(0, 40) })).toString("base64url");
@@ -99,17 +117,17 @@ function texteNom(cx, y, nom, couleur) {
   return texte(cx + 22, y, r[1], { taille: 24, couleur, ancre: "end" }) + symbole;
 }
 
-// `cartes` : [{ id, etat, nom, rarete, dataUrl }]
-export function buildCartesSvg(cartes) {
+// Cartes dessinées à partir de `y0` : { s, bas } (bas de la dernière ligne,
+// écart compris)
+function dessinerCartes(cartes, y0) {
   const lignes = Math.ceil(cartes.length / PAR_LIGNE);
-  const H = 24 + lignes * (CARTE_H + GAP) + 8;
   let s = "";
   cartes.forEach((c, i) => {
     const ligne = Math.floor(i / PAR_LIGNE);
     const dansLigne = Math.min(PAR_LIGNE, cartes.length - ligne * PAR_LIGNE);
     const largeurLigne = dansLigne * CARTE_W + (dansLigne - 1) * GAP;
     const x = (W - largeurLigne) / 2 + (i % PAR_LIGNE) * (CARTE_W + GAP);
-    const y = 24 + ligne * (CARTE_H + GAP);
+    const y = y0 + ligne * (CARTE_H + GAP);
     const couleur = INFO_RARETE[c.rarete]?.couleur ?? BORD;
     const double = c.etat === "double";
     s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="${CASE}" stroke="${double ? BORD : couleur}" stroke-width="${double ? 2 : 4}"/>`;
@@ -120,7 +138,70 @@ export function buildCartesSvg(cartes) {
       s += texte(x + 69, y + 33, "Nouveau", { taille: 24, couleur: FOND });
     }
   });
-  return cadre(H, s);
+  return { s, bas: y0 + lignes * (CARTE_H + GAP) };
+}
+
+// `cartes` : [{ id, etat, nom, rarete, dataUrl }]
+export function buildCartesSvg(cartes) {
+  const { s, bas } = dessinerCartes(cartes, 24);
+  return cadre(bas + 8, s);
+}
+
+// ── Vitrine ───────────────────────────────────────────────────────
+
+// Médaillons : 4 par ligne (150 px), anneau de couleur, symbole au
+// centre, libellé sur deux lignes de 24 px
+const BADGE_COL = 150;
+const BADGE_R = 46;
+const BADGE_H = 2 * BADGE_R + 84;
+const METAUX = { 50: "#d08b4f", 100: "#cfd6e4", 140: "#fbbf24" };
+
+function infoBadge(badge) {
+  if (badge === "premier_legendaire") return { couleur: INFO_RARETE.legendaire.couleur, symbole: "etoile", lignes: ["Premier", "légendaire"] };
+  const palier = /^palier_(\d+)$/.exec(badge);
+  if (palier) return { couleur: METAUX[palier[1]] ?? BLANC, symbole: palier[1], lignes: ["Pokémon", "collectés"] };
+  const r = badge.replace(/^complet_/, "");
+  return { couleur: INFO_RARETE[r].couleur, symbole: "pokeball", lignes: ["Tous les", INFO_RARETE[r].pluriel] };
+}
+
+function etoile(cx, cy, r, couleur) {
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const d = i % 2 ? r * 0.45 : r;
+    return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
+  });
+  return `<polygon points="${points.join(" ")}" fill="${couleur}" stroke="#111" stroke-width="3" stroke-linejoin="round"/>`;
+}
+
+function medaillon(cx, y, badge) {
+  const { couleur, symbole, lignes } = infoBadge(badge);
+  const cy = y + BADGE_R + 4;
+  let s = `<circle cx="${cx}" cy="${cy}" r="${BADGE_R}" fill="${CASE}" stroke="${couleur}" stroke-width="6"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${BADGE_R - 10}" fill="${couleur}" fill-opacity="0.22"/>`;
+  if (symbole === "etoile") s += etoile(cx, cy, 30, couleur);
+  else if (symbole === "pokeball") s += pokeball(cx, cy, 28, couleur);
+  else s += texte(cx, cy + 12, symbole, { taille: symbole.length > 2 ? 32 : 36, couleur });
+  s += texte(cx, cy + BADGE_R + 36, lignes[0], { taille: 24 });
+  s += texte(cx, cy + BADGE_R + 64, lignes[1], { taille: 24, couleur: GRIS_TEXTE });
+  return s;
+}
+
+// `cartes` : comme buildCartesSvg ; `badges` : badges obtenus (BADGES)
+export function buildVitrineSvg({ cartes, badges = [] }) {
+  let { s, bas } = dessinerCartes(cartes, 24);
+  if (badges.length) {
+    s += `<line x1="40" y1="${bas + 8}" x2="${W - 40}" y2="${bas + 8}" stroke="${BORD}" stroke-width="2"/>`;
+    s += texte(W / 2, bas + 56, "Badges", { taille: 32, couleur: GRIS_TEXTE });
+    const y0 = bas + 80;
+    badges.forEach((badge, i) => {
+      const ligne = Math.floor(i / 4);
+      const dansLigne = Math.min(4, badges.length - ligne * 4);
+      const cx = (W - dansLigne * BADGE_COL) / 2 + (i % 4) * BADGE_COL + BADGE_COL / 2;
+      s += medaillon(cx, y0 + ligne * BADGE_H, badge);
+    });
+    bas = y0 + Math.ceil(badges.length / 4) * BADGE_H;
+  }
+  return cadre(bas + 8, s);
 }
 
 // ── Collection ────────────────────────────────────────────────────
@@ -193,12 +274,15 @@ export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planc
 
 const POKEBALL_R = 70;
 
-function pokeball(cx, cy, r = POKEBALL_R) {
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f4f4f4" stroke="#111" stroke-width="8"/>
-  <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="#e3350d" stroke="#111" stroke-width="8"/>
-  <line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#111" stroke-width="12"/>
-  <circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="#f4f4f4" stroke="#111" stroke-width="10"/>
-  <circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="#f4f4f4" stroke="#111" stroke-width="4"/>`;
+// Traits proportionnels au rayon (identiques à r = 70) ; `haut` : couleur
+// de la moitié haute (rouge, ou couleur de rareté pour un badge)
+function pokeball(cx, cy, r = POKEBALL_R, haut = "#e3350d") {
+  const k = r / POKEBALL_R;
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f4f4f4" stroke="#111" stroke-width="${8 * k}"/>
+  <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="${haut}" stroke="#111" stroke-width="${8 * k}"/>
+  <line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#111" stroke-width="${12 * k}"/>
+  <circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="#f4f4f4" stroke="#111" stroke-width="${10 * k}"/>
+  <circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="#f4f4f4" stroke="#111" stroke-width="${4 * k}"/>`;
 }
 
 // `nb` balles numérotées de 1 à `nb`, réparties sur la largeur
@@ -238,6 +322,13 @@ export async function getCartesImage(cartes, index) {
     cartes.map(async (c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: await lireGrand(c.id) })),
   );
   return rendre(buildCartesSvg(pleines));
+}
+
+export async function getVitrineImage({ ids, badges }, index) {
+  const cartes = await Promise.all(
+    ids.map(async (id) => ({ id, etat: "neutre", nom: index.nom(id), rarete: index.rarete(id), dataUrl: await lireGrand(id) })),
+  );
+  return rendre(buildVitrineSvg({ cartes, badges }));
 }
 
 export async function getCollectionImage({ possedes, doubles, nom }, index) {

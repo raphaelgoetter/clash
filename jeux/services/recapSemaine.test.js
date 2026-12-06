@@ -115,11 +115,11 @@ assert.strictEqual(sekoidon.date, "2026-12-31T23:00:00.000Z");
 assert.match(sekoidon.texte, /Curiosités.*Sékoidon/);
 
 // ── construireRecap ──
-assert.strictEqual(construireRecap({ joueurs: MIN_JOUEURS - 1, manches: 5, victoires: 1 }), null, "semaine trop calme");
+assert.strictEqual(construireRecap({ joueurs: MIN_JOUEURS - 1, manches: 5, duels: 1 }), null, "semaine trop calme");
 const texte = construireRecap({
   joueurs: 14,
   manches: 38,
-  victoires: 21,
+  duels: 21,
   nouveautes: [{ texte: "📕 Le **Pokédex** est arrivé !" }],
   rapides,
   cachecache: "🫣 Cache-cache : Kévina trouvée jeudi en 23 essais",
@@ -131,7 +131,7 @@ const texte = construireRecap({
 assert.strictEqual(
   texte,
   [
-    "# 🎲 La semaine des jeux\n**14 joueurs** cette semaine : 38 manches de mini-jeux et 21 victoires en duel.",
+    "# 🎲 La semaine des jeux\n**14 joueurs** cette semaine : 38 participations aux mini-jeux et 21 duels joués.",
     "## 🆕 Nouveauté\n- 📕 Le **Pokédex** est arrivé !",
     [
       "## ✨ Faits marquants",
@@ -146,8 +146,8 @@ assert.strictEqual(
 );
 // Semaine sans fait marquant ni duel : ni section vide ni chiffre à zéro
 assert.strictEqual(
-  construireRecap({ joueurs: 4, manches: 6, victoires: 0, salonJeux: "123" }),
-  "# 🎲 La semaine des jeux\n**4 joueurs** cette semaine : 6 manches de mini-jeux.\n\nViens jouer dans <#123> (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).",
+  construireRecap({ joueurs: 4, manches: 6, duels: 0, salonJeux: "123" }),
+  "# 🎲 La semaine des jeux\n**4 joueurs** cette semaine : 6 participations aux mini-jeux.\n\nViens jouer dans <#123> (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).",
 );
 
 // ── Payload : jamais de ping, illustration de /mini-jeux ──

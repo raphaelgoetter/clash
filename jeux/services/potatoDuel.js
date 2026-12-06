@@ -18,7 +18,7 @@
 // corrompus sinon, voir jeux/docs/mini-jeux.md) : JSON sérialisé/désérialisé nous-mêmes.
 // ============================================================
 
-import { noterVictoireDuel } from "./passeport.js";
+import { noterDuelJoue, noterVictoireDuel } from "./passeport.js";
 import { recordDuMois, seasonIdForDate, serieDuMois } from "./saison.js";
 import fs from "fs/promises";
 import path from "path";
@@ -194,6 +194,7 @@ async function majRecord(mode, discordId, username, serie, now) {
 // Fin d'une partie contre Kévina : { avant, serie, record }.
 async function finSerieSolo(discordId, nom, gagnant, now) {
   if (gagnant === "joueur") await noterVictoireDuel(discordId, "potato", "bot", now);
+  await noterDuelJoue([discordId], now);
   const { serie: avant } = await lireSerie("bot", discordId, now);
   const serie = serieApres(avant, issueDe(gagnant, "joueur"));
   await ecrireSerie("bot", discordId, { serie, enCours: false, mois: seasonIdForDate(now) });
@@ -205,6 +206,7 @@ async function finSerieSolo(discordId, nom, gagnant, now) {
 async function finSeriesPvp(partie, now) {
   const vainqueur = partie.duel.gagnant;
   if (vainqueur !== "nul") await noterVictoireDuel(partie.sieges[vainqueur], "potato", "pvp", now);
+  await noterDuelJoue(Object.values(partie.sieges), now);
   const series = {};
   for (const [siege, id] of Object.entries(partie.sieges)) {
     const { serie: avant } = await lireSerie("pvp", id, now);

@@ -23,7 +23,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { appliquerDelais, creerDuel } from "./penduRules.js";
-import { noterVictoireDuel } from "./passeport.js";
+import { noterDuelJoue, noterVictoireDuel } from "./passeport.js";
 import { recordDuMois, seasonIdForDate, serieDuMois } from "./saison.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -138,6 +138,7 @@ async function finSeries(partie, now) {
   if (partie.mode === "pvp" && vainqueur && vainqueur !== "nul") {
     await noterVictoireDuel(partie.sieges[vainqueur], "pendu", "pvp", now);
   }
+  if (partie.mode === "pvp") await noterDuelJoue(Object.values(partie.sieges), now);
   const series = {};
   for (const [siege, id] of Object.entries(partie.sieges)) {
     const { serie: avant } = await lireSerie(partie.mode, id, now);

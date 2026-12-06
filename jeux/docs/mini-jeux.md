@@ -126,7 +126,7 @@ Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **g�
 
 - **Semaine** : du lundi minuit (heure de Paris, `debutSemaine()`/`semaineDe()` de `saison.js`) jusqu'à la publication.
 - **Message** : un embed, titre `#` puis sections `##`, illustration de `/mini-jeux` (`BLACKJACK_START_IMAGE_URL`), pseudos en texte. **Jamais de ping**, même en public (`allowed_mentions: { parse: [] }`), aucun `content`.
-  1. `# 🎲 La semaine des jeux` : joueurs distincts, manches de mini-jeux jouées, victoires en duel (un chiffre nul n'est pas affiché).
+  1. `# 🎲 La semaine des jeux` : joueurs distincts, participations aux mini-jeux (« N participations aux mini-jeux » = couples joueur × manche du registre), duels joués (« N duels joués » = parties de duel terminées, victoires, défaites et nuls ; un chiffre nul n'est pas affiché).
   2. `## 🆕 Nouveauté(s)`, si une nouveauté est à annoncer (voir plus bas).
   3. `## ✨ Faits marquants`, **une ligne par catégorie**, au plus 3 noms (`MAX_NOMS`) puis « et X autres », catégorie absente sans événement :
      - ⚡ Les plus rapides : premier à trouver chaque manche publiée dans la semaine (heure de réponse `solvedAt` des archives, réponse juste seulement), regroupés par joueur : « Alice (Plat Pays, Concept) » (`NOMS_MINI_JEUX`). Pêle-mêle : premier à trouver **tous** les mots de la manche (`completsPeleMele()` : nombre de mots `totalValidWords` lu dans l'état de la manche en cours, heure du dernier mot trouvé `lastFoundAt`) ; personne si aucun joueur n'a tout trouvé.

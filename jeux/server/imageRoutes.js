@@ -522,6 +522,15 @@ router.get("/api/pokedex/collection", async (req, res) => {
   envoyerImage(res, await getPokedexCollectionImage(collection, index).catch(() => null));
 });
 
+// Vitrine de /pokemon : les plus rares du joueur et ses badges
+router.get("/api/pokedex/vitrine", async (req, res) => {
+  const [{ decodeVitrine, getVitrineImage }, { loadPokedex }] = await Promise.all([pokedexImage(), pokedex()]);
+  const vitrine = decodeVitrine(req.query.d);
+  if (!vitrine) return res.status(404).end();
+  const { index } = await loadPokedex();
+  envoyerImage(res, await getVitrineImage(vitrine, index).catch(() => null));
+});
+
 // Cache-cache : plateau public rendu sans état depuis l'URL (nombre de
 // propositions, record, nombre trouvé une fois la manche gagnée). Rien de
 // secret : le nombre caché n'y figure qu'une fois trouvé.

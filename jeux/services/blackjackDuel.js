@@ -24,7 +24,7 @@
 //   liste les parties, `npm run blackjackduel:reset` les efface toutes.
 // ============================================================
 
-import { noterVictoireDuel } from "./passeport.js";
+import { noterDuelJoue, noterVictoireDuel } from "./passeport.js";
 import { recordDuMois } from "./saison.js";
 import { Redis } from "@upstash/redis";
 import {
@@ -575,6 +575,8 @@ async function resolveManche(gid, state, hands, now = new Date()) {
     if (state.maxPlayers === 2 && premier && second && premier.points > second.points) {
       await noterVictoireDuel(premier.discordId, "blackjack", "pvp", now);
     }
+    // Duel joué (solo compris, contre le Croupier ou Kévina), quel que soit le résultat.
+    await noterDuelJoue(state.players, now);
     return {
       final: true,
       highScore,

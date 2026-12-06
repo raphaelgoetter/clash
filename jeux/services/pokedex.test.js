@@ -15,7 +15,7 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, majCompteur, footerJour, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildResume, enV2 } from "../discord/handlers/pokedex.js";
+import { postPokedex, majCompteur, footerJour, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2 } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
@@ -228,11 +228,14 @@ if (Redis.isFake) {
       const state = await readState("test");
       assert.equal(state.jour, 2);
       assert.equal(state.marche.length, 5);
-      const resume = JSON.stringify(await buildResume("test"));
-      assert.ok(resume.includes("5 collectionneurs"));
-      assert.ok(resume.includes("Top 10"));
-      assert.ok(!resume.includes("pokedex_jouer"), "pas de bouton Jouer dans /pokemon");
-      assert.ok(resume.includes("<#salon-test>"), "renvoi vers le salon des jeux");
+      const vitrine = JSON.stringify(await buildVitrine("test", "pnj-1"));
+      assert.ok(vitrine.includes("Pokédex de Josette"));
+      assert.ok(vitrine.includes("sur 5 collectionneurs"));
+      assert.ok(vitrine.includes("/api/pokedex/vitrine?d="));
+      assert.ok(!vitrine.includes("pokedex_jouer"), "pas de bouton Jouer dans /pokemon");
+      assert.ok(vitrine.includes("<#salon-test>"), "renvoi vers le salon des jeux");
+      const absent = JSON.stringify(await buildVitrine("test", "inconnu"));
+      assert.ok(absent.includes("Tu n'as encore aucun Pokémon") && absent.includes("<#salon-test>"));
       assert.equal(await readState("public"), null);
 
       // Salon public : jamais de PNJ, même demandés

@@ -254,6 +254,56 @@ export function classement(entrees) {
 }
 export const memeRang = (a, b) => a.total === b.total && a.legendaires === b.legendaires;
 
+// ── Vitrine (/pokemon) ────────────────────────────────────────────
+
+// Badges, dans l'ordre d'affichage. Tous se déduisent de la collection
+// actuelle : un Pokémon possédé ne se perd jamais (Transformer et le
+// marché ne prennent que des doubles), donc un badge reste acquis.
+export const BADGES = [
+  "premier_legendaire",
+  ...PALIERS.map((p) => `palier_${p}`),
+  ...RARETES.map((r) => `complet_${r}`),
+];
+
+// Badges obtenus (`b` : bilan()), dans l'ordre de BADGES
+export function badgesObtenus(b) {
+  const obtenus = new Set();
+  if (b.parRarete.legendaire.a > 0) obtenus.add("premier_legendaire");
+  for (const p of PALIERS) if (b.total >= p) obtenus.add(`palier_${p}`);
+  for (const r of RARETES) if (b.parRarete[r].a === b.parRarete[r].n) obtenus.add(`complet_${r}`);
+  return BADGES.filter((badge) => obtenus.has(badge));
+}
+
+// Détenteurs de chaque Pokémon parmi les joueurs : tableau indexé par n° - 1
+export function compterDetenteurs(joueurs) {
+  const compte = Array(NB_POKEMON).fill(0);
+  for (const joueur of joueurs) for (let id = 1; id <= NB_POKEMON; id++) if (possede(joueur, id)) compte[id - 1]++;
+  return compte;
+}
+
+const ORDRE_RARETE = ["special", ...[...RARETES].reverse()];
+
+// Les `n` Pokémon les plus rares du joueur : Mew d'abord, puis par rareté,
+// puis les moins détenus sur le serveur, puis par n°
+export function plusRares(joueur, index, detenteurs, n = 5) {
+  const rang = (id) => ORDRE_RARETE.indexOf(index.rarete(id));
+  return Array.from({ length: NB_POKEMON }, (_, i) => i + 1)
+    .filter((id) => possede(joueur, id))
+    .sort((a, b) => rang(a) - rang(b) || detenteurs[a - 1] - detenteurs[b - 1] || a - b)
+    .slice(0, n);
+}
+
+// Pokémon le plus en double : { id, doubles } (plus petit n° à égalité),
+// ou null sans double
+export function plusEnDouble(joueur) {
+  let meilleur = null;
+  for (let id = 1; id <= NB_A_COLLECTIONNER; id++) {
+    const d = exemplaires(joueur, id) - 1;
+    if (d > 0 && (!meilleur || d > meilleur.doubles)) meilleur = { id, doubles: d };
+  }
+  return meilleur;
+}
+
 // ── Textes courts ─────────────────────────────────────────────────
 
 export const ligneRaretes = (b) => RARETES.map((r) => `${INFO_RARETE[r].emoji} ${b.parRarete[r].a}/${b.parRarete[r].n}`).join(" · ");

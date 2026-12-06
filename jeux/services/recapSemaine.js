@@ -198,9 +198,9 @@ export function ligneCacheCache(state, semaine) {
 
 /** Texte du récap (description d'embed), null si la semaine compte moins de
  * MIN_JOUEURS joueurs. */
-export function construireRecap({ joueurs, manches, victoires, nouveautes = [], rapides = [], cachecache = null, records = [], legendaires = [], passeports = [], salonJeux = null }) {
+export function construireRecap({ joueurs, manches, duels, nouveautes = [], rapides = [], cachecache = null, records = [], legendaires = [], passeports = [], salonJeux = null }) {
   if (joueurs < MIN_JOUEURS) return null;
-  const chiffres = [manches > 0 && pluriel(manches, "manche") + " de mini-jeux", victoires > 0 && `${pluriel(victoires, "victoire")} en duel`].filter(Boolean);
+  const chiffres = [manches > 0 && pluriel(manches, "participation") + " aux mini-jeux", duels > 0 && `${pluriel(duels, "duel")} ${duels > 1 ? "joués" : "joué"}`].filter(Boolean);
   const blocs = [
     `# 🎲 La semaine des jeux\n**${joueurs} joueurs** cette semaine${chiffres.length ? ` : ${chiffres.join(" et ")}` : ""}.`,
   ];
@@ -275,7 +275,7 @@ export async function collecterRecap(now = new Date()) {
     donnees: {
       joueurs: new Set([...hebdo.joueurs, ...pokedex.joueurs]).size,
       manches: hebdo.manches,
-      victoires: hebdo.victoires,
+      duels: hebdo.duels,
       nouveautes,
       rapides: plusRapides(resultats, semaine),
       cachecache: ligneCacheCache(cachecache, semaine),

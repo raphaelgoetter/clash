@@ -1,7 +1,7 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
 import { semaineDe } from "./saison.js";
-import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lireHebdo, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets, noterJeuSpecial, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
+import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lireHebdo, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets, noterJeuSpecial, noterDuelJoue, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
 
 const base = { manches: [], victoiresKevina: 0, victoiresQuete: 0, quete: QUETES_DU_MOIS[0], speciauxJoueur: [], speciauxMois: [], moisTermine: false };
 const valides = (registre) => calculerTampons({ ...base, ...registre }).map((t) => t.valide);
@@ -143,21 +143,23 @@ if (Redis.isFake) {
   await noterManche("50", "frame", "h001", samedi); // même manche : une fois
   await noterManche("51", "frame", "h001", samedi);
   await noterManche("51", "concept", "h002", lundiSuivant); // semaine suivante
+  // Victoire seule : ne compte pas comme duel joué (noterDuelJoue() à part)
   await noterVictoireDuel("52", "quatre", "bot", mardi);
-  await noterVictoireDuel("52", "quatre", "bot", samedi);
+  await noterDuelJoue(["52"], mardi); // défaite contre Kévina
+  await noterDuelJoue(["52", "54"], samedi); // 1v1
   // Jeu spécial joué toute la semaine suivante : compté aussi cette semaine-là
   await noterJeuSpecial("53", "coffre", mardi);
   await noterJeuSpecial("53", "coffre", lundiSuivant);
 
   const semaine = await lireHebdo("2027-04-05");
-  assert.deepStrictEqual(semaine.joueurs.sort(), ["50", "51", "52", "53"]);
+  assert.deepStrictEqual(semaine.joueurs.sort(), ["50", "51", "52", "53", "54"]);
   assert.strictEqual(semaine.manches, 2);
-  assert.strictEqual(semaine.victoires, 2);
+  assert.strictEqual(semaine.duels, 2);
   assert.deepStrictEqual(semaine.passeports, []);
   const suivante = await lireHebdo("2027-04-12");
   assert.deepStrictEqual(suivante.joueurs.sort(), ["51", "53"]);
   assert.strictEqual(suivante.manches, 1);
-  assert.strictEqual(suivante.victoires, 0);
+  assert.strictEqual(suivante.duels, 0);
 }
 
 console.log("passeport.test.js OK");
