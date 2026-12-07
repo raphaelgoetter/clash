@@ -231,7 +231,7 @@ if (Redis.isFake) {
       assert.equal((await lireJoueursActifs("test")).length, 5);
       const texte = JSON.stringify(posts[1].body);
       assert.ok(texte.includes("Pokédex : jour 2"));
-      assert.ok(texte.includes("🏆 Top"));
+      assert.ok(texte.includes("🏆 Classement général"));
       assert.ok(texte.includes("Marché du jour"));
       const state = await readState("test");
       assert.equal(state.jour, 2);

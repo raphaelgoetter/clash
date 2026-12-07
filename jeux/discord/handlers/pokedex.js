@@ -229,7 +229,7 @@ export async function postPokedex(
     const recap = lignesRecap(await lireEvenements(espace, state.jour), index);
     if (recap.length) description.push("**📊 Hier**", ...recap, "");
     const top = lignesTop(await classementActifs(espace), config.top_recap);
-    if (top.length) description.push("**🏆 Top**", ...top, "");
+    if (top.length) description.push("**🏆 Classement général**", ...top, "");
   }
   const legendaire = lignesJourLegendaire(jour, config);
   if (estJourLegendaire(jour, config)) description.push(...legendaire);
