@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pokedexStatus.js
 // État courant du Pokédex sans Discord : jour, marché, gagnant éventuel,
-// classement de tous les collectionneurs (par rareté et doubles).
+// joueurs du jour, détenteurs de légendaires et retardataires.
 //
 // Usage :
 //   node jeux/scripts/pokedexStatus.js           — partie publique
@@ -10,10 +10,10 @@
 import "../env.js";
 
 import { loadPokedex, readState, lireJoueursActifs, estPnj } from "../services/pokedex.js";
-import { bilan, classement, memeRang, ligneRaretes, ligneDoubles, NB_A_COLLECTIONNER } from "../services/pokedexRules.js";
-import { rangExAequo } from "@clash/commun/classement.js";
+import { exemplaires } from "../services/pokedexRules.js";
 
 const espace = process.argv.includes("--test") ? "test" : "public";
+const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
 
 (async () => {
   try {
@@ -23,19 +23,43 @@ const espace = process.argv.includes("--test") ? "test" : "public";
       console.log(`Aucune partie lancée (${espace}).`);
       return;
     }
-    console.log(`[${espace}] Salon ${state.channelId} · message ${state.messageId} · publié le ${state.publishedAt}${state.pause ? " · EN PAUSE" : ""}`);
-    console.log(`Jour ${state.jour} · marché : ${state.marche.map((id) => index.nom(id)).join(", ")}`);
+    const jour = state.jour;
+    console.log(`[${espace}] Jour ${jour}${state.pause ? " · EN PAUSE" : ""} · marché : ${state.marche.map((id) => index.nom(id)).join(", ")}`);
     if (state.termine) console.log(`Partie terminée : ${state.termine.username} (jour ${state.termine.jour}).`);
 
-    const entrees = (await lireJoueursActifs(espace)).map(({ discordId, joueur }) => {
-      const b = bilan(joueur, index);
-      return { discordId, username: `${joueur.n || discordId}${estPnj(discordId) ? " (PNJ)" : ""}`, total: b.total, legendaires: b.parRarete.legendaire.a, b, joueur };
-    });
-    const ranking = classement(entrees);
-    console.log(`\n${ranking.length} collectionneur(s) :`);
-    ranking.forEach((r, i) =>
-      console.log(`${rangExAequo(ranking, i, memeRang)}. ${r.username} : ${r.total}/${NB_A_COLLECTIONNER} · ${ligneRaretes(r.b)} · doubles ${ligneDoubles(r.b)} · dernière capture jour ${r.joueur.j}`),
-    );
+    const joueurs = (await lireJoueursActifs(espace))
+      .map(({ discordId, joueur }) => ({ nom: `${joueur.n || discordId}${estPnj(discordId) ? " (PNJ)" : ""}`, joueur }))
+      .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+
+    // Joueurs ayant capturé aujourd'hui
+    const duJour = joueurs.filter(({ joueur }) => joueur.j === jour).map(({ nom }) => nom);
+    console.log(`\nJoueurs du jour ${jour} (${duJour.length}/${joueurs.length}) : ${liste(duJour)}`);
+
+    // Détenteurs de légendaires (×N pour les doubles)
+    const legendaires = joueurs
+      .map(({ nom, joueur }) => ({
+        nom,
+        ids: index.parRarete.legendaire.filter((id) => exemplaires(joueur, id) > 0),
+        joueur,
+      }))
+      .filter(({ ids }) => ids.length)
+      .sort((a, b) => b.ids.length - a.ids.length);
+    console.log(`\nLégendaires (${legendaires.length}) :`);
+    if (!legendaires.length) console.log("aucun");
+    for (const { nom, ids, joueur } of legendaires) {
+      console.log(`- ${nom} : ${ids.map((id) => `${index.nom(id)}${exemplaires(joueur, id) > 1 ? ` ×${exemplaires(joueur, id)}` : ""}`).join(", ")}`);
+    }
+
+    // Retardataires : ni aujourd'hui ni hier (au moins un jour manqué)
+    const retards = joueurs
+      .filter(({ joueur }) => joueur.j < jour - 1)
+      .map(({ nom, joueur }) => ({ nom, dernier: joueur.j, manques: jour - 1 - joueur.j }))
+      .sort((a, b) => b.manques - a.manques);
+    console.log(`\nRetardataires (${retards.length}) :`);
+    if (!retards.length) console.log("aucun");
+    for (const r of retards) {
+      console.log(`- ${r.nom} : ${r.dernier ? `dernière capture jour ${r.dernier} (${r.manques} jour${r.manques > 1 ? "s" : ""} manqué${r.manques > 1 ? "s" : ""})` : "jamais capturé"}`);
+    }
   } catch (err) {
     console.error("Échec :", err.message);
     process.exit(1);

@@ -1012,7 +1012,7 @@ Hors `--public`, mêmes clés sous `pokedex:test:*`.
 | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `npm run pokedex:test` / `:test:dry`      | Salon de test, clés `pokedex:test:*` (jamais de ping, 5 PNJ) / aperçu console             |
 | `npm run pokedex:public` / `:public:dry`  | Salon public (cron)                                                                       |
-| `npm run pokedex:status` (`-- --test`)    | Jour, marché, gagnant, classement de tous les collectionneurs (raretés, doubles). Sans Discord |
+| `npm run pokedex:status` (`-- --test`)    | Jour, marché, gagnant, joueurs du jour, détenteurs de légendaires, retardataires (au moins un jour manqué). Sans Discord |
 | `npm run pokedex:pause`                   | Arrête les publications publiques sans rien effacer                                       |
 | `npm run pokedex:reset`                   | **Destructif** : efface les clés de test ; `-- --public` efface aussi la partie publique |
 | `npm run pokedex:catalogue` (`-- --images`) | Régénère le catalogue (CSV PokéAPI) ; `--images` : artworks manquants (banque de l'Intrus) et planches |
