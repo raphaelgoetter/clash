@@ -48,6 +48,45 @@ assert.strictEqual(new Set(catalog.map(zoom2.gameIdFor)).size, catalog.length, "
 assert.strictEqual(fs.readdirSync(IMAGES_DIR).length, catalog.length, "aucune image orpheline");
 console.log("✓ catalogue valide");
 
+// Ordre du catalogue : deux logos d'une même famille de domaines sont séparés
+// d'au moins ECART_FAMILLE positions, bouclage compris. Les logos publiés
+// avant cette règle (DEJA_PUBLIES premiers) n'y sont pas soumis entre eux.
+// Tout nouveau domaine doit être rangé dans une famille ci-dessous.
+const ECART_FAMILLE = 4;
+const DEJA_PUBLIES = 4;
+const FAMILLES = {
+  automobile: ["Automobile", "Automobile et motos", "Motos"],
+  jeux: ["Jeux vidéo"],
+  mode: ["Vêtements", "Mode", "Mode et vêtements", "Mode et cosmétiques", "Chaussures", "Horlogerie"],
+  tech: ["Informatique", "Matériel informatique", "Électronique grand public", "Électronique et électroménager", "Technologie", "Système d'exploitation", "Téléphonie", "Télécommunications", "Photographie"],
+  numerique: ["Application", "Application éducative", "Plateforme", "Streaming", "Réseau social"],
+  alimentation: ["Restauration", "Chocolat", "Confiserie", "Boissons", "Agroalimentaire"],
+  ecran: ["Cinéma", "Animation", "Chaîne de télévision"],
+  commerce: ["Magasins", "Produits culturels", "Supermarchés", "Bricolage", "Articles de sport"],
+  sport: ["Ligue sportive", "Compétition sportive"],
+  banque: ["Banque"],
+  aerien: ["Compagnie aérienne"],
+  beaute: ["Cosmétiques", "Hygiène et beauté"],
+  energie: ["Énergie"],
+  consommation: ["Produits de grande consommation"],
+  papeterie: ["Papeterie"],
+  jouets: ["Jouets"],
+};
+const familleDe = (e) => {
+  const f = Object.keys(FAMILLES).find((k) => FAMILLES[k].includes(e.domaine));
+  assert.ok(f, `domaine « ${e.domaine} » (n° ${e.numero}) à ranger dans une famille`);
+  return f;
+};
+catalog.forEach((e, i) => {
+  for (let d = 1; d < ECART_FAMILLE; d++) {
+    const j = (i + d) % catalog.length;
+    if (i < DEJA_PUBLIES && j < DEJA_PUBLIES) continue;
+    const autre = catalog[j];
+    assert.notStrictEqual(familleDe(autre), familleDe(e), `${e.answer} (n° ${e.numero}) et ${autre.answer} (n° ${autre.numero}) trop proches`);
+  }
+});
+console.log("✓ familles de domaines espacées");
+
 // Égalité stricte après normalisation : pas de sous-chaîne.
 const lg = catalog.find((e) => e.answer === "LG");
 assert.strictEqual(zoom2.checkAnswer(lg, "lg electronics"), true);
