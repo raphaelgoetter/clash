@@ -25,6 +25,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 import {
   agirDuel,
   agirPvp,
@@ -273,6 +274,8 @@ const BOUTON_REGLES = {
 };
 
 const boutonsFin = () => [{ type: 1, components: [BOUTON_REGLES] }];
+// Récapitulatif de fin de partie : 🔁 Rejouer (même duel, même adversaire) et Règles
+const boutonsRejouer = (pvp) => [{ type: 1, components: [boutonRejouer("grilleduel", { adversaire: pvp ? "1v1" : "bot" }), BOUTON_REGLES] }];
 
 // 🏳️ : abandon, après confirmation (défaite, la série est perdue)
 const boutonAbandon = (sfx) => ({ type: 2, style: 2, emoji: { name: "🏳️" }, custom_id: `grilleduel_abandon${sfx}` });
@@ -587,7 +590,7 @@ function messageFinalSolo(d, pseudo) {
         color: GRILLE_COLOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(false),
   };
 }
 
@@ -832,7 +835,7 @@ function messageFinal(partie) {
         color: GRILLE_COLOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(true),
   };
 }
 

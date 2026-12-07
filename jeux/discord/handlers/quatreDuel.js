@@ -48,6 +48,7 @@ import {
   MINI_JEUX_ROLE_NAME,
 } from "@clash/commun/discordRoles.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 
 const QUATRE_COLOR = 0x2f6fd6;
 // ④ n'est pas un emoji Discord : symbole de titre seulement
@@ -301,6 +302,8 @@ const BOUTON_REGLES = {
 };
 
 const boutonsFin = () => [{ type: 1, components: [BOUTON_REGLES] }];
+// Récapitulatif de fin de partie : 🔁 Rejouer (même duel, même adversaire) et Règles
+const boutonsRejouer = (pvp) => [{ type: 1, components: [boutonRejouer("quatreduel", { adversaire: pvp ? "1v1" : "bot" }), BOUTON_REGLES] }];
 
 // 🏳️ : abandon, après confirmation (défaite, la série est perdue)
 const boutonAbandon = (sfx) => ({ type: 2, style: 2, emoji: { name: "🏳️" }, custom_id: `quatreduel_abandon${sfx}` });
@@ -564,7 +567,7 @@ function messageFinalSolo(d, pseudo) {
         color: QUATRE_COLOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(false),
   };
 }
 
@@ -804,7 +807,7 @@ function messageFinal(partie) {
         color: QUATRE_COLOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(true),
   };
 }
 

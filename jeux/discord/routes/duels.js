@@ -115,6 +115,7 @@ import {
   handlePenduGeneratorCommand,
 } from "../handlers/penduDuel.js";
 import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInteractions.js";
+import { commandeRejouer } from "../rejouerDuel.js";
 
 // /blackjack et /gobelet : `adversaire:bot|1v1` comme les autres duels ;
 // repli sur l'ancienne option `joueurs:1|2` (bornée à 2) tant que les
@@ -136,6 +137,10 @@ export function lireCoupEtMode(suite) {
 }
 
 export async function routeDuels(body, res) {
+  // 🔁 Rejouer (récapitulatif de fin de duel) : traité comme la commande
+  // slash du duel, avec les options de la partie terminée (rôle compris)
+  body = commandeRejouer(body) ?? body;
+
   // ── /blackjack : lance un duel Blackjack autonome (contre le Croupier ou à
   // 2 joueurs, N manches) — jeu développé en parallèle du jeu spécial, sans lien avec
   // lui. Réservé au rôle MINI-JEUX : le check se fait ici en arrière-plan

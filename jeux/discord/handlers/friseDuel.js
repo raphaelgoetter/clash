@@ -23,6 +23,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 import {
   agirDuel,
   agirPvp,
@@ -264,6 +265,8 @@ const BOUTON_REGLES = {
 };
 
 const boutonsFin = () => [{ type: 1, components: [BOUTON_REGLES] }];
+// Récapitulatif de fin de partie : 🔁 Rejouer (même duel, même adversaire) et Règles
+const boutonsRejouer = (pvp) => [{ type: 1, components: [boutonRejouer("friseduel", { adversaire: pvp ? "1v1" : "bot" }), BOUTON_REGLES] }];
 
 const boutonAbandon = (sfx) => ({ type: 2, style: 2, emoji: { name: "🏳️" }, custom_id: `friseduel_abandon${sfx}` });
 
@@ -552,7 +555,7 @@ function messageFinalSolo(d, pseudo) {
         image: IMAGE_DECOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(false),
   };
 }
 
@@ -786,7 +789,7 @@ function messageFinal(partie) {
         image: IMAGE_DECOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(true),
   };
 }
 

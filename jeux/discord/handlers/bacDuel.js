@@ -24,6 +24,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 import {
   agirDuel,
   agirPvp,
@@ -289,6 +290,10 @@ const BOUTON_REGLES = {
   custom_id: "bacduel_regles",
 };
 const boutonsFin = () => [{ type: 1, components: [BOUTON_REGLES] }];
+// Récapitulatif de fin de partie : 🔁 Rejouer (même adversaire, même difficulté) et Règles
+const boutonsRejouer = (d, pvp) => [
+  { type: 1, components: [boutonRejouer("bacduel", { adversaire: pvp ? "1v1" : "bot", difficulte: d.difficulte ?? "normal" }), BOUTON_REGLES] },
+];
 const boutonAbandon = (sfx) => ({
   type: 2,
   style: 2,
@@ -680,7 +685,7 @@ function ligneContestes(d, nomDe) {
   return l.length ? [`🚩 Contesté${l.length > 1 ? "s" : ""} : ${l.join(", ")}`] : [];
 }
 
-function messageFinal(d, nomDe, series) {
+function messageFinal(d, nomDe, series, { pvp = false } = {}) {
   const faits = [...faitsMarquants(d, nomDe), ...ligneContestes(d, nomDe)];
   return {
     embeds: [
@@ -695,7 +700,7 @@ function messageFinal(d, nomDe, series) {
         color: BAC_COLOR,
       },
     ],
-    components: boutonsFin(),
+    components: boutonsRejouer(d, pvp),
   };
 }
 
@@ -1054,7 +1059,7 @@ function messageFinalPvp(partie) {
           libelleRecord: d.difficulte === "difficile" ? "Record 1v1 (difficile)" : "Record 1v1",
         })
       : [];
-  return messageFinal(d, nomDe, series);
+  return messageFinal(d, nomDe, series, { pvp: true });
 }
 
 // Après un événement : vue de l'auteur (`texte`), vue de l'adversaire si

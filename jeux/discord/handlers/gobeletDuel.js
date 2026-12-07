@@ -15,6 +15,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 import {
   enregistrerMessagePublic,
   startGame,
@@ -229,9 +230,10 @@ function buildJoinComponents(state) {
   ];
 }
 
-// Récapitulatif de fin de partie : seul le bouton Règles reste utile.
-function buildFinalComponents() {
-  return [{ type: 1, components: [REGLES_BUTTON] }];
+// Récapitulatif de fin de partie : 🔁 Rejouer (même format) et Règles
+function buildFinalComponents(state) {
+  const options = { adversaire: state.maxPlayers === 1 ? "bot" : "1v1", manches: state.totalManches };
+  return [{ type: 1, components: [boutonRejouer("gobeletduel", options), REGLES_BUTTON] }];
 }
 
 async function buildPendingLabel(state, hands) {
@@ -713,7 +715,7 @@ async function refreshPublicMessage(gid, manche = null) {
     );
     await postFinalMessage(outcome.state, {
       embeds: [embed],
-      components: buildFinalComponents(),
+      components: buildFinalComponents(outcome.state),
     });
     return outcome;
   }

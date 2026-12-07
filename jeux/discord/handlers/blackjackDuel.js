@@ -14,6 +14,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 import {
   enregistrerMessagePublic,
   startGame,
@@ -227,6 +228,19 @@ function buildJoinComponents(state) {
           emoji: { name: "📖" },
           custom_id: "blackjackduel_regles",
         },
+      ],
+    },
+  ];
+}
+
+// Récapitulatif de fin de partie : 🔁 Rejouer (même format) et Règles
+function buildFinalComponents(state) {
+  return [
+    {
+      type: 1,
+      components: [
+        boutonRejouer("blackjackduel", { adversaire: state.maxPlayers === 1 ? "bot" : "1v1", manches: state.totalManches }),
+        { type: 2, style: 2, label: "Règles", emoji: { name: "📖" }, custom_id: "blackjackduel_regles" },
       ],
     },
   ];
@@ -699,7 +713,7 @@ async function refreshPublicMessage(gid, manche = null) {
 
   if (outcome.final) {
     const embed = await buildFinalEmbed(outcome.state, outcome.ranking, outcome.highScore);
-    await postFinalMessage(outcome.state, { embeds: [embed], components: [] });
+    await postFinalMessage(outcome.state, { embeds: [embed], components: buildFinalComponents(outcome.state) });
     await clearPublicMessage(gid);
     return outcome;
   }

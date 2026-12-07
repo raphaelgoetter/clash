@@ -24,6 +24,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
+import { boutonRejouer } from "../rejouerDuel.js";
 import {
   agir,
   enregistrerMessage,
@@ -234,6 +235,8 @@ const FINS = {
 
 const BOUTON_REGLES = { type: 2, style: 2, label: "Règles", emoji: { name: "📖" }, custom_id: "penduduel_regles" };
 const boutonsFin = () => [{ type: 1, components: [BOUTON_REGLES] }];
+// Récapitulatif de fin de partie : 🔁 Rejouer (même mode) et Règles
+const boutonsRejouer = (solo) => [{ type: 1, components: [boutonRejouer("penduduel", { mode: solo ? "solo" : "1v1" }), BOUTON_REGLES] }];
 const boutonAbandon = (sfx) => ({ type: 2, style: 2, emoji: { name: "🏳️" }, custom_id: `penduduel_abandon${sfx}` });
 
 const boutonsConfirmation = (sfx) => [
@@ -476,7 +479,7 @@ function messagePublic(partie) {
           color: PENDU_COLOR,
         },
       ],
-      components: boutonsFin(),
+      components: boutonsRejouer(solo),
     };
   }
   // Partie en cours : seulement qui joue encore et qui a terminé
