@@ -242,10 +242,11 @@ async function agir(espace, discordId, username, jour, faire) {
   }
 }
 
-// Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau }] }
-export async function actionCapturer(espace, discordId, username, jour, rng = Math.random) {
+// Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau }] }.
+// `collectif` : bonus collectif du jour (`state.collectif.captures`).
+export async function actionCapturer(espace, discordId, username, jour, rng = Math.random, collectif = 0) {
   const r = await agir(espace, discordId, username, jour, (joueur, { config, index }) => {
-    const prises = capturer(joueur, jour, index, config, rng);
+    const prises = capturer(joueur, jour, index, config, rng, collectif);
     if (!prises) return { statut: "deja" };
     return { statut: "ok", prises, nouveaux: prises.filter((p) => p.nouveau).map((p) => p.id) };
   });
@@ -288,13 +289,13 @@ export const estPnj = (discordId) => String(discordId).startsWith("pnj-");
 // Chaque PNJ capture, tente sa Chance, transforme tant qu'il garde un double par rareté,
 // puis prend au marché le Pokémon le plus rare qui lui manque. Jamais sur
 // le salon public. Renvoie les résultats qui ont fini la partie.
-export async function jouerPnj(espace, jour, marche, rng = Math.random) {
+export async function jouerPnj(espace, jour, marche, rng = Math.random, collectif = 0) {
   if (espace !== "test") return [];
   const { config, index } = await loadPokedex();
   const victoires = [];
   for (const [i, nom] of PNJ.entries()) {
     const id = `pnj-${i + 1}`;
-    const resultats = [await actionCapturer(espace, id, nom, jour, rng), await actionChance(espace, id, nom, jour, rng)];
+    const resultats = [await actionCapturer(espace, id, nom, jour, rng, collectif), await actionChance(espace, id, nom, jour, rng)];
     for (const rarete of TRANSFORMABLES) {
       for (let garde = 0; garde < 50; garde++) {
         const joueur = await readJoueur(espace, id);

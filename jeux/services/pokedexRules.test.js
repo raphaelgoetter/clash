@@ -7,6 +7,8 @@ import {
   capturer,
   capturesDuJour,
   capturesDemain,
+  bonusCollectif,
+  prochainPalierCollectif,
   transformer,
   tirerMarche,
   echanger,
@@ -68,6 +70,23 @@ test("série : 3, 4 puis 5 captures ; un jour manqué en retire une", () => {
   assert.equal(nb(6), 4);
   assert.equal(capturesDuJour(j, 9, config), 3);
   assert.equal(capturesDemain(j, 9, config), 4);
+});
+
+test("bonus collectif : +1 à 20 collectionneurs, +2 à 30, hors série", () => {
+  assert.equal(bonusCollectif(19, config), 0);
+  assert.equal(bonusCollectif(20, config), 1);
+  assert.equal(bonusCollectif(29, config), 1);
+  assert.equal(bonusCollectif(30, config), 2);
+  assert.equal(bonusCollectif(50, {}), 0, "sans palier configuré");
+  assert.deepEqual(prochainPalierCollectif(5, config), { seuil: 20, captures: 1 });
+  assert.deepEqual(prochainPalierCollectif(20, config), { seuil: 30, captures: 2 });
+  assert.equal(prochainPalierCollectif(30, config), null);
+  const j = nouveauJoueur();
+  assert.equal(capturesDuJour(j, 1, config, 2), 5);
+  assert.equal(capturer(j, 1, index, config, graine(1), 2).length, 5);
+  // La série ne garde pas le bonus collectif : 4 le lendemain sans bonus
+  assert.equal(capturesDemain(j, 1, config), 4);
+  assert.equal(capturer(j, 2, index, config, graine(2)).length, 4);
 });
 
 test("Transformer : 3 doubles de même rareté, vers un Pokémon manquant, jamais vers légendaire", () => {

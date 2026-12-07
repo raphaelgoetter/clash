@@ -15,14 +15,21 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, majCompteur, footerJour, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2, lignesJourLegendaire } from "../discord/handlers/pokedex.js";
+import { postPokedex, majCompteur, footerJour, ligneCollectif, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2, lignesJourLegendaire } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
-test("pied du jour : légendaires seulement s'il y en a", () => {
+test("pied du jour : légendaires seulement s'il y en a, objectif collectif", () => {
   assert.equal(footerJour(19).text, "🎒 19 collectionneurs aujourd'hui");
   assert.equal(footerJour(19, 1).text, "🎒 19 collectionneurs et 1 légendaire attrapé aujourd'hui");
   assert.equal(footerJour(19, 3).text, "🎒 19 collectionneurs et 3 légendaires attrapés aujourd'hui");
+  const config = { bonus_collectif: [{ seuil: 20, captures: 1 }, { seuil: 30, captures: 2 }] };
+  assert.equal(footerJour(17, 0, config).text, "🎒 17/20 collectionneurs aujourd'hui (+1 capture demain à 20)");
+  assert.equal(footerJour(17, 2, config).text, "🎒 17/20 collectionneurs et 2 légendaires attrapés aujourd'hui (+1 capture demain à 20)");
+  assert.equal(footerJour(23, 0, config).text, "🎒 23/30 collectionneurs aujourd'hui (+1 capture demain, +2 à 30)");
+  assert.equal(footerJour(31, 0, config).text, "🎒 31 collectionneurs aujourd'hui (+2 captures demain)");
+  assert.equal(ligneCollectif({ joueurs: 23, captures: 1 }), "🤝 23 collectionneurs : +1 capture pour tous aujourd'hui !");
+  assert.equal(ligneCollectif({ joueurs: 12, captures: 0 }), null);
 });
 
 test("jour légendaire : annonce la veille et le jour même", () => {
@@ -112,6 +119,8 @@ if (Redis.isFake) {
     assert.equal((await readJoueur("test", "u1")).n, "Sacha");
     assert.equal(await compteurJour("test", 1), 1);
     assert.equal((await actionCapturer("test", "u1", "Sacha", 2)).prises.length, 4);
+    // Bonus collectif : en plus de la série
+    assert.equal((await actionCapturer("test", "u1", "Sacha", 3, Math.random, 2)).prises.length, 7);
     // Rien dans l'espace public
     assert.equal(await readJoueur("public", "u1"), null);
     await resetPokedex("test");
@@ -232,6 +241,11 @@ if (Redis.isFake) {
       const texte = JSON.stringify(posts[1].body);
       assert.ok(texte.includes("Pokédex : jour 2"));
       assert.ok(texte.includes("🏆 Classement général"));
+      // 5 PNJ la veille : sous le premier palier, pas de bonus
+      assert.deepEqual((await readState("test")).collectif, { joueurs: 5, captures: 0 });
+      assert.ok(texte.includes("0/20 collectionneur aujourd'hui (+1 capture demain à 20)"), "objectif dans le pied");
+      const patchs = appels.filter((a) => a.method === "PATCH");
+      assert.ok(JSON.stringify(patchs.at(-1).body).includes("5/20 collectionneurs"), "compteur des PNJ");
       assert.ok(texte.includes("Marché du jour"));
       const state = await readState("test");
       assert.equal(state.jour, 2);
@@ -245,6 +259,13 @@ if (Redis.isFake) {
       const absent = JSON.stringify(await buildVitrine("test", "inconnu"));
       assert.ok(absent.includes("Tu n'as encore aucun Pokémon") && absent.includes("<#salon-test>"));
       assert.equal(await readState("public"), null);
+
+      // 20 collectionneurs au jour 2 : +1 capture pour tous au jour 3, annoncée dans le récap
+      for (let i = 0; i < 15; i++) await actionCapturer("test", `u${i}`, `Dresseur ${i}`, 2);
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      assert.deepEqual((await readState("test")).collectif, { joueurs: 20, captures: 1 });
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("🤝 20 collectionneurs : +1 capture pour tous aujourd'hui !"));
+      assert.equal((await actionCapturer("test", "nouveau", "Pierre", 3, Math.random, (await readState("test")).collectif.captures)).prises.length, 4);
 
       // Salon public : jamais de PNJ, même demandés
       await postPokedex("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });

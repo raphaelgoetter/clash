@@ -13,6 +13,16 @@
     "chance_sur": 3,
     "inactivite_jours": 30,
     "top_recap": 5,
+    "bonus_collectif": [
+      {
+        "seuil": 20,
+        "captures": 1
+      },
+      {
+        "seuil": 30,
+        "captures": 2
+      }
+    ],
     "jour_legendaire": {
       "tous_les": 10,
       "legendaire": 5

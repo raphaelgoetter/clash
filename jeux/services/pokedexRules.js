@@ -69,12 +69,28 @@ export function bonusDuJour(joueur, jour, config) {
   return Math.max(0, Math.min(config.bonus_serie_max, joueur.b - manques));
 }
 
-// Captures disponibles aujourd'hui (0 si déjà faites)
-export const capturesDuJour = (joueur, jour, config) => (joueur.j === jour ? 0 : config.captures_base + bonusDuJour(joueur, jour, config));
+// Captures disponibles aujourd'hui (0 si déjà faites) ; `collectif` : bonus
+// collectif du jour (`bonusCollectif()` des collectionneurs de la veille)
+export const capturesDuJour = (joueur, jour, config, collectif = 0) =>
+  joueur.j === jour ? 0 : config.captures_base + bonusDuJour(joueur, jour, config) + collectif;
 
 // Captures de demain si le joueur revient (après sa capture du jour)
 export const capturesDemain = (joueur, jour, config) =>
   config.captures_base + (joueur.j === jour ? joueur.b : Math.min(config.bonus_serie_max, bonusDuJour(joueur, jour, config) + 1));
+
+// ── Bonus collectif ───────────────────────────────────────────────
+
+// Captures en plus pour tous selon le nombre de collectionneurs de la veille :
+// celles du plus haut palier atteint de `bonus_collectif` ({ seuil, captures })
+export function bonusCollectif(collectionneurs, config) {
+  let captures = 0;
+  for (const p of config.bonus_collectif ?? []) if (collectionneurs >= p.seuil) captures = Math.max(captures, p.captures);
+  return captures;
+}
+
+// Prochain palier non atteint ({ seuil, captures }), ou null
+export const prochainPalierCollectif = (collectionneurs, config) =>
+  [...(config.bonus_collectif ?? [])].sort((a, b) => a.seuil - b.seuil).find((p) => collectionneurs < p.seuil) ?? null;
 
 export function tirerRarete(poids, rng = Math.random) {
   const total = RARETES.reduce((s, r) => s + (poids[r] || 0), 0);
@@ -104,11 +120,12 @@ export function poidsDuJour(jour, config) {
   return { ...config.poids, commun: config.poids.commun - ecart, legendaire: config.jour_legendaire.legendaire };
 }
 
-// Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite
-export function capturer(joueur, jour, index, config, rng = Math.random) {
-  const nb = capturesDuJour(joueur, jour, config);
+// Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite.
+// Le bonus collectif s'ajoute aux captures sans compter dans la série.
+export function capturer(joueur, jour, index, config, rng = Math.random, collectif = 0) {
+  const nb = capturesDuJour(joueur, jour, config, collectif);
   if (!nb) return null;
-  const bonus = nb - config.captures_base;
+  const bonus = nb - config.captures_base - collectif;
   const poids = poidsDuJour(jour, config);
   const prises = [];
   for (let i = 0; i < nb; i++) {

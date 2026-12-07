@@ -40,6 +40,8 @@ import {
   bilan,
   capturesDuJour,
   capturesDemain,
+  bonusCollectif,
+  prochainPalierCollectif,
   chanceDisponible,
   NB_POKEBALLS,
   tirerMarche,
@@ -147,12 +149,28 @@ export function lignesJourLegendaire(jour, config) {
 
 const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
 
-// Pied du message du jour ; les légendaires seulement s'il y en a eu
-export const footerJour = (joueurs, legendaires = 0) => ({
-  text: legendaires
-    ? `🎒 ${pluriel(joueurs, "collectionneur")} et ${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""} aujourd'hui`
-    : `🎒 ${pluriel(joueurs, "collectionneur")} aujourd'hui`,
-});
+// Objectif collectif du pied : « (+1 capture demain à 20) », « (+1 capture
+// demain, +2 à 30) », « (+2 captures demain) » ; vide sans palier configuré
+function objectifCollectif(joueurs, config) {
+  const acquis = bonusCollectif(joueurs, config);
+  const prochain = prochainPalierCollectif(joueurs, config);
+  if (!prochain) return acquis ? ` (+${pluriel(acquis, "capture")} demain)` : "";
+  if (!acquis) return ` (+${pluriel(prochain.captures, "capture")} demain à ${prochain.seuil})`;
+  return ` (+${pluriel(acquis, "capture")} demain, +${prochain.captures} à ${prochain.seuil})`;
+}
+
+// Pied du message du jour : collectionneurs (« 17/20 » face au prochain
+// palier collectif), légendaires seulement s'il y en a eu, objectif collectif
+export const footerJour = (joueurs, legendaires = 0, config = {}) => {
+  const prochain = prochainPalierCollectif(joueurs, config);
+  const compte = prochain ? `${joueurs}/${prochain.seuil} collectionneur${joueurs > 1 ? "s" : ""}` : pluriel(joueurs, "collectionneur");
+  const leg = legendaires ? ` et ${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""}` : "";
+  return { text: `🎒 ${compte}${leg} aujourd'hui${objectifCollectif(joueurs, config)}` };
+};
+
+// Ligne du récap quand le bonus collectif du jour est acquis
+export const ligneCollectif = (collectif) =>
+  collectif?.captures ? `🤝 ${pluriel(collectif.joueurs, "collectionneur")} : +${pluriel(collectif.captures, "capture")} pour tous aujourd'hui !` : null;
 
 // ── Boutons publics ───────────────────────────────────────────────
 
@@ -173,7 +191,7 @@ async function discordFetch(chemin, options = {}) {
 
 export const versV2 = (embeds, components = [], roleId = null) => versV2Commun(embeds, components, roleId, POKEDEX_COLOR);
 
-async function publishAndWriteState(espace, channelId, previousState, { jour, marche, embeds, components, ping }) {
+async function publishAndWriteState(espace, channelId, previousState, { jour, marche, collectif, embeds, components, ping }) {
   if (previousState?.messageId && previousState?.channelId) {
     try {
       const del = await discordFetch(`/channels/${previousState.channelId}/messages/${previousState.messageId}`, { method: "DELETE" });
@@ -187,8 +205,9 @@ async function publishAndWriteState(espace, channelId, previousState, { jour, ma
   if (!res.ok) throw new Error(`Erreur envoi salon Discord (${res.status}): ${await res.text().catch(() => "")}`);
   const message = await res.json();
   // `roleId` : ping du lancement, gardé pour que les éditions du message
-  // (compteur, fin de partie) n'effacent pas la mention et sa notification
-  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, termine: null, embeds, components, roleId };
+  // (compteur, fin de partie) n'effacent pas la mention et sa notification.
+  // `collectif` : { joueurs: collectionneurs de la veille, captures: bonus du jour }
+  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, collectif, termine: null, embeds, components, roleId };
   await writeState(espace, state);
   return { jour, embeds, message, state };
 }
@@ -219,6 +238,9 @@ export async function postPokedex(
 
   const marche = tirerMarche(index, config, rng);
   const jour = state ? state.jour + 1 : 1;
+  // Bonus collectif du jour : selon les collectionneurs de la veille
+  const joueursHier = state ? await compteurJour(espace, state.jour) : 0;
+  const collectif = { joueurs: joueursHier, captures: bonusCollectif(joueursHier, config) };
   const description = [];
   if (!state) {
     description.push(
@@ -226,7 +248,7 @@ export async function postPokedex(
       "Le premier à compléter son Pokédex reçoit Mew et gagne la partie.",
     );
   } else {
-    const recap = lignesRecap(await lireEvenements(espace, state.jour), index);
+    const recap = [ligneCollectif(collectif), ...lignesRecap(await lireEvenements(espace, state.jour), index)].filter(Boolean);
     if (recap.length) description.push("**📊 Hier**", ...recap, "");
     const top = lignesTop(await classementActifs(espace), config.top_recap);
     if (top.length) description.push("**🏆 Classement général**", ...top, "");
@@ -241,15 +263,15 @@ export async function postPokedex(
       description: description.join("\n"),
       color: POKEDEX_COLOR,
       image: { url: urlCartes(marche.map((id) => ({ id, etat: "neutre" }))) },
-      footer: footerJour(0),
+      footer: footerJour(0, 0, config),
     },
   ];
   const components = buildJourComponents(espace);
-  if (dryRun) return { dryRun: true, jour, embeds, components, marche };
+  if (dryRun) return { dryRun: true, jour, embeds, components, marche, collectif };
 
-  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, embeds, components, ping: !state && isPublic && !noPing });
+  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, collectif, embeds, components, ping: !state && isPublic && !noPing });
   if (pnj && !isPublic) {
-    const victoires = await jouerPnj(espace, jour, marche, rng);
+    const victoires = await jouerPnj(espace, jour, marche, rng, collectif.captures);
     if (victoires.length) await annoncerVictoire(espace, victoires[0].discordId, victoires[0].joueur);
     else await majCompteur(espace, await readState(espace), { force: true });
   }
@@ -338,9 +360,9 @@ async function etatJouable(webhookUrl, espace) {
 // suivante (capture, ouverture du panneau, /pokemon).
 export async function majCompteur(espace, state, { force = false } = {}) {
   if (!state?.embeds?.length || !state.messageId || state.termine) return false;
-  const [joueurs, legendaires] = await Promise.all([compteurJour(espace, state.jour), legendairesDuJour(espace, state.jour)]);
-  const footer = footerJour(joueurs, legendaires);
-  if (!force && footer.text === ((await lireCompteurAffiche(espace, state.jour)) ?? footerJour(0).text)) return false;
+  const [joueurs, legendaires, { config }] = await Promise.all([compteurJour(espace, state.jour), legendairesDuJour(espace, state.jour), loadPokedex()]);
+  const footer = footerJour(joueurs, legendaires, config);
+  if (!force && footer.text === ((await lireCompteurAffiche(espace, state.jour)) ?? footerJour(0, 0, config).text)) return false;
   if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer } : e));
   try {
@@ -358,7 +380,7 @@ export async function majCompteur(espace, state, { force = false } = {}) {
 const cust = (action, espace, suite = "") => `pokedex_${action}:${codeEspace(espace)}${suite ? `:${suite}` : ""}`;
 
 function boutonsPanneau(espace, state, joueur, b, config, index) {
-  const nb = capturesDuJour(joueur, state.jour, config);
+  const nb = capturesDuJour(joueur, state.jour, config, state.collectif?.captures ?? 0);
   const actions = [
     { type: 2, style: 3, label: nb ? `Capturer (${nb})` : "Capturé", emoji: { name: "🎯" }, custom_id: cust("capturer", espace), disabled: !nb },
     { type: 2, style: 1, label: "Chance", emoji: { name: "❓" }, custom_id: cust("chance", espace), disabled: !chanceDisponible(joueur, state.jour) },
@@ -395,7 +417,12 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   const manque = ligneManquants(j, index);
   if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
   if (estJourLegendaire(state.jour, config)) texte.push(`🟡 Jour légendaire : ${tauxJourLegendaire(config)} aujourd'hui !`);
-  if (j.j === state.jour) texte.push(`Demain : ${pluriel(capturesDemain(j, state.jour, config), "capture")}.`);
+  if (state.collectif?.captures) texte.push(`🤝 Bonus collectif : +${pluriel(state.collectif.captures, "capture")} aujourd'hui !`);
+  // Demain : série, plus le bonus collectif déjà acquis par les collectionneurs du jour
+  if (j.j === state.jour) {
+    const acquis = bonusCollectif(await compteurJour(espace, state.jour), config);
+    texte.push(`Demain : ${pluriel(capturesDemain(j, state.jour, config) + acquis, "capture")}.`);
+  }
   return {
     content: "",
     embeds: [
@@ -439,7 +466,7 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     const state = await etatJouable(webhookUrl, espace);
     if (!state) return;
     const { config, index } = await loadPokedex();
-    const r = await actionCapturer(espace, discordId, username, state.jour);
+    const r = await actionCapturer(espace, discordId, username, state.jour, Math.random, state.collectif?.captures ?? 0);
     if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
     if (r.statut === "deja") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: ["Tu as déjà capturé aujourd'hui."] }));
     const { avant, apres } = lignesApres(r, config);
@@ -697,6 +724,15 @@ export async function handleCommande(webhookUrl, espace, discordId) {
 
 // ── Règles ────────────────────────────────────────────────────────
 
+// « 🤝 Bonus collectif : à 20 collectionneurs dans la journée, +1 capture
+// pour tous le lendemain (+2 à 30). » ; rien sans palier configuré
+function lignesReglesCollectif(config) {
+  const [premier, ...autres] = [...(config.bonus_collectif ?? [])].sort((x, y) => x.seuil - y.seuil);
+  if (!premier) return [];
+  const suite = autres.length ? ` (${autres.map((p) => `+${p.captures} à ${p.seuil}`).join(", ")})` : "";
+  return [`🤝 **Bonus collectif** : à ${premier.seuil} collectionneurs dans la journée, +${pluriel(premier.captures, "capture")} pour tous le lendemain${suite}.`];
+}
+
 function buildReglesEmbed(config) {
   const { captures_base: base, bonus_serie_max: bonus, transformer_cout: cout } = config;
   return {
@@ -705,6 +741,7 @@ function buildReglesEmbed(config) {
       `Attrape les ${NB_A_COLLECTIONNER} Pokémon de la 1re génération. Chaque matin vers ${heurePublication()}, nouvelles captures et nouveau marché.`,
       "",
       `🎯 **Capturer** : ${base} Pokémon par jour, ${base + 1} si tu as joué la veille, ${base + bonus} dès le 3e jour d'affilée. Chaque jour manqué retire une capture.`,
+      ...lignesReglesCollectif(config),
       `Chances à chaque capture : ${RARETES.map((r) => `${INFO_RARETE[r].emoji} ${INFO_RARETE[r].nom} ${config.poids[r]} %`).join(", ")}.`,
       `🟡 **Jour légendaire** : tous les ${config.jour_legendaire.tous_les} jours, ${tauxJourLegendaire(config)}, à la capture comme à la Chance.`,
       `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${NB_POKEBALLS}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
