@@ -12,6 +12,7 @@ import {
   wasInClanAtDayEnd,
 } from "../../../backend/services/arrivalUtils.js";
 import {
+  PUBLIC_SEASON_OFFSET,
   toPublicSeasonId,
   toPublicWeekId,
 } from "@clash/clash-royale/dateUtils.js";
@@ -1682,9 +1683,10 @@ export async function routeSuiviGdc(body, res, { authorizedPingIds }) {
     };
     const resolved = CLAN_MAP[clanVal] ?? CLAN_MAP["1"];
 
+    // L'option saisie est le numéro public (S89) : retour au seasonId de l'API
     const requestedSeason =
       seasonOpt && !Number.isNaN(parseInt(seasonOpt.value, 10))
-        ? parseInt(seasonOpt.value, 10)
+        ? parseInt(seasonOpt.value, 10) + PUBLIC_SEASON_OFFSET
         : null;
 
     // Réponse différée obligatoire (sinon Discord timeout)
@@ -1755,7 +1757,7 @@ export async function routeSuiviGdc(body, res, { authorizedPingIds }) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              content: `Aucune donnée trouvée pour la saison ${seasonId}.`,
+              content: `Aucune donnée trouvée pour la saison S${toPublicSeasonId(seasonId)}.`,
               flags: 64,
             }),
           });
@@ -1820,7 +1822,7 @@ export async function routeSuiviGdc(body, res, { authorizedPingIds }) {
 
         let description;
         if (players.length === 0) {
-          description = `Aucun joueur n'a joué 100% des decks toutes les semaines de la saison ${seasonId}.`;
+          description = `Aucun joueur n'a joué 100% des decks toutes les semaines de la saison S${toPublicSeasonId(seasonId)}.`;
         } else {
           const MAX_ROWS = 80;
           const rows = players.map((p, idx) => {
@@ -1835,7 +1837,7 @@ export async function routeSuiviGdc(body, res, { authorizedPingIds }) {
         }
 
         const embed = {
-          title: `<:topplayers:1493708397407899648> ${resolved.name} — saison ${seasonId}`,
+          title: `<:topplayers:1493708397407899648> ${resolved.name} (saison S${toPublicSeasonId(seasonId)})`,
           color: 0x5865f2,
           description,
           footer: {

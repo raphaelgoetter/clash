@@ -484,7 +484,7 @@ const commands = [
         type: 4, // INTEGER
         name: "season",
         description:
-          "Numéro de saison (ex: 129). Par défaut, la dernière saison terminée.",
+          "Numéro de saison (ex: 88). Par défaut, la dernière saison terminée.",
         required: false,
       },
     ],
