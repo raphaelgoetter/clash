@@ -179,6 +179,22 @@ if (Redis.isFake) {
     await resetPokedex("test");
   });
 
+  test("compteur : une action édite le pied malgré le limiteur, un rattrapage l'attend (faux Redis)", async () => {
+    await resetPokedex("test");
+    const state = { jour: 1, channelId: "c", messageId: "m", marche: [], termine: null, embeds: [{ title: "T", description: "D" }], components: [] };
+    await avecDiscord(async (appels) => {
+      await actionCapturer("test", "u1", "Sacha", 1);
+      assert.ok(await majCompteur("test", state), "rattrapage (ouverture du panneau) : réserve le limiteur");
+      await actionCapturer("test", "u2", "Ondine", 1);
+      assert.equal(await majCompteur("test", state), false, "rattrapage dans les 30 s : attend");
+      assert.ok(await majCompteur("test", state, { limiter: false }), "capture : édite sans attendre");
+      const patchs = appels.filter((a) => a.method === "PATCH");
+      assert.ok(JSON.stringify(patchs.at(-1).body).includes("2/20 collectionneurs"));
+      assert.equal(await majCompteur("test", state, { limiter: false }), false, "pied déjà à jour : pas de PATCH");
+    });
+    await resetPokedex("test");
+  });
+
   test("victoire : Mew au premier complet, un seul gagnant, événements du récap (faux Redis)", async () => {
     await resetPokedex("test");
     const { Redis: R } = await import("@upstash/redis");

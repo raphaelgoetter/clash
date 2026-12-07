@@ -353,17 +353,20 @@ async function etatJouable(webhookUrl, espace) {
   return state;
 }
 
-// Compteur du message public (pied), lu par SCARD. Un PATCH toutes les
-// 30 s au plus par jour ; `force` (PNJ du cron) ignore le limiteur. Le
-// nombre affiché est noté : un compteur déjà à jour ne consomme pas le
-// limiteur, et une mise à jour sautée est rattrapée à l'interaction
-// suivante (capture, ouverture du panneau, /pokemon).
-export async function majCompteur(espace, state, { force = false } = {}) {
+// Compteur du message public (pied), lu par SCARD. Le nombre affiché est
+// noté : un compteur déjà à jour n'est pas réédité. Après une action qui
+// change le pied (capture, Chance, échange : une fois par jour et par
+// joueur), `limiter: false` édite sans attendre. Les rattrapages (ouverture
+// du panneau, /pokemon) passent par le limiteur : un PATCH toutes les 30 s
+// au plus par jour. ⚠️ Une capture soumise au limiteur serait sautée juste
+// après le rattrapage de l'ouverture du panneau, laissant le pied en retard
+// d'un joueur. `force` (PNJ du cron) réédite même un pied à jour.
+export async function majCompteur(espace, state, { force = false, limiter = true } = {}) {
   if (!state?.embeds?.length || !state.messageId || state.termine) return false;
   const [joueurs, legendaires, { config }] = await Promise.all([compteurJour(espace, state.jour), legendairesDuJour(espace, state.jour), loadPokedex()]);
   const footer = footerJour(joueurs, legendaires, config);
   if (!force && footer.text === ((await lireCompteurAffiche(espace, state.jour)) ?? footerJour(0, 0, config).text)) return false;
-  if (!force && !(await reserverMajCompteur(espace, state.jour))) return false;
+  if (!force && limiter && !(await reserverMajCompteur(espace, state.jour))) return false;
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer } : e));
   try {
     const res = await discordFetch(`/channels/${state.channelId}/messages/${state.messageId}`, { method: "PATCH", body: JSON.stringify(versV2(embeds, state.components ?? [], state.roleId)) });
@@ -479,7 +482,7 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     const cartes = r.prises.map((p) => ({ id: p.id, etat: p.nouveau ? "nouveau" : "double" }));
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
-    else await majCompteur(espace, state);
+    else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Capturer:", err.message);
   }
@@ -532,7 +535,7 @@ export async function handlePokeball(webhookUrl, espace, discordId, username) {
     const lignes = [...avant, "❓ **Félicitations, tu obtiens un nouveau Pokémon !**", `✨ ${nomRarete(index, r.id)}`, ...apres];
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
-    else await majCompteur(espace, state);
+    else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Poké Ball:", err.message);
   }
@@ -635,7 +638,7 @@ export async function handleEchange(webhookUrl, espace, discordId, username, jou
     const lignes = [...avant, `🛒 **Tu donnes ${index.nom(r.donne)}, tu reçois ${nomRarete(index, r.id)} (nouveau !)**`, ...apres];
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
-    else await majCompteur(espace, state);
+    else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Échange:", err.message);
   }
