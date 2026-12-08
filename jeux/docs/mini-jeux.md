@@ -113,7 +113,7 @@ Clés communes (`<p>` = préfixe du jeu) :
 Posté sur le salon public juste avant la manche 1 de la nouvelle saison (jamais en DM) :
 
 - classement final (`computeSeasonRanking`), félicitations au(x) vainqueur(s) avec gestion des ex aequo ;
-- médailles 🥇🥈🥉 uniquement pour un rang non partagé (`findTiedRank`), sinon numéro simple ;
+- médailles 🥇🥈🥉 uniquement pour un rang non partagé (`findTiedRank`), sinon numéro au point échappé (« 2\. », voir `jeux-speciaux.md` : Discord renumérote une liste « 1. ») ;
 - scores à 0 exclus, 20 joueurs max (`SEASON_RECAP_MAX_PLAYERS`, puis « … et X autres joueurs ») ;
 - liste des manches jouées avec leur libellé ;
 - rien n'est posté si personne n'a marqué.

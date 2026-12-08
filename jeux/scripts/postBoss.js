@@ -88,8 +88,16 @@ function embedAnnonce(boss, noms) {
 
 const ISSUE = { victoire: "🏆", nul: "🤝", defaite: "💀" };
 
+// Pseudos actuels sur le serveur : celui de la tentative vient du clic,
+// souvent en MP où Discord ne donne que le nom global (sans surnom)
+async function avecPseudosActuels(classement) {
+  return Promise.all(classement.map(async (t) => ({ ...t, pseudo: await resolveDisplayName(t.discordId, t.pseudo ?? "?") })));
+}
+
+// Point du rang échappé : une liste « 1. » serait renumérotée par Discord
+// (ex aequo effacés)
 function embedClassement(boss, classement, provisoire) {
-  const lignes = classement.map((t) => `${t.rang}. ${ISSUE[t.resultat] ?? "💀"} ${t.pseudo ?? "?"} · ${t.score} pts`);
+  const lignes = classement.map((t) => `${t.rang}\\. ${ISSUE[t.resultat] ?? "💀"} ${t.pseudo} · ${t.score} pts`);
   const vainqueurs = classement.filter((t) => t.resultat === "victoire").length;
   const champion = classement[0]?.resultat === "victoire" ? classement.filter((t) => t.rang === 1) : [];
   return {
@@ -156,7 +164,7 @@ async function clore(seasonId, now) {
     return;
   }
   if (!PUBLIC || DRY_RUN) {
-    await posterSalon(embedClassement(boss, classer(await listerTentatives(seasonId)), true));
+    await posterSalon(embedClassement(boss, await avecPseudosActuels(classer(await listerTentatives(seasonId))), true));
     return;
   }
   const { classement, deja } = await cloturerBoss(seasonId, { now });
@@ -164,7 +172,7 @@ async function clore(seasonId, now) {
     console.log("Clôture déjà faite.");
     return;
   }
-  await posterSalon(embedClassement(boss, classement, false));
+  await posterSalon(embedClassement(boss, await avecPseudosActuels(classement), false));
 }
 
 const now = new Date();

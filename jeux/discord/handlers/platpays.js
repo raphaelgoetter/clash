@@ -145,7 +145,7 @@ function buildSeasonRecapEmbed(seasonRanking, endedSeasonId, newSeasonId, manche
     ...shown.map((entry) => {
       const rank = findTiedRank(shown, entry.discordId, "totalScore");
       const tiedCount = shown.filter((e) => e.totalScore === entry.totalScore).length;
-      const label = tiedCount === 1 && rank <= 3 ? SEASON_RECAP_MEDALS[rank - 1] : `${rank}.`;
+      const label = tiedCount === 1 && rank <= 3 ? SEASON_RECAP_MEDALS[rank - 1] : `${rank}\\.`;
       return `${label} ${entry.pseudo} (${entry.totalScore} pts)`;
     }),
   ];

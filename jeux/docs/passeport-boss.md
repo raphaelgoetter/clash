@@ -69,7 +69,7 @@ Les passeports complets d'une saison (5/5 tampons, calculés à l'ouverture, une
 Déroulé (`postBoss.js`, cron `boss.yml`, chaque jour 7h20 UTC, idempotent) :
 
 1. Du 1er au 7 : ouverture (`ouvrirBoss()`, duel, graine, qualifiés), puis, une seule fois (marqueur `boss:<seasonId>:annonce`), annonce dans le salon public (duel, qualifiés sans ping, clôture) et MP d'invitation à chaque qualifié (bouton « 🐉 Affronter Kévina »). MP fermés : le bouton du passeport sert de secours.
-2. À partir du 8 : clôture et classement public (champion = premier s'il a vaincu Kévina).
+2. À partir du 8 : clôture et classement public (champion = premier s'il a vaincu Kévina ; ex aequo tous champions). Rangs au point échappé (« 1\. », voir `jeux-speciaux.md`) et pseudos actuels sur le serveur (`resolveDisplayName`, repli sur celui de la tentative, pris au clic et donc souvent le nom global Discord en MP).
 
 - Hors `--public`, rien n'est ouvert ni clos : annonce ou classement provisoire postés sur le salon de test, MP seulement aux identifiants passés par `--mp <discordId>` (Boss déjà ouvert). `npm run boss:test[:dry]`, `npm run boss:public[:dry]`.
 - Boutons : `boss_lancer:<seasonId>` (nouveau message : éphémère sur le serveur, normal en MP), `boss_pret:<seasonId>`, `boss_jouer:<seasonId>:<arg>` (édités en place). ⚠️ Seules interactions acceptées **hors serveur** par `jeux/api/discord.js` (clics en MP, sans `guild_id`) : l'accès repose sur la qualification, vérifiée à chaque clic.

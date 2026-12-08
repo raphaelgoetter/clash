@@ -66,7 +66,7 @@ Jeux spéciaux Blackjack et Gobelet seulement (pas leurs duels) : `jeux/services
 ### Classements
 
 - Rangs ex aequo : deux joueurs à égalité partagent le même rang (« 1, 2, 2, 4 ») via `rangExAequo()` (`@clash/commun/classement.js`) ; les récaps utilisent `findTiedRank()`.
-- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, du Pokédex, de Blackjack, Gobelet, Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium) et de Meow (actions cumulées par bande). Départages propres à un jeu : voir sa section.
+- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, du Pokédex, de Blackjack, Gobelet, Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium), de Meow (actions cumulées par bande), des résultats du Boss et des récapitulatifs de fin de saison des mini-jeux. Départages propres à un jeu : voir sa section.
 
 
 ## Crons GitHub Actions (jeux spéciaux)

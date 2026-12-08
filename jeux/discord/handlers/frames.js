@@ -171,7 +171,7 @@ function buildSeasonRecapEmbed(seasonRanking, endedSeasonId, newSeasonId, manche
       const label =
         tiedCount === 1 && rank <= 3
           ? SEASON_RECAP_MEDALS[rank - 1]
-          : `${rank}.`;
+          : `${rank}\\.`;
       return `${label} ${entry.pseudo} (${entry.totalScore} pts)`;
     }),
   ];
