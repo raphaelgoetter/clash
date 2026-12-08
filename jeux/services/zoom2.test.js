@@ -16,11 +16,11 @@ console.log("Running zoom2 tests...");
 
 const IMAGES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "jeux-visuels", "zoom2", "images");
 
-// Barème : -2 par erreur, indice domaine -1, indice image -3, plancher 1.
+// Barème : -1 par erreur, indice domaine -1, indice image -3, plancher 1.
 assert.strictEqual(zoom2.computeScore(0, false), 10);
 assert.strictEqual(zoom2.computeScore(0, false, true), 9);
-assert.strictEqual(zoom2.computeScore(1, true), 5);
-assert.strictEqual(zoom2.computeScore(1, true, true), 4);
+assert.strictEqual(zoom2.computeScore(1, true), 6);
+assert.strictEqual(zoom2.computeScore(1, true, true), 5);
 assert.strictEqual(zoom2.computeScore(9, true, true), 1);
 console.log("✓ barème");
 
@@ -114,13 +114,13 @@ assert.strictEqual((await zoom2.recordDomaineHintUsed("l001", "u1", "u1")).alrea
 assert.strictEqual((await zoom2.recordDomaineHintUsed("l001", "u1", "u1")).alreadyUsed, true);
 await zoom2.recordAttempt("l001", "u1", "u1");
 const { participant, score } = await zoom2.markSolved("l001", "u1", "u1");
-assert.strictEqual(score, 4, "10 - 2 (1 erreur) - 3 (indice image) - 1 (indice domaine)");
+assert.strictEqual(score, 5, "10 - 1 (1 erreur) - 3 (indice image) - 1 (indice domaine)");
 await zoom2.archiveSolve(state, entry, "u1", "u1", score, participant.solvedAt);
 await zoom2.archiveSolve(state, entry, "u1", "u1", score, participant.solvedAt); // double soumission
 const { score: s2, participant: p2 } = await zoom2.markSolved("l001", "u2", "u2");
 await zoom2.archiveSolve(state, entry, "u2", "u2", s2, p2.solvedAt);
 const ranking = await zoom2.computeSeasonRanking(state.seasonId);
-assert.deepStrictEqual(ranking.map((r) => [r.discordId, r.totalScore]), [["u2", 10], ["u1", 4]]);
+assert.deepStrictEqual(ranking.map((r) => [r.discordId, r.totalScore]), [["u2", 10], ["u1", 5]]);
 assert.strictEqual(await zoom2.hasPlayerInteracted("l001", "u1"), true);
 assert.strictEqual(await zoom2.getZoom2RoundLabel("l001"), entry.answer);
 console.log("✓ manche complète");

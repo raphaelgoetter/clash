@@ -15,10 +15,11 @@ console.log("Running zoom tests...");
 
 const IMAGES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "jeux-visuels", "zoom", "images");
 
-// Barème : -2 par erreur, indice -3, plancher 1.
+// Barème : -1 par erreur, indice -3, plancher 1.
 assert.strictEqual(zoom.computeScore(0, false), 10);
-assert.strictEqual(zoom.computeScore(1, true), 5);
+assert.strictEqual(zoom.computeScore(1, true), 6);
 assert.strictEqual(zoom.computeScore(9, true), 1);
+assert.strictEqual(zoom.computeScore(3, false), 7);
 console.log("✓ barème");
 
 // Catalogue : identifiants uniques et opaques, photo JPEG présente,
@@ -77,13 +78,13 @@ assert.strictEqual((await zoom.recordHintUsed(premier.id, "u1", "u1")).alreadyUs
 assert.strictEqual((await zoom.recordHintUsed(premier.id, "u1", "u1")).alreadyUsed, true);
 await zoom.recordAttempt(premier.id, "u1", "u1", false);
 const { participant, score } = await zoom.markSolved(premier.id, "u1", "u1");
-assert.strictEqual(score, 5, "10 - 2 (1 erreur) - 3 (indice)");
+assert.strictEqual(score, 6, "10 - 1 (1 erreur) - 3 (indice)");
 await zoom.archiveSolve(state, entry, "u1", "u1", score, participant.solvedAt);
 await zoom.archiveSolve(state, entry, "u1", "u1", score, participant.solvedAt); // double soumission
 const { score: s2, participant: p2 } = await zoom.markSolved(premier.id, "u2", "u2");
 await zoom.archiveSolve(state, entry, "u2", "u2", s2, p2.solvedAt);
 const ranking = await zoom.computeSeasonRanking(state.seasonId);
-assert.deepStrictEqual(ranking.map((r) => [r.discordId, r.totalScore]), [["u2", 10], ["u1", 5]]);
+assert.deepStrictEqual(ranking.map((r) => [r.discordId, r.totalScore]), [["u2", 10], ["u1", 6]]);
 assert.strictEqual(await zoom.getZoomRoundLabel(premier.id), premier.answer);
 console.log("✓ manche complète");
 

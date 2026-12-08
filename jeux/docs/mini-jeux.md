@@ -338,7 +338,7 @@ Groupe « 🧐 Curiosités » (mardi soir), en alternance avec Trivia (Sékoidon
 
 ### Barème
 
-`computeScore(attemptsIncorrects, hintUsed)` = `max(1, 10 − 2 × tentatives incorrectes − (indice ? 3 : 0))` : un seul indice, **plancher 1**.
+`computeScore(attemptsIncorrects, hintUsed)` = `max(1, 10 − 1 × tentatives incorrectes − (indice ? 3 : 0))` : réponse fausse à **−1** (`WRONG_ANSWER_COST`), un seul indice, **plancher 1**.
 
 ### Réponse et indice
 
@@ -369,7 +369,7 @@ Schéma commun avec `zoom:posted_games`, plus `zoom:hint:<gameId>:<discordId>` (
 
 ## Zoom logo (devine la marque à partir d'un zoom sur son logo)
 
-Groupe « Coup d'œil » (vendredi soir) à partir de la refonte, en alternance avec Plat Pays. Service `jeux/services/zoom2.js`, image `jeux/services/zoom2Image.js`, handler `jeux/discord/handlers/zoom2.js` : même mécanique que Zoom truc (réponse stricte normalisée, -2 pts par erreur, plancher 1), mais deux indices indépendants (`HINT_COSTS`) : indice 1 = domaine d'activité de la marque (texte éphémère, **-1 pt**), indice 2 = logo moins zoomé (image éphémère, **-3 pts**), DM de fin de manche avec le logo entier, score de la manche et total de la saison. Récap de fin de saison posté uniquement par `postJeuxVisuels.js` (`skipSeasonRecap` ignoré).
+Groupe « Coup d'œil » (vendredi soir) à partir de la refonte, en alternance avec Plat Pays. Service `jeux/services/zoom2.js`, image `jeux/services/zoom2Image.js`, handler `jeux/discord/handlers/zoom2.js` : même mécanique que Zoom truc (réponse stricte normalisée, -1 pt par erreur (`WRONG_ANSWER_COST`), plancher 1), mais deux indices indépendants (`HINT_COSTS`) : indice 1 = domaine d'activité de la marque (texte éphémère, **-1 pt**), indice 2 = logo moins zoomé (image éphémère, **-3 pts**), DM de fin de manche avec le logo entier, score de la manche et total de la saison. Récap de fin de saison posté uniquement par `postJeuxVisuels.js` (`skipSeasonRecap` ignoré).
 
 - Catalogue `jeux/data/jeux-visuels/zoom2/zoom2.json` : `numero` (= position), `answer`, `accept`, `domaine` (indice 1, obligatoire : secteur d'activité sans rien qui trahisse la marque, ex. « Constructeur automobile », « Banque »), `image`, `width`/`height` (dimensions réelles du PNG), `sourceUrl` (fichier Commons ou Wikipédia), optionnellement `focal`/`zoomStages`. Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `l` + numéro sur 3 chiffres, opaque car visible dans l'URL d'image et les `custom_id`. Ordre mélangé : deux logos d'une même famille de domaines (`FAMILLES` de `zoom2.test.js` : automobile, jeux vidéo, mode, tech…) sont toujours séparés d'au moins 4 positions, bouclage compris ; tout nouveau domaine est rangé dans une famille. Un logo déjà publié (`zoom2:posted_games`) garde sa position et son numéro ; seuls les suivants peuvent être réordonnés, puis renumérotés. Ajouter en fin en respectant l'écart.
 - Logos : toujours la version graphique (symbole) quand la marque en a une, jamais sa seule version typographique. Le logo Wikidata (`P154`) est souvent le logotype : chercher le symbole sur Commons, ou sur Wikipédia en anglais pour les logos non libres. Pas de marque trop évidente même zoomée (Apple, Nike, McDonald's…).

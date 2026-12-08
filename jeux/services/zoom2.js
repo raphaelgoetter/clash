@@ -270,14 +270,15 @@ export function checkAnswer(entry, rawAnswer) {
 }
 
 // ── Scoring ──────────────────────────────────────────────────────
-// Barème de Zoom truc (-2 par erreur, plancher 1) avec deux indices
+// Barème de Zoom truc (-1 par erreur, plancher 1) avec deux indices
 // indépendants : domaine d'activité (-1) et logo moins zoomé (-3).
 
 export const HINT_COSTS = { domaine: 1, image: 3 };
+export const WRONG_ANSWER_COST = 1;
 
 export function computeScore(attemptsIncorrects, hintUsed, domaineUsed = false) {
   const hints = (hintUsed ? HINT_COSTS.image : 0) + (domaineUsed ? HINT_COSTS.domaine : 0);
-  return Math.max(1, 10 - 2 * attemptsIncorrects - hints);
+  return Math.max(1, 10 - WRONG_ANSWER_COST * attemptsIncorrects - hints);
 }
 
 // ── Progression par joueur ────────────────────────────────────────

@@ -295,9 +295,12 @@ export function checkAnswer(entry, rawAnswer) {
 // un booléen, le terme de pénalité vaut donc 0 ou 3. Score plancher à 1 (et
 // non 0) : trouver la bonne réponse doit toujours rapporter au moins un
 // point, même après de nombreuses tentatives incorrectes et l'indice.
+// Réponse fausse à -1 : on peut tenter sa chance sans trop perdre.
+
+export const WRONG_ANSWER_COST = 1;
 
 export function computeScore(attemptsIncorrects, hintUsed) {
-  return Math.max(1, 10 - 2 * attemptsIncorrects - (hintUsed ? 3 : 0));
+  return Math.max(1, 10 - WRONG_ANSWER_COST * attemptsIncorrects - (hintUsed ? 3 : 0));
 }
 
 // ── Progression par joueur ────────────────────────────────────────

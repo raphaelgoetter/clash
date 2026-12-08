@@ -65,7 +65,7 @@ function buildZoomEmbed({ seasonId, seasonManche, seasonMancheTotal, gameId, cac
       "Un objet zoomé à l'extrême. Devine ce que c'est !\n\n" +
       "**Barème**\n" +
       "- Réponse exacte du 1er coup sans indice : **10 pts**\n" +
-      "- Chaque tentative incorrecte : **-2 pts**\n" +
+      "- Chaque tentative incorrecte : **-1 pt**\n" +
       "- Indice utilisé : **-3 pts**\n\n" +
       "**Merci de ne pas spoiler, sinon c'est pas drôle !**",
     // gameId= épingle l'image de CETTE manche précise, même raisonnement que
@@ -442,7 +442,7 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
 
     if (!correct) {
       await recordAttempt(gameId, discordId, username, false);
-      await postEphemeral(webhookUrl, "❌ Mauvaise réponse ! (-2 pts). Réessaye avec le bouton Répondre.");
+      await postEphemeral(webhookUrl, "❌ Mauvaise réponse ! (-1 pt). Réessaye avec le bouton Répondre.");
       return;
     }
 

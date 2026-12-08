@@ -65,7 +65,7 @@ function buildZoom2Embed({ seasonId, seasonManche, seasonMancheTotal, gameId }) 
       "",
       "**Barème**",
       "- Réponse exacte du 1er coup sans indice : **10 pts**",
-      "- Chaque tentative incorrecte : **-2 pts**",
+      "- Chaque tentative incorrecte : **-1 pt**",
       `- Indice 1 (domaine d'activité) : **${formatCost(HINT_COSTS.domaine)}**`,
       `- Indice 2 (logo moins zoomé) : **${formatCost(HINT_COSTS.image)}**`,
       "",
@@ -379,7 +379,7 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
     const entry = resolveZoom2Entry(await loadZoom2Catalog(), gameId);
     if (!checkAnswer(entry, rawAnswer)) {
       await recordAttempt(gameId, discordId, username);
-      await postEphemeral(webhookUrl, "❌ Mauvaise réponse ! (-2 pts). Réessaye avec le bouton Répondre.");
+      await postEphemeral(webhookUrl, "❌ Mauvaise réponse ! (-1 pt). Réessaye avec le bouton Répondre.");
       return;
     }
 
