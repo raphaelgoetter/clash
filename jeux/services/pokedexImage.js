@@ -1,7 +1,7 @@
 // ============================================================
 // pokedexImage.js — Images du Pokédex, style sombre :
-// - cartes : 1 à 5 Pokémon (capture, Transformer, échange, marché du
-//   jour), liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
+// - cartes : 1 à MAX_CARTES Pokémon (capture, Transformer, échange,
+//   marché du jour), liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
 //   pour un double (600 px de large) ;
 // - Poké Balls : les 3 balles numérotées de la Chance (dessin SVG, aucune
 //   image lue) ;
@@ -49,11 +49,15 @@ const lireGrand = async (id) => dataUrl(await readBlobAsset(`jeux-visuels/intrus
 const ETATS = { nouveau: "n", double: "d", neutre: "x" };
 const ETATS_INV = Object.fromEntries(Object.entries(ETATS).map(([k, v]) => [v, k]));
 
+// Au plus 3 lignes de 3 : couvre la plus grosse capture possible (base,
+// série et bonus collectif cumulés, vérifié par pokedexRules.test.js)
+export const MAX_CARTES = 9;
+
 export const encodeCartes = (cartes) => cartes.map((c) => `${c.id}${ETATS[c.etat] ?? "x"}`).join("-");
 
 export function decodeCartes(param) {
   const morceaux = String(param ?? "").split("-");
-  if (!morceaux.length || morceaux.length > 5) return null;
+  if (!morceaux.length || morceaux.length > MAX_CARTES) return null;
   const cartes = [];
   for (const m of morceaux) {
     const r = /^(\d{1,3})([ndx])$/.exec(m);
