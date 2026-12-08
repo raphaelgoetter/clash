@@ -60,6 +60,11 @@ import {
   compterDetenteurs,
   plusRares,
   plusEnDouble,
+  INFO_SKIN,
+  SKINS,
+  skinDe,
+  listeSkins,
+  encoderSkins,
 } from "../../services/pokedexRules.js";
 import { encodeCartes, encodeCollection, encodeVitrine } from "../../services/pokedexImage.js";
 import { heureCron } from "../../services/horairesCrons.js";
@@ -90,9 +95,12 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
 const urlCartes = (cartes) => `${URL_JEUX}/api/pokedex/cartes?d=${encodeCartes(cartes)}`;
 const urlPokeballs = `${URL_JEUX}/api/pokedex/pokeballs`;
 const urlVitrine = (vitrine) => `${URL_JEUX}/api/pokedex/vitrine?d=${encodeVitrine(vitrine)}`;
-const urlCollection = (joueur) => `${URL_JEUX}/api/pokedex/collection?d=${encodeCollection({ bits: encoderBits(joueur), doubles: encoderDoubles(joueur), nom: joueur.n })}`;
+const urlCollection = (joueur) => `${URL_JEUX}/api/pokedex/collection?d=${encodeCollection({ bits: encoderBits(joueur), doubles: encoderDoubles(joueur), skins: encoderSkins(joueur), nom: joueur.n })}`;
 
 // ── Textes ────────────────────────────────────────────────────────
+
+// « Pikachu 🌈 » : Pokémon suivi de l'emoji de son skin
+const nomSkin = (index, { id, skin }) => `${index.nom(id)} ${INFO_SKIN[skin]?.emoji ?? ""}`.trim();
 
 const nomRarete = (index, id) => `${INFO_RARETE[index.rarete(id)]?.emoji ?? ""} ${index.nom(id)}`.trim();
 
@@ -105,6 +113,9 @@ function listeNoms(noms) {
 // Récap public de la veille (pseudos en texte, jamais de mention)
 export function lignesRecap(evenements, index) {
   const lignes = [];
+  // Skins : les Dorés d'abord
+  const skins = evenements.filter((e) => e.type === "skin" && INFO_SKIN[e.skin]).sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin));
+  if (skins.length) lignes.push(`🎨 Nouveaux skins : ${listeNoms(skins.map((e) => `${e.username} (${nomSkin(index, e)})`))}`);
   const legendaires = evenements.filter((e) => e.type === "legendaire");
   if (legendaires.length) lignes.push(`🟡 Nouveaux légendaires : ${listeNoms(legendaires.map((e) => `${e.username} (${index.nom(e.id)})`))}`);
   for (const r of RARETES_RECAP) {
@@ -505,7 +516,7 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     if (nouveaux.length) lignes.push(`✨ Nouveau${nouveaux.length > 1 ? "x" : ""} : ${nouveaux.join(", ")}`);
     if (doublons.length) lignes.push(`Double${doublons.length > 1 ? "s" : ""} : ${doublons.join(", ")}`);
     lignes.push(...apres);
-    const cartes = r.prises.map((p) => ({ id: p.id, etat: p.nouveau ? "nouveau" : "double" }));
+    const cartes = r.prises.map((p) => ({ id: p.id, etat: p.nouveau ? "nouveau" : "double", skin: p.skin ?? null }));
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
     else await majCompteur(espace, state, { limiter: false });
@@ -561,7 +572,8 @@ export async function handlePokeball(webhookUrl, espace, discordId, username) {
       return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes }));
     }
     const lignes = [...avant, "❓ **Félicitations, tu obtiens un nouveau Pokémon !**", `✨ ${nomRarete(index, r.id)}`, ...apres];
-    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
+    const carte = { id: r.id, etat: "nouveau", skin: r.skins?.[0]?.skin ?? null };
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [carte] }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
     else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
@@ -717,6 +729,8 @@ export async function buildVitrine(espace, discordId) {
   const nbDoubles = RARETES.reduce((n, r) => n + b.parRarete[r].doubles, 0);
   const top = plusEnDouble(joueur);
   if (top) lignes.push(`♻️ ${pluriel(nbDoubles, "double")} (${index.nom(top.id)} ×${top.doubles})`);
+  const skins = listeSkins(joueur);
+  if (skins.length) lignes.push(`🎨 Skins : ${listeNoms(skins.map((e) => nomSkin(index, e)))}`);
   if (state.termine) lignes.push("", `🏆 **${state.termine.username}** a complété le Pokédex au jour ${state.termine.jour}.`);
   // Lien vers le salon du message du jour (une mention de salon ne notifie personne)
   if (salon) lignes.push("", `🎒 Pour jouer, rendez-vous dans ${salon} !`);
@@ -731,7 +745,7 @@ export async function buildVitrine(espace, discordId) {
         title: `📕 Pokédex de ${username} : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
         description: lignes.join("\n"),
         color: POKEDEX_COLOR,
-        image: { url: urlVitrine({ ids, badges: badgesObtenus(b) }) },
+        image: { url: urlVitrine({ cartes: ids.map((id) => ({ id, skin: skinDe(joueur, id) })), badges: badgesObtenus(b) }) },
       },
     ],
     components,
@@ -764,6 +778,13 @@ function lignesReglesCollectif(config) {
   return [`🤝 **Bonus collectif** : à ${premier.seuil} collectionneurs dans la journée, +${pluriel(premier.captures, "capture")} pour tous le lendemain${suite}.`];
 }
 
+// « 🎨 Skins : … 🌈 Shiny (0,3 %) ou 👑 Doré (0,05 %) … » ; rien sans taux
+function lignesReglesSkins(config) {
+  const taux = SKINS.filter((k) => config.skins?.[k]).map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} (${String(config.skins[k]).replace(".", ",")} %)`);
+  if (!taux.length) return [];
+  return [`🎨 **Skins** : chaque Pokémon capturé ou gagné à la Chance peut sortir en ${taux.join(" ou ")}. Le skin reste sur ton Pokémon.`];
+}
+
 function buildReglesEmbed(config) {
   const { captures_base: base, bonus_serie_max: bonus, transformer_cout: cout } = config;
   return {
@@ -777,6 +798,7 @@ function buildReglesEmbed(config) {
       `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${config.chance_sur}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
       `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,
       `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.`,
+      ...lignesReglesSkins(config),
       "",
       "🏆 Le premier à réunir les 150 reçoit Mew et gagne : la partie s'arrête.",
       `⏳ ${config.inactivite_jours} jours sans jouer et ta collection est perdue.`,

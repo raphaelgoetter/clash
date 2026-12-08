@@ -37,8 +37,14 @@ import {
   compterDetenteurs,
   plusRares,
   plusEnDouble,
+  tirerSkin,
+  tirerSkins,
+  skinDe,
+  listeSkins,
+  encoderSkins,
+  decoderSkins,
 } from "./pokedexRules.js";
-import { MAX_CARTES, decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg } from "./pokedexImage.js";
+import { MAX_CARTES, decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg, buildCartesSvg, buildCollectionSvg } from "./pokedexImage.js";
 
 const { config, pokemons } = JSON.parse(fs.readFileSync(new URL("../data/pokedex/pokedex.json", import.meta.url), "utf8"));
 const index = indexer(pokemons);
@@ -189,13 +195,15 @@ test("encodages des images : collection et cartes, aller-retour et refus", () =>
   assert.equal(c.nom, "Sacha");
   assert.equal(c.doubles[24], 2);
   assert.equal(decodeCollection("n'importe quoi"), null);
-  const cartes = [{ id: 25, etat: "nouveau" }, { id: 16, etat: "double" }, { id: 150, etat: "neutre" }];
+  const cartes = [{ id: 25, etat: "nouveau", skin: null }, { id: 16, etat: "double", skin: "shiny" }, { id: 150, etat: "neutre", skin: "dore" }];
+  assert.equal(encodeCartes(cartes), "25n-16ds-150xo");
   assert.deepEqual(decodeCartes(encodeCartes(cartes)), cartes);
   assert.equal(decodeCartes("0n"), null);
+  assert.equal(decodeCartes("25nz"), null, "code de skin inconnu");
   // Plus grosse capture possible : base + série max + palier collectif max
   const maxCapture = config.captures_base + config.bonus_serie_max + Math.max(0, ...config.bonus_collectif.map((p) => p.captures));
   assert.ok(maxCapture <= MAX_CARTES);
-  const grosse = Array.from({ length: maxCapture }, (_, i) => ({ id: i + 1, etat: "nouveau" }));
+  const grosse = Array.from({ length: maxCapture }, (_, i) => ({ id: i + 1, etat: "nouveau", skin: null }));
   assert.deepEqual(decodeCartes(encodeCartes(grosse)), grosse);
   assert.equal(decodeCartes(Array.from({ length: MAX_CARTES + 1 }, (_, i) => `${i + 1}n`).join("-")), null);
 });
@@ -207,7 +215,10 @@ test("vitrine : badges déduits de la collection, dans l'ordre d'affichage", () 
   j.c[index.parRarete.legendaire[0] - 1] = 1;
   assert.deepEqual(badgesObtenus(bilan(j, index)), ["premier_legendaire", "palier_50", "complet_commun"]);
   for (const r of ["peu_commun", "rare", "legendaire"]) for (const id of index.parRarete[r]) j.c[id - 1] = 1;
-  assert.deepEqual(badgesObtenus(bilan(j, index)), BADGES, "collection complète : tous les badges");
+  assert.deepEqual(badgesObtenus(bilan(j, index)), BADGES.filter((b) => b !== "premier_skin"), "collection complète sans skin");
+  j.s = { 16: "shiny" };
+  assert.deepEqual(badgesObtenus(bilan(j, index)), BADGES, "avec un skin : tous les badges");
+  assert.equal(BADGES.at(-1), "premier_skin", "ajout en fin de liste : lettres de la vitrine inchangées");
 });
 
 test("vitrine : Mew, puis rareté, puis les moins détenus, puis n°", () => {
@@ -269,9 +280,11 @@ test("vitrine : Pokémon le plus en double, plus petit n° à égalité", () => 
 });
 
 test("vitrine : encodage de l'image, aller-retour, refus et dessin", () => {
-  const vitrine = { ids: [151, 150, 6], badges: ["premier_legendaire", "palier_50", "complet_rare"] };
+  const vitrine = { cartes: [{ id: 151, skin: null }, { id: 150, skin: "dore" }, { id: 6, skin: "shiny" }], badges: ["premier_legendaire", "palier_50", "complet_rare", "premier_skin"] };
+  assert.equal(encodeVitrine(vitrine), "151-150o-6s.abgi");
   assert.deepEqual(decodeVitrine(encodeVitrine(vitrine)), vitrine);
-  assert.deepEqual(decodeVitrine("25."), { ids: [25], badges: [] });
+  assert.deepEqual(decodeVitrine("25."), { cartes: [{ id: 25, skin: null }], badges: [] });
+  assert.equal(decodeVitrine("25z.a"), null, "code de skin inconnu");
   assert.equal(decodeVitrine("0.a"), null);
   assert.equal(decodeVitrine("1-2-3-4-5-6.a"), null);
   assert.equal(decodeVitrine("25.z"), null);
@@ -344,4 +357,64 @@ test("Rare garanti : jour 8 puis tous les 20 jours, première capture rare", () 
   for (let j = 1; j <= 200; j++) {
     assert.ok([estJourLegendaire, estJourChance, estJourRareGaranti].filter((f) => f(j, config)).length <= 1, `jour ${j}`);
   }
+});
+
+test("skins : tirage par carte, le plus rare l'emporte, jamais de recul", () => {
+  // 0,05 % Doré puis 0,3 % Shiny (config.skins)
+  assert.equal(tirerSkin(config, () => 0), "dore");
+  assert.equal(tirerSkin(config, () => 0.0004), "dore");
+  assert.equal(tirerSkin(config, () => 0.0006), "shiny");
+  assert.equal(tirerSkin(config, () => 0.0034), "shiny");
+  assert.equal(tirerSkin(config, () => 0.0036), null);
+  assert.equal(tirerSkin({}, () => 0), null, "sans config : aucun skin");
+  const j = nouveauJoueur();
+  assert.deepEqual(tirerSkins(j, [25], config, () => 0.001), [{ id: 25, skin: "shiny" }]);
+  assert.deepEqual(tirerSkins(j, [25], config, () => 0.001), [], "même skin : rien de neuf");
+  assert.deepEqual(tirerSkins(j, [25], config, () => 0), [{ id: 25, skin: "dore" }], "Shiny → Doré");
+  assert.deepEqual(tirerSkins(j, [25], config, () => 0.001), [], "Doré ne recule pas");
+  assert.equal(skinDe(j, 25), "dore");
+});
+
+test("skins : attachés au Pokémon, gardés par Transformer et le marché", () => {
+  const j = nouveauJoueur();
+  for (const id of index.parRarete.commun.slice(0, 3)) j.c[id - 1] = 2;
+  j.s = { [index.parRarete.commun[0]]: "dore" };
+  assert.equal(transformer(j, index, "commun", config).statut, "ok");
+  assert.equal(skinDe(j, index.parRarete.commun[0]), "dore");
+});
+
+test("skins : moments forts, badge Premier skin, vitrine et encodage", () => {
+  const j = nouveauJoueur();
+  j.c[24] = 1;
+  const avant = bilan(j, index);
+  const gagnes = tirerSkins(j, [25], config, () => 0);
+  const m = momentsForts(avant, bilan(j, index), [], j, index, gagnes);
+  assert.deepEqual(m.lignes, ["👑 **Skin Doré : Pikachu !**", "🏅 **Bravo : tu viens de remporter le badge « Premier skin » !**"]);
+  assert.deepEqual(m.evenements, [{ type: "skin", id: 25, skin: "dore" }]);
+  // Vitrine : Mew, puis les skins (Doré, puis Shiny), puis la rareté
+  const v = nouveauJoueur();
+  const [l1] = index.parRarete.legendaire;
+  for (const id of [16, 19, l1, 151]) v.c[id - 1] = 1;
+  v.s = { 16: "shiny", 19: "dore" };
+  assert.deepEqual(plusRares(v, index, compterDetenteurs([v])), [151, 19, 16, l1]);
+  assert.deepEqual(listeSkins(v), [{ id: 19, skin: "dore" }, { id: 16, skin: "shiny" }]);
+  // Collection : aller-retour et dessin
+  assert.equal(encoderSkins(v), "19o-16s");
+  const skins = decoderSkins(encoderSkins(v));
+  assert.equal(skins[18], "dore");
+  assert.equal(skins[15], "shiny");
+  assert.equal(skins[0], null);
+  assert.equal(decoderSkins("19z"), null);
+  assert.ok(decoderSkins("").every((k) => k === null));
+  const c = decodeCollection(encodeCollection({ bits: encoderBits(v), doubles: encoderDoubles(v), skins: encoderSkins(v), nom: "Sacha" }));
+  assert.equal(c.skins[18], "dore");
+  const raretes = Object.fromEntries(pokemons.map((p) => [p.id, p.rarete]));
+  const svg = buildCollectionSvg({ ...c, raretes, planche: "", silhouettes: "", mew: "" });
+  assert.ok(svg.includes("skin-arc") && svg.includes("#fbbf24"), "contours des skins");
+  // Ancienne URL sans skins : aucun
+  assert.ok(decodeCollection(encodeCollection({ bits: encoderBits(v), doubles: encoderDoubles(v), nom: "Sacha" })).skins.every((k) => k === null));
+  // Cartes : skin dessiné, jamais grisé
+  const carte = buildCartesSvg([{ id: 25, etat: "double", skin: "dore", nom: "Pikachu", rarete: "commun", dataUrl: "" }]);
+  assert.ok(carte.includes("url(#skin-or)") && !carte.includes('opacity="0.4"'));
+  assert.ok(!buildCartesSvg([{ id: 25, etat: "double", nom: "Pikachu", rarete: "commun", dataUrl: "" }]).includes("skin-"), "sans skin : aucun dégradé");
 });

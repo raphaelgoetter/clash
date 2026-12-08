@@ -1,27 +1,29 @@
 // ============================================================
 // pokedexImage.js — Images du Pokédex, style sombre :
 // - cartes : 1 à MAX_CARTES Pokémon (capture, Transformer, échange,
-//   marché du jour), liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
-//   pour un double (600 px de large) ;
+//   marché du jour), fond papier quasi blanc, liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
+//   pour un double, skin Shiny (reflet arc-en-ciel) ou Doré (carte or)
+//   dessiné en SVG sans aucune image en plus (600 px de large) ;
 // - Poké Balls : les 3 balles numérotées de la Chance (dessin SVG, aucune
 //   image lue) ;
 // - vitrine (/pokemon) : les 5 Pokémon les plus rares du joueur en cartes,
 //   puis ses badges en médaillons dessinés en SVG (600 px de large) ;
 // - collection : grille des 150 Pokémon (possédés en couleur, manquants
-//   en silhouette) et Mew, en paysage (15 × 10, 1 000 px). Deux planches pré-rendues (couleur et
+//   en silhouette, éclat et contour pour un skin) et Mew, en paysage (15 × 10, 1 000 px). Deux planches pré-rendues (couleur et
 //   silhouettes, jeux/outils/pokedex/genererCatalogue.mjs) : la planche
 //   couleur n'est visible que dans les cases possédées (clipPath), soit
 //   deux images à décoder au lieu de 150.
 // Rendu sans état depuis le paramètre `d` de l'URL. Images lues dans
 // Vercel Blob : artworks de `jeux-visuels/intrus/images/` (partagés avec
 // L'Intrus du Pokédex), planches `pokedex/…`. SVG rastérisé par @resvg/resvg-js (police
-// embarquée). Lisibilité mobile : aucun texte de moins de 24 px.
+// embarquée). Lisibilité mobile : aucun texte de moins de 24 px, sauf la
+// pastille « Nouveau » des cartes (22 px).
 // ============================================================
 
 import { Resvg } from "@resvg/resvg-js";
 import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
 import { texteAffichable, tronquer } from "@clash/commun/texteImage.js";
-import { INFO_RARETE, RARETES, PLANCHE, NB_POKEMON, NB_A_COLLECTIONNER, ID_SPECIAL, BADGES, decoderBits, decoderDoubles } from "./pokedexRules.js";
+import { INFO_RARETE, INFO_SKIN, RARETES, PLANCHE, NB_POKEMON, NB_A_COLLECTIONNER, ID_SPECIAL, BADGES, decoderBits, decoderDoubles, decoderSkins, skinDuCode } from "./pokedexRules.js";
 
 const FONT_FAMILY = "Inter";
 const W = 600;
@@ -31,6 +33,10 @@ const BORD = "#3a3655";
 const BLANC = "#ffffff";
 const GRIS_TEXTE = "#a9adc6";
 const ROSE = "#f472b6";
+// Cartes : fond papier quasi blanc (comme une vraie carte), nom sombre
+const CARTE_FOND = "#f4f2ec";
+const CARTE_NOM = "#1f1c2e";
+const CARTE_NOM_DOUBLE = "#8a8ea3";
 
 const echapper = (texte) =>
   texteAffichable(texte).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -45,47 +51,60 @@ const lireGrand = async (id) => dataUrl(await readBlobAsset(`jeux-visuels/intrus
 
 // ── Encodage (URL sans état) ──────────────────────────────────────
 
-// Cartes : [{ id, etat }] ; etat : "nouveau", "double" ou "neutre"
+// Cartes : [{ id, etat, skin }] ; etat : "nouveau", "double" ou "neutre" ;
+// skin : "shiny", "dore" ou null (code de INFO_SKIN après l'état)
 const ETATS = { nouveau: "n", double: "d", neutre: "x" };
 const ETATS_INV = Object.fromEntries(Object.entries(ETATS).map(([k, v]) => [v, k]));
+const codeSkin = (skin) => (skin ? INFO_SKIN[skin]?.code ?? "" : "");
+
+// « 25 », « 25s » : n° suivi du code de son skin éventuel
+function decodeIdSkin(texte) {
+  const r = /^(\d{1,3})([a-z])?$/.exec(texte);
+  if (!r || Number(r[1]) < 1 || Number(r[1]) > NB_POKEMON) return null;
+  const skin = r[2] ? skinDuCode(r[2]) : null;
+  if (r[2] && !skin) return null;
+  return { id: Number(r[1]), skin };
+}
 
 // Au plus 3 lignes de 3 : couvre la plus grosse capture possible (base,
 // série et bonus collectif cumulés, vérifié par pokedexRules.test.js)
 export const MAX_CARTES = 9;
 
-export const encodeCartes = (cartes) => cartes.map((c) => `${c.id}${ETATS[c.etat] ?? "x"}`).join("-");
+export const encodeCartes = (cartes) => cartes.map((c) => `${c.id}${ETATS[c.etat] ?? "x"}${codeSkin(c.skin)}`).join("-");
 
 export function decodeCartes(param) {
   const morceaux = String(param ?? "").split("-");
   if (!morceaux.length || morceaux.length > MAX_CARTES) return null;
   const cartes = [];
   for (const m of morceaux) {
-    const r = /^(\d{1,3})([ndx])$/.exec(m);
-    if (!r || Number(r[1]) < 1 || Number(r[1]) > NB_POKEMON) return null;
-    cartes.push({ id: Number(r[1]), etat: ETATS_INV[r[2]] });
+    const r = /^(\d{1,3})([ndx])([a-z])?$/.exec(m);
+    const carte = r && decodeIdSkin(`${r[1]}${r[3] ?? ""}`);
+    if (!carte) return null;
+    cartes.push({ id: carte.id, etat: ETATS_INV[r[2]], skin: carte.skin });
   }
   return cartes;
 }
 
-// Vitrine : n° des cartes (1 à 5) puis badges, une lettre par badge
-// (rang dans BADGES) : `150-144-6.abe`
+// Vitrine : cartes (1 à 5, n° suivi du code de son skin) puis badges, une
+// lettre par badge (rang dans BADGES) : `150o-144-6s.abe`
 const LETTRES_BADGES = "abcdefghijklmnopqrstuvwxyz".slice(0, BADGES.length);
 
-export const encodeVitrine = ({ ids, badges }) =>
-  `${ids.join("-")}.${badges.map((badge) => LETTRES_BADGES[BADGES.indexOf(badge)] ?? "").join("")}`;
+export const encodeVitrine = ({ cartes, badges }) =>
+  `${cartes.map((c) => `${c.id}${codeSkin(c.skin)}`).join("-")}.${badges.map((badge) => LETTRES_BADGES[BADGES.indexOf(badge)] ?? "").join("")}`;
 
 export function decodeVitrine(param) {
-  const r = new RegExp(`^(\\d{1,3}(?:-\\d{1,3}){0,4})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
+  const r = new RegExp(`^(\\d{1,3}[a-z]?(?:-\\d{1,3}[a-z]?){0,4})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
   if (!r) return null;
-  const ids = r[1].split("-").map(Number);
-  if (ids.some((id) => id < 1 || id > NB_POKEMON)) return null;
+  const cartes = r[1].split("-").map(decodeIdSkin);
+  if (cartes.some((c) => !c)) return null;
   const badges = BADGES.filter((_, i) => r[2].includes(LETTRES_BADGES[i]));
-  return { ids, badges };
+  return { cartes, badges };
 }
 
-// Collection : possédés (encoderBits), doubles (encoderDoubles) et pseudo
-export const encodeCollection = ({ bits, doubles, nom }) =>
-  Buffer.from(JSON.stringify({ b: bits, d: doubles, n: String(nom ?? "").slice(0, 40) })).toString("base64url");
+// Collection : possédés (encoderBits), doubles (encoderDoubles), skins
+// (encoderSkins) et pseudo
+export const encodeCollection = ({ bits, doubles, skins = "", nom }) =>
+  Buffer.from(JSON.stringify({ b: bits, d: doubles, ...(skins ? { s: skins } : {}), n: String(nom ?? "").slice(0, 40) })).toString("base64url");
 
 export function decodeCollection(param) {
   try {
@@ -93,7 +112,8 @@ export function decodeCollection(param) {
     const possedes = decoderBits(c.b);
     if (!possedes) return null;
     const doubles = decoderDoubles(c.d) ?? possedes.map(() => 0);
-    return { possedes, doubles, nom: typeof c.n === "string" ? c.n : "" };
+    const skins = decoderSkins(c.s) ?? possedes.map(() => null);
+    return { possedes, doubles, skins, nom: typeof c.n === "string" ? c.n : "" };
   } catch {
     return null;
   }
@@ -121,11 +141,57 @@ function texteNom(cx, y, nom, couleur) {
   return texte(cx + 22, y, r[1], { taille: 24, couleur, ancre: "end" }) + symbole;
 }
 
+// ── Skins ─────────────────────────────────────────────────────────
+
+// Dégradés des skins (Shiny : arc-en-ciel ; Doré : or), en une fois par
+// image. Aucun filtre SVG : de simples dégradés, peu coûteux à rastériser.
+const ARC = ["#ff5f6d", "#ffc371", "#f9f871", "#5ef2b4", "#5ab8ff", "#c77dff"];
+const arret = (couleurs, opacite = 1) =>
+  couleurs.map((c, i) => `<stop offset="${(i / (couleurs.length - 1)).toFixed(2)}" stop-color="${c}" stop-opacity="${opacite}"/>`).join("");
+const DEFS_SKINS = `<defs>
+<linearGradient id="skin-arc" x1="0" y1="0" x2="1" y2="1">${arret(ARC)}</linearGradient>
+<linearGradient id="skin-arc-fond" x1="0" y1="0" x2="1" y2="1">${arret(ARC, 0.38)}</linearGradient>
+<linearGradient id="skin-or" x1="0" y1="0" x2="1" y2="1">${arret(["#8a6212", "#f7d774", "#fff3c4", "#d9a520", "#7a5309"])}</linearGradient>
+<linearGradient id="skin-or-bord" x1="0" y1="0" x2="1" y2="1">${arret(["#fff3c4", "#b8860b", "#fde68a"])}</linearGradient>
+</defs>`;
+// Remplissage du skin dans un petit élément (contour, éclat) : `url(#…)`
+const COULEUR_SKIN = { shiny: "url(#skin-arc)", dore: "#fbbf24" };
+
+// Éclat à 4 branches (marque d'un skin)
+function eclat(cx, cy, r, fill) {
+  const k = r * 0.18;
+  return `<path d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z" fill="${fill}" stroke="#111111" stroke-width="2"/>`;
+}
+
+// Fond, reflets et contour d'une carte à skin (rx 16) : { fond, reflets,
+// bord, epaisseur, nom }
+function styleSkin(skin, x, y) {
+  if (skin === "shiny") {
+    return {
+      fond: CARTE_FOND,
+      reflets:
+        `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" fill="url(#skin-arc-fond)"/>` +
+        `<polygon points="${x - 40},${y + 60} ${x + 60},${y - 40} ${x + 100},${y - 40} ${x - 40},${y + 100}" fill="${BLANC}" fill-opacity="0.22"/>` +
+        `<polygon points="${x + 40},${y + CARTE_H + 20} ${x + CARTE_W + 20},${y + 60} ${x + CARTE_W + 20},${y + 85} ${x + 65},${y + CARTE_H + 20}" fill="${BLANC}" fill-opacity="0.16"/>`,
+      bord: "url(#skin-arc)",
+      epaisseur: 6,
+      nom: CARTE_NOM,
+    };
+  }
+  return {
+    fond: "url(#skin-or)",
+    reflets: `<polygon points="${x - 40},${y + 90} ${x + 90},${y - 40} ${x + 120},${y - 40} ${x - 40},${y + 120}" fill="${BLANC}" fill-opacity="0.3"/>`,
+    bord: "url(#skin-or-bord)",
+    epaisseur: 6,
+    nom: "#2a1a00",
+  };
+}
+
 // Cartes dessinées à partir de `y0` : { s, bas } (bas de la dernière ligne,
-// écart compris)
+// écart compris). Une carte à skin n'est jamais grisée (double compris).
 function dessinerCartes(cartes, y0) {
   const lignes = Math.ceil(cartes.length / PAR_LIGNE);
-  let s = "";
+  let s = cartes.some((c) => c.skin) ? DEFS_SKINS : "";
   cartes.forEach((c, i) => {
     const ligne = Math.floor(i / PAR_LIGNE);
     const dansLigne = Math.min(PAR_LIGNE, cartes.length - ligne * PAR_LIGNE);
@@ -133,13 +199,22 @@ function dessinerCartes(cartes, y0) {
     const x = (W - largeurLigne) / 2 + (i % PAR_LIGNE) * (CARTE_W + GAP);
     const y = y0 + ligne * (CARTE_H + GAP);
     const couleur = INFO_RARETE[c.rarete]?.couleur ?? BORD;
-    const double = c.etat === "double";
-    s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="${CASE}" stroke="${double ? BORD : couleur}" stroke-width="${double ? 2 : 4}"/>`;
+    const skin = INFO_SKIN[c.skin] ? styleSkin(c.skin, x, y) : null;
+    const double = c.etat === "double" && !skin;
+    if (skin) {
+      s += `<clipPath id="carte-${i}"><rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16"/></clipPath>`;
+      s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="${skin.fond}"/>`;
+      s += `<g clip-path="url(#carte-${i})">${skin.reflets}</g>`;
+    } else {
+      s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="${CARTE_FOND}" stroke="${double ? BORD : couleur}" stroke-width="${double ? 2 : 4}"/>`;
+    }
     s += `<image x="${x + (CARTE_W - ART) / 2}" y="${y + 12}" width="${ART}" height="${ART}" href="${c.dataUrl}"${double ? ` opacity="0.4"` : ""}/>`;
-    s += texteNom(x + CARTE_W / 2, y + CARTE_H - 26, c.nom, double ? GRIS_TEXTE : BLANC);
+    if (skin) s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="none" stroke="${skin.bord}" stroke-width="${skin.epaisseur}"/>`;
+    s += texteNom(x + CARTE_W / 2, y + CARTE_H - 26, c.nom, skin ? skin.nom : double ? CARTE_NOM_DOUBLE : CARTE_NOM);
     if (c.etat === "nouveau") {
-      s += `<rect x="${x + 8}" y="${y + 8}" width="122" height="34" rx="17" fill="${couleur}"/>`;
-      s += texte(x + 69, y + 33, "Nouveau", { taille: 24, couleur: FOND });
+      // Seule exception aux 24 px : pastille courte, mot connu
+      s += `<rect x="${x + 8}" y="${y + 8}" width="112" height="32" rx="16" fill="${couleur}"/>`;
+      s += texte(x + 64, y + 31, "Nouveau", { taille: 22, couleur: FOND });
     }
   });
   return { s, bas: y0 + lignes * (CARTE_H + GAP) };
@@ -153,15 +228,17 @@ export function buildCartesSvg(cartes) {
 
 // ── Vitrine ───────────────────────────────────────────────────────
 
-// Médaillons : 4 par ligne (150 px), anneau de couleur, symbole au
+// Médaillons : 3 par ligne (200 px), anneau de couleur, symbole au
 // centre, libellé sur deux lignes de 24 px
-const BADGE_COL = 150;
+const BADGES_PAR_LIGNE = 3;
+const BADGE_COL = W / BADGES_PAR_LIGNE;
 const BADGE_R = 46;
 const BADGE_H = 2 * BADGE_R + 84;
 const METAUX = { 50: "#d08b4f", 100: "#cfd6e4", 140: "#fbbf24" };
 
 function infoBadge(badge) {
   if (badge === "premier_legendaire") return { couleur: INFO_RARETE.legendaire.couleur, symbole: "etoile", lignes: ["Premier", "légendaire"] };
+  if (badge === "premier_skin") return { couleur: "url(#skin-arc)", fond: "url(#skin-arc-fond)", symbole: "eclat", lignes: ["Premier", "skin"] };
   const palier = /^palier_(\d+)$/.exec(badge);
   if (palier) return { couleur: METAUX[palier[1]] ?? BLANC, symbole: palier[1], lignes: ["Pokémon", "collectés"] };
   const r = badge.replace(/^complet_/, "");
@@ -178,11 +255,12 @@ function etoile(cx, cy, r, couleur) {
 }
 
 function medaillon(cx, y, badge) {
-  const { couleur, symbole, lignes } = infoBadge(badge);
+  const { couleur, fond, symbole, lignes } = infoBadge(badge);
   const cy = y + BADGE_R + 4;
   let s = `<circle cx="${cx}" cy="${cy}" r="${BADGE_R}" fill="${CASE}" stroke="${couleur}" stroke-width="6"/>`;
-  s += `<circle cx="${cx}" cy="${cy}" r="${BADGE_R - 10}" fill="${couleur}" fill-opacity="0.22"/>`;
+  s += fond ? `<circle cx="${cx}" cy="${cy}" r="${BADGE_R - 10}" fill="${fond}"/>` : `<circle cx="${cx}" cy="${cy}" r="${BADGE_R - 10}" fill="${couleur}" fill-opacity="0.22"/>`;
   if (symbole === "etoile") s += etoile(cx, cy, 30, couleur);
+  else if (symbole === "eclat") s += eclat(cx, cy, 30, "#fff7c2");
   else if (symbole === "pokeball") s += pokeball(cx, cy, 28, couleur);
   else s += texte(cx, cy + 12, symbole, { taille: symbole.length > 2 ? 32 : 36, couleur });
   s += texte(cx, cy + BADGE_R + 36, lignes[0], { taille: 24 });
@@ -193,17 +271,18 @@ function medaillon(cx, y, badge) {
 // `cartes` : comme buildCartesSvg ; `badges` : badges obtenus (BADGES)
 export function buildVitrineSvg({ cartes, badges = [] }) {
   let { s, bas } = dessinerCartes(cartes, 24);
+  if (badges.includes("premier_skin") && !s.startsWith(DEFS_SKINS)) s = DEFS_SKINS + s;
   if (badges.length) {
     s += `<line x1="40" y1="${bas + 8}" x2="${W - 40}" y2="${bas + 8}" stroke="${BORD}" stroke-width="2"/>`;
     s += texte(W / 2, bas + 56, "Badges", { taille: 32, couleur: GRIS_TEXTE });
     const y0 = bas + 80;
     badges.forEach((badge, i) => {
-      const ligne = Math.floor(i / 4);
-      const dansLigne = Math.min(4, badges.length - ligne * 4);
-      const cx = (W - dansLigne * BADGE_COL) / 2 + (i % 4) * BADGE_COL + BADGE_COL / 2;
+      const ligne = Math.floor(i / BADGES_PAR_LIGNE);
+      const dansLigne = Math.min(BADGES_PAR_LIGNE, badges.length - ligne * BADGES_PAR_LIGNE);
+      const cx = (W - dansLigne * BADGE_COL) / 2 + (i % BADGES_PAR_LIGNE) * BADGE_COL + BADGE_COL / 2;
       s += medaillon(cx, y0 + ligne * BADGE_H, badge);
     });
-    bas = y0 + Math.ceil(badges.length / 4) * BADGE_H;
+    bas = y0 + Math.ceil(badges.length / BADGES_PAR_LIGNE) * BADGE_H;
   }
   return cadre(bas + 8, s);
 }
@@ -217,9 +296,11 @@ const ENTETE = 200;
 const MEW = 164;
 export const LARGEUR_COLLECTION = PLANCHE.colonnes * PLANCHE.cellule + 2 * MARGE_C;
 
-// `possedes` : 151 booléens ; `doubles` : 151 nombres ; `raretes` :
-// rareté par n° ; images : data URL. « +N » en bas à droite, sans fond : N doubles.
-export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planche, silhouettes, mew }) {
+// `possedes` : 151 booléens ; `doubles` : 151 nombres ; `skins` : 151 skins
+// (null sans skin) ; `raretes` : rareté par n° ; images : data URL. « +N »
+// en bas à droite, sans fond : N doubles. Skin : contour et éclat en haut à
+// gauche, de sa couleur.
+export function buildCollectionSvg({ possedes, doubles = [], skins = [], nom, raretes, planche, silhouettes, mew }) {
   const { colonnes, cellule } = PLANCHE;
   const L = LARGEUR_COLLECTION;
   const lignes = Math.ceil(NB_A_COLLECTIONNER / colonnes);
@@ -270,6 +351,15 @@ export function buildCollectionSvg({ possedes, doubles = [], nom, raretes, planc
     // Sans fond : texte blanc cerné de noir (lisible sur toute case)
     s += `<text x="${x + cellule - 3}" y="${y + cellule - 4}" text-anchor="end" font-size="30" fill="${BLANC}" stroke="#000000" stroke-width="6" stroke-linejoin="round" paint-order="stroke">+${n}</text>`;
   }
+  for (let id = 1; id <= NB_A_COLLECTIONNER; id++) {
+    const couleur = COULEUR_SKIN[skins[id - 1]];
+    if (!couleur || !possedes[id - 1]) continue;
+    const x = x0 + ((id - 1) % colonnes) * cellule;
+    const y = y0 + Math.floor((id - 1) / colonnes) * cellule;
+    s += `<rect x="${x + 2}" y="${y + 2}" width="${cellule - 4}" height="${cellule - 4}" rx="10" fill="none" stroke="${couleur}" stroke-width="3"/>`;
+    s += eclat(x + 14, y + 14, 12, couleur);
+  }
+  if (skins.some(Boolean)) s = DEFS_SKINS + s;
   const defs = `<defs><filter id="silhouette" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.30  0 0 0 0 0.28  0 0 0 0 0.40  0 0 0 1 0"/></filter></defs>`;
   return cadre(H, defs + s, L);
 }
@@ -328,19 +418,19 @@ export async function getCartesImage(cartes, index) {
   return rendre(buildCartesSvg(pleines));
 }
 
-export async function getVitrineImage({ ids, badges }, index) {
+export async function getVitrineImage({ cartes: choix, badges }, index) {
   const cartes = await Promise.all(
-    ids.map(async (id) => ({ id, etat: "neutre", nom: index.nom(id), rarete: index.rarete(id), dataUrl: await lireGrand(id) })),
+    choix.map(async ({ id, skin }) => ({ id, etat: "neutre", skin, nom: index.nom(id), rarete: index.rarete(id), dataUrl: await lireGrand(id) })),
   );
   return rendre(buildVitrineSvg({ cartes, badges }));
 }
 
-export async function getCollectionImage({ possedes, doubles, nom }, index) {
+export async function getCollectionImage({ possedes, doubles, skins, nom }, index) {
   const [planche, silhouettes, mew] = await Promise.all([
     readBlobAsset("pokedex/planche.png").then(dataUrl),
     readBlobAsset("pokedex/planche-silhouettes.png").then(dataUrl),
     lireGrand(ID_SPECIAL),
   ]);
   const raretes = Object.fromEntries([...index.parId.values()].map((p) => [p.id, p.rarete]));
-  return rendre(buildCollectionSvg({ possedes, doubles, nom, raretes, planche, silhouettes, mew }), LARGEUR_COLLECTION);
+  return rendre(buildCollectionSvg({ possedes, doubles, skins, nom, raretes, planche, silhouettes, mew }), LARGEUR_COLLECTION);
 }

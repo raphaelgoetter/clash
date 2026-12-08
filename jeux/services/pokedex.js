@@ -1,6 +1,6 @@
 // ============================================================
 // pokedex.js — Pokédex (jeu quotidien de collection) : catalogue, stockage
-// Redis, actions des joueurs (capture, Transformer, marché), victoire,
+// Redis, actions des joueurs (capture, Transformer, marché, skins), victoire,
 // événements du récap, PNJ du salon de test.
 // Règles pures : pokedexRules.js. Règles du jeu : jeux/docs/jeux-speciaux.md,
 // section « Pokédex ».
@@ -26,6 +26,7 @@ import {
   possede,
   capturer,
   tenterChance,
+  tirerSkins,
   transformer,
   echanger,
   echangeables,
@@ -207,7 +208,7 @@ async function ajouterEvenements(espace, jour, evenements) {
 // ── Actions ───────────────────────────────────────────────────────
 
 // Applique `faire(joueur)` sous verrou (SET NX, 10 s) : `faire` mute le
-// joueur et renvoie { statut, nouveaux?, … } ; seul le statut "ok" écrit.
+// joueur et renvoie { statut, nouveaux?, skins?, … } ; seul le statut "ok" écrit.
 // Ajoute Mew et réserve la victoire (SET NX, un seul gagnant) quand la
 // collection est complète. Renvoie { statut, joueur, avant, apres,
 // moments, victoire, perdu, … } ; statut "occupe" si une action est en cours.
@@ -223,7 +224,7 @@ async function agir(espace, discordId, username, jour, faire) {
     const res = faire(joueur, { config, index });
     if (res.statut !== "ok") return { ...res, joueur, avant, apres: avant, perdu };
     const apres = bilan(joueur, index);
-    const moments = momentsForts(avant, apres, res.nouveaux ?? [], joueur, index);
+    const moments = momentsForts(avant, apres, res.nouveaux ?? [], joueur, index, res.skins ?? []);
     let victoire = false;
     if (apres.complet && !possede(joueur, ID_SPECIAL) && (await getRedis().set(cle.gagnant(espace), discordId, { nx: true }))) {
       ajouter(joueur, ID_SPECIAL);
@@ -242,13 +243,22 @@ async function agir(espace, discordId, username, jour, faire) {
   }
 }
 
-// Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau }] }.
+// Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau, skin? }], skins }.
 // `collectif` : bonus collectif du jour (`state.collectif.captures`).
+// Un tirage de skin par carte capturée (`skin` : skin gagné par cette carte).
 export async function actionCapturer(espace, discordId, username, jour, rng = Math.random, collectif = 0) {
   const r = await agir(espace, discordId, username, jour, (joueur, { config, index }) => {
     const prises = capturer(joueur, jour, index, config, rng, collectif);
     if (!prises) return { statut: "deja" };
-    return { statut: "ok", prises, nouveaux: prises.filter((p) => p.nouveau).map((p) => p.id) };
+    const skins = [];
+    for (const p of prises) {
+      const [gagne] = tirerSkins(joueur, [p.id], config, rng);
+      if (gagne) {
+        p.skin = gagne.skin;
+        skins.push(gagne);
+      }
+    }
+    return { statut: "ok", prises, nouveaux: prises.filter((p) => p.nouveau).map((p) => p.id), skins };
   });
   if (r.statut === "ok") {
     await getRedis().sadd(cle.joueursDuJour(espace, jour), discordId);
@@ -257,11 +267,14 @@ export async function actionCapturer(espace, discordId, username, jour, rng = Ma
   return r;
 }
 
-// Chance du jour : { statut: "ok" | "deja", gagne, id }
+// Chance du jour : { statut: "ok" | "deja", gagne, id, skins } (tirage de
+// skin sur le Pokémon gagné)
 export function actionChance(espace, discordId, username, jour, rng = Math.random) {
   return agir(espace, discordId, username, jour, (joueur, { config, index }) => {
     const res = tenterChance(joueur, jour, index, config, rng);
-    return res.statut === "ok" ? { ...res, nouveaux: res.gagne ? [res.id] : [] } : res;
+    if (res.statut !== "ok") return res;
+    const skins = res.gagne ? tirerSkins(joueur, [res.id], config, rng) : [];
+    return { ...res, nouveaux: res.gagne ? [res.id] : [], skins };
   });
 }
 

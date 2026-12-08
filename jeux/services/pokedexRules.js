@@ -8,7 +8,8 @@
 // Joueur (une clé Redis par joueur) :
 //   { c: [151 compteurs, index = n° - 1], j: dernier jour de capture,
 //     b: bonus de série de la prochaine capture, m: jour du dernier échange,
-//     k: jour de la dernière Chance, n: pseudo }
+//     k: jour de la dernière Chance, n: pseudo,
+//     s: skins { n°: "shiny" | "dore" } (absent sans skin) }
 // ============================================================
 
 export const RARETES = ["commun", "peu_commun", "rare", "legendaire"];
@@ -30,6 +31,16 @@ export const ID_SPECIAL = 151; // Mew, offert à qui complète le Pokédex
 export const PALIERS = [50, 100, 140];
 // Raretés dont la collection complète est annoncée dans le récap public
 export const RARETES_RECAP = ["rare", "legendaire"];
+// Skins (purement décoratifs), du moins au plus rare : attachés au Pokémon
+// de la collection, jamais à un exemplaire (Transformer et le marché ne les
+// prennent pas). Taux en % par carte capturée ou gagnée à la Chance
+// (`config.skins`).
+export const SKINS = ["shiny", "dore"];
+export const INFO_SKIN = {
+  shiny: { emoji: "🌈", nom: "Shiny", code: "s" },
+  dore: { emoji: "👑", nom: "Doré", code: "o" },
+};
+export const skinDuCode = (code) => SKINS.find((k) => INFO_SKIN[k].code === code) ?? null;
 // Grille de la collection (planches pré-rendues par l'outil du catalogue)
 export const PLANCHE = { colonnes: 15, cellule: 64, marge: 4 };
 
@@ -57,6 +68,39 @@ export function ajouter(joueur, id) {
   const nouveau = !possede(joueur, id);
   joueur.c[id - 1] = exemplaires(joueur, id) + 1;
   return nouveau;
+}
+
+export const skinDe = (joueur, id) => joueur.s?.[id] ?? null;
+export const nbSkins = (joueur) => Object.keys(joueur.s ?? {}).length;
+
+// ── Skins ─────────────────────────────────────────────────────────
+
+// Skin tiré pour une carte (`config.skins`, en %) : le plus rare d'abord ;
+// null le plus souvent
+export function tirerSkin(config, rng = Math.random) {
+  const x = rng() * 100;
+  let seuil = 0;
+  for (const skin of [...SKINS].reverse()) {
+    seuil += config.skins?.[skin] ?? 0;
+    if (x < seuil) return skin;
+  }
+  return null;
+}
+
+// Un tirage par carte de `ids` (mute `joueur`) : un skin s'attache au
+// Pokémon, le plus rare l'emporte, jamais de recul. Renvoie les skins
+// gagnés : [{ id, skin }]
+export function tirerSkins(joueur, ids, config, rng = Math.random) {
+  const gagnes = [];
+  for (const id of ids) {
+    const skin = tirerSkin(config, rng);
+    if (!skin) continue;
+    const actuel = skinDe(joueur, id);
+    if (actuel && SKINS.indexOf(actuel) >= SKINS.indexOf(skin)) continue;
+    joueur.s = { ...(joueur.s ?? {}), [id]: skin };
+    gagnes.push({ id, skin });
+  }
+  return gagnes;
 }
 
 // ── Captures et série ─────────────────────────────────────────────
@@ -239,7 +283,7 @@ export function echanger(joueur, jour, index, marche, id) {
 
 // ── Bilan et moments forts ────────────────────────────────────────
 
-// { total, complet, special, parRarete: { r: { a: possédés, n: total, doubles } } }
+// { total, complet, special, skins, parRarete: { r: { a: possédés, n: total, doubles } } }
 export function bilan(joueur, index) {
   const parRarete = {};
   let total = 0;
@@ -249,7 +293,7 @@ export function bilan(joueur, index) {
     parRarete[r] = { a, n: ids.length, doubles: doubles(joueur, index, r) };
     total += a;
   }
-  return { total, complet: total === NB_A_COLLECTIONNER, special: possede(joueur, ID_SPECIAL), parRarete };
+  return { total, complet: total === NB_A_COLLECTIONNER, special: possede(joueur, ID_SPECIAL), skins: nbSkins(joueur), parRarete };
 }
 
 // Pokémon manquants listés dans le panneau à partir de ce nombre
@@ -268,14 +312,19 @@ export function ligneManquants(joueur, index) {
 
 export const manquants = (joueur, index) => RARETES.flatMap((r) => index.parRarete[r]).filter((id) => !possede(joueur, id));
 
-// Moments forts d'une action : lignes de la réponse privée (légendaires,
-// première rare, badges remportés, plus qu'un Pokémon) et événements du
-// récap public (nouveaux légendaires, collections rare et légendaire
-// complètes, paliers 50, 100 et 140/150, plus qu'un Pokémon).
-// `nouveaux` : n° des Pokémon nouveaux, dans l'ordre d'obtention.
-export function momentsForts(avant, apres, nouveaux, joueur, index) {
+// Moments forts d'une action : lignes de la réponse privée (skins,
+// légendaires, première rare, badges remportés, plus qu'un Pokémon) et
+// événements du récap public (skins, nouveaux légendaires, collections rare
+// et légendaire complètes, paliers 50, 100 et 140/150, plus qu'un Pokémon).
+// `nouveaux` : n° des Pokémon nouveaux, dans l'ordre d'obtention ;
+// `skins` : skins gagnés (tirerSkins()).
+export function momentsForts(avant, apres, nouveaux, joueur, index, skins = []) {
   const lignes = [];
   const evenements = [];
+  for (const { id, skin } of skins) {
+    lignes.push(`${INFO_SKIN[skin].emoji} **Skin ${INFO_SKIN[skin].nom} : ${index.nom(id)} !**`);
+    evenements.push({ type: "skin", id, skin });
+  }
   let legendaires = avant.parRarete.legendaire.a;
   for (const id of nouveaux.filter((i) => index.rarete(i) === "legendaire")) {
     legendaires++;
@@ -316,16 +365,20 @@ export const memeRang = (a, b) => a.total === b.total && a.legendaires === b.leg
 
 // Badges, dans l'ordre d'affichage. Tous se déduisent de la collection
 // actuelle : un Pokémon possédé ne se perd jamais (Transformer et le
-// marché ne prennent que des doubles), donc un badge reste acquis.
+// marché ne prennent que des doubles), un skin non plus, donc un badge
+// reste acquis. ⚠️ Ajout en fin de liste seulement : la vitrine encode un
+// badge par son rang.
 export const BADGES = [
   "premier_legendaire",
   ...PALIERS.map((p) => `palier_${p}`),
   ...RARETES.map((r) => `complet_${r}`),
+  "premier_skin",
 ];
 
 // Nom d'un badge dans les messages
 export function nomBadge(badge) {
   if (badge === "premier_legendaire") return "Premier légendaire";
+  if (badge === "premier_skin") return "Premier skin";
   const palier = /^palier_(\d+)$/.exec(badge);
   if (palier) return `${palier[1]} Pokémon collectés`;
   return `Tous les ${INFO_RARETE[badge.replace(/^complet_/, "")].pluriel}`;
@@ -337,6 +390,7 @@ export function badgesObtenus(b) {
   if (b.parRarete.legendaire.a > 0) obtenus.add("premier_legendaire");
   for (const p of PALIERS) if (b.total >= p) obtenus.add(`palier_${p}`);
   for (const r of RARETES) if (b.parRarete[r].a === b.parRarete[r].n) obtenus.add(`complet_${r}`);
+  if (b.skins > 0) obtenus.add("premier_skin");
   return BADGES.filter((badge) => obtenus.has(badge));
 }
 
@@ -349,15 +403,24 @@ export function compterDetenteurs(joueurs) {
 
 const ORDRE_RARETE = ["special", ...[...RARETES].reverse()];
 
-// Les `n` Pokémon les plus rares du joueur : Mew d'abord, puis par rareté,
-// puis les moins détenus sur le serveur, puis par n°
+// Les `n` Pokémon les plus rares du joueur : Mew d'abord, puis ceux qui ont
+// un skin (Doré, puis Shiny), puis par rareté, puis les moins détenus sur
+// le serveur, puis par n°
 export function plusRares(joueur, index, detenteurs, n = 5) {
   const rang = (id) => ORDRE_RARETE.indexOf(index.rarete(id));
+  const rangSkin = (id) => (skinDe(joueur, id) ? SKINS.length - SKINS.indexOf(skinDe(joueur, id)) : SKINS.length + 1);
   return Array.from({ length: NB_POKEMON }, (_, i) => i + 1)
     .filter((id) => possede(joueur, id))
-    .sort((a, b) => rang(a) - rang(b) || detenteurs[a - 1] - detenteurs[b - 1] || a - b)
+    .sort((a, b) => (b === ID_SPECIAL) - (a === ID_SPECIAL) || rangSkin(a) - rangSkin(b) || rang(a) - rang(b) || detenteurs[a - 1] - detenteurs[b - 1] || a - b)
     .slice(0, n);
 }
+
+// Skins du joueur, Doré d'abord puis par n° : [{ id, skin }]
+export const listeSkins = (joueur) =>
+  Object.entries(joueur.s ?? {})
+    .map(([id, skin]) => ({ id: Number(id), skin }))
+    .filter((e) => SKINS.includes(e.skin))
+    .sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin) || a.id - b.id);
 
 // Pokémon le plus en double : { id, doubles } (plus petit n° à égalité),
 // ou null sans double
@@ -401,4 +464,23 @@ export function decoderBits(texte) {
   const octets = Buffer.from(String(texte ?? ""), "base64url");
   if (octets.length !== Math.ceil(NB_POKEMON / 8)) return null;
   return Array.from({ length: NB_POKEMON }, (_, i) => Boolean(octets[i >> 3] & (0x80 >> (i & 7))));
+}
+
+// Skins : « 6s-25o » (n° puis code du skin, INFO_SKIN), « » sans skin
+export const encoderSkins = (joueur) =>
+  listeSkins(joueur)
+    .map(({ id, skin }) => `${id}${INFO_SKIN[skin].code}`)
+    .join("-");
+
+// Tableau de 151 skins (null sans skin), ou null si invalide
+export function decoderSkins(texte) {
+  const skins = Array(NB_POKEMON).fill(null);
+  if (!texte) return skins;
+  for (const morceau of String(texte).split("-")) {
+    const r = /^(\d{1,3})([a-z])$/.exec(morceau);
+    const skin = r && skinDuCode(r[2]);
+    if (!skin || Number(r[1]) < 1 || Number(r[1]) > NB_POKEMON) return null;
+    skins[Number(r[1]) - 1] = skin;
+  }
+  return skins;
 }

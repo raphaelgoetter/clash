@@ -59,10 +59,12 @@ test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", (
 });
 
 test("récap et top : pseudos sans mention, rang au point échappé", () => {
-  const index = indexer([{ id: 150, nom: "Mewtwo", rarete: "legendaire" }]);
+  const index = indexer([{ id: 150, nom: "Mewtwo", rarete: "legendaire" }, { id: 25, nom: "Pikachu", rarete: "commun" }]);
   const lignes = lignesRecap(
     [
+      { type: "skin", username: "Bob", id: 25, skin: "shiny" },
       { type: "legendaire", username: "Alice", id: 150 },
+      { type: "skin", username: "Eve", id: 150, skin: "dore" },
       { type: "palier", valeur: 100, username: "Bob" },
       { type: "palier", valeur: 140, username: "Dan" },
       { type: "palier", valeur: 50, username: "Eve" },
@@ -73,6 +75,7 @@ test("récap et top : pseudos sans mention, rang au point échappé", () => {
     index,
   );
   assert.deepEqual(lignes, [
+    "🎨 Nouveaux skins : Eve (Mewtwo 👑), Bob (Pikachu 🌈)",
     "🟡 Nouveaux légendaires : Alice (Mewtwo)",
     "🔵 Collection rare complète : Bob",
     "🟡 Collection légendaire complète : Alice",
@@ -136,6 +139,24 @@ if (Redis.isFake) {
     assert.equal((await actionCapturer("test", "u1", "Sacha", 3, Math.random, 2)).prises.length, 7);
     // Rien dans l'espace public
     assert.equal(await readJoueur("public", "u1"), null);
+    await resetPokedex("test");
+  });
+
+  test("skins : tirés à la capture, enregistrés, annoncés au récap (faux Redis)", async () => {
+    await resetPokedex("test");
+    // rng 0 : toujours le même commun, Doré au premier tirage, puis rien de neuf
+    const r = await actionCapturer("test", "u1", "Sacha", 1, () => 0);
+    assert.equal(r.prises[0].skin, "dore");
+    assert.ok(r.prises.slice(1).every((p) => !p.skin), "un skin déjà Doré ne se regagne pas");
+    assert.deepEqual(r.skins, [{ id: r.prises[0].id, skin: "dore" }]);
+    assert.ok(r.moments.lignes.some((l) => l.startsWith("👑 **Skin Doré")));
+    assert.ok(r.moments.lignes.some((l) => l.includes("« Premier skin »")));
+    assert.equal((await readJoueur("test", "u1")).s[r.prises[0].id], "dore");
+    assert.ok((await lireEvenements("test", 1)).some((e) => e.type === "skin" && e.username === "Sacha"));
+    // Chance gagnante : tirage de skin sur le Pokémon gagné
+    const c = await actionChance("test", "u2", "Ondine", 1, () => 0);
+    assert.ok(c.gagne);
+    assert.deepEqual(c.skins, [{ id: c.id, skin: "dore" }]);
     await resetPokedex("test");
   });
 
