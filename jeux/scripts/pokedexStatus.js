@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // pokedexStatus.js
 // État courant du Pokédex sans Discord : jour, marché, gagnant éventuel,
-// joueurs du jour, détenteurs de légendaires et retardataires.
+// joueurs du jour, joueurs d'hier pas encore revenus, détenteurs de
+// légendaires et retardataires.
 //
 // Usage :
 //   node jeux/scripts/pokedexStatus.js           — partie publique
@@ -34,6 +35,10 @@ const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
     // Joueurs ayant capturé aujourd'hui
     const duJour = joueurs.filter(({ joueur }) => joueur.j === jour).map(({ nom }) => nom);
     console.log(`\nJoueurs du jour ${jour} (${duJour.length}/${joueurs.length}) : ${liste(duJour)}`);
+
+    // Joueurs d'hier qui n'ont pas encore capturé aujourd'hui
+    const enAttente = joueurs.filter(({ joueur }) => joueur.j === jour - 1).map(({ nom }) => nom);
+    console.log(`\nJoués hier, pas encore aujourd'hui (${enAttente.length}) : ${liste(enAttente)}`);
 
     // Détenteurs de légendaires (×N pour les doubles)
     const legendaires = joueurs
