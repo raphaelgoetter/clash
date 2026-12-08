@@ -28,6 +28,9 @@ import {
   chanceDisponible,
   ligneManquants,
   estJourLegendaire,
+  estJourChance,
+  estJourRareGaranti,
+  chanceSurDuJour,
   poidsDuJour,
   BADGES,
   badgesObtenus,
@@ -35,7 +38,7 @@ import {
   plusRares,
   plusEnDouble,
 } from "./pokedexRules.js";
-import { decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg } from "./pokedexImage.js";
+import { MAX_CARTES, decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg } from "./pokedexImage.js";
 
 const { config, pokemons } = JSON.parse(fs.readFileSync(new URL("../data/pokedex/pokedex.json", import.meta.url), "utf8"));
 const index = indexer(pokemons);
@@ -189,7 +192,12 @@ test("encodages des images : collection et cartes, aller-retour et refus", () =>
   const cartes = [{ id: 25, etat: "nouveau" }, { id: 16, etat: "double" }, { id: 150, etat: "neutre" }];
   assert.deepEqual(decodeCartes(encodeCartes(cartes)), cartes);
   assert.equal(decodeCartes("0n"), null);
-  assert.equal(decodeCartes("1n-2n-3n-4n-5n-6n"), null);
+  // Plus grosse capture possible : base + série max + palier collectif max
+  const maxCapture = config.captures_base + config.bonus_serie_max + Math.max(0, ...config.bonus_collectif.map((p) => p.captures));
+  assert.ok(maxCapture <= MAX_CARTES);
+  const grosse = Array.from({ length: maxCapture }, (_, i) => ({ id: i + 1, etat: "nouveau" }));
+  assert.deepEqual(decodeCartes(encodeCartes(grosse)), grosse);
+  assert.equal(decodeCartes(Array.from({ length: MAX_CARTES + 1 }, (_, i) => `${i + 1}n`).join("-")), null);
 });
 
 test("vitrine : badges déduits de la collection, dans l'ordre d'affichage", () => {
@@ -286,10 +294,11 @@ test("Chance : une fois par jour, une sur `chance_sur`, toujours un Pokémon qui
   const perdu = tenterChance(j, 5, index, config, () => 0.99);
   assert.deepEqual(perdu, { statut: "ok", gagne: false, id: null });
   assert.equal(j.k, 5);
-  // Fréquence proche d'une sur trois
+  // Fréquence proche d'une sur trois (hors Jour de Chance)
   const rng = graine(7);
+  const sansEvenement = { ...config, jour_chance: null };
   let gains = 0;
-  for (let jour = 1; jour <= 3000; jour++) if (tenterChance(nouveauJoueur(), jour, index, config, rng).gagne) gains++;
+  for (let jour = 1; jour <= 3000; jour++) if (tenterChance(nouveauJoueur(), jour, index, sansEvenement, rng).gagne) gains++;
   assert.ok(gains > 900 && gains < 1100, `${gains} gains sur 3000`);
 });
 
@@ -310,4 +319,29 @@ test("Chance : rareté pondérée parmi les raretés où il manque un Pokémon",
   // Rien ne manque : aucun tirage
   for (const id of manquants) j.c[id - 1] = 1;
   assert.equal(tirerManquant(j, index, config.poids, rng), null);
+});
+
+test("Jour de Chance : jour 5 puis tous les 10 jours, une chance sur 2", () => {
+  assert.deepEqual([4, 5, 6, 10, 15, 25, 35].map((j) => estJourChance(j, config)), [false, true, false, false, true, true, true]);
+  assert.equal(chanceSurDuJour(5, config), 2);
+  assert.equal(chanceSurDuJour(6, config), 3);
+  // Tirage à 0,4 : gagnant à une sur 2, perdant à une sur 3
+  const rng = () => 0.4;
+  assert.ok(tenterChance(nouveauJoueur(), 5, index, config, rng).gagne);
+  assert.equal(tenterChance(nouveauJoueur(), 6, index, config, rng).gagne, false);
+  assert.equal(estJourChance(5, { ...config, jour_chance: undefined }), false, "sans config : jamais");
+});
+
+test("Rare garanti : jour 8 puis tous les 20 jours, première capture rare", () => {
+  assert.deepEqual([7, 8, 9, 18, 28, 48].map((j) => estJourRareGaranti(j, config)), [false, true, false, false, true, true]);
+  // Tirage à 0 : commun d'ordinaire, la première capture devient rare
+  const rng = () => 0;
+  const prises = capturer(nouveauJoueur(), 8, index, config, rng);
+  assert.equal(index.rarete(prises[0].id), "rare");
+  assert.ok(prises.slice(1).every((p) => index.rarete(p.id) === "commun"), "les autres captures restent tirées normalement");
+  assert.ok(capturer(nouveauJoueur(), 9, index, config, rng).every((p) => index.rarete(p.id) === "commun"));
+  // Les trois événements ne tombent jamais le même jour (jours 1 à 200)
+  for (let j = 1; j <= 200; j++) {
+    assert.ok([estJourLegendaire, estJourChance, estJourRareGaranti].filter((f) => f(j, config)).length <= 1, `jour ${j}`);
+  }
 });

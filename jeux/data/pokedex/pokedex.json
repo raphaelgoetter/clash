@@ -26,6 +26,15 @@
     "jour_legendaire": {
       "tous_les": 10,
       "legendaire": 5
+    },
+    "jour_chance": {
+      "premier": 5,
+      "tous_les": 10,
+      "chance_sur": 2
+    },
+    "rare_garanti": {
+      "premier": 8,
+      "tous_les": 20
     }
   },
   "pokemons": [

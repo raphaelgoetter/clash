@@ -15,7 +15,7 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, majCompteur, footerJour, ligneCollectif, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2, lignesJourLegendaire } from "../discord/handlers/pokedex.js";
+import { postPokedex, majCompteur, footerJour, ligneCollectif, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2, lignesEvenements } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
@@ -32,12 +32,25 @@ test("pied du jour : légendaires seulement s'il y en a, objectif collectif", ()
   assert.equal(ligneCollectif({ joueurs: 12, captures: 0 }), null);
 });
 
-test("jour légendaire : annonce la veille et le jour même", () => {
-  const config = { poids: { legendaire: 1 }, jour_legendaire: { tous_les: 10, legendaire: 5 } };
-  assert.deepEqual(lignesJourLegendaire(8, config), []);
-  assert.deepEqual(lignesJourLegendaire(9, config), ["🟡 Demain : jour légendaire (5 % de légendaires au lieu de 1 %) !"]);
-  assert.deepEqual(lignesJourLegendaire(10, config), ["### 🟡 Jour légendaire", "Aujourd'hui, 5 % de légendaires au lieu de 1 % !"]);
-  assert.deepEqual(lignesJourLegendaire(11, config), []);
+test("événements : annoncés la veille et le jour même sous « Événement du jour ! »", () => {
+  const config = {
+    poids: { legendaire: 1 },
+    chance_sur: 3,
+    jour_legendaire: { tous_les: 10, legendaire: 5 },
+    jour_chance: { premier: 5, tous_les: 10, chance_sur: 2 },
+    rare_garanti: { premier: 8, tous_les: 20 },
+  };
+  const titre = "### ✨ Événement du jour !";
+  assert.deepEqual(lignesEvenements(3, config), { aujourdhui: [], demain: [] });
+  assert.deepEqual(lignesEvenements(9, config), { aujourdhui: [], demain: ["🟡 Demain : Jour légendaire (5 % de légendaires au lieu de 1 %) !"] });
+  assert.deepEqual(lignesEvenements(10, config).aujourdhui, [titre, "🟡 **Jour légendaire** : 5 % de légendaires au lieu de 1 % !"]);
+  assert.deepEqual(lignesEvenements(4, config).demain, ["🍀 Demain : Jour de Chance (le bouton Chance passe à 1 chance sur 2 au lieu de 1 sur 3) !"]);
+  assert.deepEqual(lignesEvenements(5, config).aujourdhui, [titre, "🍀 **Jour de Chance** : le bouton Chance passe à 1 chance sur 2 au lieu de 1 sur 3 !"]);
+  assert.deepEqual(lignesEvenements(8, config), {
+    aujourdhui: [titre, "🔵 **Rare garanti** : un Pokémon rare garanti dans ta capture !"],
+    demain: [],
+  });
+  assert.equal(lignesEvenements(7, config).demain[0], "🔵 Demain : Rare garanti (un Pokémon rare garanti dans ta capture) !");
 });
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
@@ -151,7 +164,7 @@ if (Redis.isFake) {
     await avecDiscord(async (appels) => {
       await handleChance("https://w", "test", "u1");
       const vue = JSON.stringify(appels.at(-1).body);
-      assert.ok(vue.includes("/api/pokedex/pokeballs"));
+      assert.ok(vue.includes("/api/pokedex/pokeballs?n=3"));
       for (const n of [1, 2, 3]) assert.ok(vue.includes(`"pokedex_ball:t:${n}"`));
       await handlePokeball("https://w", "test", "u1", "Sacha");
       const apres = appels.at(-1).body;
@@ -163,6 +176,19 @@ if (Redis.isFake) {
       const marche = boutons.find((b) => b.custom_id === "pokedex_marche:t");
       assert.ok(marche?.disabled, "Marché grisé sans double à échanger");
       assert.ok(apres.components.flatMap((c) => c.components ?? []).filter((c) => c.type === 1).every((row) => row.components.length <= 5));
+    });
+    await resetPokedex("test");
+  });
+
+  test("Jour de Chance dans Discord : 2 Poké Balls et image à 2 balles (faux Redis)", async () => {
+    await resetPokedex("test");
+    await writeState("test", { jour: 5, channelId: "c", messageId: "m", marche: [1, 2, 3, 4, 150], termine: null });
+    await avecDiscord(async (appels) => {
+      await handleChance("https://w", "test", "u1");
+      const vue = JSON.stringify(appels.at(-1).body);
+      assert.ok(vue.includes("/api/pokedex/pokeballs?n=2"));
+      assert.ok(vue.includes("Jour de Chance"));
+      assert.ok(vue.includes(`"pokedex_ball:t:2"`) && !vue.includes(`"pokedex_ball:t:3"`));
     });
     await resetPokedex("test");
   });

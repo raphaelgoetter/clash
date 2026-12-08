@@ -120,16 +120,32 @@ export function poidsDuJour(jour, config) {
   return { ...config.poids, commun: config.poids.commun - ecart, legendaire: config.jour_legendaire.legendaire };
 }
 
+// ── Jour de Chance et Rare garanti ─────────────────────────────────
+
+// Jour `premier`, puis tous les `tous_les` jours de partie
+const estJourCycle = (jour, { premier, tous_les }) => jour >= premier && (jour - premier) % tous_les === 0;
+
+// Jour de Chance (5, 15, 25…) : la Chance passe à une sur `jour_chance.chance_sur`
+export const estJourChance = (jour, config) => Boolean(config.jour_chance) && estJourCycle(jour, config.jour_chance);
+
+// Rare garanti (8, 28, 48…) : la première capture du jour est un rare
+export const estJourRareGaranti = (jour, config) => Boolean(config.rare_garanti) && estJourCycle(jour, config.rare_garanti);
+
+// Une chance sur N à la Chance du jour ; autant de Poké Balls que N
+export const chanceSurDuJour = (jour, config) => (estJourChance(jour, config) ? config.jour_chance.chance_sur : config.chance_sur);
+
 // Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite.
-// Le bonus collectif s'ajoute aux captures sans compter dans la série.
+// Le bonus collectif s'ajoute aux captures sans compter dans la série. Un
+// jour Rare garanti, la première capture est tirée parmi les rares.
 export function capturer(joueur, jour, index, config, rng = Math.random, collectif = 0) {
   const nb = capturesDuJour(joueur, jour, config, collectif);
   if (!nb) return null;
   const bonus = nb - config.captures_base - collectif;
   const poids = poidsDuJour(jour, config);
+  const rareGaranti = estJourRareGaranti(jour, config);
   const prises = [];
   for (let i = 0; i < nb; i++) {
-    const id = tirerPokemon(index, tirerRarete(poids, rng), rng);
+    const id = tirerPokemon(index, i === 0 && rareGaranti ? "rare" : tirerRarete(poids, rng), rng);
     prises.push({ id, nouveau: ajouter(joueur, id) });
   }
   joueur.j = jour;
@@ -139,7 +155,6 @@ export function capturer(joueur, jour, index, config, rng = Math.random, collect
 
 // ── Chance ────────────────────────────────────────────────────────
 
-export const NB_POKEBALLS = 3;
 export const chanceDisponible = (joueur, jour) => joueur.k !== jour;
 
 // Pokémon qui manque au joueur : rareté tirée selon les poids parmi celles
@@ -153,13 +168,13 @@ export function tirerManquant(joueur, index, poids, rng = Math.random) {
   return ids[Math.floor(rng() * ids.length)];
 }
 
-// Chance du jour (mute `joueur`) : une Poké Ball sur `chance_sur` contient
-// un Pokémon qui manque. La balle choisie ne change rien aux chances.
+// Chance du jour (mute `joueur`) : une Poké Ball sur `chanceSurDuJour()`
+// contient un Pokémon qui manque. La balle choisie ne change rien aux chances.
 // { statut: "ok" | "deja", gagne, id }
 export function tenterChance(joueur, jour, index, config, rng = Math.random) {
   if (!chanceDisponible(joueur, jour)) return { statut: "deja" };
   joueur.k = jour;
-  const id = rng() < 1 / config.chance_sur ? tirerManquant(joueur, index, poidsDuJour(jour, config), rng) : null;
+  const id = rng() < 1 / chanceSurDuJour(jour, config) ? tirerManquant(joueur, index, poidsDuJour(jour, config), rng) : null;
   if (id === null) return { statut: "ok", gagne: false, id: null };
   ajouter(joueur, id);
   return { statut: "ok", gagne: true, id };
