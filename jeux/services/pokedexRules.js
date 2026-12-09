@@ -164,7 +164,7 @@ export function poidsDuJour(jour, config) {
   return { ...config.poids, commun: config.poids.commun - ecart, legendaire: config.jour_legendaire.legendaire };
 }
 
-// ── Jour de Chance et Rare garanti ─────────────────────────────────
+// ── Jour de Chance, Rare garanti, Chance 100 %, Skins augmentés ─────
 
 // Jour `premier`, puis tous les `tous_les` jours de partie
 const estJourCycle = (jour, { premier, tous_les }) => jour >= premier && (jour - premier) % tous_les === 0;
@@ -175,8 +175,27 @@ export const estJourChance = (jour, config) => Boolean(config.jour_chance) && es
 // Rare garanti (8, 28, 48…) : la première capture du jour est un rare
 export const estJourRareGaranti = (jour, config) => Boolean(config.rare_garanti) && estJourCycle(jour, config.rare_garanti);
 
+// Jour d'une liste fixe `jours` (événements ponctuels, entre les jours 1 et 40)
+const estJourListe = (jour, evenement) => Boolean(evenement?.jours?.includes(jour));
+
+// Chance 100 % (13, 23, 33) : la Chance donne à coup sûr un Pokémon qui manque
+export const estJourChanceGarantie = (jour, config) => estJourListe(jour, config.chance_garantie);
+
+// Skins augmentés (17, 27, 37) : taux de skins multipliés par `skins_augmentes.multiplicateur`
+export const estJourSkinsAugmentes = (jour, config) => estJourListe(jour, config.skins_augmentes);
+
 // Une chance sur N à la Chance du jour ; autant de Poké Balls que N
-export const chanceSurDuJour = (jour, config) => (estJourChance(jour, config) ? config.jour_chance.chance_sur : config.chance_sur);
+export function chanceSurDuJour(jour, config) {
+  if (estJourChanceGarantie(jour, config)) return 1;
+  return estJourChance(jour, config) ? config.jour_chance.chance_sur : config.chance_sur;
+}
+
+// Config des tirages de skin du jour : taux multipliés un jour Skins augmentés
+export function configSkinsDuJour(jour, config) {
+  if (!estJourSkinsAugmentes(jour, config)) return config;
+  const m = config.skins_augmentes.multiplicateur;
+  return { ...config, skins: Object.fromEntries(Object.entries(config.skins ?? {}).map(([k, v]) => [k, Math.round(v * m * 1000) / 1000])) };
+}
 
 // Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite.
 // Le bonus collectif s'ajoute aux captures sans compter dans la série. Un

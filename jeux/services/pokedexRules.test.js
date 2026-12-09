@@ -30,6 +30,9 @@ import {
   estJourLegendaire,
   estJourChance,
   estJourRareGaranti,
+  estJourChanceGarantie,
+  estJourSkinsAugmentes,
+  configSkinsDuJour,
   chanceSurDuJour,
   poidsDuJour,
   BADGES,
@@ -353,9 +356,35 @@ test("Rare garanti : jour 8 puis tous les 20 jours, première capture rare", () 
   assert.equal(index.rarete(prises[0].id), "rare");
   assert.ok(prises.slice(1).every((p) => index.rarete(p.id) === "commun"), "les autres captures restent tirées normalement");
   assert.ok(capturer(nouveauJoueur(), 9, index, config, rng).every((p) => index.rarete(p.id) === "commun"));
-  // Les trois événements ne tombent jamais le même jour (jours 1 à 200)
-  for (let j = 1; j <= 200; j++) {
-    assert.ok([estJourLegendaire, estJourChance, estJourRareGaranti].filter((f) => f(j, config)).length <= 1, `jour ${j}`);
+});
+
+test("Chance 100 % : jours 13, 23 et 33, une seule Poké Ball toujours gagnante", () => {
+  assert.deepEqual([12, 13, 23, 33, 43].map((j) => estJourChanceGarantie(j, config)), [false, true, true, true, false]);
+  assert.equal(chanceSurDuJour(13, config), 1);
+  assert.equal(chanceSurDuJour(14, config), 3);
+  // Tirage le plus défavorable (0,99) : gagnant quand même
+  const r = tenterChance(nouveauJoueur(), 13, index, config, () => 0.99);
+  assert.ok(r.gagne && r.id);
+  assert.equal(estJourChanceGarantie(13, { ...config, chance_garantie: undefined }), false, "sans config : jamais");
+});
+
+test("Skins augmentés : jours 17, 27 et 37, taux multipliés par 5", () => {
+  assert.deepEqual([16, 17, 27, 37, 47].map((j) => estJourSkinsAugmentes(j, config)), [false, true, true, true, false]);
+  assert.deepEqual(configSkinsDuJour(17, config).skins, { shiny: 1.5, dore: 0.25 });
+  assert.equal(configSkinsDuJour(18, config), config, "hors événement : config inchangée");
+  // Tirage à 1 % : rien d'ordinaire, Shiny un jour Skins augmentés
+  const rng = () => 0.01;
+  assert.deepEqual(tirerSkins(nouveauJoueur(), [1], config, rng), []);
+  assert.deepEqual(tirerSkins(nouveauJoueur(), [1], configSkinsDuJour(17, config), rng), [{ id: 1, skin: "shiny" }]);
+});
+
+test("événements : jamais deux le même jour, les ponctuels 3 fois entre les jours 1 et 40", () => {
+  const tous = [estJourLegendaire, estJourChance, estJourRareGaranti, estJourChanceGarantie, estJourSkinsAugmentes];
+  for (let j = 1; j <= 200; j++) assert.ok(tous.filter((f) => f(j, config)).length <= 1, `jour ${j}`);
+  for (const f of [estJourChanceGarantie, estJourSkinsAugmentes]) {
+    const jours = Array.from({ length: 200 }, (_, i) => i + 1).filter((j) => f(j, config));
+    assert.equal(jours.length, 3);
+    assert.ok(jours.every((j) => j >= 1 && j <= 40));
   }
 });
 

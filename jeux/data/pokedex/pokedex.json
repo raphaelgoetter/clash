@@ -36,6 +36,13 @@
       "premier": 8,
       "tous_les": 20
     },
+    "chance_garantie": {
+      "jours": [13, 23, 33]
+    },
+    "skins_augmentes": {
+      "jours": [17, 27, 37],
+      "multiplicateur": 5
+    },
     "skins": {
       "shiny": 0.3,
       "dore": 0.05

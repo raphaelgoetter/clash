@@ -508,12 +508,12 @@ router.get("/api/pokedex/cartes", async (req, res) => {
   envoyerImage(res, await getPokedexCartesImage(cartes, index).catch(() => null));
 });
 
-// Poké Balls de la Chance (`n` : 2 un Jour de Chance, 3 sinon), dessinées
-// sans aucune lecture
+// Poké Balls de la Chance (`n` : 1 un jour Chance 100 %, 2 un Jour de
+// Chance, 3 sinon), dessinées sans aucune lecture
 router.get("/api/pokedex/pokeballs", async (req, res) => {
   const { getPokeballsImage } = await pokedexImage();
   const nb = req.query.n === undefined ? 3 : Number(req.query.n);
-  if (![2, 3].includes(nb)) return res.status(404).end();
+  if (![1, 2, 3].includes(nb)) return res.status(404).end();
   envoyerImage(res, await getPokeballsImage(nb).catch(() => null));
 });
 

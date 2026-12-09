@@ -27,6 +27,7 @@ import {
   capturer,
   tenterChance,
   tirerSkins,
+  configSkinsDuJour,
   transformer,
   echanger,
   echangeables,
@@ -251,8 +252,9 @@ export async function actionCapturer(espace, discordId, username, jour, rng = Ma
     const prises = capturer(joueur, jour, index, config, rng, collectif);
     if (!prises) return { statut: "deja" };
     const skins = [];
+    const configSkins = configSkinsDuJour(jour, config);
     for (const p of prises) {
-      const [gagne] = tirerSkins(joueur, [p.id], config, rng);
+      const [gagne] = tirerSkins(joueur, [p.id], configSkins, rng);
       if (gagne) {
         p.skin = gagne.skin;
         skins.push(gagne);
@@ -273,7 +275,7 @@ export function actionChance(espace, discordId, username, jour, rng = Math.rando
   return agir(espace, discordId, username, jour, (joueur, { config, index }) => {
     const res = tenterChance(joueur, jour, index, config, rng);
     if (res.statut !== "ok") return res;
-    const skins = res.gagne ? tirerSkins(joueur, [res.id], config, rng) : [];
+    const skins = res.gagne ? tirerSkins(joueur, [res.id], configSkinsDuJour(jour, config), rng) : [];
     return { ...res, nouveaux: res.gagne ? [res.id] : [], skins };
   });
 }

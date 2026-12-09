@@ -39,6 +39,9 @@ test("événements : annoncés la veille et le jour même sous « Événement du
     jour_legendaire: { tous_les: 10, legendaire: 5 },
     jour_chance: { premier: 5, tous_les: 10, chance_sur: 2 },
     rare_garanti: { premier: 8, tous_les: 20 },
+    chance_garantie: { jours: [13] },
+    skins_augmentes: { jours: [17], multiplicateur: 5 },
+    skins: { shiny: 0.3, dore: 0.05 },
   };
   const titre = "### ✨ Événement du jour !";
   assert.deepEqual(lignesEvenements(3, config), { aujourdhui: [], demain: [] });
@@ -51,6 +54,9 @@ test("événements : annoncés la veille et le jour même sous « Événement du
     demain: [],
   });
   assert.equal(lignesEvenements(7, config).demain[0], "🔵 Demain : Rare garanti (un Pokémon rare garanti dans ta capture) !");
+  assert.deepEqual(lignesEvenements(12, config).demain, ["💯 Demain : Chance 100 % (le bouton Chance donne à coup sûr un Pokémon qui te manque) !"]);
+  assert.deepEqual(lignesEvenements(13, config).aujourdhui, [titre, "💯 **Chance 100 %** : le bouton Chance donne à coup sûr un Pokémon qui te manque !"]);
+  assert.deepEqual(lignesEvenements(17, config).aujourdhui, [titre, "🌈 **Skins augmentés** : skins 5 fois plus fréquents (Shiny 1,5 %, Doré 0,25 %) !"]);
 });
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
@@ -197,6 +203,21 @@ if (Redis.isFake) {
       const marche = boutons.find((b) => b.custom_id === "pokedex_marche:t");
       assert.ok(marche?.disabled, "Marché grisé sans double à échanger");
       assert.ok(apres.components.flatMap((c) => c.components ?? []).filter((c) => c.type === 1).every((row) => row.components.length <= 5));
+    });
+    await resetPokedex("test");
+  });
+
+  test("Chance 100 % dans Discord : une seule Poké Ball, toujours gagnante (faux Redis)", async () => {
+    await resetPokedex("test");
+    await writeState("test", { jour: 13, channelId: "c", messageId: "m", marche: [1, 2, 3, 4, 150], termine: null });
+    await avecDiscord(async (appels) => {
+      await handleChance("https://w", "test", "u1");
+      const vue = JSON.stringify(appels.at(-1).body);
+      assert.ok(vue.includes("/api/pokedex/pokeballs?n=1"));
+      assert.ok(vue.includes("Chance 100 %"));
+      assert.ok(vue.includes(`"pokedex_ball:t:1"`) && !vue.includes(`"pokedex_ball:t:2"`));
+      await handlePokeball("https://w", "test", "u1", "Sacha");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("Félicitations"));
     });
     await resetPokedex("test");
   });

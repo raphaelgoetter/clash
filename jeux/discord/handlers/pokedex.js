@@ -46,6 +46,9 @@ import {
   chanceSurDuJour,
   estJourChance,
   estJourRareGaranti,
+  estJourChanceGarantie,
+  estJourSkinsAugmentes,
+  configSkinsDuJour,
   tirerMarche,
   echangeables,
   classement,
@@ -152,6 +155,15 @@ export function lignesTop(ranking, limite) {
 // Taux du jour légendaire, pour les textes : « 5 % de légendaires au lieu de 1 % »
 const tauxJourLegendaire = (config) => `${config.jour_legendaire.legendaire} % de légendaires au lieu de ${config.poids.legendaire} %`;
 
+// Taux de skins, pour les textes : « Shiny 3 %, Doré 0,5 % »
+const tauxSkins = (skins) =>
+  SKINS.filter((k) => skins?.[k])
+    .map((k) => `${INFO_SKIN[k].nom} ${String(skins[k]).replace(".", ",")} %`)
+    .join(", ");
+
+// Jour quelconque de l'événement Skins augmentés, pour en afficher les taux
+const tauxSkinsAugmentes = (config) => tauxSkins(configSkinsDuJour(config.skins_augmentes?.jours?.[0], config).skins);
+
 // Événements réguliers : `texte` pour le message du jour (le jour même et la
 // veille), `panneau` pour le panneau privé du jour
 function evenements(config) {
@@ -165,6 +177,20 @@ function evenements(config) {
       panneau: `1 chance sur ${config.jour_chance?.chance_sur} aujourd'hui`,
     },
     { est: estJourRareGaranti, emoji: "🔵", nom: "Rare garanti", texte: "un Pokémon rare garanti dans ta capture", panneau: "un Pokémon rare garanti dans ta capture du jour" },
+    {
+      est: estJourChanceGarantie,
+      emoji: "💯",
+      nom: "Chance 100 %",
+      texte: "le bouton Chance donne à coup sûr un Pokémon qui te manque",
+      panneau: "ta Chance du jour te donne à coup sûr un Pokémon qui te manque",
+    },
+    {
+      est: estJourSkinsAugmentes,
+      emoji: "🌈",
+      nom: "Skins augmentés",
+      texte: `skins ${config.skins_augmentes?.multiplicateur} fois plus fréquents (${tauxSkinsAugmentes(config)})`,
+      panneau: `skins ${config.skins_augmentes?.multiplicateur} fois plus fréquents aujourd'hui`,
+    },
   ];
 }
 
@@ -451,10 +477,11 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
   const manque = ligneManquants(j, index);
   if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
-  // Événements du jour : Chance et Rare garanti seulement tant qu'ils servent
+  // Événements du jour : Chance, Rare garanti et Skins seulement tant qu'ils servent
   for (const e of evenementsDuJour(state.jour, config)) {
-    if (e.est === estJourChance && !chanceDisponible(j, state.jour)) continue;
+    if ((e.est === estJourChance || e.est === estJourChanceGarantie) && !chanceDisponible(j, state.jour)) continue;
     if (e.est === estJourRareGaranti && j.j === state.jour) continue;
+    if (e.est === estJourSkinsAugmentes && j.j === state.jour && !chanceDisponible(j, state.jour)) continue;
     texte.push(`${e.emoji} ${e.nom} : ${e.panneau} !`);
   }
   if (state.collectif?.captures) texte.push(`🤝 Bonus collectif : +${pluriel(state.collectif.captures, "capture")} aujourd'hui !`);
@@ -543,7 +570,9 @@ export async function handleChance(webhookUrl, espace, discordId) {
       embeds: [
         {
           title: "❓ Chance du jour",
-          description: `${estJourChance(state.jour, config) ? "🍀 Jour de Chance ! " : ""}Une Poké Ball contient un Pokémon qui te manque. Choisis-en une !`,
+          description: estJourChanceGarantie(state.jour, config)
+            ? "💯 Chance 100 % ! Cette Poké Ball contient un Pokémon qui te manque. Ouvre-la !"
+            : `${estJourChance(state.jour, config) ? "🍀 Jour de Chance ! " : ""}Une Poké Ball contient un Pokémon qui te manque. Choisis-en une !`,
           color: POKEDEX_COLOR,
           image: { url: `${urlPokeballs}?n=${nb}` },
         },
