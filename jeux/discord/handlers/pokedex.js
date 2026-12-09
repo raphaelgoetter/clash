@@ -25,6 +25,9 @@ import {
   actionChance,
   actionTransformer,
   actionEchanger,
+  actionEchangerJoueur,
+  lireOffresEchange,
+  effacerEchangesVus,
   jouerPnj,
   codeEspace,
 } from "../../services/pokedex.js";
@@ -51,6 +54,7 @@ import {
   configSkinsDuJour,
   tirerMarche,
   echangeables,
+  echangesActifs,
   classement,
   memeRang,
   ligneRaretes,
@@ -131,6 +135,8 @@ export function lignesRecap(evenements, index) {
   }
   const presque = evenements.filter((e) => e.type === "presque");
   if (presque.length) lignes.push(`⏳ Plus qu'un Pokémon : ${listeNoms(presque.map((e) => e.username))}`);
+  const echanges = evenements.filter((e) => e.type === "echange");
+  if (echanges.length) lignes.push(`🤝 Échanges : ${listeNoms(echanges.map((e) => `${e.username} ⇄ ${e.avec}`))}`);
   return lignes;
 }
 
@@ -207,6 +213,16 @@ export function lignesEvenements(jour, config) {
 }
 
 const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
+
+// Passage du Marché aux Échanges (jour `echanges.premier`) : annoncé la
+// veille et le jour même dans le message du jour. Pure.
+export function lignesBasculeEchanges(jour, config) {
+  const premier = config.echanges?.premier;
+  return {
+    aujourdhui: jour === premier ? ["### 🤝 Nouveau : les Échanges !", "Le Marché propose aussi les doubles des autres joueurs, contre un de tes doubles qui leur manque."] : [],
+    demain: jour + 1 === premier ? ["🤝 Demain : le Marché s'ouvre aux doubles des autres joueurs !"] : [],
+  };
+}
 
 // Objectif collectif du pied : « (+1 capture demain à 20) », « (+1 capture
 // demain, +2 à 30) », « (+2 captures demain) » ; vide sans palier configuré
@@ -313,8 +329,10 @@ export async function postPokedex(
     if (top.length) description.push("**🏆 Classement général**", ...top, "");
   }
   const evts = lignesEvenements(jour, config);
-  description.push(...evts.aujourdhui, "### 🛒 Marché du jour", ligneMarche(marche, index));
-  if (evts.demain.length) description.push("", ...evts.demain);
+  const bascule = lignesBasculeEchanges(jour, config);
+  description.push(...evts.aujourdhui, ...bascule.aujourdhui, "### 🛒 Marché du jour", ligneMarche(marche, index));
+  const demain = [...evts.demain, ...bascule.demain];
+  if (demain.length) description.push("", ...demain);
   const embeds = [
     {
       title: `📕 Pokédex : jour ${jour}`,
@@ -445,8 +463,11 @@ function boutonsPanneau(espace, state, joueur, b, config, index) {
   const actions = [
     { type: 2, style: 3, label: nb ? `Capturer (${nb})` : "Capturé", emoji: { name: "🎯" }, custom_id: cust("capturer", espace), disabled: !nb },
     { type: 2, style: 1, label: "Chance", emoji: { name: "❓" }, custom_id: cust("chance", espace), disabled: !chanceDisponible(joueur, state.jour) },
-    // Grisé une fois l'échange fait ou sans échange possible (le marché reste visible dans le message du jour)
-    { type: 2, style: 2, label: "Marché", emoji: { name: "🛒" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour || !echangeables(joueur, index, state.marche ?? []).length },
+    // Grisé une fois l'échange fait ou sans échange possible (le marché reste visible dans le message du jour).
+    // Échanges : grisé une fois l'échange fait seulement (les offres des joueurs ne sont lues qu'à l'ouverture)
+    echangesActifs(state.jour, config)
+      ? { type: 2, style: 2, label: "Échanges", emoji: { name: "🤝" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour }
+      : { type: 2, style: 2, label: "Marché", emoji: { name: "🛒" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour || !echangeables(joueur, index, state.marche ?? []).length },
     { type: 2, style: 2, label: "Collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) },
   ];
   const transformations = TRANSFORMABLES.map((r) => ({
@@ -473,6 +494,8 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
     j = nouveauJoueur();
   }
   const b = bilan(j, index);
+  // Échanges subis depuis la dernière visite
+  for (const e of j.e ?? []) texte.push(`🤝 ${e.n} a échangé ton double de ${index.nom(e.d)} contre ${nomRarete(index, e.r)} (nouveau !)`);
   if (texte.length) texte.push("");
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
   const manque = ligneManquants(j, index);
@@ -517,7 +540,9 @@ export async function handleJouer(webhookUrl, espace, discordId) {
   try {
     const state = await etatJouable(webhookUrl, espace);
     if (!state) return;
-    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId));
+    const joueur = await readJoueur(espace, discordId);
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur }));
+    if (joueur?.e?.length) await effacerEchangesVus(espace, discordId);
     await majCompteur(espace, state);
   } catch (err) {
     console.error("[Pokédex] Échec Jouer:", err.message);
@@ -634,13 +659,51 @@ export async function handleTransformer(webhookUrl, espace, discordId, username,
   }
 }
 
+// Vue des Échanges (à partir du jour `echanges.premier`) : menu sans image,
+// doubles des autres joueurs puis marché du bot. Valeur d'une option :
+// « n°:discordId » (joueur) ou « n°:m » (marché).
+async function vueEchanges(espace, state, discordId, joueur, index) {
+  const offres = joueur.m === state.jour ? [] : await lireOffresEchange(espace, discordId, joueur, state);
+  const lignes = [];
+  if (joueur.m === state.jour) lignes.push("Échange du jour déjà fait.");
+  else if (!offres.length) lignes.push("Aucun échange possible aujourd'hui : il te faut un double de même rareté que le Pokémon à prendre.");
+  else lignes.push("Choisis le Pokémon à prendre : tu donnes un double de même rareté (qui manque à l'autre joueur).");
+  const pseudos = new Map((offres.some((o) => o.de) ? await lireJoueursActifs(espace) : []).map((a) => [a.discordId, a.joueur.n || "Collectionneur"]));
+  const menu = offres.length
+    ? [
+        {
+          type: 1,
+          components: [
+            {
+              type: 3,
+              custom_id: cust("echange", espace, state.jour),
+              placeholder: "Pokémon à prendre",
+              options: offres.map(({ id, de }) => ({
+                label: index.nom(id),
+                value: `${id}:${de ?? "m"}`,
+                description: `${INFO_RARETE[index.rarete(id)].nom}, ${de ? `double de ${pseudos.get(de) ?? "Collectionneur"}` : "marché"}, contre un double ${INFO_RARETE[index.rarete(id)].emoji}`.slice(0, 100),
+              })),
+            },
+          ],
+        },
+      ]
+    : [];
+  return {
+    content: "",
+    embeds: [{ title: `🤝 Échanges du jour ${state.jour}`, description: lignes.join("\n"), color: POKEDEX_COLOR }],
+    components: [...menu, { type: 1, components: [{ type: 2, style: 2, label: "Retour", emoji: { name: "⬅️" }, custom_id: cust("retour", espace) }] }],
+  };
+}
+
 // Vue du marché : image des 5 Pokémon et menu des échanges possibles
+// (Échanges à partir du jour `echanges.premier`)
 export async function handleMarche(webhookUrl, espace, discordId) {
   try {
     const state = await etatJouable(webhookUrl, espace);
     if (!state) return;
-    const { index } = await loadPokedex();
+    const { config, index } = await loadPokedex();
     const joueur = (await readJoueur(espace, discordId)) ?? nouveauJoueur();
+    if (echangesActifs(state.jour, config)) return patchOriginal(webhookUrl, await vueEchanges(espace, state, discordId, joueur, index));
     const possibles = echangeables(joueur, index, state.marche);
     const lignes = [ligneMarche(state.marche, index), ""];
     if (joueur.m === state.jour) lignes.push("Échange du jour déjà fait.");
@@ -692,7 +755,12 @@ export async function handleEchange(webhookUrl, espace, discordId, username, jou
       return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: ["Le marché a changé, regarde celui du jour !"] }));
     }
     const { config, index } = await loadPokedex();
-    const r = await actionEchanger(espace, discordId, username, state.jour, state.marche, Number(valeur));
+    // « n°:discordId » (joueur), « n°:m » ou « n° » (marché)
+    const [id, source = "m"] = String(valeur).split(":");
+    const avecJoueur = source !== "m";
+    const r = avecJoueur
+      ? await actionEchangerJoueur(espace, discordId, username, state.jour, Number(id), source)
+      : await actionEchanger(espace, discordId, username, state.jour, state.marche, Number(id));
     if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
     if (r.statut !== "ok") {
       const raisons = {
@@ -700,13 +768,17 @@ export async function handleEchange(webhookUrl, espace, discordId, username, jou
         absent: "Ce Pokémon n'est pas au marché du jour.",
         possede: "Tu as déjà ce Pokémon.",
         pas_de_double: "Il te faut un double de même rareté.",
+        indisponible: "Cet échange n'est plus possible : choisis-en un autre.",
       };
       return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: [raisons[r.statut] ?? "Échange impossible."] }));
     }
     const { avant, apres } = lignesApres(r, config);
-    const lignes = [...avant, `🛒 **Tu donnes ${index.nom(r.donne)}, tu reçois ${nomRarete(index, r.id)} (nouveau !)**`, ...apres];
-    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: [{ id: r.id, etat: "nouveau" }] }));
+    const ligne = avecJoueur
+      ? `🤝 **Tu donnes ${index.nom(r.donne)} à ${r.partenaire.username || "Collectionneur"}, tu reçois ${nomRarete(index, r.id)} (nouveau !)**`
+      : `🛒 **Tu donnes ${index.nom(r.donne)}, tu reçois ${nomRarete(index, r.id)} (nouveau !)**`;
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: [...avant, ligne, ...apres], cartes: [{ id: r.id, etat: "nouveau" }] }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+    else if (r.victoirePartenaire) await annoncerVictoire(espace, r.partenaire.discordId, r.victoirePartenaire);
     else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Échange:", err.message);
@@ -814,6 +886,14 @@ function lignesReglesSkins(config) {
   return [`🎨 **Skins** : chaque Pokémon capturé ou gagné à la Chance peut sortir en ${taux.join(" ou ")}. Le skin reste sur ton Pokémon.`];
 }
 
+// Règle des Échanges (absente sans `config.echanges`)
+function lignesReglesEchanges(config) {
+  if (!config.echanges) return [];
+  return [
+    `🤝 **Échanges** (dès le jour ${config.echanges.premier}) : le Marché propose aussi les doubles des autres joueurs, contre un de tes doubles qui leur manque. Un autre joueur peut faire de même avec toi, une fois par jour au plus : tu reçois toujours un Pokémon qui te manque.`,
+  ];
+}
+
 function buildReglesEmbed(config) {
   const { captures_base: base, bonus_serie_max: bonus, transformer_cout: cout } = config;
   return {
@@ -827,6 +907,7 @@ function buildReglesEmbed(config) {
       `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${config.chance_sur}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
       `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,
       `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.`,
+      ...lignesReglesEchanges(config),
       ...lignesReglesSkins(config),
       "",
       "🏆 Le premier à réunir les 150 reçoit Mew et gagne : la partie s'arrête.",

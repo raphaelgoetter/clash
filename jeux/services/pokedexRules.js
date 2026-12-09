@@ -60,6 +60,8 @@ export function indexer(pokemons) {
 // ── Joueur ────────────────────────────────────────────────────────
 
 export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j: 0, b: 0, m: 0, k: 0, n: pseudo });
+// Champs facultatifs : `s` skins, `r` jour du dernier échange subi, `e`
+// échanges subis pas encore vus ([{ n: pseudo, d: n° cédé, r: n° reçu }])
 export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
 export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
 
@@ -297,6 +299,76 @@ export function echanger(joueur, jour, index, marche, id) {
   const donne = retirerUnDouble(joueur, index, index.rarete(id));
   ajouter(joueur, id);
   joueur.m = jour;
+  return { statut: "ok", donne, id };
+}
+
+// ── Échanges entre joueurs ────────────────────────────────────────
+
+// À partir du jour `echanges.premier`, le Marché propose aussi les doubles des autres joueurs
+export const echangesActifs = (jour, config) => Boolean(config.echanges) && jour >= config.echanges.premier;
+
+// Un joueur ne subit qu'un échange par jour (`r` : jour du dernier échange subi)
+export const echangeSubiDisponible = (joueur, jour) => joueur.r !== jour;
+
+// Limite d'options d'un menu Discord
+export const OPTIONS_MAX = 25;
+
+// Double que `moi` cède à `autre` dans `rarete` : celui dont il a le plus
+// d'exemplaires (plus petit n° à égalité) parmi ceux qui manquent à `autre` ; null sinon
+export function doublePour(moi, autre, index, rarete) {
+  let choix = null;
+  for (const id of index.parRarete[rarete]) {
+    if (exemplaires(moi, id) > 1 && !possede(autre, id) && (choix === null || exemplaires(moi, id) > exemplaires(moi, choix))) choix = id;
+  }
+  return choix;
+}
+
+// Offres d'échange du jour pour `moi` : [{ id, de }] (`de` : discordId du
+// joueur qui a le double, null pour le marché du bot). D'abord les Pokémon que
+// d'autres joueurs (`autres` : [{ discordId, joueur }], sans `moi`) ont en
+// double, qui manquent à `moi`, contre un double de `moi` qui leur manque
+// (légendaires compris, du plus rare au plus commun) ; un seul joueur par
+// Pokémon, celui qui en a le plus d'exemplaires. Puis le marché du bot jusqu'à
+// `marche_taille` offres. Au plus OPTIONS_MAX.
+export function offresEchange(moi, autres, index, marche, config, jour) {
+  const parId = new Map();
+  for (const { discordId, joueur } of autres) {
+    if (!echangeSubiDisponible(joueur, jour)) continue;
+    for (const r of RARETES) {
+      if (doublePour(moi, joueur, index, r) === null) continue;
+      for (const id of index.parRarete[r]) {
+        if (possede(moi, id) || exemplaires(joueur, id) < 2) continue;
+        const actuel = parId.get(id);
+        const mieux = !actuel || exemplaires(joueur, id) > actuel.n || (exemplaires(joueur, id) === actuel.n && String(discordId) < String(actuel.de));
+        if (mieux) parId.set(id, { id, de: String(discordId), n: exemplaires(joueur, id) });
+      }
+    }
+  }
+  const rang = (id) => RARETES.indexOf(index.rarete(id));
+  const offres = [...parId.values()].sort((a, b) => rang(b.id) - rang(a.id) || a.id - b.id).map(({ id, de }) => ({ id, de }));
+  for (const id of echangeables(moi, index, marche)) {
+    if (offres.length >= config.marche_taille) break;
+    if (!parId.has(id)) offres.push({ id, de: null });
+  }
+  return offres.slice(0, OPTIONS_MAX);
+}
+
+// Échange avec un autre joueur (mute `moi` et `autre`) : `moi` prend `id`
+// (un double d'`autre`) et lui cède un double de même rareté qui lui manque.
+// Une fois par jour pour chacun (`m` fait, `r` subi).
+// { statut: "ok" | "deja" | "possede" | "indisponible" | "pas_de_double", donne, id }
+export function echangerAvecJoueur(moi, autre, jour, index, id) {
+  if (moi.m === jour) return { statut: "deja" };
+  if (possede(moi, id)) return { statut: "possede" };
+  if (!echangeSubiDisponible(autre, jour) || exemplaires(autre, id) < 2) return { statut: "indisponible" };
+  const donne = doublePour(moi, autre, index, index.rarete(id));
+  if (donne === null) return { statut: "pas_de_double" };
+  moi.c[donne - 1]--;
+  ajouter(autre, donne);
+  autre.c[id - 1]--;
+  ajouter(moi, id);
+  moi.m = jour;
+  autre.r = jour;
   return { statut: "ok", donne, id };
 }
 

@@ -13,6 +13,9 @@ import {
   tirerMarche,
   echanger,
   echangeables,
+  echangesActifs,
+  echangerAvecJoueur,
+  offresEchange,
   bilan,
   momentsForts,
   classement,
@@ -446,4 +449,69 @@ test("skins : moments forts, badge Premier skin, vitrine et encodage", () => {
   const carte = buildCartesSvg([{ id: 25, etat: "double", skin: "dore", nom: "Pikachu", rarete: "commun", dataUrl: "" }]);
   assert.ok(carte.includes("url(#skin-or)") && !carte.includes('opacity="0.4"'));
   assert.ok(!buildCartesSvg([{ id: 25, etat: "double", nom: "Pikachu", rarete: "commun", dataUrl: "" }]).includes("skin-"), "sans skin : aucun dégradé");
+});
+
+test("Échanges : à partir du jour 15", () => {
+  assert.deepEqual([14, 15, 30].map((j) => echangesActifs(j, config)), [false, true, true]);
+  assert.equal(echangesActifs(20, { ...config, echanges: undefined }), false, "sans config : jamais");
+});
+
+test("Échanges : doubles des joueurs d'abord (plus rares en tête), puis marché jusqu'à 5", () => {
+  const [c1, c2, c3, c4, c5, c6] = index.parRarete.commun;
+  const [l1, l2] = index.parRarete.legendaire;
+  const p1 = index.parRarete.peu_commun[0];
+  const moi = nouveauJoueur();
+  moi.c[c1 - 1] = 3;
+  moi.c[l1 - 1] = 2;
+  const avec = (exemplairesParId, champs = {}) => {
+    const j = { ...nouveauJoueur(), ...champs };
+    for (const [id, n] of exemplairesParId) j.c[id - 1] = n;
+    return j;
+  };
+  const autres = [
+    { discordId: "a", joueur: avec([[c2, 2]]) },
+    { discordId: "b", joueur: avec([[c2, 3]]) }, // plus d'exemplaires que « a » : choisi pour c2
+    { discordId: "c", joueur: avec([[l2, 2]]) }, // légendaires compris
+    { discordId: "d", joueur: avec([[c3, 2]], { r: 15 }) }, // a déjà subi un échange aujourd'hui
+    { discordId: "e", joueur: avec([[c3, 2], [c1, 1]]) }, // a déjà c1 : rien à lui donner
+  ];
+  const marche = [c3, c4, c5, c6, p1];
+  assert.deepEqual(offresEchange(moi, autres, index, marche, config, 15), [
+    { id: l2, de: "c" },
+    { id: c2, de: "b" },
+    { id: c3, de: null },
+    { id: c4, de: null },
+    { id: c5, de: null },
+  ]);
+  // Le lendemain, « d » est de nouveau disponible : c3 vient de lui
+  assert.deepEqual(offresEchange(moi, autres, index, marche, config, 16)[2], { id: c3, de: "d" });
+});
+
+test("Échanges : un double qui manque à l'autre, un fait et un subi par jour", () => {
+  const [c1, c2, c3] = index.parRarete.commun;
+  const moi = nouveauJoueur();
+  moi.c[c1 - 1] = 3;
+  const autre = nouveauJoueur();
+  autre.c[c2 - 1] = 2;
+  autre.c[c3 - 1] = 1;
+  assert.equal(echangerAvecJoueur(moi, autre, 15, index, c3).statut, "indisponible", "jamais le dernier exemplaire");
+  assert.deepEqual(echangerAvecJoueur(moi, autre, 15, index, c2), { statut: "ok", donne: c1, id: c2 });
+  assert.deepEqual([moi.c[c1 - 1], moi.c[c2 - 1], autre.c[c1 - 1], autre.c[c2 - 1]], [2, 1, 1, 1]);
+  assert.equal(moi.m, 15);
+  assert.equal(autre.r, 15);
+  assert.equal(echangerAvecJoueur(moi, autre, 15, index, c3).statut, "deja");
+  // Un troisième joueur ne peut plus échanger avec « autre » aujourd'hui
+  const tiers = nouveauJoueur();
+  tiers.c[c3 - 1] = 0;
+  tiers.c[index.parRarete.commun[5] - 1] = 2;
+  autre.c[c2 - 1] = 2;
+  assert.equal(echangerAvecJoueur(tiers, autre, 15, index, c2).statut, "indisponible");
+  assert.equal(echangerAvecJoueur(tiers, autre, 16, index, c2).statut, "ok");
+  // Rien à donner qui manque à l'autre
+  const plein = nouveauJoueur();
+  plein.c[c2 - 1] = 2;
+  plein.c[c1 - 1] = 1;
+  const sansDouble = nouveauJoueur();
+  sansDouble.c[c1 - 1] = 2;
+  assert.equal(echangerAvecJoueur(sansDouble, plein, 15, index, c2).statut, "pas_de_double");
 });

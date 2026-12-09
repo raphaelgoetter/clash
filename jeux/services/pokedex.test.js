@@ -5,7 +5,9 @@ import {
   actionCapturer,
   actionChance,
   actionEchanger,
+  actionEchangerJoueur,
   actionTransformer,
+  loadPokedex,
   readJoueur,
   readState,
   writeState,
@@ -15,7 +17,24 @@ import {
   estPerdu,
   resetPokedex,
 } from "./pokedex.js";
-import { postPokedex, majCompteur, footerJour, ligneCollectif, handleChance, handlePokeball, heurePublication, lignesRecap, lignesTop, buildVitrine, enV2, lignesEvenements } from "../discord/handlers/pokedex.js";
+import {
+  postPokedex,
+  majCompteur,
+  footerJour,
+  ligneCollectif,
+  handleChance,
+  handlePokeball,
+  handleMarche,
+  handleEchange,
+  handleJouer,
+  heurePublication,
+  lignesRecap,
+  lignesTop,
+  buildVitrine,
+  enV2,
+  lignesEvenements,
+  lignesBasculeEchanges,
+} from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
 
@@ -57,6 +76,15 @@ test("événements : annoncés la veille et le jour même sous « Événement du
   assert.deepEqual(lignesEvenements(12, config).demain, ["💯 Demain : Chance 100 % (le bouton Chance donne à coup sûr un Pokémon qui te manque) !"]);
   assert.deepEqual(lignesEvenements(13, config).aujourdhui, [titre, "💯 **Chance 100 %** : le bouton Chance donne à coup sûr un Pokémon qui te manque !"]);
   assert.deepEqual(lignesEvenements(17, config).aujourdhui, [titre, "🌈 **Skins augmentés** : skins 5 fois plus fréquents (Shiny 1,5 %, Doré 0,25 %) !"]);
+});
+
+test("Échanges : annoncés la veille et le jour de la bascule", () => {
+  const config = { echanges: { premier: 15 } };
+  assert.deepEqual(lignesBasculeEchanges(13, config), { aujourdhui: [], demain: [] });
+  assert.deepEqual(lignesBasculeEchanges(14, config).demain, ["🤝 Demain : le Marché s'ouvre aux doubles des autres joueurs !"]);
+  assert.equal(lignesBasculeEchanges(15, config).aujourdhui[0], "### 🤝 Nouveau : les Échanges !");
+  assert.deepEqual(lignesBasculeEchanges(16, config), { aujourdhui: [], demain: [] });
+  assert.deepEqual(lignesBasculeEchanges(15, {}), { aujourdhui: [], demain: [] });
 });
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
@@ -260,6 +288,51 @@ if (Redis.isFake) {
       assert.ok(JSON.stringify(patchs.at(-1).body).includes("2/20 collectionneurs"));
       assert.equal(await majCompteur("test", state, { limiter: false }), false, "pied déjà à jour : pas de PATCH");
     });
+    await resetPokedex("test");
+  });
+
+  test("Échanges entre joueurs : menu sans image, notification, un échange subi par jour, récap (faux Redis)", async () => {
+    await resetPokedex("test");
+    const { index } = await loadPokedex();
+    const [c1, c2, c3, c4] = index.parRarete.commun;
+    const redis = new Redis({ url: "x", token: "x" });
+    const ecrire = async (id, pseudo, exemplairesParId) => {
+      const j = nouveauJoueur(pseudo);
+      for (const [n, k] of exemplairesParId) j.c[n - 1] = k;
+      await redis.set(`pokedex:test:joueur:${id}`, JSON.stringify(j));
+      await redis.sadd("pokedex:test:inscrits", id);
+    };
+    await ecrire("u1", "Sacha", [[c1, 3]]);
+    await ecrire("u2", "Ondine", [[c2, 2], [c3, 2]]);
+    await ecrire("u3", "Pierre", [[c4, 2]]);
+    await writeState("test", { jour: 15, channelId: "c", messageId: "m", marche: [c4], termine: null });
+    await avecDiscord(async (appels) => {
+      await handleMarche("https://w", "test", "u1");
+      const vue = appels.at(-1).body;
+      const texte = JSON.stringify(vue);
+      assert.ok(texte.includes("Échanges du jour 15"));
+      assert.ok(texte.includes(`"value":"${c2}:u2"`) && texte.includes("double de Ondine"));
+      assert.ok(texte.includes(`"value":"${c4}:u3"`), "le Pokémon d'un joueur passe avant le même au marché");
+      assert.ok(!texte.includes("/api/pokedex/cartes"), "menu sans image");
+      await handleEchange("https://w", "test", "u1", "Sacha", "15", `${c2}:u2`);
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("Tu donnes"));
+    });
+    const sacha = await readJoueur("test", "u1");
+    const ondine = await readJoueur("test", "u2");
+    assert.deepEqual([sacha.c[c1 - 1], sacha.c[c2 - 1], sacha.m], [2, 1, 15]);
+    assert.deepEqual([ondine.c[c1 - 1], ondine.c[c2 - 1], ondine.r], [1, 1, 15]);
+    assert.deepEqual(ondine.e, [{ n: "Sacha", d: c2, r: c1 }]);
+    // Ondine a déjà subi un échange aujourd'hui : Pierre ne peut pas prendre son c3
+    assert.equal((await actionEchangerJoueur("test", "u3", "Pierre", 15, c3, "u2")).statut, "indisponible");
+    const evenements = await lireEvenements("test", 15);
+    assert.ok(lignesRecap(evenements, index).includes("🤝 Échanges : Sacha ⇄ Ondine"));
+    // Ondine voit l'échange à sa prochaine visite, puis il est effacé
+    await avecDiscord(async (appels) => {
+      await handleJouer("https://w", "test", "u2");
+      const panneau = appels.map((a) => JSON.stringify(a.body)).find((t) => t.includes("Mon Pokédex"));
+      assert.ok(panneau.includes(`Sacha a échangé ton double de ${index.nom(c2)}`));
+    });
+    assert.equal((await readJoueur("test", "u2")).e, undefined);
     await resetPokedex("test");
   });
 

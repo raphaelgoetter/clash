@@ -31,6 +31,12 @@ import {
   transformer,
   echanger,
   echangeables,
+  echangerAvecJoueur,
+  echangeSubiDisponible,
+  doublePour,
+  exemplaires,
+  offresEchange,
+  echangesActifs,
   doubles,
   ID_SPECIAL,
   TRANSFORMABLES,
@@ -136,8 +142,11 @@ export async function estPerdu(espace, discordId) {
   return Boolean(Number(inscrit)) || Boolean(Number(perdu));
 }
 
-async function ecrireJoueur(espace, discordId, joueur, config) {
-  await getRedis().set(cle.joueur(espace, discordId), toJson(joueur), { ex: config.inactivite_jours * 24 * 3600 });
+// `garderExpiration` : écriture qui n'est pas une action du joueur (échange
+// subi, notification lue) : l'inactivité court toujours
+async function ecrireJoueur(espace, discordId, joueur, config, { garderExpiration = false } = {}) {
+  const options = garderExpiration ? { keepTtl: true } : { ex: config.inactivite_jours * 24 * 3600 };
+  await getRedis().set(cle.joueur(espace, discordId), toJson(joueur), options);
   await getRedis().sadd(cle.inscrits(espace), discordId);
   await getRedis().srem(cle.perdus(espace), discordId);
 }
@@ -222,7 +231,7 @@ async function agir(espace, discordId, username, jour, faire) {
     const perdu = !existant && (await estPerdu(espace, discordId));
     const joueur = existant ?? nouveauJoueur(username);
     const avant = bilan(joueur, index);
-    const res = faire(joueur, { config, index });
+    const res = await faire(joueur, { config, index });
     if (res.statut !== "ok") return { ...res, joueur, avant, apres: avant, perdu };
     const apres = bilan(joueur, index);
     const moments = momentsForts(avant, apres, res.nouveaux ?? [], joueur, index, res.skins ?? []);
@@ -296,13 +305,93 @@ export function actionEchanger(espace, discordId, username, jour, marche, id) {
   });
 }
 
+// Offres d'échange du jour pour un joueur (Marché à partir du jour
+// `echanges.premier`) : [{ id, de }] (`offresEchange()`)
+export async function lireOffresEchange(espace, discordId, joueur, state) {
+  const { config, index } = await loadPokedex();
+  const autres = (await lireJoueursActifs(espace)).filter((a) => a.discordId !== String(discordId));
+  return offresEchange(joueur, autres, index, state.marche ?? [], config, state.jour);
+}
+
+// Échange avec un autre joueur : `id` est pris à `prefere` (joueur choisi au
+// menu) s'il le propose encore, sinon à un autre joueur qui le propose.
+// L'autre reçoit un double qui lui manque, une notification pour son prochain
+// panneau et garde son expiration (un échange subi n'est pas une action).
+// { statut: "ok" | "deja" | "possede" | "indisponible" | "occupe", donne, id,
+//   partenaire: { discordId, username }, victoirePartenaire: joueur | null }
+export function actionEchangerJoueur(espace, discordId, username, jour, id, prefere = null) {
+  return agir(espace, discordId, username, jour, async (joueur, { config, index }) => {
+    if (!echangesActifs(jour, config)) return { statut: "indisponible" };
+    if (joueur.m === jour) return { statut: "deja" };
+    if (possede(joueur, id)) return { statut: "possede" };
+    const candidats = (await lireJoueursActifs(espace))
+      .filter((a) => a.discordId !== String(discordId) && echangeSubiDisponible(a.joueur, jour) && exemplaires(a.joueur, id) > 1)
+      .filter((a) => doublePour(joueur, a.joueur, index, index.rarete(id)) !== null)
+      .sort((a, b) => Number(b.discordId === String(prefere)) - Number(a.discordId === String(prefere)));
+    for (const { discordId: autreId } of candidats) {
+      const res = await echangerSousVerrou(espace, joueur, username, autreId, jour, id, { config, index });
+      if (res) return res;
+    }
+    return { statut: "indisponible" };
+  });
+}
+
+// Échange avec `autreId` sous son verrou (null si verrouillé ou plus
+// possible). Mute `joueur` ; écrit l'autre joueur, ses moments forts (récap)
+// et sa victoire éventuelle.
+async function echangerSousVerrou(espace, joueur, username, autreId, jour, id, { config, index }) {
+  const verrou = await getRedis().set(cle.verrou(espace, autreId), "1", { nx: true, ex: 10 });
+  if (!verrou) return null;
+  try {
+    const autre = await readJoueur(espace, autreId);
+    if (!autre) return null;
+    const avantAutre = bilan(autre, index);
+    const res = echangerAvecJoueur(joueur, autre, jour, index, id);
+    if (res.statut !== "ok") return null;
+    const apresAutre = bilan(autre, index);
+    const moments = momentsForts(avantAutre, apresAutre, [res.donne], autre, index);
+    let victoirePartenaire = null;
+    if (apresAutre.complet && !possede(autre, ID_SPECIAL) && (await getRedis().set(cle.gagnant(espace), autreId, { nx: true }))) {
+      ajouter(autre, ID_SPECIAL);
+      victoirePartenaire = autre;
+    }
+    autre.e = [...(autre.e ?? []), { n: username || joueur.n, d: id, r: res.donne }].slice(-5);
+    await ecrireJoueur(espace, autreId, autre, config, { garderExpiration: true });
+    await ajouterEvenements(espace, jour, [
+      ...moments.evenements.map((e) => ({ ...e, discordId: autreId, username: autre.n })),
+      { type: "echange", discordId: "", username: username || joueur.n, avec: autre.n, id, donne: res.donne },
+    ]);
+    return { ...res, nouveaux: [id], partenaire: { discordId: autreId, username: autre.n }, victoirePartenaire };
+  } finally {
+    await getRedis().del(cle.verrou(espace, autreId));
+  }
+}
+
+// Efface les échanges subis une fois affichés (sans toucher à l'expiration) ;
+// sans effet si une action est en cours (ils seront réaffichés)
+export async function effacerEchangesVus(espace, discordId) {
+  const { config } = await loadPokedex();
+  const verrou = await getRedis().set(cle.verrou(espace, discordId), "1", { nx: true, ex: 10 });
+  if (!verrou) return false;
+  try {
+    const joueur = await readJoueur(espace, discordId);
+    if (!joueur?.e?.length) return false;
+    delete joueur.e;
+    await ecrireJoueur(espace, discordId, joueur, config, { garderExpiration: true });
+    return true;
+  } finally {
+    await getRedis().del(cle.verrou(espace, discordId));
+  }
+}
+
 // ── PNJ (salon de test uniquement) ────────────────────────────────
 
 export const PNJ = ["Josette", "Gérard", "Ginette", "Jean-Mi", "Bernadette"];
 export const estPnj = (discordId) => String(discordId).startsWith("pnj-");
 
 // Chaque PNJ capture, tente sa Chance, transforme tant qu'il garde un double par rareté,
-// puis prend au marché le Pokémon le plus rare qui lui manque. Jamais sur
+// puis prend au marché le Pokémon le plus rare qui lui manque (à partir du
+// jour `echanges.premier` : la première offre d'échange). Jamais sur
 // le salon public. Renvoie les résultats qui ont fini la partie.
 export async function jouerPnj(espace, jour, marche, rng = Math.random, collectif = 0) {
   if (espace !== "test") return [];
@@ -319,9 +408,17 @@ export async function jouerPnj(espace, jour, marche, rng = Math.random, collecti
       }
     }
     const joueur = await readJoueur(espace, id);
-    const choix = joueur ? echangeables(joueur, index, marche).sort((a, b) => RARETES.indexOf(index.rarete(b)) - RARETES.indexOf(index.rarete(a)))[0] : null;
-    if (choix) resultats.push(await actionEchanger(espace, id, nom, jour, marche, choix));
+    if (joueur && echangesActifs(jour, config)) {
+      // Échanges : la première offre (la plus rare, joueurs d'abord)
+      const [offre] = await lireOffresEchange(espace, id, joueur, { jour, marche });
+      if (offre?.de) resultats.push(await actionEchangerJoueur(espace, id, nom, jour, offre.id, offre.de));
+      else if (offre) resultats.push(await actionEchanger(espace, id, nom, jour, marche, offre.id));
+    } else {
+      const choix = joueur ? echangeables(joueur, index, marche).sort((a, b) => RARETES.indexOf(index.rarete(b)) - RARETES.indexOf(index.rarete(a)))[0] : null;
+      if (choix) resultats.push(await actionEchanger(espace, id, nom, jour, marche, choix));
+    }
     victoires.push(...resultats.filter((r) => r.victoire).map((r) => ({ ...r, discordId: id })));
+    victoires.push(...resultats.filter((r) => r.victoirePartenaire).map((r) => ({ joueur: r.victoirePartenaire, discordId: r.partenaire.discordId })));
   }
   return victoires;
 }

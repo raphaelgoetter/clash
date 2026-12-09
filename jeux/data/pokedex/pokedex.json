@@ -43,6 +43,9 @@
       "jours": [17, 27, 37],
       "multiplicateur": 5
     },
+    "echanges": {
+      "premier": 15
+    },
     "skins": {
       "shiny": 0.3,
       "dore": 0.05
