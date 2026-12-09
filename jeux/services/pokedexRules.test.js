@@ -16,6 +16,9 @@ import {
   echangesActifs,
   echangerAvecJoueur,
   offresEchange,
+  serieActuelle,
+  titreDresseur,
+  favoriDe,
   bilan,
   momentsForts,
   classement,
@@ -288,8 +291,15 @@ test("vitrine : Pokémon le plus en double, plus petit n° à égalité", () => 
 test("vitrine : encodage de l'image, aller-retour, refus et dessin", () => {
   const vitrine = { cartes: [{ id: 151, skin: null }, { id: 150, skin: "dore" }, { id: 6, skin: "shiny" }], badges: ["premier_legendaire", "palier_50", "complet_rare", "premier_skin"] };
   assert.equal(encodeVitrine(vitrine), "151-150o-6s.abgi");
-  assert.deepEqual(decodeVitrine(encodeVitrine(vitrine)), vitrine);
-  assert.deepEqual(decodeVitrine("25."), { cartes: [{ id: 25, skin: null }], badges: [] });
+  assert.deepEqual(decodeVitrine(encodeVitrine(vitrine)), { ...vitrine, favori: false });
+  assert.deepEqual(decodeVitrine("25."), { cartes: [{ id: 25, skin: null }], badges: [], favori: false });
+  // Favori : « f » en tête, étoile sur la première carte
+  assert.equal(encodeVitrine({ ...vitrine, favori: true }), "f151-150o-6s.abgi");
+  assert.equal(decodeVitrine("f25.").favori, true);
+  assert.equal(decodeVitrine("g25."), null);
+  const carte = [{ id: 6, etat: "neutre", nom: "Dracaufeu", rarete: "rare", dataUrl: "" }];
+  assert.ok(buildVitrineSvg({ cartes: carte, favori: true }).includes("#ffd23f"));
+  assert.ok(!buildVitrineSvg({ cartes: carte }).includes("#ffd23f"));
   assert.equal(decodeVitrine("25z.a"), null, "code de skin inconnu");
   assert.equal(decodeVitrine("0.a"), null);
   assert.equal(decodeVitrine("1-2-3-4-5-6.a"), null);
@@ -514,4 +524,45 @@ test("Échanges : un double qui manque à l'autre, un fait et un subi par jour",
   const sansDouble = nouveauJoueur();
   sansDouble.c[c1 - 1] = 2;
   assert.equal(echangerAvecJoueur(sansDouble, plein, 15, index, c2).statut, "pas_de_double");
+});
+
+test("série : jours de capture d'affilée, record conservé, cassée après un jour manqué", () => {
+  const j = nouveauJoueur();
+  for (const jour of [1, 2, 3]) capturer(j, jour, index, config, () => 0);
+  assert.deepEqual([j.sr, j.sm], [3, 3]);
+  assert.equal(serieActuelle(j, 3), 3);
+  assert.equal(serieActuelle(j, 4), 3, "pas encore joué aujourd'hui : série intacte");
+  assert.equal(serieActuelle(j, 5), 0, "hier manqué : série cassée");
+  capturer(j, 5, index, config, () => 0);
+  assert.deepEqual([j.sr, j.sm], [1, 3]);
+});
+
+test("titre de dresseur : selon le nombre de Pokémon, Champion avec Mew", () => {
+  const titre = (total, special = false) => titreDresseur({ total, special }).nom;
+  assert.deepEqual([0, 49, 50, 99, 100, 139, 140, 150].map((n) => titre(n)), [
+    "Dresseur en herbe",
+    "Dresseur en herbe",
+    "Explorateur",
+    "Explorateur",
+    "Expert",
+    "Expert",
+    "Maître Dresseur",
+    "Maître Dresseur",
+  ]);
+  assert.equal(titre(150, true), "Champion");
+});
+
+test("favori : en tête des plus rares s'il est possédé", () => {
+  const j = nouveauJoueur();
+  const [c1] = index.parRarete.commun;
+  const [l1] = index.parRarete.legendaire;
+  j.c[c1 - 1] = 1;
+  j.c[l1 - 1] = 1;
+  const detenteurs = Array(151).fill(1);
+  assert.equal(plusRares(j, index, detenteurs)[0], l1);
+  j.f = c1;
+  assert.equal(favoriDe(j), c1);
+  assert.deepEqual(plusRares(j, index, detenteurs).slice(0, 2), [c1, l1]);
+  j.f = index.parRarete.rare[0];
+  assert.equal(favoriDe(j), null, "favori non possédé : ignoré");
 });

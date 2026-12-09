@@ -85,20 +85,21 @@ export function decodeCartes(param) {
   return cartes;
 }
 
-// Vitrine : cartes (1 à 5, n° suivi du code de son skin) puis badges, une
-// lettre par badge (rang dans BADGES) : `150o-144-6s.abe`
+// Vitrine : « f » si la première carte est le favori, cartes (1 à 5, n°
+// suivi du code de son skin) puis badges, une lettre par badge (rang dans
+// BADGES) : `f150o-144-6s.abe`
 const LETTRES_BADGES = "abcdefghijklmnopqrstuvwxyz".slice(0, BADGES.length);
 
-export const encodeVitrine = ({ cartes, badges }) =>
-  `${cartes.map((c) => `${c.id}${codeSkin(c.skin)}`).join("-")}.${badges.map((badge) => LETTRES_BADGES[BADGES.indexOf(badge)] ?? "").join("")}`;
+export const encodeVitrine = ({ cartes, badges, favori = false }) =>
+  `${favori ? "f" : ""}${cartes.map((c) => `${c.id}${codeSkin(c.skin)}`).join("-")}.${badges.map((badge) => LETTRES_BADGES[BADGES.indexOf(badge)] ?? "").join("")}`;
 
 export function decodeVitrine(param) {
-  const r = new RegExp(`^(\\d{1,3}[a-z]?(?:-\\d{1,3}[a-z]?){0,4})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
+  const r = new RegExp(`^(f)?(\\d{1,3}[a-z]?(?:-\\d{1,3}[a-z]?){0,4})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
   if (!r) return null;
-  const cartes = r[1].split("-").map(decodeIdSkin);
+  const cartes = r[2].split("-").map(decodeIdSkin);
   if (cartes.some((c) => !c)) return null;
-  const badges = BADGES.filter((_, i) => r[2].includes(LETTRES_BADGES[i]));
-  return { cartes, badges };
+  const badges = BADGES.filter((_, i) => r[3].includes(LETTRES_BADGES[i]));
+  return { cartes, badges, favori: Boolean(r[1]) };
 }
 
 // Collection : possédés (encoderBits), doubles (encoderDoubles), skins
@@ -268,9 +269,14 @@ function medaillon(cx, y, badge) {
   return s;
 }
 
-// `cartes` : comme buildCartesSvg ; `badges` : badges obtenus (BADGES)
-export function buildVitrineSvg({ cartes, badges = [] }) {
+// `cartes` : comme buildCartesSvg ; `badges` : badges obtenus (BADGES) ;
+// `favori` : la première carte est le favori (étoile en haut à gauche)
+export function buildVitrineSvg({ cartes, badges = [], favori = false }) {
   let { s, bas } = dessinerCartes(cartes, 24);
+  if (favori && cartes.length) {
+    const largeurLigne = Math.min(PAR_LIGNE, cartes.length) * CARTE_W + (Math.min(PAR_LIGNE, cartes.length) - 1) * GAP;
+    s += etoile((W - largeurLigne) / 2 + 30, 24 + 30, 24, "#ffd23f");
+  }
   if (badges.includes("premier_skin") && !s.startsWith(DEFS_SKINS)) s = DEFS_SKINS + s;
   if (badges.length) {
     s += `<line x1="40" y1="${bas + 8}" x2="${W - 40}" y2="${bas + 8}" stroke="${BORD}" stroke-width="2"/>`;
@@ -418,11 +424,11 @@ export async function getCartesImage(cartes, index) {
   return rendre(buildCartesSvg(pleines));
 }
 
-export async function getVitrineImage({ cartes: choix, badges }, index) {
+export async function getVitrineImage({ cartes: choix, badges, favori }, index) {
   const cartes = await Promise.all(
     choix.map(async ({ id, skin }) => ({ id, etat: "neutre", skin, nom: index.nom(id), rarete: index.rarete(id), dataUrl: await lireGrand(id) })),
   );
-  return rendre(buildVitrineSvg({ cartes, badges }));
+  return rendre(buildVitrineSvg({ cartes, badges, favori }));
 }
 
 export async function getCollectionImage({ possedes, doubles, skins, nom }, index) {

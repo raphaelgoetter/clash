@@ -26,6 +26,7 @@ import {
   actionTransformer,
   actionEchanger,
   actionEchangerJoueur,
+  actionFavori,
   lireOffresEchange,
   effacerEchangesVus,
   jouerPnj,
@@ -55,6 +56,10 @@ import {
   tirerMarche,
   echangeables,
   echangesActifs,
+  serieActuelle,
+  titreDresseur,
+  favoriDe,
+  possede,
   classement,
   memeRang,
   ligneRaretes,
@@ -146,17 +151,36 @@ async function classementActifs(espace) {
   const actifs = await lireJoueursActifs(espace);
   const entrees = actifs.map(({ discordId, joueur }) => {
     const b = bilan(joueur, index);
-    return { discordId, username: joueur.n || "Collectionneur", total: b.total, legendaires: b.parRarete.legendaire.a, joueur };
+    const favori = favoriDe(joueur);
+    return { discordId, username: joueur.n || "Collectionneur", total: b.total, legendaires: b.parRarete.legendaire.a, joueur, titre: titreDresseur(b), favori: favori ? index.nom(favori) : null };
   });
   return classement(entrees);
 }
 
-// « 1\. Pseudo : 131/150 (🟡 3) » : point échappé (ex aequo conservés)
+// « 1\. 👑 Pseudo ⭐ Mewtwo : 141/150 (🟡 3) » : point échappé (ex aequo
+// conservés), emoji du titre de dresseur et favori s'il y en a un
 export function lignesTop(ranking, limite) {
   return ranking
     .slice(0, limite)
-    .map((r, i, l) => `${rangExAequo(l, i, memeRang)}\\. ${r.username} : ${r.total}/${NB_A_COLLECTIONNER}${r.legendaires ? ` (🟡 ${r.legendaires})` : ""}`);
+    .map(
+      (r, i, l) =>
+        `${rangExAequo(l, i, memeRang)}\\. ${r.titre ? `${r.titre.emoji} ` : ""}${r.username}${r.favori ? ` ⭐ ${r.favori}` : ""} : ${r.total}/${NB_A_COLLECTIONNER}${r.legendaires ? ` (🟡 ${r.legendaires})` : ""}`,
+    );
 }
+
+// « 🔥 Série : 5 jours (record : 12 jours) » ; record seulement s'il dépasse
+// la série en cours ; null sans aucune série
+export function ligneSerie(joueur, jour) {
+  const n = serieActuelle(joueur, jour);
+  const record = joueur.sm ?? 0;
+  if (!n && !record) return null;
+  return `🔥 Série : ${pluriel(n, "jour")}${record > n ? ` (record : ${pluriel(record, "jour")})` : ""}`;
+}
+
+const nomTitre = (b) => {
+  const t = titreDresseur(b);
+  return `${t.emoji} ${t.nom}`;
+};
 
 // Taux du jour légendaire, pour les textes : « 5 % de légendaires au lieu de 1 % »
 const tauxJourLegendaire = (config) => `${config.jour_legendaire.legendaire} % de légendaires au lieu de ${config.poids.legendaire} %`;
@@ -498,6 +522,8 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   for (const e of j.e ?? []) texte.push(`🤝 ${e.n} a échangé ton double de ${index.nom(e.d)} contre ${nomRarete(index, e.r)} (nouveau !)`);
   if (texte.length) texte.push("");
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
+  const serie = ligneSerie(j, state.jour);
+  if (serie) texte.push(serie);
   const manque = ligneManquants(j, index);
   if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
   // Événements du jour : Chance, Rare garanti et Skins seulement tant qu'ils servent
@@ -517,7 +543,7 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
     content: "",
     embeds: [
       {
-        title: `📕 Mon Pokédex : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
+        title: `📕 Mon Pokédex : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""} · ${nomTitre(b)}`,
         description: texte.join("\n"),
         color: POKEDEX_COLOR,
         ...(cartes ? { image: { url: urlCartes(cartes) } } : {}),
@@ -813,9 +839,10 @@ export async function handleCollection(webhookUrl, espace, discordId) {
 
 const rangTexte = (rang) => (rang === 1 ? "1er" : `${rang}e`);
 
-// Vitrine de `discordId` : total, raretés, rang, doubles, puis image des
-// 5 plus rares et des badges obtenus
-export async function buildVitrine(espace, discordId) {
+// Vitrine de `discordId` : titre de dresseur, total, raretés, rang, série,
+// doubles, skins, puis image des 5 plus rares (favori en tête, avec son
+// étoile) et des badges obtenus. `entete` : lignes en tête (choix du favori).
+export async function buildVitrine(espace, discordId, { entete = [] } = {}) {
   const { index } = await loadPokedex();
   const state = await readState(espace);
   if (!state) return messageSeul("Le Pokédex n'a pas encore commencé.");
@@ -826,7 +853,9 @@ export async function buildVitrine(espace, discordId) {
 
   const { joueur, username } = ranking[position];
   const b = bilan(joueur, index);
-  const lignes = [ligneRaretes(b), `🏆 ${rangTexte(rangExAequo(ranking, position, memeRang))} sur ${pluriel(ranking.length, "collectionneur")}`];
+  const lignes = [...entete, ...(entete.length ? [""] : []), nomTitre(b), ligneRaretes(b), `🏆 ${rangTexte(rangExAequo(ranking, position, memeRang))} sur ${pluriel(ranking.length, "collectionneur")}`];
+  const serie = ligneSerie(joueur, state.jour);
+  if (serie) lignes.push(serie);
   const nbDoubles = RARETES.reduce((n, r) => n + b.parRarete[r].doubles, 0);
   const top = plusEnDouble(joueur);
   if (top) lignes.push(`♻️ ${pluriel(nbDoubles, "double")} (${index.nom(top.id)} ×${top.doubles})`);
@@ -846,16 +875,48 @@ export async function buildVitrine(espace, discordId) {
         title: `📕 Pokédex de ${username} : ${b.total}/${NB_A_COLLECTIONNER}${b.special ? " + Mew" : ""}`,
         description: lignes.join("\n"),
         color: POKEDEX_COLOR,
-        image: { url: urlVitrine({ cartes: ids.map((id) => ({ id, skin: skinDe(joueur, id) })), badges: badgesObtenus(b) }) },
+        image: { url: urlVitrine({ cartes: ids.map((id) => ({ id, skin: skinDe(joueur, id) })), badges: badgesObtenus(b), favori: ids[0] === favoriDe(joueur) && ids[0] !== null }) },
       },
     ],
     components,
   };
 }
 
-export async function handleCommande(webhookUrl, espace, discordId) {
+// Nom saisi ou n° choisi dans l'autocomplétion → n°, ou null
+export function resoudrePokemon(saisie, index) {
+  const texte = String(saisie ?? "").trim();
+  if (/^\d{1,3}$/.test(texte) && index.parId.has(Number(texte)) && Number(texte) <= NB_A_COLLECTIONNER) return Number(texte);
+  const cle = normaliser(texte);
+  for (const [id, p] of index.parId) if (id <= NB_A_COLLECTIONNER && normaliser(p.nom) === cle) return id;
+  return null;
+}
+
+// Minuscules sans accents, pour comparer les noms
+const normaliser = (texte) =>
+  String(texte)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+// Choix de l'autocomplétion de `/pokemon favori:` : les Pokémon du joueur
+// dont le nom contient la saisie (25 au plus, limite de Discord), valeur = n°
+export async function choixFavori(espace, discordId, saisie) {
+  const { index } = await loadPokedex();
+  const joueur = await readJoueur(espace, discordId);
+  if (!joueur) return [];
+  const cle = normaliser(saisie ?? "");
+  return [...index.parId.values()]
+    .filter((p) => p.id <= NB_A_COLLECTIONNER && possede(joueur, p.id) && normaliser(p.nom).includes(cle))
+    .slice(0, 25)
+    .map((p) => ({ name: p.nom, value: String(p.id) }));
+}
+
+// `/pokemon` : vitrine ; avec `favori`, choisit d'abord le Pokémon favori
+export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null) {
   try {
-    await patchOriginal(webhookUrl, await buildVitrine(espace, discordId));
+    const entete = favori ? await choisirFavori(espace, discordId, username, favori) : [];
+    await patchOriginal(webhookUrl, await buildVitrine(espace, discordId, { entete }));
   } catch (err) {
     console.error("[Pokédex] Échec /pokemon:", err.message);
     return patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
@@ -866,6 +927,19 @@ export async function handleCommande(webhookUrl, espace, discordId) {
   } catch (err) {
     console.warn("[Pokédex] Rattrapage du compteur:", err.message);
   }
+}
+
+// Choix du favori : ligne de résultat pour l'en-tête de la vitrine
+async function choisirFavori(espace, discordId, username, saisie) {
+  const { index } = await loadPokedex();
+  const state = await readState(espace);
+  if (!state) return [];
+  const id = resoudrePokemon(saisie, index);
+  if (!id) return [`Pokémon inconnu : ${String(saisie).slice(0, 40)}.`];
+  const r = await actionFavori(espace, discordId, username, state.jour, id);
+  if (r.statut === "occupe") return [ligneOccupe];
+  if (r.statut === "absent") return [`Tu n'as pas encore ${index.nom(id)} : ton favori doit faire partie de ta collection.`];
+  return [`⭐ ${index.nom(id)} est ton nouveau favori !`];
 }
 
 // ── Règles ────────────────────────────────────────────────────────
@@ -912,7 +986,7 @@ function buildReglesEmbed(config) {
       "",
       "🏆 Le premier à réunir les 150 reçoit Mew et gagne : la partie s'arrête.",
       `⏳ ${config.inactivite_jours} jours sans jouer et ta collection est perdue.`,
-      "`/pokemon` : ta vitrine (tes plus rares, tes badges, ton rang).",
+      "`/pokemon` : ta vitrine (tes plus rares, tes badges, ton rang). `/pokemon favori:` choisit ton Pokémon favori.",
     ].join("\n"),
     color: POKEDEX_COLOR,
   };

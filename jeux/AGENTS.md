@@ -57,7 +57,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 | --- | --- |
 | `/mini-jeux` | Jeux en cours, « 🛂 Mon passeport », « 📊 Stats » |
 | `/mini-jeux-champions` | Champions et finalistes du Boss de chaque mois |
-| `/pokemon` | Pokédex : vitrine du joueur (5 plus rares, badges, rang, doubles ; réponse publique) |
+| `/pokemon [favori:Pokémon]` | Pokédex : vitrine du joueur (titre, 5 plus rares, badges, rang, série, doubles ; réponse publique) ; `favori` choisit son Pokémon favori (autocomplétion) |
 | `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, rôle MINI-JEUX |
 | `/gobelet adversaire:bot\|1v1` | Gobelet Duel en solo ou à 2 joueurs, rôle MINI-JEUX |
 | `/bang adversaire:bot\|1v1` | Bang! contre Kévina (plateau suivi dans le salon) ou 1v1, rôle MINI-JEUX |

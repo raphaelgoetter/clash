@@ -645,6 +645,15 @@ const commands = [
   {
     name: "pokemon",
     description: "Pokédex : ta vitrine (tes Pokémon les plus rares, tes badges, ton rang).",
+    options: [
+      {
+        type: 3, // STRING
+        name: "favori",
+        description: "Choisis ton Pokémon favori (en tête de ta vitrine et dans le classement)",
+        required: false,
+        autocomplete: true,
+      },
+    ],
   },
   {
     name: "pendu-generator",

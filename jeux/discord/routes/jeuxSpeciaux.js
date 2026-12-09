@@ -93,9 +93,13 @@ import {
   handleCollection as handlePokedexCollection,
   handleCommande as handlePokedexCommande,
   handleRegles as handlePokedexRegles,
+  choixFavori,
 } from "../handlers/pokedex.js";
 import { espaceDuCode as pokedexEspace } from "../../services/pokedex.js";
 import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInteractions.js";
+
+// Espace de test si la commande est lancée dans le salon de test
+const espacePokemon = (body) => (body.channel_id && body.channel_id === process.env.DISCORD_CHANNEL_JEUX_TEST ? "test" : "public");
 
 const pseudoDe = (body) => body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
 
@@ -104,9 +108,18 @@ export async function routeJeuxSpeciaux(body, res) {
   // est lancée dans le salon de test ──
   if (body.type === 2 && body.data?.name === "pokemon") {
     res.status(200).json({ type: 5 });
-    const espace = body.channel_id && body.channel_id === process.env.DISCORD_CHANNEL_JEUX_TEST ? "test" : "public";
+    const espace = espacePokemon(body);
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id));
+    const favori = body.data.options?.find((o) => o.name === "favori")?.value ?? null;
+    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori));
+    return;
+  }
+
+  // ── Pokédex : autocomplétion de /pokemon favori: (réponse directe, type 8) ──
+  if (body.type === 4 && body.data?.name === "pokemon") {
+    const saisie = body.data.options?.find((o) => o.focused)?.value ?? "";
+    const choices = await choixFavori(espacePokemon(body), body.member?.user?.id, saisie).catch(() => []);
+    res.status(200).json({ type: 8, data: { choices } });
     return;
   }
 

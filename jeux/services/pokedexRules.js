@@ -61,7 +61,9 @@ export function indexer(pokemons) {
 
 export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j: 0, b: 0, m: 0, k: 0, n: pseudo });
 // Champs facultatifs : `s` skins, `r` jour du dernier échange subi, `e`
-// échanges subis pas encore vus ([{ n: pseudo, d: n° cédé, r: n° reçu }])
+// échanges subis pas encore vus ([{ n: pseudo, d: n° cédé, r: n° reçu }]),
+// `sr` série en cours (jours de capture d'affilée), `sm` meilleure série,
+// `f` n° du Pokémon favori
 export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
 export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
 
@@ -213,6 +215,8 @@ export function capturer(joueur, jour, index, config, rng = Math.random, collect
     const id = tirerPokemon(index, i === 0 && rareGaranti ? "rare" : tirerRarete(poids, rng), rng);
     prises.push({ id, nouveau: ajouter(joueur, id) });
   }
+  joueur.sr = joueur.j === jour - 1 ? (joueur.sr ?? 0) + 1 : 1;
+  joueur.sm = Math.max(joueur.sm ?? 0, joueur.sr);
   joueur.j = jour;
   joueur.b = Math.min(config.bonus_serie_max, bonus + 1);
   return prises;
@@ -494,17 +498,48 @@ export function compterDetenteurs(joueurs) {
 
 const ORDRE_RARETE = ["special", ...[...RARETES].reverse()];
 
-// Les `n` Pokémon les plus rares du joueur : Mew d'abord, puis ceux qui ont
-// un skin (Doré, puis Shiny), puis par rareté, puis les moins détenus sur
-// le serveur, puis par n°
+// Les `n` Pokémon les plus rares du joueur : son favori d'abord (`f`), puis
+// Mew, puis ceux qui ont un skin (Doré, puis Shiny), puis par rareté, puis
+// les moins détenus sur le serveur, puis par n°
 export function plusRares(joueur, index, detenteurs, n = 5) {
   const rang = (id) => ORDRE_RARETE.indexOf(index.rarete(id));
   const rangSkin = (id) => (skinDe(joueur, id) ? SKINS.length - SKINS.indexOf(skinDe(joueur, id)) : SKINS.length + 1);
+  const fav = favoriDe(joueur);
   return Array.from({ length: NB_POKEMON }, (_, i) => i + 1)
     .filter((id) => possede(joueur, id))
-    .sort((a, b) => (b === ID_SPECIAL) - (a === ID_SPECIAL) || rangSkin(a) - rangSkin(b) || rang(a) - rang(b) || detenteurs[a - 1] - detenteurs[b - 1] || a - b)
+    .sort(
+      (a, b) =>
+        (b === fav) - (a === fav) ||
+        (b === ID_SPECIAL) - (a === ID_SPECIAL) ||
+        rangSkin(a) - rangSkin(b) ||
+        rang(a) - rang(b) ||
+        detenteurs[a - 1] - detenteurs[b - 1] ||
+        a - b,
+    )
     .slice(0, n);
 }
+
+// ── Série, titre et favori ────────────────────────────────────────
+
+// Série en cours : jours de capture d'affilée, 0 si la série est cassée
+// (ni capture aujourd'hui, ni hier)
+export const serieActuelle = (joueur, jour) => (joueur.j === jour || joueur.j === jour - 1 ? (joueur.sr ?? 0) : 0);
+
+// Titres de dresseur selon le nombre de Pokémon (`min`), Champion pour celui
+// qui a reçu Mew. Aucun stockage : déduits de la collection.
+export const TITRES = [
+  { min: 0, emoji: "🌱", nom: "Dresseur en herbe" },
+  { min: 50, emoji: "🧭", nom: "Explorateur" },
+  { min: 100, emoji: "🎓", nom: "Expert" },
+  { min: 140, emoji: "👑", nom: "Maître Dresseur" },
+];
+export const TITRE_CHAMPION = { emoji: "🏆", nom: "Champion" };
+
+// `b` : bilan()
+export const titreDresseur = (b) => (b.special ? TITRE_CHAMPION : [...TITRES].reverse().find((t) => b.total >= t.min));
+
+// Favori du joueur s'il le possède encore, sinon null
+export const favoriDe = (joueur) => (joueur.f && possede(joueur, joueur.f) ? joueur.f : null);
 
 // Skins du joueur, Doré d'abord puis par n° : [{ id, skin }]
 export const listeSkins = (joueur) =>

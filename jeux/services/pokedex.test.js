@@ -6,6 +6,7 @@ import {
   actionChance,
   actionEchanger,
   actionEchangerJoueur,
+  actionFavori,
   actionTransformer,
   loadPokedex,
   readJoueur,
@@ -34,6 +35,10 @@ import {
   enV2,
   lignesEvenements,
   lignesBasculeEchanges,
+  ligneSerie,
+  resoudrePokemon,
+  choixFavori,
+  handleCommande,
 } from "../discord/handlers/pokedex.js";
 import { buildCartesSvg } from "./pokedexImage.js";
 import { nouveauJoueur, indexer } from "./pokedexRules.js";
@@ -85,6 +90,15 @@ test("Échanges : annoncés la veille et le jour de la bascule", () => {
   assert.equal(lignesBasculeEchanges(15, config).aujourdhui[0], "### 🤝 Nouveau : les Échanges !");
   assert.deepEqual(lignesBasculeEchanges(16, config), { aujourdhui: [], demain: [] });
   assert.deepEqual(lignesBasculeEchanges(15, {}), { aujourdhui: [], demain: [] });
+});
+
+test("top : emoji du titre et favori ; ligne de série", () => {
+  const top = lignesTop([{ username: "Sacha", total: 141, legendaires: 3, titre: { emoji: "👑" }, favori: "Mewtwo" }, { username: "Ondine", total: 12, legendaires: 0 }], 5);
+  assert.deepEqual(top, ["1\\. 👑 Sacha ⭐ Mewtwo : 141/150 (🟡 3)", "2\\. Ondine : 12/150"]);
+  assert.equal(ligneSerie({ j: 9, sr: 5, sm: 5 }, 10), "🔥 Série : 5 jours");
+  assert.equal(ligneSerie({ j: 9, sr: 5, sm: 12 }, 10), "🔥 Série : 5 jours (record : 12 jours)");
+  assert.equal(ligneSerie({ j: 7, sr: 5, sm: 5 }, 10), "🔥 Série : 0 jour (record : 5 jours)");
+  assert.equal(ligneSerie({ j: 0 }, 10), null);
 });
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
@@ -333,6 +347,40 @@ if (Redis.isFake) {
       assert.ok(panneau.includes(`Sacha a échangé ton double de ${index.nom(c2)}`));
     });
     assert.equal((await readJoueur("test", "u2")).e, undefined);
+    await resetPokedex("test");
+  });
+
+  test("série reconstituée et favori par /pokemon, autocomplétion (faux Redis)", async () => {
+    await resetPokedex("test");
+    const { index } = await loadPokedex();
+    const redis = new Redis({ url: "x", token: "x" });
+    // Joueur d'avant le suivi de la série : a capturé les jours 2, 3 et 4
+    const j = nouveauJoueur("Sacha");
+    j.c[0] = 1; // Bulbizarre
+    j.c[149] = 1; // Mewtwo
+    j.j = 4;
+    await redis.set("pokedex:test:joueur:u1", JSON.stringify(j));
+    await redis.sadd("pokedex:test:inscrits", "u1");
+    for (const d of [2, 3, 4]) await redis.sadd(`pokedex:test:joueurs:${d}`, "u1");
+    await writeState("test", { jour: 5, channelId: "c", messageId: "m", marche: [1], termine: null });
+    const lu = await readJoueur("test", "u1");
+    assert.deepEqual([lu.sr, lu.sm], [3, 3]);
+    // Favori : nom sans accent ni majuscule, Pokémon non possédé refusé
+    assert.equal(resoudrePokemon("mewtwo", index), 150);
+    assert.equal(resoudrePokemon("150", index), 150);
+    assert.equal(resoudrePokemon("151", index), null, "Mew n'est pas un favori possible");
+    assert.equal((await actionFavori("test", "u1", "Sacha", 5, 25)).statut, "absent");
+    assert.deepEqual(await choixFavori("test", "u1", "mew"), [{ name: "Mewtwo", value: "150" }]);
+    assert.equal((await choixFavori("test", "u1", "")).length, 2);
+    await avecDiscord(async (appels) => {
+      await handleCommande("https://w", "test", "u1", "Sacha", "150");
+      const vue = JSON.stringify(appels.find((a) => JSON.stringify(a.body).includes("Pokédex de"))?.body);
+      assert.ok(vue.includes("⭐ Mewtwo est ton nouveau favori !"));
+      assert.ok(vue.includes("/api/pokedex/vitrine?d=f150"), "favori en tête de la vitrine, avec son étoile");
+      assert.ok(vue.includes("🌱 Dresseur en herbe"));
+      assert.ok(vue.includes("🔥 Série : 3 jours"));
+    });
+    assert.equal((await readJoueur("test", "u1")).f, 150);
     await resetPokedex("test");
   });
 

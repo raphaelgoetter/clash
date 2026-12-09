@@ -129,7 +129,22 @@ export async function writeState(espace, state) {
 // ── Joueurs ───────────────────────────────────────────────────────
 
 export async function readJoueur(espace, discordId) {
-  return fromJson(await getRedis().get(cle.joueur(espace, discordId)));
+  const joueur = fromJson(await getRedis().get(cle.joueur(espace, discordId)));
+  if (joueur && joueur.sr === undefined && joueur.j > 0) await reconstituerSerie(espace, discordId, joueur);
+  return joueur;
+}
+
+// Série d'un joueur d'avant le suivi de la série (`sr` absent, mute
+// `joueur`) : jours de capture d'affilée jusqu'à sa dernière capture, lus
+// dans les joueurs du jour (40 jours de rétention). Écrite à sa prochaine action.
+async function reconstituerSerie(espace, discordId, joueur) {
+  let serie = 1;
+  for (let d = joueur.j - 1; d >= 1; d--) {
+    if (!Number(await getRedis().sismember(cle.joueursDuJour(espace, d), String(discordId)))) break;
+    serie++;
+  }
+  joueur.sr = serie;
+  joueur.sm = Math.max(joueur.sm ?? 0, serie);
 }
 
 // Collection perdue (expirée faute de jouer) : à appeler seulement quand la
@@ -286,6 +301,16 @@ export function actionChance(espace, discordId, username, jour, rng = Math.rando
     if (res.statut !== "ok") return res;
     const skins = res.gagne ? tirerSkins(joueur, [res.id], configSkinsDuJour(jour, config), rng) : [];
     return { ...res, nouveaux: res.gagne ? [res.id] : [], skins };
+  });
+}
+
+// Favori (`/pokemon favori:`) : { statut: "ok" | "absent", id } ; "absent"
+// si le joueur ne possède pas ce Pokémon
+export function actionFavori(espace, discordId, username, jour, id) {
+  return agir(espace, discordId, username, jour, (joueur) => {
+    if (!possede(joueur, id)) return { statut: "absent", id };
+    joueur.f = id;
+    return { statut: "ok", id };
   });
 }
 

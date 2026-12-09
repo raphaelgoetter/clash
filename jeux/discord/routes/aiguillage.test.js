@@ -148,7 +148,7 @@ test("interaction inconnue : repli sur toutes les routes dans l'ordre historique
     { type: 2, data: { name: "commande-inconnue" } },
     { type: 2, data: { name: "constructor" } },
     { type: 3, data: { custom_id: "toString" } },
-    { type: 4, data: { name: "bang" } },
+    { type: 4, data: { name: "commande-inconnue" } },
     { type: 3, data: {} },
     {},
   ]) {
@@ -157,6 +157,8 @@ test("interaction inconnue : repli sur toutes les routes dans l'ordre historique
   }
   // Interaction connue : sa route d'abord, les autres ensuite (même repli)
   assert.deepEqual(routesAEssayer({ type: 2, data: { name: "bang" } }), ["duels", "boss", "miniJeux", "jeuxSpeciaux"]);
+  // Autocomplétion d'une option : route de la commande
+  assert.equal(routePour({ type: 4, data: { name: "pokemon" } }), "jeuxSpeciaux");
 });
 
 test("estBoutonBoss : seuls les boutons boss_* (exception hors serveur)", () => {

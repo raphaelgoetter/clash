@@ -92,7 +92,8 @@ export const estBoutonBoss = (body) =>
 // Route attendue pour une interaction, ou null (repli).
 export function routePour(body) {
   const nom = body?.data?.name;
-  if (body?.type === 2 && typeof nom === "string" && Object.hasOwn(ROUTE_PAR_COMMANDE, nom)) return ROUTE_PAR_COMMANDE[nom];
+  // Commande (2) ou autocomplétion d'une de ses options (4)
+  if ((body?.type === 2 || body?.type === 4) && typeof nom === "string" && Object.hasOwn(ROUTE_PAR_COMMANDE, nom)) return ROUTE_PAR_COMMANDE[nom];
   const customId = body?.data?.custom_id;
   if ((body?.type === 3 || body?.type === 5) && typeof customId === "string") {
     const famille = familleCustomId(customId);
