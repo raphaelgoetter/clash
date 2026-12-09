@@ -900,16 +900,18 @@ const normaliser = (texte) =>
     .trim();
 
 // Choix de l'autocomplétion de `/pokemon favori:` : les Pokémon du joueur
-// dont le nom contient la saisie (25 au plus, limite de Discord), valeur = n°
+// dont le nom contient la saisie, les plus rares d'abord (ordre de
+// plusRares(), favori actuel en tête, sans lire les autres joueurs : à
+// rareté égale, par n°), 25 au plus (limite de Discord), valeur = n°
 export async function choixFavori(espace, discordId, saisie) {
   const { index } = await loadPokedex();
   const joueur = await readJoueur(espace, discordId);
   if (!joueur) return [];
   const cle = normaliser(saisie ?? "");
-  return [...index.parId.values()]
-    .filter((p) => p.id <= NB_A_COLLECTIONNER && possede(joueur, p.id) && normaliser(p.nom).includes(cle))
+  return plusRares(joueur, index, Array(ID_SPECIAL).fill(0), ID_SPECIAL)
+    .filter((id) => id <= NB_A_COLLECTIONNER && normaliser(index.nom(id)).includes(cle))
     .slice(0, 25)
-    .map((p) => ({ name: p.nom, value: String(p.id) }));
+    .map((id) => ({ name: index.nom(id), value: String(id) }));
 }
 
 // `/pokemon` : vitrine ; avec `favori`, choisit d'abord le Pokémon favori

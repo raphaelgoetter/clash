@@ -371,7 +371,11 @@ if (Redis.isFake) {
     assert.equal(resoudrePokemon("151", index), null, "Mew n'est pas un favori possible");
     assert.equal((await actionFavori("test", "u1", "Sacha", 5, 25)).statut, "absent");
     assert.deepEqual(await choixFavori("test", "u1", "mew"), [{ name: "Mewtwo", value: "150" }]);
-    assert.equal((await choixFavori("test", "u1", "")).length, 2);
+    assert.deepEqual(
+      (await choixFavori("test", "u1", "")).map((c) => c.name),
+      ["Mewtwo", "Bulbizarre"],
+      "les plus rares d'abord",
+    );
     await avecDiscord(async (appels) => {
       await handleCommande("https://w", "test", "u1", "Sacha", "150");
       const vue = JSON.stringify(appels.find((a) => JSON.stringify(a.body).includes("Pokédex de"))?.body);
