@@ -36,6 +36,7 @@ import {
   lignesEvenements,
   lignesBasculeEchanges,
   ligneSerie,
+  ligneChance,
   resoudrePokemon,
   choixFavori,
   handleCommande,
@@ -99,6 +100,9 @@ test("top : emoji du titre et favori ; ligne de série", () => {
   assert.equal(ligneSerie({ j: 9, sr: 5, sm: 12 }, 10), "🔥 Série : 5 jours (record : 12 jours)");
   assert.equal(ligneSerie({ j: 7, sr: 5, sm: 5 }, 10), "🔥 Série : 0 jour (record : 5 jours)");
   assert.equal(ligneSerie({ j: 0 }, 10), null);
+  assert.equal(ligneChance({ ce: 4, cg: 3 }), "🍀 Chance : 3 gains sur 4 essais");
+  assert.equal(ligneChance({ ce: 1 }), "🍀 Chance : 0 gain sur 1 essai");
+  assert.equal(ligneChance({ k: 0 }), null);
 });
 
 test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
@@ -462,6 +466,11 @@ if (Redis.isFake) {
       const vitrine = JSON.stringify(await buildVitrine("test", "pnj-1"));
       assert.ok(vitrine.includes("Pokédex de Josette"));
       assert.ok(vitrine.includes("sur 5 collectionneurs"));
+      // Total du 1er rappelé aux autres, jamais au 1er
+      const vitrines = await Promise.all([1, 2, 3, 4, 5].map(async (n) => JSON.stringify(await buildVitrine("test", `pnj-${n}`))));
+      const premier = vitrines.filter((v) => v.includes("🏆 1er sur"));
+      assert.ok(premier.length && premier.every((v) => !v.includes("le 1er en a")));
+      assert.ok(vitrines.filter((v) => !v.includes("🏆 1er sur")).every((v) => /\(le 1er en a \d+\)/.test(v)));
       assert.ok(vitrine.includes("/api/pokedex/vitrine?d="));
       assert.ok(!vitrine.includes("pokedex_jouer"), "pas de bouton Jouer dans /pokemon");
       assert.ok(vitrine.includes("<#salon-test>"), "renvoi vers le salon des jeux");

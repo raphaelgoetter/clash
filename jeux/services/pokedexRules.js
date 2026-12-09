@@ -8,7 +8,8 @@
 // Joueur (une clé Redis par joueur) :
 //   { c: [151 compteurs, index = n° - 1], j: dernier jour de capture,
 //     b: bonus de série de la prochaine capture, m: jour du dernier échange,
-//     k: jour de la dernière Chance, n: pseudo,
+//     k: jour de la dernière Chance, ce: essais à la Chance, cg: gains à la
+//     Chance, n: pseudo,
 //     s: skins { n°: "shiny" | "dore" } (absent sans skin) }
 // ============================================================
 
@@ -243,8 +244,10 @@ export function tirerManquant(joueur, index, poids, rng = Math.random) {
 export function tenterChance(joueur, jour, index, config, rng = Math.random) {
   if (!chanceDisponible(joueur, jour)) return { statut: "deja" };
   joueur.k = jour;
+  joueur.ce = (joueur.ce ?? 0) + 1;
   const id = rng() < 1 / chanceSurDuJour(jour, config) ? tirerManquant(joueur, index, poidsDuJour(jour, config), rng) : null;
   if (id === null) return { statut: "ok", gagne: false, id: null };
+  joueur.cg = (joueur.cg ?? 0) + 1;
   ajouter(joueur, id);
   return { statut: "ok", gagne: true, id };
 }

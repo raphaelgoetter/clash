@@ -177,6 +177,9 @@ export function ligneSerie(joueur, jour) {
   return `🔥 Série : ${pluriel(n, "jour")}${record > n ? ` (record : ${pluriel(record, "jour")})` : ""}`;
 }
 
+// « 🍀 Chance : 3 gains sur 4 essais » ; null sans aucun essai
+export const ligneChance = (joueur) => (joueur.ce ? `🍀 Chance : ${pluriel(joueur.cg ?? 0, "gain")} sur ${pluriel(joueur.ce, "essai")}` : null);
+
 const nomTitre = (b) => {
   const t = titreDresseur(b);
   return `${t.emoji} ${t.nom}`;
@@ -840,7 +843,7 @@ export async function handleCollection(webhookUrl, espace, discordId) {
 const rangTexte = (rang) => (rang === 1 ? "1er" : `${rang}e`);
 
 // Vitrine de `discordId` : titre de dresseur, total, raretés, rang, série,
-// doubles, skins, puis image des 5 plus rares (favori en tête, avec son
+// Chance, doubles, skins, puis image des 5 plus rares (favori en tête, avec son
 // étoile) et des badges obtenus. `entete` : lignes en tête (choix du favori).
 export async function buildVitrine(espace, discordId, { entete = [] } = {}) {
   const { index } = await loadPokedex();
@@ -853,9 +856,14 @@ export async function buildVitrine(espace, discordId, { entete = [] } = {}) {
 
   const { joueur, username } = ranking[position];
   const b = bilan(joueur, index);
-  const lignes = [...entete, ...(entete.length ? [""] : []), nomTitre(b), ligneRaretes(b), `🏆 ${rangTexte(rangExAequo(ranking, position, memeRang))} sur ${pluriel(ranking.length, "collectionneur")}`];
+  const rang = rangExAequo(ranking, position, memeRang);
+  // Total du 1er rappelé à ceux qui ne le sont pas
+  const tete = rang > 1 ? ` (le 1er en a ${ranking[0].total})` : "";
+  const lignes = [...entete, ...(entete.length ? [""] : []), nomTitre(b), ligneRaretes(b), `🏆 ${rangTexte(rang)} sur ${pluriel(ranking.length, "collectionneur")}${tete}`];
   const serie = ligneSerie(joueur, state.jour);
   if (serie) lignes.push(serie);
+  const chance = ligneChance(joueur);
+  if (chance) lignes.push(chance);
   const nbDoubles = RARETES.reduce((n, r) => n + b.parRarete[r].doubles, 0);
   const top = plusEnDouble(joueur);
   if (top) lignes.push(`♻️ ${pluriel(nbDoubles, "double")} (${index.nom(top.id)} ×${top.doubles})`);

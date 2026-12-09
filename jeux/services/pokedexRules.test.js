@@ -323,6 +323,9 @@ test("Chance : une fois par jour, une sur `chance_sur`, toujours un Pokémon qui
   const perdu = tenterChance(j, 5, index, config, () => 0.99);
   assert.deepEqual(perdu, { statut: "ok", gagne: false, id: null });
   assert.equal(j.k, 5);
+  // Essais et gains comptés, pas le refus du même jour
+  assert.equal(j.ce, 2);
+  assert.equal(j.cg, 1);
   // Fréquence proche d'une sur trois (hors Jour de Chance)
   const rng = graine(7);
   const sansEvenement = { ...config, jour_chance: null };
