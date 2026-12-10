@@ -32,13 +32,15 @@ import { texteBilan, texteReponse } from "../discord/handlers/cachecache.js";
 
 test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
   assert.equal(PLAGE_MAX, 10000);
-  assert.deepEqual(paliersPour(10000).map((p) => p.max), [200, 500, 1000, 2000, 3500, Infinity]);
+  assert.deepEqual(paliersPour(10000).map((p) => p.max), [10, 200, 500, 1000, 2000, 3500, Infinity]);
   assert.equal(indice(5000, 5000), "🔥 tu brûles");
-  assert.equal(indice(4800, 5000), "🔥 tu brûles");
-  assert.equal(indice(5201, 5000), "tu chauffes");
-  assert.equal(indice(6000, 5000), "tiède");
-  assert.equal(indice(3000, 5000), "frais");
-  assert.equal(indice(1500, 5000), "froid");
+  assert.equal(indice(4990, 5000), "🔥 tu brûles");
+  assert.equal(indice(5011, 5000), "tu chauffes");
+  assert.equal(indice(4800, 5000), "tu chauffes");
+  assert.equal(indice(5201, 5000), "tiède");
+  assert.equal(indice(6000, 5000), "frais");
+  assert.equal(indice(3000, 5000), "froid");
+  assert.equal(indice(1500, 5000), "très froid");
   assert.equal(indice(8501, 5000), "🧊 tu gèles");
   // Même écart de part et d'autre : même indice
   assert.equal(indice(4300, 5000), indice(5700, 5000));
@@ -126,22 +128,22 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   assert.equal((await proposer(id, "a", "Alice", "abc", { now: j1 })).statut, "invalide");
   let r = await proposer(id, "a", "Alice", "3200", { now: j1 });
   assert.equal(r.statut, "rate");
-  assert.equal(r.indice, "frais");
+  assert.equal(r.indice, "froid");
   assert.equal(r.dejaPropose, false);
   // Deuxième proposition le même jour : bloquée dès le bouton, et refusée à l'envoi
   assert.equal((await blocageProposition(id, "b", { now: j1 })).statut, "ok");
   const bloque = await blocageProposition(id, "a", { now: j1 });
   assert.equal(bloque.statut, "deja_joue");
-  assert.deepEqual(bloque.mesEssais, [{ nombre: 3200, indice: "frais" }]);
+  assert.deepEqual(bloque.mesEssais, [{ nombre: 3200, indice: "froid" }]);
   assert.equal((await blocageProposition(id, "a", { now: j2 })).statut, "ok");
   assert.equal((await proposer(id, "a", "Alice", "7000", { now: j1 })).statut, "deja_joue");
   // Redite : refusée sans consommer l'essai du jour
   r = await proposer(id, "a", "Alice", "3200", { now: j2 });
   assert.equal(r.statut, "redite");
-  assert.equal(r.indice, "frais");
+  assert.equal(r.indice, "froid");
   r = await proposer(id, "a", "Alice", "4800", { now: j2 });
   assert.equal(r.statut, "rate");
-  assert.equal(r.indice, "tu chauffes");
+  assert.equal(r.indice, "tiède");
   assert.deepEqual(r.mesEssais.map((e) => e.nombre), [3200, 4800]);
 
   // Nombre déjà proposé par un autre : compté, avec son indice

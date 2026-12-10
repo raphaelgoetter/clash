@@ -401,18 +401,21 @@ Jeu **collaboratif** du jeudi soir, hors paires et hors alternance saisonnière 
 
 - **Manche** : publiée chaque jeudi soir (`jeux/scripts/postCacheCache.js`, cron `jeux-cachecache.yml`, refuse un autre jour que le jeudi UTC sans `--force`), elle dure jusqu'à la manche suivante. Kévina cache un nombre entier entre **1 et 10 000** (`PLAGE_MAX`). La plage est enregistrée dans l'état de la manche (`state.plage`) et vaut pour toute la manche : un état sans plage est une manche à 1000 (`PLAGE_HISTORIQUE`, `plageDe()`), avec plage, paliers et record de 1000. Si un joueur le trouve, **tout le serveur gagne** : la manche est close jusqu'au jeudi suivant, le bouton « Proposer » est désactivé et une annonce publique sans ping nomme le joueur (pseudo).
 - **Propositions** : **1 par joueur et par jour** (jour calendaire, heure de Paris, `jourDeJeu()`), réservée par un `SADD` atomique. Le bouton « Proposer » vérifie avant d'ouvrir la fenêtre (`blocageProposition()`) : joueur ayant déjà proposé aujourd'hui ou manche close → message privé (avec ses essais) au lieu de la fenêtre ; l'envoi refait le contrôle. Saisie hors de la plage de la manche : refusée, non comptée (espaces de milliers tolérés, « 10 000 »). Nombre que le joueur a déjà proposé lui-même : refusé, non compté, avec son indice rappelé. Nombre déjà proposé par un autre joueur : signalé (« avait déjà été proposé ») et l'essai compte quand même, avec son indice. Chaque réponse privée liste les essais du joueur et leur indice ; bouton « 📜 Mes essais » pour les revoir sans proposer.
-- **Indice** : privé et immédiat, il ne donne que la **distance** au nombre caché, jamais le sens (`indice()`). Les paliers sont proportionnels à la plage (`paliersPour()` : écarts de la plage 1000 multipliés par plage / 1000) :
+- **Indice** : privé et immédiat, il ne donne que la **distance** au nombre caché, jamais le sens (`indice()`). Paliers propres à chaque plage (`paliersPour()`) :
 
-  | Écart (plage 10 000) | Écart (plage 1000) | Indice |
-  | --- | --- | --- |
-  | ≤ 200 | ≤ 20 | 🔥 tu brûles |
-  | ≤ 500 | ≤ 50 | tu chauffes |
-  | ≤ 1000 | ≤ 100 | tiède |
-  | ≤ 2000 | ≤ 200 | frais |
-  | ≤ 3500 | ≤ 350 | froid |
-  | > 3500 | > 350 | 🧊 tu gèles |
+  | Écart (plage 10 000) | Indice |
+  | --- | --- |
+  | ≤ 10 | 🔥 tu brûles |
+  | ≤ 200 | tu chauffes |
+  | ≤ 500 | tiède |
+  | ≤ 1000 | frais |
+  | ≤ 2000 | froid |
+  | ≤ 3500 | très froid |
+  | > 3500 | 🧊 tu gèles |
 
-  Calibrage (simulation, partage complet des indices) : à 10 000, médiane d'environ 60 essais pour trouver, contre une dizaine à 1000 ; la manche doit durer plusieurs jours.
+  Plage 1000 (manches d'avant) : 🔥 tu brûles ≤ 20, tu chauffes ≤ 50, tiède ≤ 100, frais ≤ 200, froid ≤ 350, 🧊 tu gèles au-delà.
+
+  Calibrage (simulation) : à 10 000, médiane d'environ 22 essais pour trouver (90 % des manches en moins de 35) quand une partie des joueurs ignore les indices partagés ; le palier de ±10 accélère la fin de recherche.
 
   Les paliers sont rappelés dans le post : les joueurs décident seuls de partager ou non leurs indices sur le salon, c'est le cœur de la coopération.
 - **Plateau public** (« 10 000 cachettes », 900 × 600) : grille de 40 × 25 = 1000 points, chacun couvrant plage / 1000 nombres (10 à 10 000) ; les N premiers s'allument pour N propositions (simple jauge, sans lien avec les nombres joués), à côté du compteur et du record. Une fois trouvé, le point qui contient le nombre caché s'allume en doré avec son étiquette (nombre écrit avec espace des milliers), avec le nombre d'essais et de joueurs. Aucun nombre proposé ni aucun indice n'est affiché. Rendu sans état depuis l'URL `/api/cachecache/plateau?e=<essais>&p=<plage>&r=<record>&t=<nombre trouvé>&j=<joueurs>` (`p` absent = 1000) (`lirePlateau`/`queryPlateau`), cache d'un jour : le nombre caché n'y figure qu'une fois trouvé. Le message public est mis à jour (`majMessagePublic`) au plus une fois toutes les 30 s (`SET NX EX`), et toujours à la victoire.

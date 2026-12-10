@@ -21,20 +21,30 @@ export const MAJ_COMPTEUR_SECONDES = 30;
 const TTL_MANCHE_SECONDES = 21 * 24 * 3600;
 const TTL_JOUR_SECONDES = 2 * 24 * 3600;
 
-// Paliers de distance (écart absolu) pour une plage de 1000, du plus chaud au
-// plus froid ; mis à l'échelle de la plage de la manche (`paliersPour`).
-const PALIERS_1000 = [
-  { max: 20, texte: "🔥 tu brûles" },
-  { max: 50, texte: "tu chauffes" },
-  { max: 100, texte: "tiède" },
-  { max: 200, texte: "frais" },
-  { max: 350, texte: "froid" },
-  { max: Infinity, texte: "🧊 tu gèles" },
-];
+// Paliers de distance (écart absolu) de chaque plage, du plus chaud au plus froid
+const PALIERS = {
+  10000: [
+    { max: 10, texte: "🔥 tu brûles" },
+    { max: 200, texte: "tu chauffes" },
+    { max: 500, texte: "tiède" },
+    { max: 1000, texte: "frais" },
+    { max: 2000, texte: "froid" },
+    { max: 3500, texte: "très froid" },
+    { max: Infinity, texte: "🧊 tu gèles" },
+  ],
+  1000: [
+    { max: 20, texte: "🔥 tu brûles" },
+    { max: 50, texte: "tu chauffes" },
+    { max: 100, texte: "tiède" },
+    { max: 200, texte: "frais" },
+    { max: 350, texte: "froid" },
+    { max: Infinity, texte: "🧊 tu gèles" },
+  ],
+};
 
-/** Paliers d'une plage : ceux de 1000, multipliés par plage / 1000. */
+/** Paliers d'une plage (10 000, ou 1000 pour les manches d'avant). */
 export function paliersPour(plage = PLAGE_MAX) {
-  return PALIERS_1000.map((p) => ({ ...p, max: (p.max * plage) / 1000 }));
+  return PALIERS[plage];
 }
 
 /** Nombre avec espace insécable des milliers : 10000 → « 10 000 ». */
