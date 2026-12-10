@@ -42,6 +42,14 @@ function urlPlateau({ essais, joueurs, record, trouve, plage }) {
   return `${URL_JEUX}/api/cachecache/plateau?${queryPlateau({ essais, joueurs, record, trouve, plage })}`;
 }
 
+// Charge l'image du plateau avant l'envoi : rendue à froid (polices Blob,
+// resvg), elle peut dépasser le délai de Discord, qui l'enregistre alors en
+// 0 × 0 et ne l'affiche pas. Préchargée, elle est servie depuis le cache CDN.
+async function prechargerPlateau(embeds) {
+  const urls = embeds.map((e) => e.image?.url).filter(Boolean);
+  await Promise.all(urls.map((url) => fetch(url, { signal: AbortSignal.timeout(10000) }).catch(() => null)));
+}
+
 function lignePaliers(plage) {
   // « 🔥 tu brûles (200 ou moins), tu chauffes (500 ou moins), …, 🧊 tu gèles (plus loin) »
   return paliersPour(plage)
@@ -131,6 +139,7 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
     buildMancheEmbed({ record, plage: plageDe(state) }),
   ];
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  await prechargerPlateau(embeds);
   const res = await fetchDiscord(`${API}/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
@@ -156,6 +165,7 @@ export async function majMessagePublic(state, { force = false } = {}) {
   if (!force && !(await reserverMaj(state.gameId))) return false;
   const [{ essais }, record] = await Promise.all([compteurs(state.gameId), readRecord(plageDe(state))]);
   const embeds = [...(state.embedsBilan ?? []), buildMancheEmbed({ essais, record, trouve: state.trouve, plage: plageDe(state) })];
+  await prechargerPlateau(embeds);
   try {
     const res = await fetchDiscord(`${API}/channels/${state.channelId}/messages/${state.messageId}`, {
       method: "PATCH",
