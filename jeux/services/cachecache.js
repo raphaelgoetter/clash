@@ -1,6 +1,6 @@
 // ============================================================
 // cachecache.js — Mini-jeu collaboratif « Cache-cache » du jeudi soir :
-// Kévina cache un nombre entre 1 et 1000, le serveur le cherche ensemble.
+// Kévina cache un nombre entre 1 et 10 000 (`PLAGE_MAX`), le serveur le cherche ensemble.
 // Une proposition par joueur et par jour (jour calendaire, heure de Paris),
 // indice privé de distance (jamais le sens). Hors paires et hors alternance
 // saisonnière : pas de score, pas de classement, seulement un record
@@ -11,15 +11,19 @@ import { Redis } from "@upstash/redis";
 import { parisParts } from "./meowRules.js";
 import { noterManche } from "./passeport.js";
 
-export const PLAGE_MAX = 1000;
+// Plage des nouvelles manches. Une manche garde la plage de sa publication
+// (`state.plage`) ; un état sans plage date d'avant le passage à 10 000.
+export const PLAGE_MAX = 10000;
+export const PLAGE_HISTORIQUE = 1000;
 // Mise à jour du message public au plus une fois toutes les 30 s
 export const MAJ_COMPTEUR_SECONDES = 30;
 // Clés d'une manche : gardées le temps du bilan de la manche suivante
 const TTL_MANCHE_SECONDES = 21 * 24 * 3600;
 const TTL_JOUR_SECONDES = 2 * 24 * 3600;
 
-// Paliers de distance (écart absolu), du plus chaud au plus froid
-export const PALIERS = [
+// Paliers de distance (écart absolu) pour une plage de 1000, du plus chaud au
+// plus froid ; mis à l'échelle de la plage de la manche (`paliersPour`).
+const PALIERS_1000 = [
   { max: 20, texte: "🔥 tu brûles" },
   { max: 50, texte: "tu chauffes" },
   { max: 100, texte: "tiède" },
@@ -27,6 +31,17 @@ export const PALIERS = [
   { max: 350, texte: "froid" },
   { max: Infinity, texte: "🧊 tu gèles" },
 ];
+
+/** Paliers d'une plage : ceux de 1000, multipliés par plage / 1000. */
+export function paliersPour(plage = PLAGE_MAX) {
+  return PALIERS_1000.map((p) => ({ ...p, max: (p.max * plage) / 1000 }));
+}
+
+/** Nombre avec espace insécable des milliers : 10000 → « 10 000 ». */
+export const milliers = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+
+/** Plage d'une manche (1000 pour les manches d'avant le passage à 10 000). */
+export const plageDe = (state) => state?.plage ?? PLAGE_HISTORIQUE;
 
 const STATE_KEY = "cachecache:state";
 const RECORD_KEY = "cachecache:record";
@@ -64,21 +79,21 @@ function fromJson(raw) {
 // ── Règles (pures) ──────────────────────────────────────────────
 
 /** Indice d'un nombre proposé : texte du palier de distance. */
-export function indice(nombre, cible) {
+export function indice(nombre, cible, plage = PLAGE_MAX) {
   const ecart = Math.abs(nombre - cible);
-  return PALIERS.find((p) => ecart <= p.max).texte;
+  return paliersPour(plage).find((p) => ecart <= p.max).texte;
 }
 
-/** Nombre entier entre 1 et PLAGE_MAX, ou null. */
-export function lireNombre(saisie) {
+/** Nombre entier entre 1 et `plage` (espaces de milliers tolérés), ou null. */
+export function lireNombre(saisie, plage = PLAGE_MAX) {
   const t = String(saisie ?? "").trim().replace(/\s+/g, "");
-  if (!/^\d{1,4}$/.test(t)) return null;
+  if (!/^\d{1,5}$/.test(t)) return null;
   const n = Number(t);
-  return n >= 1 && n <= PLAGE_MAX ? n : null;
+  return n >= 1 && n <= plage ? n : null;
 }
 
-export function tirerCible(alea = Math.random) {
-  return 1 + Math.floor(alea() * PLAGE_MAX);
+export function tirerCible(alea = Math.random, plage = PLAGE_MAX) {
+  return 1 + Math.floor(alea() * plage);
 }
 
 /** Jour de jeu (AAAA-MM-JJ, heure de Paris). */
@@ -110,16 +125,19 @@ export async function alreadyPostedThisWeek(now = new Date()) {
   return String(state?.startedAt ?? "").slice(0, 10) === new Date(now).toISOString().slice(0, 10);
 }
 
-/** Record collectif : { essais, joueurs, gameId } ou null. */
-export async function readRecord() {
-  return fromJson(await getRedis().get(RECORD_KEY));
+/** Record collectif de la plage : { essais, joueurs, gameId, plage } ou null.
+ * Un record d'une autre plage ne compte pas (sans plage : 1000). */
+export async function readRecord(plage = PLAGE_MAX) {
+  const record = fromJson(await getRedis().get(RECORD_KEY));
+  return record && (record.plage ?? PLAGE_HISTORIQUE) === plage ? record : null;
 }
 
-/** Enregistre la manche trouvée si elle bat le record. Renvoie true si nouveau record. */
-export async function majRecord({ essais, joueurs, gameId }) {
-  const record = await readRecord();
+/** Enregistre la manche trouvée si elle bat le record de sa plage (et remplace
+ * celui d'une autre plage). Renvoie true si nouveau record. */
+export async function majRecord({ essais, joueurs, gameId, plage = PLAGE_MAX }) {
+  const record = await readRecord(plage);
   if (record && record.essais <= essais) return false;
-  await getRedis().set(RECORD_KEY, JSON.stringify({ essais, joueurs, gameId }));
+  await getRedis().set(RECORD_KEY, JSON.stringify({ essais, joueurs, gameId, plage }));
   return true;
 }
 
@@ -151,7 +169,8 @@ export async function startNewGame(channelId, { now = new Date(), alea = Math.ra
   const previous = await readState();
   const state = {
     gameId: gameIdPour(now),
-    cible: tirerCible(alea),
+    plage: PLAGE_MAX,
+    cible: tirerCible(alea, PLAGE_MAX),
     startedAt: new Date(now).toISOString(),
     channelId,
     messageId: null,
@@ -173,9 +192,28 @@ export async function reserverMaj(gameId) {
 // ── Proposition ─────────────────────────────────────────────────
 
 /**
+ * Contrôle au clic sur « Proposer », avant d'ouvrir la Modal (lecture seule) :
+ * { statut: "ok", plage } si le joueur peut proposer, sinon
+ * { statut: "fermee" | "deja_joue", … } au format de `proposer()`. `proposer()` refait ces contrôles à l'envoi.
+ */
+export async function blocageProposition(gameId, discordId, { now = Date.now() } = {}) {
+  const state = await readState();
+  if (!state || state.gameId !== gameId) return { statut: "fermee", trouve: null, mesEssais: [] };
+  const [avant, dejaJoue] = await Promise.all([
+    essaisDuJoueur(gameId, discordId),
+    getRedis().sismember(jourKey(gameId, jourDeJeu(now)), discordId),
+  ]);
+  const plage = plageDe(state);
+  const mesEssais = avant.map((n) => ({ nombre: n, indice: indice(n, state.cible, plage) }));
+  if (state.trouve) return { statut: "fermee", trouve: state.trouve, mesEssais };
+  if (Number(dejaJoue) === 1) return { statut: "deja_joue", mesEssais };
+  return { statut: "ok", plage };
+}
+
+/**
  * Joue la proposition d'un joueur. Renvoie { statut, … } :
  * - "fermee" : manche inconnue ou déjà trouvée (`trouve`) ;
- * - "invalide" : saisie hors 1-1000 (essai non compté) ;
+ * - "invalide" : saisie hors de la plage de la manche (essai non compté, `plage`) ;
  * - "redite" : nombre déjà proposé par ce joueur (essai non compté, `indice`) ;
  * - "deja_joue" : proposition du jour déjà faite ;
  * - "trouve" : nombre caché trouvé (victoire du serveur, `essais`, `joueurs`) ;
@@ -187,12 +225,13 @@ export async function proposer(gameId, discordId, username, saisie, { now = Date
   const state = await readState();
   if (!state || state.gameId !== gameId) return { statut: "fermee", trouve: null, mesEssais: [] };
   const avant = await essaisDuJoueur(gameId, discordId);
-  const avecIndices = (liste) => liste.map((n) => ({ nombre: n, indice: indice(n, state.cible) }));
+  const plage = plageDe(state);
+  const avecIndices = (liste) => liste.map((n) => ({ nombre: n, indice: indice(n, state.cible, plage) }));
   if (state.trouve) return { statut: "fermee", trouve: state.trouve, mesEssais: avecIndices(avant) };
 
-  const nombre = lireNombre(saisie);
-  if (nombre == null) return { statut: "invalide", mesEssais: avecIndices(avant) };
-  if (avant.includes(nombre)) return { statut: "redite", nombre, indice: indice(nombre, state.cible), mesEssais: avecIndices(avant) };
+  const nombre = lireNombre(saisie, plage);
+  if (nombre == null) return { statut: "invalide", plage, mesEssais: avecIndices(avant) };
+  if (avant.includes(nombre)) return { statut: "redite", nombre, indice: indice(nombre, state.cible, plage), mesEssais: avecIndices(avant) };
 
   // Une proposition par jour : SADD atomique (deux clics simultanés n'en font qu'un)
   const cleJour = jourKey(gameId, jourDeJeu(now));
@@ -213,7 +252,7 @@ export async function proposer(gameId, discordId, username, saisie, { now = Date
   const dejaPropose = Number(nouveauNombre) === 0;
 
   if (nombre !== state.cible) {
-    return { statut: "rate", nombre, indice: indice(nombre, state.cible), dejaPropose, mesEssais: avecIndices(mes) };
+    return { statut: "rate", nombre, indice: indice(nombre, state.cible, plage), dejaPropose, mesEssais: avecIndices(mes) };
   }
 
   // Trouvé : un seul gagnant (SET NX), même en cas de clics simultanés
@@ -225,7 +264,7 @@ export async function proposer(gameId, discordId, username, saisie, { now = Date
   // Relecture : messageId peut avoir été écrit après la lecture initiale
   const actuel = (await readState()) ?? state;
   await writeState({ ...actuel, trouve });
-  const nouveauRecord = await majRecord({ essais: trouve.essais, joueurs, gameId });
+  const nouveauRecord = await majRecord({ essais: trouve.essais, joueurs, gameId, plage });
   return { statut: "trouve", nombre, ...trouve, nouveauRecord, mesEssais: avecIndices(mes) };
 }
 

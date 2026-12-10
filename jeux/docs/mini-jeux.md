@@ -399,23 +399,25 @@ Groupe « Coup d'œil » (vendredi soir) à partir de la refonte, en alternance 
 
 Jeu **collaboratif** du jeudi soir, hors paires et hors alternance saisonnière : exception assumée au périmètre stabilisé. Service `jeux/services/cachecache.js`, image `jeux/services/cachecacheImage.js`, handler `jeux/discord/handlers/cachecache.js`. Pas de barème, de classement ni de récap de fin de saison ; pas de « Merci de ne pas spoiler » non plus : partager ses indices est le principe du jeu. Salons, verrou de ping (`postCacheCache`, testé dans `miniJeuxPing.test.js`) et conventions Redis restent communs.
 
-- **Manche** : publiée chaque jeudi soir (`jeux/scripts/postCacheCache.js`, cron `jeux-cachecache.yml`, refuse un autre jour que le jeudi UTC sans `--force`), elle dure jusqu'à la manche suivante. Kévina cache un nombre entier entre **1 et 1000** (`PLAGE_MAX`). Si un joueur le trouve, **tout le serveur gagne** : la manche est close jusqu'au jeudi suivant, le bouton « Proposer » est désactivé et une annonce publique sans ping nomme le joueur (pseudo).
-- **Propositions** : **1 par joueur et par jour** (jour calendaire, heure de Paris, `jourDeJeu()`), réservée par un `SADD` atomique. Saisie hors 1-1000 : refusée, non comptée. Nombre que le joueur a déjà proposé lui-même : refusé, non compté, avec son indice rappelé. Nombre déjà proposé par un autre joueur : signalé (« avait déjà été proposé ») et l'essai compte quand même, avec son indice. Chaque réponse privée liste les essais du joueur et leur indice ; bouton « 📜 Mes essais » pour les revoir sans proposer.
-- **Indice** : privé et immédiat, il ne donne que la **distance** au nombre caché, jamais le sens (`indice()`, `PALIERS`) :
+- **Manche** : publiée chaque jeudi soir (`jeux/scripts/postCacheCache.js`, cron `jeux-cachecache.yml`, refuse un autre jour que le jeudi UTC sans `--force`), elle dure jusqu'à la manche suivante. Kévina cache un nombre entier entre **1 et 10 000** (`PLAGE_MAX`). La plage est enregistrée dans l'état de la manche (`state.plage`) et vaut pour toute la manche : un état sans plage est une manche à 1000 (`PLAGE_HISTORIQUE`, `plageDe()`), avec plage, paliers et record de 1000. Si un joueur le trouve, **tout le serveur gagne** : la manche est close jusqu'au jeudi suivant, le bouton « Proposer » est désactivé et une annonce publique sans ping nomme le joueur (pseudo).
+- **Propositions** : **1 par joueur et par jour** (jour calendaire, heure de Paris, `jourDeJeu()`), réservée par un `SADD` atomique. Le bouton « Proposer » vérifie avant d'ouvrir la fenêtre (`blocageProposition()`) : joueur ayant déjà proposé aujourd'hui ou manche close → message privé (avec ses essais) au lieu de la fenêtre ; l'envoi refait le contrôle. Saisie hors de la plage de la manche : refusée, non comptée (espaces de milliers tolérés, « 10 000 »). Nombre que le joueur a déjà proposé lui-même : refusé, non compté, avec son indice rappelé. Nombre déjà proposé par un autre joueur : signalé (« avait déjà été proposé ») et l'essai compte quand même, avec son indice. Chaque réponse privée liste les essais du joueur et leur indice ; bouton « 📜 Mes essais » pour les revoir sans proposer.
+- **Indice** : privé et immédiat, il ne donne que la **distance** au nombre caché, jamais le sens (`indice()`). Les paliers sont proportionnels à la plage (`paliersPour()` : écarts de la plage 1000 multipliés par plage / 1000) :
 
-  | Écart | Indice |
-  | --- | --- |
-  | ≤ 20 | 🔥 tu brûles |
-  | ≤ 50 | tu chauffes |
-  | ≤ 100 | tiède |
-  | ≤ 200 | frais |
-  | ≤ 350 | froid |
-  | > 350 | 🧊 tu gèles |
+  | Écart (plage 10 000) | Écart (plage 1000) | Indice |
+  | --- | --- | --- |
+  | ≤ 200 | ≤ 20 | 🔥 tu brûles |
+  | ≤ 500 | ≤ 50 | tu chauffes |
+  | ≤ 1000 | ≤ 100 | tiède |
+  | ≤ 2000 | ≤ 200 | frais |
+  | ≤ 3500 | ≤ 350 | froid |
+  | > 3500 | > 350 | 🧊 tu gèles |
+
+  Calibrage (simulation, partage complet des indices) : à 10 000, médiane d'environ 60 essais pour trouver, contre une dizaine à 1000 ; la manche doit durer plusieurs jours.
 
   Les paliers sont rappelés dans le post : les joueurs décident seuls de partager ou non leurs indices sur le salon, c'est le cœur de la coopération.
-- **Plateau public** (« les 1000 cachettes », 900 × 600) : grille de 40 × 25 points ; les N premiers s'allument pour N propositions (simple jauge, sans lien avec les nombres joués), à côté du compteur et du record. Une fois trouvé, le point du nombre caché s'allume en doré avec son étiquette, avec le nombre d'essais et de joueurs. Aucun nombre proposé ni aucun indice n'est affiché. Rendu sans état depuis l'URL `/api/cachecache/plateau?e=<essais>&r=<record>&t=<nombre trouvé>&j=<joueurs>` (`lirePlateau`/`queryPlateau`), cache d'un jour : le nombre caché n'y figure qu'une fois trouvé. Le message public est mis à jour (`majMessagePublic`) au plus une fois toutes les 30 s (`SET NX EX`), et toujours à la victoire.
+- **Plateau public** (« 10 000 cachettes », 900 × 600) : grille de 40 × 25 = 1000 points, chacun couvrant plage / 1000 nombres (10 à 10 000) ; les N premiers s'allument pour N propositions (simple jauge, sans lien avec les nombres joués), à côté du compteur et du record. Une fois trouvé, le point qui contient le nombre caché s'allume en doré avec son étiquette (nombre écrit avec espace des milliers), avec le nombre d'essais et de joueurs. Aucun nombre proposé ni aucun indice n'est affiché. Rendu sans état depuis l'URL `/api/cachecache/plateau?e=<essais>&p=<plage>&r=<record>&t=<nombre trouvé>&j=<joueurs>` (`p` absent = 1000) (`lirePlateau`/`queryPlateau`), cache d'un jour : le nombre caché n'y figure qu'une fois trouvé. Le message public est mis à jour (`majMessagePublic`) au plus une fois toutes les 30 s (`SET NX EX`), et toujours à la victoire.
 - **Bilan** en tête du post du jeudi (`texteBilan`) : nombre trouvé ou non ; si oui, par qui, en combien d'essais et par combien de joueurs différents, avec le record ; sinon, le nombre caché. Le post de la manche précédente est supprimé.
-- **Record collectif** (`cachecache:record`) : la manche trouvée avec le moins d'essais. Aucun classement individuel, aucun historique général ; les stats ne l'affichent pas.
+- **Record collectif** (`cachecache:record`, avec sa `plage`) : la manche trouvée avec le moins d'essais, pour une plage donnée. `readRecord(plage)` ignore le record d'une autre plage (bilan : plage de la manche terminée ; nouvelle manche : `PLAGE_MAX`) ; la première manche trouvée dans une nouvelle plage le remplace. Aucun classement individuel, aucun historique général ; les stats ne l'affichent pas.
 - **/mini-jeux** : ligne « 🫣 Cache-cache » avec la fin de manche (« trouvé ! » une fois gagnée) ; « 🛂 Mon passeport » : ✅/❌ et nombre d'essais du joueur.
 - **Passeport** : chaque proposition comptée appelle `noterManche(…, "cachecache", gameId)` : une manche par semaine pour les tampons « jeux » et « manches », quel que soit le nombre d'essais.
 - **Redis** (`cachecache:*`) : `state` (JSON : `gameId` = `c` + date UTC de publication, `cible`, `startedAt`, `channelId`, `messageId`, `embedsBilan`, `trouve` = { `discordId`, `pseudo`, `nombre`, `essais`, `joueurs`, `at` } ou null), `record` (JSON : `essais`, `joueurs`, `gameId`), `compteur:<gameId>` (INCR), `essais:<gameId>` (HASH `discordId → "n1,n2,…"`, `HLEN` = joueurs), `nombres:<gameId>` (HASH `nombre → discordId`, `HSETNX`), `jour:<gameId>:<AAAA-MM-JJ>` (SET, TTL 2 jours), `trouve:<gameId>` (verrou du gagnant, `SET NX`), `maj:<gameId>` (limiteur, 30 s). Clés de manche à TTL 21 jours, purgées au lancement de la manche suivante.

@@ -52,7 +52,7 @@ import {
   buildAnswerModal as buildPlatPaysAnswerModal,
 } from "../handlers/platpays.js";
 import {
-  buildProposerModal as buildCacheCacheModal,
+  reponseBoutonProposer as reponseCacheCacheProposer,
   handleProposerSubmit as handleCacheCacheSubmit,
   handleMesEssais as handleCacheCacheEssais,
 } from "../handlers/cachecache.js";
@@ -195,14 +195,15 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── Cache-cache : bouton "Proposer" → ouverture de la Modal (synchrone) ──
+  // ── Cache-cache : bouton "Proposer" → Modal, ou message privé si déjà joué
+  // aujourd'hui (une lecture Redis, dans le délai de 3 s de Discord) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
     body.data.custom_id.startsWith("cachecache_proposer:")
   ) {
     const gameId = body.data.custom_id.split(":")[1];
-    return res.status(200).json({ type: 9, data: buildCacheCacheModal(gameId) });
+    return res.status(200).json(await reponseCacheCacheProposer(gameId, body.member?.user?.id));
   }
 
   // ── Cache-cache : soumission de la Modal (body.type 5 = MODAL_SUBMIT) ──

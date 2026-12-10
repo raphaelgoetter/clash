@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
 import {
   PLAGE_MAX,
+  PLAGE_HISTORIQUE,
+  paliersPour,
+  milliers,
   indice,
   lireNombre,
   tirerCible,
@@ -15,39 +18,52 @@ import {
   readState,
   writeState,
   proposer,
+  blocageProposition,
   compteurs,
   readRecord,
   bilanManche,
   essaisDuJoueur,
   hasPlayerInteracted,
   resetCacheCache,
+  majRecord,
 } from "./cachecache.js";
 import { lirePlateau, queryPlateau, buildPlateauSvg } from "./cachecacheImage.js";
 import { texteBilan, texteReponse } from "../discord/handlers/cachecache.js";
 
-test("paliers de distance, sans le sens", () => {
-  assert.equal(indice(500, 500), "🔥 tu brûles");
-  assert.equal(indice(480, 500), "🔥 tu brûles");
-  assert.equal(indice(521, 500), "tu chauffes");
-  assert.equal(indice(450, 500), "tu chauffes");
-  assert.equal(indice(600, 500), "tiède");
-  assert.equal(indice(300, 500), "frais");
-  assert.equal(indice(150, 500), "froid");
-  assert.equal(indice(851, 500), "🧊 tu gèles");
+test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
+  assert.equal(PLAGE_MAX, 10000);
+  assert.deepEqual(paliersPour(10000).map((p) => p.max), [200, 500, 1000, 2000, 3500, Infinity]);
+  assert.equal(indice(5000, 5000), "🔥 tu brûles");
+  assert.equal(indice(4800, 5000), "🔥 tu brûles");
+  assert.equal(indice(5201, 5000), "tu chauffes");
+  assert.equal(indice(6000, 5000), "tiède");
+  assert.equal(indice(3000, 5000), "frais");
+  assert.equal(indice(1500, 5000), "froid");
+  assert.equal(indice(8501, 5000), "🧊 tu gèles");
   // Même écart de part et d'autre : même indice
-  assert.equal(indice(430, 500), indice(570, 500));
+  assert.equal(indice(4300, 5000), indice(5700, 5000));
+  // Manches d'avant 10 000 : paliers de 1000
+  assert.equal(indice(480, 500, PLAGE_HISTORIQUE), "🔥 tu brûles");
+  assert.equal(indice(521, 500, PLAGE_HISTORIQUE), "tu chauffes");
+  assert.equal(indice(150, 500, PLAGE_HISTORIQUE), "froid");
+  assert.equal(indice(851, 500, PLAGE_HISTORIQUE), "🧊 tu gèles");
 });
 
-test("saisie : entier de 1 à 1000 seulement", () => {
+test("saisie : entier de 1 à la plage seulement", () => {
   assert.equal(lireNombre("42"), 42);
-  assert.equal(lireNombre(" 1 000 "), 1000);
+  assert.equal(lireNombre(" 10 000 "), 10000);
+  assert.equal(lireNombre("10001"), null);
+  assert.equal(lireNombre("1001", PLAGE_HISTORIQUE), null);
+  assert.equal(lireNombre(" 1 000 ", PLAGE_HISTORIQUE), 1000);
   assert.equal(lireNombre("0"), null);
-  assert.equal(lireNombre("1001"), null);
   assert.equal(lireNombre("12.5"), null);
   assert.equal(lireNombre("-3"), null);
   assert.equal(lireNombre("abc"), null);
   assert.equal(tirerCible(() => 0), 1);
   assert.equal(tirerCible(() => 0.9999), PLAGE_MAX);
+  assert.equal(tirerCible(() => 0.9999, PLAGE_HISTORIQUE), 1000);
+  assert.equal(milliers(10000), "10\u00a0000");
+  assert.equal(milliers(350), "350");
 });
 
 test("jour de jeu : jour calendaire de Paris", () => {
@@ -57,14 +73,22 @@ test("jour de jeu : jour calendaire de Paris", () => {
   assert.equal(gameIdPour(new Date("2026-12-03T18:12:00Z")), "c20261203");
 });
 
-test("plateau : URL sans secret avant la victoire, SVG des 1000 cachettes", () => {
+test("plateau : URL sans secret avant la victoire, SVG de 1000 points", () => {
   assert.equal(queryPlateau({ essais: 37, record: 18 }), "e=37&r=18");
   assert.equal(queryPlateau({ essais: 23, trouve: 618, joueurs: 14, record: 18 }), "e=23&t=618&j=14&r=18");
-  assert.deepEqual(lirePlateau({ e: "23", t: "618", j: "14", r: "18" }), { essais: 23, joueurs: 14, record: 18, trouve: 618 });
+  assert.deepEqual(lirePlateau({ e: "23", t: "618", j: "14", r: "18" }), { essais: 23, joueurs: 14, record: 18, trouve: 618, plage: 1000 });
   assert.equal(lirePlateau({ e: "-1" }), null);
   assert.equal(lirePlateau({ e: "3", t: "1001" }).trouve, null);
+  // Plage de 10 000 : paramètre p, point doré = point de la dizaine du nombre
+  assert.equal(queryPlateau({ essais: 5, trouve: 7342, plage: 10000 }), "e=5&p=10000&t=7342");
+  assert.equal(lirePlateau({ e: "5", p: "10000", t: "7342" }).trouve, 7342);
+  assert.equal(lirePlateau({ e: "5", p: "500" }), null);
+  const grand = buildPlateauSvg({ essais: 5, trouve: 7342, plage: 10000 });
+  assert.ok(grand.includes(">7\u00a0342<") && !grand.includes("cachettes"));
+  assert.ok(buildPlateauSvg({ essais: 0, plage: 10000 }).includes("10\u00a0000 cachettes"));
+  assert.ok(buildPlateauSvg({ essais: 1, trouve: 10000, plage: 10000 }).includes(">10\u00a0000<"));
   const svg = buildPlateauSvg({ essais: 37, record: 18 });
-  assert.equal((svg.match(/<circle/g) ?? []).length, PLAGE_MAX);
+  assert.equal((svg.match(/<circle/g) ?? []).length, 1000);
   assert.equal((svg.match(/r="5"/g) ?? []).length, 37); // points allumés
   assert.ok(svg.includes("Record : 18"));
   assert.ok(svg.includes("propositions"));
@@ -93,28 +117,35 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   const j2 = Date.parse("2026-12-04T09:00:00Z");
   const j3 = Date.parse("2026-12-05T09:00:00Z");
   const state = await startNewGame("salon", { now: jeudi, alea: () => 0.5 });
-  assert.equal(state.cible, 501);
+  assert.equal(state.cible, 5001);
+  assert.equal(state.plage, 10000);
   const id = state.gameId;
   await writeState({ ...state, messageId: "m1" });
 
   // Saisie invalide : rien n'est compté
   assert.equal((await proposer(id, "a", "Alice", "abc", { now: j1 })).statut, "invalide");
-  let r = await proposer(id, "a", "Alice", "320", { now: j1 });
+  let r = await proposer(id, "a", "Alice", "3200", { now: j1 });
   assert.equal(r.statut, "rate");
   assert.equal(r.indice, "frais");
   assert.equal(r.dejaPropose, false);
-  // Deuxième proposition le même jour : refusée
-  assert.equal((await proposer(id, "a", "Alice", "700", { now: j1 })).statut, "deja_joue");
+  // Deuxième proposition le même jour : bloquée dès le bouton, et refusée à l'envoi
+  assert.equal((await blocageProposition(id, "b", { now: j1 })).statut, "ok");
+  const bloque = await blocageProposition(id, "a", { now: j1 });
+  assert.equal(bloque.statut, "deja_joue");
+  assert.deepEqual(bloque.mesEssais, [{ nombre: 3200, indice: "frais" }]);
+  assert.equal((await blocageProposition(id, "a", { now: j2 })).statut, "ok");
+  assert.equal((await proposer(id, "a", "Alice", "7000", { now: j1 })).statut, "deja_joue");
   // Redite : refusée sans consommer l'essai du jour
-  r = await proposer(id, "a", "Alice", "320", { now: j2 });
+  r = await proposer(id, "a", "Alice", "3200", { now: j2 });
   assert.equal(r.statut, "redite");
   assert.equal(r.indice, "frais");
-  r = await proposer(id, "a", "Alice", "480", { now: j2 });
+  r = await proposer(id, "a", "Alice", "4800", { now: j2 });
   assert.equal(r.statut, "rate");
-  assert.deepEqual(r.mesEssais.map((e) => e.nombre), [320, 480]);
+  assert.equal(r.indice, "tu chauffes");
+  assert.deepEqual(r.mesEssais.map((e) => e.nombre), [3200, 4800]);
 
   // Nombre déjà proposé par un autre : compté, avec son indice
-  r = await proposer(id, "b", "Bob", "480", { now: j2 });
+  r = await proposer(id, "b", "Bob", "4800", { now: j2 });
   assert.equal(r.statut, "rate");
   assert.equal(r.dejaPropose, true);
   assert.deepEqual(await compteurs(id), { essais: 3, joueurs: 2 });
@@ -122,7 +153,7 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   assert.equal(await hasPlayerInteracted(id, "c"), false);
 
   // Victoire : un seul gagnant, manche close, record
-  r = await proposer(id, "c", "displaynone", "501", { now: j3 });
+  r = await proposer(id, "c", "displaynone", "5001", { now: j3 });
   assert.equal(r.statut, "trouve");
   assert.equal(r.essais, 4);
   assert.equal(r.joueurs, 3);
@@ -130,15 +161,17 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   const apres = await readState();
   assert.equal(apres.messageId, "m1");
   assert.equal(apres.trouve.pseudo, "displaynone");
-  const ferme = await proposer(id, "d", "Dan", "501", { now: j3 });
+  const ferme = await proposer(id, "d", "Dan", "5001", { now: j3 });
   assert.equal(ferme.statut, "fermee");
-  assert.equal(ferme.trouve.nombre, 501);
-  assert.deepEqual(await readRecord(), { essais: 4, joueurs: 3, gameId: id });
-  assert.deepEqual(await essaisDuJoueur(id, "c"), [501]);
+  assert.equal(ferme.trouve.nombre, 5001);
+  assert.equal((await blocageProposition(id, "d", { now: j3 })).statut, "fermee");
+  assert.deepEqual(await readRecord(), { essais: 4, joueurs: 3, gameId: id, plage: 10000 });
+  assert.equal(await readRecord(PLAGE_HISTORIQUE), null);
+  assert.deepEqual(await essaisDuJoueur(id, "c"), [5001]);
 
   // Bilan, puis nouvelle manche : compteurs purgés, record conservé
   const bilan = await bilanManche(await readState());
-  assert.equal(bilan.trouve.nombre, 501);
+  assert.equal(bilan.trouve.nombre, 5001);
   assert.equal(bilan.essais, 4);
   const suivante = await startNewGame("salon", { now: new Date("2026-12-10T18:12:00Z"), alea: () => 0 });
   assert.notEqual(suivante.gameId, id);
@@ -152,4 +185,27 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   await resetCacheCache();
   assert.equal(await readState(), null);
   assert.equal(await readRecord(), null);
+});
+
+test("manche d'avant 10 000 : plage, paliers et record de 1000 (faux Redis)", { skip: !Redis.isFake }, async () => {
+  await resetCacheCache();
+  const now = Date.parse("2026-12-10T20:00:00Z");
+  const state = await startNewGame("salon", { now: new Date("2026-12-10T18:12:00Z") });
+  // État écrit avant le passage à 10 000 : pas de `plage`
+  const { plage: _p, ...ancien } = state;
+  await writeState({ ...ancien, cible: 501 });
+  await majRecord({ essais: 9, joueurs: 5, gameId: "c20261203", plage: PLAGE_HISTORIQUE });
+  assert.equal((await readRecord(PLAGE_HISTORIQUE)).essais, 9);
+  assert.equal(await readRecord(), null); // pas de record à 10 000
+  assert.equal((await blocageProposition(state.gameId, "a", { now })).plage, PLAGE_HISTORIQUE);
+  const hors = await proposer(state.gameId, "a", "Alice", "5000", { now });
+  assert.equal(hors.statut, "invalide");
+  assert.equal(hors.plage, PLAGE_HISTORIQUE);
+  const r = await proposer(state.gameId, "a", "Alice", "480", { now });
+  assert.equal(r.indice, "tu chauffes"); // écart 21 : paliers de 1000
+  // Premier record à 10 000 : remplace celui de 1000
+  assert.equal(await majRecord({ essais: 40, joueurs: 12, gameId: "c20261217" }), true);
+  assert.equal((await readRecord()).essais, 40);
+  assert.equal(await readRecord(PLAGE_HISTORIQUE), null);
+  await resetCacheCache();
 });

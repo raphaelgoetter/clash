@@ -1,7 +1,7 @@
 // ============================================================
 // cachecache.js — Handlers Discord de Cache-cache (mini-jeu collaboratif du
 // jeudi soir, voir jeux/services/cachecache.js). Post public : bilan de la
-// manche précédente puis nouvelle manche (plateau des 1000 cachettes,
+// manche précédente puis nouvelle manche (plateau de 1000 points,
 // boutons « Proposer » et « Mes essais »). Les indices restent privés
 // (éphémères) ; le plateau public ne montre que le nombre de propositions.
 // Publication : jeux/scripts/postCacheCache.js (cron du jeudi).
@@ -11,7 +11,9 @@ import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import {
-  PALIERS,
+  paliersPour,
+  plageDe,
+  milliers,
   PLAGE_MAX,
   readState,
   writeState,
@@ -23,6 +25,7 @@ import {
   essaisDuJoueur,
   indice,
   proposer,
+  blocageProposition,
   reserverMaj,
 } from "../../services/cachecache.js";
 import { queryPlateau } from "../../services/cachecacheImage.js";
@@ -35,27 +38,29 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 // ── Message public ────────────────────────────────────────────────
 
-function urlPlateau({ essais, joueurs, record, trouve }) {
-  return `${URL_JEUX}/api/cachecache/plateau?${queryPlateau({ essais, joueurs, record, trouve })}`;
+function urlPlateau({ essais, joueurs, record, trouve, plage }) {
+  return `${URL_JEUX}/api/cachecache/plateau?${queryPlateau({ essais, joueurs, record, trouve, plage })}`;
 }
 
-function lignePaliers() {
-  // « 🔥 tu brûles (20 ou moins), tu chauffes (50 ou moins), …, 🧊 tu gèles (plus loin) »
-  return PALIERS.map((p) => `${p.texte} (${p.max === Infinity ? "plus loin" : `${p.max} ou moins`})`).join(", ");
+function lignePaliers(plage) {
+  // « 🔥 tu brûles (200 ou moins), tu chauffes (500 ou moins), …, 🧊 tu gèles (plus loin) »
+  return paliersPour(plage)
+    .map((p) => `${p.texte} (${p.max === Infinity ? "plus loin" : `${milliers(p.max)} ou moins`})`)
+    .join(", ");
 }
 
-export function buildMancheEmbed({ essais = 0, record = null, trouve = null }) {
+export function buildMancheEmbed({ essais = 0, record = null, trouve = null, plage = PLAGE_MAX }) {
   return {
     title: "🫣 Le jeu du jeudi : Cache-cache !",
     description: [
-      `Kévina s'est cachée derrière un nombre entre **1** et **${PLAGE_MAX}**. Trouvez-la tous ensemble !`,
+      `Kévina s'est cachée derrière un nombre entre **1** et **${milliers(plage)}**. Trouvez-la tous ensemble !`,
       "",
       "- **Une proposition par jour** et par joueur.",
       "- Kévina te répond en privé si tu chauffes ou si tu gèles, jamais si c'est plus haut ou plus bas.",
-      `- Indices selon l'écart : ${lignePaliers()}.`,
+      `- Indices selon l'écart : ${lignePaliers(plage)}.`,
       "- À vous de partager vos indices ici : celui qui trouve fait gagner tout le serveur !",
     ].join("\n"),
-    image: { url: urlPlateau({ essais, record: record?.essais, trouve: trouve?.nombre, joueurs: trouve?.joueurs }) },
+    image: { url: urlPlateau({ essais, record: record?.essais, trouve: trouve?.nombre, joueurs: trouve?.joueurs, plage }) },
     color: CACHECACHE_COLOR,
     footer: { text: "Nouvelle manche : jeudi prochain. Bonne chance tout le monde !" },
   };
@@ -99,8 +104,13 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
   if (!isPublic) noPing = true;
 
   const previousState = await readState();
-  const [bilan, record] = await Promise.all([bilanManche(previousState), readRecord()]);
-  const bilanTexte = texteBilan(bilan, record);
+  // Record de la plage de la manche terminée (bilan) et de la nouvelle manche
+  const [bilan, recordBilan, record] = await Promise.all([
+    bilanManche(previousState),
+    readRecord(plageDe(previousState)),
+    readRecord(PLAGE_MAX),
+  ]);
+  const bilanTexte = texteBilan(bilan, recordBilan);
 
   if (dryRun) {
     const embed = buildMancheEmbed({ record });
@@ -118,7 +128,7 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
   const state = await startNewGame(channelId);
   const embeds = [
     ...(bilanTexte ? [{ title: "🫣 Cache-cache : le bilan", description: bilanTexte, color: CACHECACHE_COLOR }] : []),
-    buildMancheEmbed({ record }),
+    buildMancheEmbed({ record, plage: plageDe(state) }),
   ];
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
   const res = await fetchDiscord(`${API}/channels/${channelId}/messages`, {
@@ -144,8 +154,8 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
 export async function majMessagePublic(state, { force = false } = {}) {
   if (!state?.messageId || !state.channelId) return false;
   if (!force && !(await reserverMaj(state.gameId))) return false;
-  const [{ essais }, record] = await Promise.all([compteurs(state.gameId), readRecord()]);
-  const embeds = [...(state.embedsBilan ?? []), buildMancheEmbed({ essais, record, trouve: state.trouve })];
+  const [{ essais }, record] = await Promise.all([compteurs(state.gameId), readRecord(plageDe(state))]);
+  const embeds = [...(state.embedsBilan ?? []), buildMancheEmbed({ essais, record, trouve: state.trouve, plage: plageDe(state) })];
   try {
     const res = await fetchDiscord(`${API}/channels/${state.channelId}/messages/${state.messageId}`, {
       method: "PATCH",
@@ -179,7 +189,7 @@ async function annoncerVictoire(state, r) {
 
 // ── Interactions ──────────────────────────────────────────────────
 
-export function buildProposerModal(gameId) {
+export function buildProposerModal(gameId, plage = PLAGE_MAX) {
   return {
     custom_id: `cachecache_proposer_modal:${gameId}`,
     title: "Où se cache Kévina ?",
@@ -191,11 +201,11 @@ export function buildProposerModal(gameId) {
             type: 4,
             custom_id: "cachecache_nombre",
             style: 1,
-            label: `Ton nombre (1 à ${PLAGE_MAX})`,
-            placeholder: "Ex. 500",
+            label: `Ton nombre (1 à ${milliers(plage)})`,
+            placeholder: `Ex. ${plage / 2}`,
             required: true,
             min_length: 1,
-            max_length: 4,
+            max_length: 6,
           },
         ],
       },
@@ -231,7 +241,7 @@ export function texteReponse(r) {
         ? `Kévina a déjà été trouvée au **${r.trouve.nombre}** par ${r.trouve.pseudo}. Nouvelle manche jeudi prochain !`
         : "⚠️ Cette manche est terminée.";
     case "invalide":
-      return `⚠️ Propose un nombre entier entre 1 et ${PLAGE_MAX}.\n\n${liste}`;
+      return `⚠️ Propose un nombre entier entre 1 et ${milliers(r.plage ?? PLAGE_MAX)}.\n\n${liste}`;
     case "redite":
       return `Tu as déjà proposé **${r.nombre}** : ${r.indice}. Choisis un autre nombre !\n\n${liste}`;
     case "deja_joue":
@@ -248,6 +258,20 @@ export function texteReponse(r) {
         .filter((l) => l != null)
         .join("\n");
   }
+}
+
+/**
+ * Réponse au clic sur « Proposer » : message privé si le joueur a déjà joué
+ * aujourd'hui (ou manche close), sinon la Modal. En cas d'erreur Redis, la
+ * Modal s'ouvre quand même : `proposer()` refait le contrôle à l'envoi.
+ */
+export async function reponseBoutonProposer(gameId, discordId) {
+  try {
+    const r = await blocageProposition(gameId, discordId);
+    if (r.statut !== "ok") return { type: 4, data: { flags: 64, content: texteReponse(r) } };
+    return { type: 9, data: buildProposerModal(gameId, r.plage) };
+  } catch (_) {}
+  return { type: 9, data: buildProposerModal(gameId) };
 }
 
 export async function handleProposerSubmit(webhookUrl, gameId, discordId, username, saisie) {
@@ -272,7 +296,7 @@ export async function handleMesEssais(webhookUrl, gameId, discordId) {
       await postEphemeral(webhookUrl, "⚠️ Cette manche est terminée.");
       return;
     }
-    const mes = (await essaisDuJoueur(gameId, discordId)).map((n) => ({ nombre: n, indice: indice(n, state.cible) }));
+    const mes = (await essaisDuJoueur(gameId, discordId)).map((n) => ({ nombre: n, indice: indice(n, state.cible, plageDe(state)) }));
     const fin = state.trouve ? `\n\nKévina a été trouvée au **${state.trouve.nombre}** par ${state.trouve.pseudo}.` : "";
     await postEphemeral(webhookUrl, `${texteMesEssais(mes)}${fin}`);
   } catch (err) {
