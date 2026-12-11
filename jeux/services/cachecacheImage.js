@@ -1,5 +1,6 @@
 // ============================================================
-// cachecacheImage.js — Plateau public de Cache-cache (900 × 600, PNG) :
+// cachecacheImage.js — Plateau public de Cache-cache (dessiné en 900 × 600,
+// rendu en PNG de 600 px de large pour alléger le fichier) :
 // une toile où chaque nombre proposé laisse une tache de peinture (couleur,
 // taille et forme fixées par le nombre, sans aucun indice). Les nombres sont
 // rangés le long d'une courbe de Hilbert généralisée : deux nombres proches
@@ -29,6 +30,8 @@ const BLANC = "#ffffff";
 const GRIS = "#aab2d6";
 const POINT = "#4a5488";
 const PLAGES = [1000, 10000];
+// Largeur du PNG du plateau : 600 px suffisent à l'affichage Discord
+const LARGEUR_PLATEAU = 600;
 
 // Toile : rectangle de la zone peinte ; les centres des taches restent à
 // MARGE du bord, les débordements sont rognés (clipPath).
@@ -94,7 +97,7 @@ function alea(graine) {
 
 const f = (v) => v.toFixed(1);
 
-/** Tache de peinture d'un nombre (SVG) : goutte irrégulière, gouttelettes, parfois une coulure. */
+/** Tache de peinture d'un nombre (SVG, opaque : PNG plus léger) : goutte irrégulière, gouttelettes, parfois une coulure. */
 export function tache(n, { x, y }) {
   const r = alea(n * 7919 + 17);
   const couleur = COULEURS_TACHES[Math.floor(r() * COULEURS_TACHES.length)];
@@ -121,7 +124,7 @@ export function tache(n, { x, y }) {
     s += `<circle cx="${f(x + dist * Math.cos(a))}" cy="${f(y + dist * Math.sin(a))}" r="${f(rayon * (0.12 + r() * 0.2))}"/>`;
   }
   if (r() < 0.35) s += `<ellipse cx="${f(x)}" cy="${f(y + rayon * 1.1)}" rx="${f(rayon * 0.22)}" ry="${f(rayon * 0.6)}"/>`;
-  return `<g fill="${couleur}" opacity=".88">${s}</g>`;
+  return `<g fill="${couleur}">${s}</g>`;
 }
 
 // ── URL ────────────────────────────────────────────────────────────
@@ -198,7 +201,7 @@ export async function getPlateauImage({ gameId, essais }) {
     gameId ? donneesPlateau(gameId) : { nombres: [], plage: PLAGE_MAX },
   ]);
   const png = new Resvg(buildPlateauSvg({ essais, ...donnees }), {
-    fitTo: { mode: "width", value: W },
+    fitTo: { mode: "width", value: LARGEUR_PLATEAU },
     font: { fontFiles: fontPaths, loadSystemFonts: false, defaultFontFamily: FONT_FAMILY },
   })
     .render()
