@@ -8,6 +8,7 @@ import {
   actionEchangerJoueur,
   actionFavori,
   actionTransformer,
+  actionCadeau,
   loadPokedex,
   readJoueur,
   readState,
@@ -35,6 +36,11 @@ import {
   enV2,
   lignesEvenements,
   lignesBasculeEchanges,
+  lignesCadeau,
+  lignesDebut,
+  cartesCapture,
+  handleCapturer,
+  handleCadeau,
   ligneSerie,
   ligneChance,
   resoudrePokemon,
@@ -91,6 +97,45 @@ test("Échanges : annoncés la veille et le jour de la bascule", () => {
   assert.equal(lignesBasculeEchanges(15, config).aujourdhui[0], "### 🤝 Nouveau : les Échanges !");
   assert.deepEqual(lignesBasculeEchanges(16, config), { aujourdhui: [], demain: [] });
   assert.deepEqual(lignesBasculeEchanges(15, {}), { aujourdhui: [], demain: [] });
+});
+
+test("cadeau de Noël : annoncé la veille, le 25 puis rappel le 26", () => {
+  const config = { cadeau_noel: { dates: ["2026-12-25", "2026-12-26"], manquants: 25 } };
+  assert.deepEqual(lignesCadeau("2026-12-23", "2026-12-24", config), { aujourdhui: [], demain: [] });
+  assert.deepEqual(lignesCadeau("2026-12-24", "2026-12-25", config), {
+    aujourdhui: [],
+    demain: ["🎁 Demain : Cadeau de Noël (25 Pokémon qui te manquent, offerts à chaque collectionneur) !"],
+  });
+  assert.deepEqual(lignesCadeau("2026-12-25", "2026-12-26", config).aujourdhui, [
+    "### 🎁 Joyeux Noël !",
+    "Ton cadeau t'attend : 25 Pokémon qui te manquent ! Ouvre-le dans ton Pokédex (bouton 🎒 Jouer), aujourd'hui ou demain.",
+  ]);
+  assert.deepEqual(lignesCadeau("2026-12-26", "2026-12-27", config).aujourdhui, [
+    "### 🎁 Dernier jour pour ton cadeau de Noël !",
+    "Pas encore ouvert ? 25 Pokémon qui te manquent t'attendent dans ton Pokédex (bouton 🎒 Jouer) !",
+  ]);
+  assert.deepEqual(lignesCadeau("2026-12-27", "2026-12-28", config), { aujourdhui: [], demain: [] });
+  assert.deepEqual(lignesCadeau("2026-12-25", "2026-12-26", {}), { aujourdhui: [], demain: [] }, "sans config : rien");
+});
+
+test("début de partie : bonus du jour en titre, celui de demain après le marché", () => {
+  const debut = [20, 15, 10, 10, 5, 5];
+  assert.deepEqual(lignesDebut(1, debut), { aujourdhui: ["### 🎉 Début de partie : +20 captures pour tous aujourd'hui !"], demain: ["🎉 Demain : +15 captures pour tous !"] });
+  assert.deepEqual(lignesDebut(6, debut), { aujourdhui: ["### 🎉 Début de partie : +5 captures pour tous aujourd'hui (dernier jour) !"], demain: [] });
+  assert.deepEqual(lignesDebut(7, debut), { aujourdhui: [], demain: [] });
+  assert.deepEqual(lignesDebut(1, null), { aujourdhui: [], demain: [] }, "manche sans début de partie");
+});
+
+test("image d'une capture : au-delà de 9 cartes, skins, nouveaux puis les plus rares", async () => {
+  const { index } = await loadPokedex();
+  const petite = [{ id: 1, nouveau: false }, { id: 150, nouveau: true }];
+  assert.deepEqual(cartesCapture(petite, index).map((c) => c.id), [1, 150], "9 cartes ou moins : ordre de capture");
+  const prises = [...Array.from({ length: 20 }, (_, i) => ({ id: i + 1, nouveau: i % 2 === 0 })), { id: 150, nouveau: false }, { id: 16, nouveau: false, skin: "shiny" }];
+  const cartes = cartesCapture(prises, index);
+  assert.equal(cartes.length, 9);
+  assert.deepEqual(cartes[0], { id: 16, etat: "double", skin: "shiny" });
+  assert.ok(cartes.slice(1).every((c) => c.etat === "nouveau"), "puis les nouveaux");
+  assert.ok(!cartes.some((c) => c.id === 150), "un double, même légendaire, passe après les nouveaux");
 });
 
 test("top : emoji du titre et favori ; ligne de série", () => {
@@ -228,6 +273,82 @@ if (Redis.isFake) {
     assert.ok(r.gagne);
     assert.equal(r.id, 150);
     assert.ok(r.victoire);
+    await resetPokedex("test");
+  });
+
+  test("cadeau de Noël : une fois par joueur, seulement les jours du cadeau, victoire possible (faux Redis)", async () => {
+    await resetPokedex("test");
+    assert.equal((await actionCadeau("test", "u1", "Sacha", 20, "2026-12-24")).statut, "indisponible");
+    const r = await actionCadeau("test", "u1", "Sacha", 20, "2026-12-25");
+    assert.equal(r.statut, "ok");
+    assert.equal(r.apres.total, 25);
+    assert.equal((await readJoueur("test", "u1")).cn, "2026-12-25");
+    assert.equal((await actionCadeau("test", "u1", "Sacha", 21, "2026-12-26")).statut, "deja");
+    // Il manque moins de 25 Pokémon : le cadeau complète le Pokédex
+    const { Redis: R } = await import("@upstash/redis");
+    const j = nouveauJoueur("Ondine");
+    for (let n = 1; n <= 140; n++) j.c[n - 1] = 1;
+    await new R({ url: "x", token: "x" }).set("pokedex:test:joueur:u2", JSON.stringify(j));
+    const v = await actionCadeau("test", "u2", "Ondine", 21, "2026-12-26");
+    assert.equal(v.ids.length, 10);
+    assert.ok(v.victoire);
+    await resetPokedex("test");
+  });
+
+  test("début de partie : figé au lancement, captures en plus de J1 à J6, rien pour une manche lancée sans (faux Redis)", async () => {
+    await resetPokedex("test");
+    const { config } = await loadPokedex();
+    await avecDiscord(async (appels) => {
+      // Dernière réponse du panneau (webhook), après l'édition éventuelle du compteur public
+      const panneau = () => JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body);
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      assert.deepEqual((await readState("test")).debut, config.debut_riche, "copie au lancement");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("Début de partie : +20 captures pour tous aujourd'hui !"));
+      await handleJouer("https://w", "test", "u1");
+      assert.ok(panneau().includes("Capturer (23)"));
+      await handleCapturer("https://w", "test", "u1", "Sacha");
+      const texte = panneau();
+      assert.ok(texte.includes("23 captures"));
+      assert.ok(texte.includes("Demain : 19 captures."), "série + début de partie de demain");
+      assert.equal((await readJoueur("test", "u1")).b, 1, "hors série");
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      assert.deepEqual((await readState("test")).debut, config.debut_riche, "gardé d'un jour à l'autre");
+      // Manche lancée avant le début de partie (état sans `debut`) : rien, même au jour 2
+      const st = await readState("test");
+      await writeState("test", { ...st, debut: undefined });
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      assert.equal((await readState("test")).debut ?? null, null);
+      assert.ok(!JSON.stringify(appels.at(-1).body).includes("Début de partie"));
+      await handleJouer("https://w", "test", "u2");
+      assert.ok(panneau().includes("Capturer (3)"));
+    });
+    await resetPokedex("test");
+  });
+
+  test("cadeau de Noël dans Discord : bouton en tête du panneau, résultat par rareté, puis absent (faux Redis)", async () => {
+    await resetPokedex("test");
+    await writeState("test", { jour: 20, channelId: "c", messageId: "m", publishedAt: "2026-12-25T07:18:00.000Z", marche: [1, 2, 3, 4, 150], termine: null });
+    await avecDiscord(async (appels) => {
+      await handleJouer("https://w", "test", "u1");
+      const boutons = (corps) => corps.components.flatMap((c) => c.components ?? []).flatMap((c) => (c.type === 1 ? c.components : [c]));
+      const panneau = appels.at(-1).body;
+      assert.equal(boutons(panneau).find((b) => b.custom_id?.startsWith("pokedex_"))?.custom_id, "pokedex_cadeau:t", "Cadeau en premier");
+      assert.ok(JSON.stringify(panneau).includes("🎁 Cadeau de Noël : 25 Pokémon qui te manquent t'attendent !"));
+      await handleCadeau("https://w", "test", "u1", "Sacha");
+      const apres = appels.at(-1).body;
+      const texte = JSON.stringify(apres);
+      assert.ok(texte.includes("🎁 **Cadeau de Noël : 25 Pokémon ! 25/150 (+25)**"));
+      assert.ok(texte.includes("/api/pokedex/cartes?d="), "les plus rares en image");
+      assert.ok(!boutons(apres).some((b) => b.custom_id === "pokedex_cadeau:t"), "bouton retiré une fois ouvert");
+      assert.ok(!texte.includes("t'attendent"));
+      assert.ok(apres.components.flatMap((c) => c.components ?? []).filter((c) => c.type === 1).every((row) => row.components.length <= 5));
+    });
+    // Hors des dates du cadeau : ni bouton ni ligne
+    await writeState("test", { jour: 22, channelId: "c", messageId: "m", publishedAt: "2026-12-27T07:18:00.000Z", marche: [1, 2, 3, 4, 150], termine: null });
+    await avecDiscord(async (appels) => {
+      await handleJouer("https://w", "test", "u3");
+      assert.ok(!JSON.stringify(appels.at(-1).body).includes("pokedex_cadeau"));
+    });
     await resetPokedex("test");
   });
 

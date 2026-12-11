@@ -27,6 +27,7 @@ import {
   actionEchanger,
   actionEchangerJoueur,
   actionFavori,
+  actionCadeau,
   lireOffresEchange,
   effacerEchangesVus,
   jouerPnj,
@@ -77,8 +78,14 @@ import {
   skinDe,
   listeSkins,
   encoderSkins,
+  estJourCadeau,
+  cadeauDisponible,
+  dateParis,
+  dateDuJour,
+  bonusDebut,
+  capturesEnPlus,
 } from "../../services/pokedexRules.js";
-import { encodeCartes, encodeCollection, encodeVitrine } from "../../services/pokedexImage.js";
+import { encodeCartes, encodeCollection, encodeVitrine, MAX_CARTES } from "../../services/pokedexImage.js";
 import { heureCron } from "../../services/horairesCrons.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -239,6 +246,37 @@ export function lignesEvenements(jour, config) {
   };
 }
 
+// Cadeau de Noël (événement exceptionnel, `cadeau_noel`) dans le message du
+// jour : `date` et `demain`, dates à Paris de cette publication et de la
+// suivante. Le premier jour « Joyeux Noël », le dernier un rappel ; la
+// veille, une annonce après le marché. Pure.
+export function lignesCadeau(date, demain, config) {
+  const n = config.cadeau_noel?.manquants;
+  if (!estJourCadeau(date, config)) {
+    return { aujourdhui: [], demain: estJourCadeau(demain, config) ? [`🎁 Demain : Cadeau de Noël (${n} Pokémon qui te manquent, offerts à chaque collectionneur) !`] : [] };
+  }
+  const premier = date === config.cadeau_noel.dates[0];
+  const encore = estJourCadeau(demain, config) ? ", aujourd'hui ou demain" : "";
+  return {
+    aujourdhui: premier
+      ? ["### 🎁 Joyeux Noël !", `Ton cadeau t'attend : ${n} Pokémon qui te manquent ! Ouvre-le dans ton Pokédex (bouton 🎒 Jouer)${encore}.`]
+      : ["### 🎁 Dernier jour pour ton cadeau de Noël !", `Pas encore ouvert ? ${n} Pokémon qui te manquent t'attendent dans ton Pokédex (bouton 🎒 Jouer)${encore} !`],
+    demain: [],
+  };
+}
+
+// Début de partie (`state.debut`, figé au lancement) dans le message du
+// jour : bonus du jour avant les événements, celui de demain après le
+// marché. Pure.
+export function lignesDebut(jour, debut) {
+  const auj = bonusDebut(jour, debut);
+  const dem = bonusDebut(jour + 1, debut);
+  return {
+    aujourdhui: auj ? [`### 🎉 Début de partie : +${pluriel(auj, "capture")} pour tous aujourd'hui${dem ? "" : " (dernier jour)"} !`] : [],
+    demain: dem ? [`🎉 Demain : +${pluriel(dem, "capture")} pour tous !`] : [],
+  };
+}
+
 const ligneMarche = (marche, index) => marche.map((id) => nomRarete(index, id)).join(" · ");
 
 // Passage du Marché aux Échanges (jour `echanges.premier`) : annoncé la
@@ -293,7 +331,7 @@ async function discordFetch(chemin, options = {}) {
 
 export const versV2 = (embeds, components = [], roleId = null) => versV2Commun(embeds, components, roleId, POKEDEX_COLOR);
 
-async function publishAndWriteState(espace, channelId, previousState, { jour, marche, collectif, embeds, components, ping }) {
+async function publishAndWriteState(espace, channelId, previousState, { jour, marche, collectif, debut, embeds, components, ping }) {
   if (previousState?.messageId && previousState?.channelId) {
     try {
       const del = await discordFetch(`/channels/${previousState.channelId}/messages/${previousState.messageId}`, { method: "DELETE" });
@@ -309,7 +347,8 @@ async function publishAndWriteState(espace, channelId, previousState, { jour, ma
   // `roleId` : ping du lancement, gardé pour que les éditions du message
   // (compteur, fin de partie) n'effacent pas la mention et sa notification.
   // `collectif` : { joueurs: collectionneurs de la veille, captures: bonus du jour }
-  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, collectif, termine: null, embeds, components, roleId };
+  // `debut` : captures en plus des premiers jours, figées au lancement (`debut_riche`)
+  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, collectif, debut, termine: null, embeds, components, roleId };
   await writeState(espace, state);
   return { jour, embeds, message, state };
 }
@@ -343,6 +382,8 @@ export async function postPokedex(
   // Bonus collectif du jour : selon les collectionneurs de la veille
   const joueursHier = state ? await compteurJour(espace, state.jour) : 0;
   const collectif = { joueurs: joueursHier, captures: bonusCollectif(joueursHier, config) };
+  // Début de partie : la config au lancement, puis la copie de l'état
+  const debut = state ? (state.debut ?? null) : (config.debut_riche ?? null);
   const description = [];
   if (!state) {
     description.push(
@@ -357,8 +398,11 @@ export async function postPokedex(
   }
   const evts = lignesEvenements(jour, config);
   const bascule = lignesBasculeEchanges(jour, config);
-  description.push(...evts.aujourdhui, ...bascule.aujourdhui, "### 🛒 Marché du jour", ligneMarche(marche, index));
-  const demain = [...evts.demain, ...bascule.demain];
+  const date = dateParis(now.getTime());
+  const cadeau = lignesCadeau(date, dateParis(now.getTime() + 24 * 3600 * 1000), config);
+  const debutRiche = lignesDebut(jour, debut);
+  description.push(...cadeau.aujourdhui, ...debutRiche.aujourdhui, ...evts.aujourdhui, ...bascule.aujourdhui, "### 🛒 Marché du jour", ligneMarche(marche, index));
+  const demain = [...cadeau.demain, ...debutRiche.demain, ...evts.demain, ...bascule.demain];
   if (demain.length) description.push("", ...demain);
   const embeds = [
     {
@@ -370,11 +414,11 @@ export async function postPokedex(
     },
   ];
   const components = buildJourComponents(espace);
-  if (dryRun) return { dryRun: true, jour, embeds, components, marche, collectif };
+  if (dryRun) return { dryRun: true, jour, embeds, components, marche, collectif, debut };
 
-  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, collectif, embeds, components, ping: !state && isPublic && !noPing });
+  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, collectif, debut, embeds, components, ping: !state && isPublic && !noPing });
   if (pnj && !isPublic) {
-    const victoires = await jouerPnj(espace, jour, marche, rng, collectif.captures);
+    const victoires = await jouerPnj(espace, jour, marche, rng, collectif.captures + bonusDebut(jour, debut), date);
     if (victoires.length) await annoncerVictoire(espace, victoires[0].discordId, victoires[0].joueur);
     else await majCompteur(espace, await readState(espace), { force: true });
   }
@@ -486,8 +530,13 @@ export async function majCompteur(espace, state, { force = false, limiter = true
 const cust = (action, espace, suite = "") => `pokedex_${action}:${codeEspace(espace)}${suite ? `:${suite}` : ""}`;
 
 function boutonsPanneau(espace, state, joueur, b, config, index) {
-  const nb = capturesDuJour(joueur, state.jour, config, state.collectif?.captures ?? 0);
+  const nb = capturesDuJour(joueur, state.jour, config, capturesEnPlus(state));
+  // Cadeau de Noël : en tête tant qu'il n'est pas ouvert, absent ensuite
+  const cadeau = cadeauDisponible(joueur, dateDuJour(state), config)
+    ? [{ type: 2, style: 3, label: "Cadeau", emoji: { name: "🎁" }, custom_id: cust("cadeau", espace) }]
+    : [];
   const actions = [
+    ...cadeau,
     { type: 2, style: 3, label: nb ? `Capturer (${nb})` : "Capturé", emoji: { name: "🎯" }, custom_id: cust("capturer", espace), disabled: !nb },
     { type: 2, style: 1, label: "Chance", emoji: { name: "❓" }, custom_id: cust("chance", espace), disabled: !chanceDisponible(joueur, state.jour) },
     // Grisé une fois l'échange fait ou sans échange possible (le marché reste visible dans le message du jour).
@@ -529,6 +578,7 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   if (serie) texte.push(serie);
   const manque = ligneManquants(j, index);
   if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
+  if (cadeauDisponible(j, dateDuJour(state), config)) texte.push(`🎁 Cadeau de Noël : ${config.cadeau_noel.manquants} Pokémon qui te manquent t'attendent !`);
   // Événements du jour : Chance, Rare garanti et Skins seulement tant qu'ils servent
   for (const e of evenementsDuJour(state.jour, config)) {
     if ((e.est === estJourChance || e.est === estJourChanceGarantie) && !chanceDisponible(j, state.jour)) continue;
@@ -536,10 +586,13 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
     if (e.est === estJourSkinsAugmentes && j.j === state.jour && !chanceDisponible(j, state.jour)) continue;
     texte.push(`${e.emoji} ${e.nom} : ${e.panneau} !`);
   }
+  const debut = bonusDebut(state.jour, state.debut);
+  if (debut && j.j !== state.jour) texte.push(`🎉 Début de partie : +${pluriel(debut, "capture")} aujourd'hui !`);
   if (state.collectif?.captures) texte.push(`🤝 Bonus collectif : +${pluriel(state.collectif.captures, "capture")} aujourd'hui !`);
-  // Demain : série, plus le bonus collectif déjà acquis par les collectionneurs du jour
+  // Demain : série, plus le bonus collectif déjà acquis par les collectionneurs
+  // du jour et le début de partie
   if (j.j === state.jour) {
-    const acquis = bonusCollectif(await compteurJour(espace, state.jour), config);
+    const acquis = bonusCollectif(await compteurJour(espace, state.jour), config) + bonusDebut(state.jour + 1, state.debut);
     texte.push(`Demain : ${pluriel(capturesDemain(j, state.jour, config) + acquis, "capture")}.`);
   }
   return {
@@ -587,7 +640,7 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     const state = await etatJouable(webhookUrl, espace);
     if (!state) return;
     const { config, index } = await loadPokedex();
-    const r = await actionCapturer(espace, discordId, username, state.jour, Math.random, state.collectif?.captures ?? 0);
+    const r = await actionCapturer(espace, discordId, username, state.jour, Math.random, capturesEnPlus(state));
     if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
     if (r.statut === "deja") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: ["Tu as déjà capturé aujourd'hui."] }));
     const { avant, apres } = lignesApres(r, config);
@@ -597,13 +650,25 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     if (nouveaux.length) lignes.push(`✨ Nouveau${nouveaux.length > 1 ? "x" : ""} : ${nouveaux.join(", ")}`);
     if (doublons.length) lignes.push(`Double${doublons.length > 1 ? "s" : ""} : ${doublons.join(", ")}`);
     lignes.push(...apres);
-    const cartes = r.prises.map((p) => ({ id: p.id, etat: p.nouveau ? "nouveau" : "double", skin: p.skin ?? null }));
+    const cartes = cartesCapture(r.prises, index);
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
     else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Capturer:", err.message);
   }
+}
+
+// Cartes de l'image d'une capture : toutes dans l'ordre de capture, ou au-delà
+// de MAX_CARTES (début de partie) les plus marquantes : skins, nouveaux, puis
+// les plus rares
+export function cartesCapture(prises, index) {
+  const rang = (p) => [p.skin ? 0 : 1, p.nouveau ? 0 : 1, -RARETES.indexOf(index.rarete(p.id))];
+  const choix = prises.length <= MAX_CARTES ? prises : [...prises].sort((a, b) => {
+    const [x, y] = [rang(a), rang(b)];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  }).slice(0, MAX_CARTES);
+  return choix.map((p) => ({ id: p.id, etat: p.nouveau ? "nouveau" : "double", skin: p.skin ?? null }));
 }
 
 // Vue de la Chance : les Poké Balls numérotées, une à choisir
@@ -661,6 +726,34 @@ export async function handlePokeball(webhookUrl, espace, discordId, username) {
     else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Poké Ball:", err.message);
+  }
+}
+
+// Cadeau de Noël : les Pokémon offerts par rareté, les plus rares en image
+export async function handleCadeau(webhookUrl, espace, discordId, username) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const { config, index } = await loadPokedex();
+    const r = await actionCadeau(espace, discordId, username, state.jour, dateDuJour(state));
+    if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
+    if (r.statut !== "ok") {
+      const ligne = r.statut === "deja" ? "Tu as déjà ouvert ton cadeau de Noël." : "Le cadeau de Noël n'est plus disponible.";
+      return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: [ligne] }));
+    }
+    const { avant, apres } = lignesApres(r, config);
+    const parRarete = [...RARETES]
+      .reverse()
+      .map((ra) => r.ids.filter((id) => index.rarete(id) === ra))
+      .filter((ids) => ids.length)
+      .map((ids) => `${INFO_RARETE[index.rarete(ids[0])].emoji} ${ids.map((id) => index.nom(id)).join(", ")}`);
+    const lignes = [...avant, `🎁 **Cadeau de Noël : ${r.ids.length} Pokémon ! ${r.apres.total}/${NB_A_COLLECTIONNER} (+${r.apres.total - r.avant.total})**`, ...parRarete, ...apres];
+    const cartes = r.ids.slice(0, MAX_CARTES).map((id) => ({ id, etat: "nouveau" }));
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes }));
+    if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+    else await majCompteur(espace, state, { limiter: false });
+  } catch (err) {
+    console.error("[Pokédex] Échec Cadeau:", err.message);
   }
 }
 

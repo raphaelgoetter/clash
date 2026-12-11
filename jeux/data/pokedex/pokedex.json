@@ -46,6 +46,11 @@
     "echanges": {
       "premier": 15
     },
+    "debut_riche": [20, 15, 10, 10, 5, 5],
+    "cadeau_noel": {
+      "dates": ["2026-12-25", "2026-12-26"],
+      "manquants": 25
+    },
     "skins": {
       "shiny": 0.3,
       "dore": 0.05

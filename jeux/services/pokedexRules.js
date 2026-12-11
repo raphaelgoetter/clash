@@ -64,7 +64,7 @@ export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j
 // Champs facultatifs : `s` skins, `r` jour du dernier échange subi, `e`
 // échanges subis pas encore vus ([{ n: pseudo, d: n° cédé, r: n° reçu }]),
 // `sr` série en cours (jours de capture d'affilée), `sm` meilleure série,
-// `f` n° du Pokémon favori
+// `f` n° du Pokémon favori, `cn` date d'ouverture du cadeau de Noël
 export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
 export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
 
@@ -200,6 +200,53 @@ export function configSkinsDuJour(jour, config) {
   if (!estJourSkinsAugmentes(jour, config)) return config;
   const m = config.skins_augmentes.multiplicateur;
   return { ...config, skins: Object.fromEntries(Object.entries(config.skins ?? {}).map(([k, v]) => [k, Math.round(v * m * 1000) / 1000])) };
+}
+
+// ── Début de partie ───────────────────────────────────────────────
+
+// `debut_riche` : captures en plus pour tous aux premiers jours de la manche
+// (index = jour - 1 : J1, J2…), comme le bonus collectif, hors série. Recopié
+// dans l'état au lancement (`state.debut`) : une manche lancée sans lui n'en
+// a pas, même après un ajout dans la config. Pas de rattrapage pour qui
+// commence plus tard.
+export const bonusDebut = (jour, debut) => (jour >= 1 && debut?.[jour - 1]) || 0;
+
+// Captures en plus du jour pour tous : bonus collectif et début de partie
+export const capturesEnPlus = (state) => (state?.collectif?.captures ?? 0) + bonusDebut(state?.jour, state?.debut);
+
+// ── Cadeau de Noël (événement exceptionnel de la manche de décembre 2026) ──
+
+// `cadeau_noel` : { dates: ["2026-12-25", "2026-12-26"], manquants: 25 }.
+// Défini par des dates du calendrier, jamais par un numéro de jour : il ne
+// revient dans aucune autre manche. Un jour de partie porte la date de sa
+// publication, à Paris (`dateDuJour()`).
+const FORMAT_DATE_PARIS = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+// « AAAA-MM-JJ » à Paris
+export const dateParis = (ms) => FORMAT_DATE_PARIS.format(new Date(ms));
+// Date du jour de partie en cours (`state.publishedAt`), null sans publication
+export const dateDuJour = (state) => (state?.publishedAt ? dateParis(Date.parse(state.publishedAt)) : null);
+
+export const estJourCadeau = (date, config) => Boolean(date && config.cadeau_noel?.dates?.includes(date));
+// Un seul cadeau par joueur (`cn` : date d'ouverture)
+export const cadeauDisponible = (joueur, date, config) => estJourCadeau(date, config) && !joueur.cn;
+
+// Ouvre le cadeau (mute `joueur`) : `cadeau_noel.manquants` Pokémon qui
+// manquent, tirés au hasard parmi tous les manquants (sans pondération de
+// rareté : les rares et légendaires sortent autant que ce qui manque).
+// { statut: "ok" | "indisponible" | "deja", ids } (ids du plus rare au plus commun)
+export function ouvrirCadeau(joueur, date, index, config, rng = Math.random) {
+  if (!estJourCadeau(date, config)) return { statut: "indisponible" };
+  if (joueur.cn) return { statut: "deja" };
+  const restants = manquants(joueur, index);
+  const ids = [];
+  for (let i = 0; i < config.cadeau_noel.manquants && restants.length; i++) {
+    const [id] = restants.splice(Math.floor(rng() * restants.length), 1);
+    ajouter(joueur, id);
+    ids.push(id);
+  }
+  joueur.cn = date;
+  const rang = (id) => RARETES.indexOf(index.rarete(id));
+  return { statut: "ok", ids: ids.sort((a, b) => rang(b) - rang(a) || a - b) };
 }
 
 // Capture du jour (mute `joueur`) : [{ id, nouveau }], ou null si déjà faite.

@@ -38,6 +38,8 @@ import {
   offresEchange,
   echangesActifs,
   doubles,
+  ouvrirCadeau,
+  cadeauDisponible,
   ID_SPECIAL,
   TRANSFORMABLES,
   RARETES,
@@ -269,7 +271,8 @@ async function agir(espace, discordId, username, jour, faire) {
 }
 
 // Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau, skin? }], skins }.
-// `collectif` : bonus collectif du jour (`state.collectif.captures`).
+// `collectif` : captures en plus du jour pour tous (`capturesEnPlus(state)` :
+// bonus collectif et début de partie).
 // Un tirage de skin par carte capturée (`skin` : skin gagné par cette carte).
 export async function actionCapturer(espace, discordId, username, jour, rng = Math.random, collectif = 0) {
   const r = await agir(espace, discordId, username, jour, (joueur, { config, index }) => {
@@ -301,6 +304,15 @@ export function actionChance(espace, discordId, username, jour, rng = Math.rando
     if (res.statut !== "ok") return res;
     const skins = res.gagne ? tirerSkins(joueur, [res.id], configSkinsDuJour(jour, config), rng) : [];
     return { ...res, nouveaux: res.gagne ? [res.id] : [], skins };
+  });
+}
+
+// Cadeau de Noël (`date` : date du jour de partie, `dateDuJour()`) :
+// { statut: "ok" | "indisponible" | "deja", ids } (pas de tirage de skin)
+export function actionCadeau(espace, discordId, username, jour, date, rng = Math.random) {
+  return agir(espace, discordId, username, jour, (joueur, { config, index }) => {
+    const res = ouvrirCadeau(joueur, date, index, config, rng);
+    return res.statut === "ok" ? { ...res, nouveaux: res.ids } : res;
   });
 }
 
@@ -414,17 +426,20 @@ export async function effacerEchangesVus(espace, discordId) {
 export const PNJ = ["Josette", "Gérard", "Ginette", "Jean-Mi", "Bernadette"];
 export const estPnj = (discordId) => String(discordId).startsWith("pnj-");
 
-// Chaque PNJ capture, tente sa Chance, transforme tant qu'il garde un double par rareté,
+// Chaque PNJ capture, tente sa Chance, ouvre le cadeau de Noël (`date` : date
+// du jour de partie), transforme tant qu'il garde un double par rareté,
 // puis prend au marché le Pokémon le plus rare qui lui manque (à partir du
 // jour `echanges.premier` : la première offre d'échange). Jamais sur
 // le salon public. Renvoie les résultats qui ont fini la partie.
-export async function jouerPnj(espace, jour, marche, rng = Math.random, collectif = 0) {
+export async function jouerPnj(espace, jour, marche, rng = Math.random, collectif = 0, date = null) {
   if (espace !== "test") return [];
   const { config, index } = await loadPokedex();
   const victoires = [];
   for (const [i, nom] of PNJ.entries()) {
     const id = `pnj-${i + 1}`;
     const resultats = [await actionCapturer(espace, id, nom, jour, rng, collectif), await actionChance(espace, id, nom, jour, rng)];
+    const avantCadeau = await readJoueur(espace, id);
+    if (avantCadeau && cadeauDisponible(avantCadeau, date, config)) resultats.push(await actionCadeau(espace, id, nom, jour, date, rng));
     for (const rarete of TRANSFORMABLES) {
       for (let garde = 0; garde < 50; garde++) {
         const joueur = await readJoueur(espace, id);

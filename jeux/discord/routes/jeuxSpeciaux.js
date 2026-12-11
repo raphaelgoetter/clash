@@ -88,6 +88,7 @@ import {
   handleChance as handlePokedexChance,
   handlePokeball as handlePokedexPokeball,
   handleTransformer as handlePokedexTransformer,
+  handleCadeau as handlePokedexCadeau,
   handleMarche as handlePokedexMarche,
   handleEchange as handlePokedexEchange,
   handleCollection as handlePokedexCollection,
@@ -139,11 +140,12 @@ export async function routeJeuxSpeciaux(body, res) {
   // ── Pokédex : actions du panneau privé, édition en place (type 6) ──
   // custom_id : pokedex_capturer:<p|t>, pokedex_chance:<p|t>,
   // pokedex_ball:<p|t>:<1-3>, pokedex_marche:<p|t>, pokedex_retour:<p|t>,
-  // pokedex_transformer:<p|t>:<rareté>, pokedex_echange:<p|t>:<jour> (menu du marché)
+  // pokedex_transformer:<p|t>:<rareté>, pokedex_echange:<p|t>:<jour> (menu du marché),
+  // pokedex_cadeau:<p|t> (cadeau de Noël)
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
-    /^pokedex_(capturer|chance|marche|retour):[pt]$|^pokedex_ball:[pt]:[1-3]$|^pokedex_transformer:[pt]:(commun|peu_commun)$|^pokedex_echange:[pt]:\d+$/.test(body.data.custom_id)
+    /^pokedex_(capturer|chance|marche|retour|cadeau):[pt]$|^pokedex_ball:[pt]:[1-3]$|^pokedex_transformer:[pt]:(commun|peu_commun)$|^pokedex_echange:[pt]:\d+$/.test(body.data.custom_id)
   ) {
     const [action, code, suite] = body.data.custom_id.split(":");
     const espace = pokedexEspace(code);
@@ -154,6 +156,7 @@ export async function routeJeuxSpeciaux(body, res) {
     if (action === "pokedex_capturer") runBackground(() => handlePokedexCapturer(webhookUrl, espace, discordId, pseudo));
     else if (action === "pokedex_chance") runBackground(() => handlePokedexChance(webhookUrl, espace, discordId));
     else if (action === "pokedex_ball") runBackground(() => handlePokedexPokeball(webhookUrl, espace, discordId, pseudo));
+    else if (action === "pokedex_cadeau") runBackground(() => handlePokedexCadeau(webhookUrl, espace, discordId, pseudo));
     else if (action === "pokedex_transformer") runBackground(() => handlePokedexTransformer(webhookUrl, espace, discordId, pseudo, suite));
     else if (action === "pokedex_marche") runBackground(() => handlePokedexMarche(webhookUrl, espace, discordId));
     else if (action === "pokedex_echange") runBackground(() => handlePokedexEchange(webhookUrl, espace, discordId, pseudo, suite, body.data.values?.[0]));

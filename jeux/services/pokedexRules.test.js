@@ -37,6 +37,13 @@ import {
   estJourChance,
   estJourRareGaranti,
   estJourChanceGarantie,
+  estJourCadeau,
+  bonusDebut,
+  capturesEnPlus,
+  cadeauDisponible,
+  ouvrirCadeau,
+  dateParis,
+  dateDuJour,
   estJourSkinsAugmentes,
   configSkinsDuJour,
   chanceSurDuJour,
@@ -402,6 +409,55 @@ test("événements : jamais deux le même jour, les ponctuels 3 fois entre les j
     assert.equal(jours.length, 3);
     assert.ok(jours.every((j) => j >= 1 && j <= 40));
   }
+});
+
+test("début de partie : +20, +15, +10, +10, +5, +5 de J1 à J6, figé dans l'état", () => {
+  assert.deepEqual(config.debut_riche, [20, 15, 10, 10, 5, 5]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((j) => bonusDebut(j, config.debut_riche)), [0, 20, 15, 10, 10, 5, 5, 0]);
+  assert.equal(bonusDebut(1, null), 0, "manche lancée sans début de partie : rien");
+  assert.equal(capturesEnPlus({ jour: 2, debut: config.debut_riche, collectif: { captures: 1 } }), 16, "cumulé au bonus collectif");
+  assert.equal(capturesEnPlus({ jour: 7, collectif: { captures: 1 } }), 1, "manche en cours sans `debut` : bonus collectif seul");
+  assert.equal(capturesEnPlus(null), 0);
+  // Hors série : 3 + 20 le premier jour, 4 + 15 le lendemain, puis 5
+  const j = nouveauJoueur();
+  assert.equal(capturer(j, 1, index, config, Math.random, bonusDebut(1, config.debut_riche)).length, 23);
+  assert.equal(j.b, 1);
+  assert.equal(capturer(j, 2, index, config, Math.random, bonusDebut(2, config.debut_riche)).length, 19);
+  assert.equal(capturer(j, 7, index, config, Math.random, bonusDebut(7, config.debut_riche)).length, 3, "série cassée, plus de bonus de début");
+});
+
+test("cadeau de Noël : dates de décembre 2026 seulement, jamais dans une autre manche", () => {
+  assert.deepEqual(config.cadeau_noel, { dates: ["2026-12-25", "2026-12-26"], manquants: 25 });
+  assert.ok(config.cadeau_noel.dates.every((d) => d.startsWith("2026-12-")), "événement exceptionnel : jamais de date récurrente");
+  assert.deepEqual(["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2027-12-25"].map((d) => estJourCadeau(d, config)), [false, true, true, false, false]);
+  assert.equal(estJourCadeau(null, config), false);
+  assert.equal(estJourCadeau("2026-12-25", { ...config, cadeau_noel: undefined }), false, "sans config : jamais");
+  // Date à Paris de la publication : 8h18 le 25 (7h18 UTC), minuit et demi le 26 (23h30 UTC la veille)
+  assert.equal(dateParis(Date.parse("2026-12-25T07:18:00Z")), "2026-12-25");
+  assert.equal(dateParis(Date.parse("2026-12-25T23:30:00Z")), "2026-12-26");
+  assert.equal(dateDuJour({ publishedAt: "2026-12-25T07:18:00.000Z" }), "2026-12-25");
+  assert.equal(dateDuJour({}), null);
+});
+
+test("cadeau de Noël : 25 Pokémon manquants distincts, au hasard parmi tous les manquants, une seule fois", () => {
+  const j = nouveauJoueur();
+  for (let n = 1; n <= 100; n++) j.c[n - 1] = 1;
+  assert.ok(cadeauDisponible(j, "2026-12-25", config));
+  assert.equal(ouvrirCadeau(j, "2026-12-24", index, config).statut, "indisponible");
+  const r = ouvrirCadeau(j, "2026-12-25", index, config, graine(7));
+  assert.equal(r.statut, "ok");
+  assert.equal(r.ids.length, 25);
+  assert.equal(new Set(r.ids).size, 25, "jamais deux fois le même");
+  assert.ok(r.ids.every((id) => id > 100 && id <= 150 && j.c[id - 1] === 1), "seulement des manquants, ajoutés à la collection");
+  assert.ok(r.ids.every((id, i) => i === 0 || RARETES.indexOf(index.rarete(r.ids[i - 1])) >= RARETES.indexOf(index.rarete(id))), "du plus rare au plus commun");
+  assert.equal(j.cn, "2026-12-25");
+  assert.equal(cadeauDisponible(j, "2026-12-26", config), false, "un seul cadeau par joueur");
+  assert.equal(ouvrirCadeau(j, "2026-12-26", index, config).statut, "deja");
+  // Tirage le plus défavorable (0,99) : toujours en fin de liste des manquants, donc légendaires compris
+  const k = nouveauJoueur();
+  for (let n = 1; n <= 149; n++) k.c[n - 1] = 1;
+  const fin = ouvrirCadeau(k, "2026-12-26", index, config, () => 0.99);
+  assert.deepEqual(fin.ids, [150], "moins de 25 manquants : tous offerts");
 });
 
 test("skins : tirage par carte, le plus rare l'emporte, jamais de recul", () => {
