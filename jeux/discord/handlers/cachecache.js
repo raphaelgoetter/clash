@@ -30,7 +30,7 @@ import {
   blocageProposition,
   reserverMaj,
 } from "../../services/cachecache.js";
-import { queryPlateau } from "../../services/cachecacheImage.js";
+import { queryPlateau, queryVictoire } from "../../services/cachecacheImage.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const CACHECACHE_COLOR = 0x4a5488;
@@ -40,14 +40,23 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 // ── Message public ────────────────────────────────────────────────
 
-function urlPlateau({ essais, joueurs, record, trouve, plage }) {
-  return `${URL_JEUX}/api/cachecache/plateau?${queryPlateau({ essais, joueurs, record, trouve, plage })}`;
+// Image du plateau : manche et nombre d'essais (clé de cache), le reste est
+// lu dans Redis au rendu
+function urlPlateau({ gameId, essais }) {
+  return `${URL_JEUX}/api/cachecache/plateau?${queryPlateau({ gameId, essais })}`;
 }
 
-// Charge l'image du plateau avant l'envoi : rendue à froid (polices Blob,
-// resvg), elle peut dépasser le délai de Discord, qui l'enregistre alors en
-// 0 × 0 et ne l'affiche pas. Préchargée, elle est servie depuis le cache CDN.
-async function prechargerPlateau(embeds) {
+// Image de victoire (Kévina et sa pancarte) : remplace le plateau une fois trouvée
+function urlVictoire(trouve, nouveauRecord) {
+  const { nombre, essais, joueurs, pseudo } = trouve;
+  return `${URL_JEUX}/api/cachecache/victoire?${queryVictoire({ nombre, essais, joueurs, pseudo, record: nouveauRecord })}`;
+}
+
+// Charge les images des embeds avant l'envoi : rendues à froid (polices Blob,
+// resvg), elles peuvent dépasser le délai de Discord, qui les enregistre alors
+// en 0 × 0 et ne les affiche pas. Préchargées, elles sont servies depuis le
+// cache CDN.
+async function prechargerImages(embeds) {
   const urls = embeds.map((e) => e.image?.url).filter(Boolean);
   await Promise.all(urls.map((url) => fetch(url, { signal: AbortSignal.timeout(10000) }).catch(() => null)));
 }
@@ -67,7 +76,15 @@ const footerManche = (trouve, joueursJour) => ({
     : `🔎 ${pluriel(joueursJour, "joueur")} aujourd'hui · Une proposition par jour, nouveau jour à minuit`,
 });
 
-export function buildMancheEmbed({ essais = 0, record = null, trouve = null, plage = PLAGE_MAX, jour = 1, joueursJour = 0 }) {
+export function buildMancheEmbed({
+  gameId = null,
+  essais = 0,
+  trouve = null,
+  nouveauRecord = false,
+  plage = PLAGE_MAX,
+  jour = 1,
+  joueursJour = 0,
+}) {
   return {
     title: `🫣 Cache-cache (Jour ${jour})`,
     description: [
@@ -78,7 +95,7 @@ export function buildMancheEmbed({ essais = 0, record = null, trouve = null, pla
       `- Indices selon l'écart : ${lignePaliers(plage)}.`,
       "- À vous de partager vos indices ici : celui qui trouve fait gagner tout le serveur !",
     ].join("\n"),
-    image: { url: urlPlateau({ essais, record: record?.essais, trouve: trouve?.nombre, joueurs: trouve?.joueurs, plage }) },
+    image: { url: trouve ? urlVictoire(trouve, nouveauRecord) : urlPlateau({ gameId, essais }) },
     color: CACHECACHE_COLOR,
     footer: footerManche(trouve, joueursJour),
   };
@@ -122,16 +139,12 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
   if (!isPublic) noPing = true;
 
   const previousState = await readState();
-  // Record de la plage de la manche terminée (bilan) et de la nouvelle manche
-  const [bilan, recordBilan, record] = await Promise.all([
-    bilanManche(previousState),
-    readRecord(plageDe(previousState)),
-    readRecord(PLAGE_MAX),
-  ]);
+  // Record de la plage de la manche terminée (bilan)
+  const [bilan, recordBilan] = await Promise.all([bilanManche(previousState), readRecord(plageDe(previousState))]);
   const bilanTexte = texteBilan(bilan, recordBilan);
 
   if (dryRun) {
-    const embed = buildMancheEmbed({ record });
+    const embed = buildMancheEmbed({});
     const pingRoleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
     return { dryRun: true, bilan: bilanTexte, embed, components: buildMancheComponents("apercu"), pingRoleId };
   }
@@ -146,10 +159,10 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
   const state = await startNewGame(channelId);
   const embeds = [
     ...(bilanTexte ? [{ title: "🫣 Cache-cache : le bilan", description: bilanTexte, color: CACHECACHE_COLOR }] : []),
-    buildMancheEmbed({ record, plage: plageDe(state) }),
+    buildMancheEmbed({ gameId: state.gameId, plage: plageDe(state) }),
   ];
   const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  await prechargerPlateau(embeds);
+  await prechargerImages(embeds);
   const res = await fetchDiscord(`${API}/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
@@ -173,14 +186,22 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
 export async function majMessagePublic(state, { force = false } = {}) {
   if (!state?.messageId || !state.channelId) return false;
   if (!force && !(await reserverMaj(state.gameId))) return false;
-  const [{ essais }, record, joueursJour] = await Promise.all([
+  const [{ essais }, joueursJour, record] = await Promise.all([
     compteurs(state.gameId),
-    readRecord(plageDe(state)),
     joueursDuJour(state.gameId),
+    state.trouve ? readRecord(plageDe(state)) : null,
   ]);
-  const embed = buildMancheEmbed({ essais, record, trouve: state.trouve, plage: plageDe(state), jour: jourDeManche(state), joueursJour });
+  const embed = buildMancheEmbed({
+    gameId: state.gameId,
+    essais,
+    trouve: state.trouve,
+    nouveauRecord: record?.gameId === state.gameId,
+    plage: plageDe(state),
+    jour: jourDeManche(state),
+    joueursJour,
+  });
   const embeds = [...(state.embedsBilan ?? []), embed];
-  await prechargerPlateau(embeds);
+  await prechargerImages(embeds);
   try {
     const res = await fetchDiscord(`${API}/channels/${state.channelId}/messages/${state.messageId}`, {
       method: "PATCH",
@@ -194,10 +215,12 @@ export async function majMessagePublic(state, { force = false } = {}) {
   return true;
 }
 
-// Annonce publique de la victoire (sans ping)
+/** Embed de l'image de victoire (« Coucou ! », nombre sur la pancarte). */
+// Annonce publique de la victoire (sans ping), en texte seul : l'image de
+// victoire est sur le message de la manche
 async function annoncerVictoire(state, r) {
   const lignes = [
-    `🎉 **${r.pseudo}** a trouvé Kévina : elle se cachait au **${r.nombre}** ! Tout le serveur gagne (${pluriel(r.essais, "essai")} par ${pluriel(r.joueurs, "joueur")}).`,
+    `🎉 **${r.pseudo}** a trouvé Kévina : elle se cachait au **${milliers(r.nombre)}** ! Tout le serveur gagne (${pluriel(r.essais, "essai")} par ${pluriel(r.joueurs, "joueur")}).`,
     r.nouveauRecord ? "🏆 Nouveau record du serveur !" : null,
     "Nouvelle manche jeudi prochain.",
   ].filter(Boolean);

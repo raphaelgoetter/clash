@@ -534,13 +534,21 @@ router.get("/api/pokedex/vitrine", async (req, res) => {
   envoyerImage(res, await getVitrineImage(vitrine, index).catch(() => null));
 });
 
-// Cache-cache : plateau public rendu sans état depuis l'URL (nombre de
-// propositions, record, nombre trouvé une fois la manche gagnée). Rien de
-// secret : le nombre caché n'y figure qu'une fois trouvé.
+// Cache-cache : plateau public (toile de taches). L'URL ne porte que la
+// manche et le nombre d'essais (clé de cache) ; nombres proposés et record
+// sont lus dans Redis au rendu, jamais le nombre caché.
 router.get("/api/cachecache/plateau", async (req, res) => {
   const { lirePlateau: lireCacheCachePlateau, getPlateauImage: getCacheCachePlateauImage } = await cachecache();
   const plateau = lireCacheCachePlateau(req.query);
   envoyerImage(res, plateau ? await getCacheCachePlateauImage(plateau).catch(() => null) : null);
+});
+
+// Cache-cache : image de victoire, à la place du plateau une fois Kévina
+// trouvée (sans état : l'URL n'est postée qu'à ce moment).
+router.get("/api/cachecache/victoire", async (req, res) => {
+  const { lireVictoire, getVictoireImage } = await cachecache();
+  const victoire = lireVictoire(req.query);
+  envoyerImage(res, victoire ? await getVictoireImage(victoire).catch(() => null) : null);
 });
 
 export default router;

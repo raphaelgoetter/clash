@@ -1,6 +1,6 @@
 // Cache-cache : règles (paliers, saisie, jour de Paris), déroulé d'une
 // manche sur le faux Redis (une proposition par jour, redite, nombre déjà
-// proposé, victoire unique, record), plateau (URL et SVG).
+// proposé, victoire unique, record), plateau (URL, courbe et taches).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
@@ -15,6 +15,7 @@ import {
   jourDeJeu,
   jourDeManche,
   joueursDuJour,
+  donneesPlateau,
   gameIdPour,
   startNewGame,
   readState,
@@ -29,7 +30,7 @@ import {
   resetCacheCache,
   majRecord,
 } from "./cachecache.js";
-import { lirePlateau, queryPlateau, buildPlateauSvg } from "./cachecacheImage.js";
+import { lirePlateau, queryPlateau, buildPlateauSvg, positionNombre, tache, lireVictoire, queryVictoire, buildVictoireSvg } from "./cachecacheImage.js";
 import { texteBilan, texteReponse, buildMancheEmbed } from "../discord/handlers/cachecache.js";
 
 test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
@@ -90,31 +91,30 @@ test("message public : Jour N et joueurs du jour", () => {
   assert.match(buildMancheEmbed({ jour: 4, trouve: { nombre: 7, joueurs: 2 } }).footer.text, /jeudi prochain/);
 });
 
-test("plateau : URL sans secret avant la victoire, SVG de 1000 points", () => {
-  assert.equal(queryPlateau({ essais: 37, record: 18 }), "e=37&r=18");
-  assert.equal(queryPlateau({ essais: 23, trouve: 618, joueurs: 14, record: 18 }), "e=23&t=618&j=14&r=18");
-  assert.deepEqual(lirePlateau({ e: "23", t: "618", j: "14", r: "18" }), { essais: 23, joueurs: 14, record: 18, trouve: 618, plage: 1000 });
+test("plateau : URL sans nombre, taches sur la courbe compacte", () => {
+  // L'URL ne porte que la manche et le nombre d'essais
+  assert.equal(queryPlateau({ gameId: "c20261217", essais: 37 }), "g=c20261217&e=37");
+  assert.deepEqual(lirePlateau({ g: "c20261217", e: "37" }), { gameId: "c20261217", essais: 37 });
+  assert.deepEqual(lirePlateau({ e: "12" }), { gameId: null, essais: 12 }); // ancienne URL : toile vide
   assert.equal(lirePlateau({ e: "-1" }), null);
-  assert.equal(lirePlateau({ e: "3", t: "1001" }).trouve, null);
-  // Plage de 10 000 : paramètre p, point doré = point de la dizaine du nombre
-  assert.equal(queryPlateau({ essais: 5, trouve: 7342, plage: 10000 }), "e=5&p=10000&t=7342");
-  assert.equal(lirePlateau({ e: "5", p: "10000", t: "7342" }).trouve, 7342);
-  assert.equal(lirePlateau({ e: "5", p: "500" }), null);
-  const grand = buildPlateauSvg({ essais: 5, trouve: 7342, plage: 10000 });
-  assert.ok(grand.includes(">7\u00a0342<") && !grand.includes("cachettes"));
-  assert.ok(buildPlateauSvg({ essais: 0, plage: 10000 }).includes("10\u00a0000 cachettes"));
-  assert.ok(buildPlateauSvg({ essais: 1, trouve: 10000, plage: 10000 }).includes(">10\u00a0000<"));
-  const svg = buildPlateauSvg({ essais: 37, record: 18 });
-  assert.equal((svg.match(/<circle/g) ?? []).length, 1000);
-  assert.equal((svg.match(/r="5"/g) ?? []).length, 37); // points allumés
-  assert.ok(svg.includes("Record : 18"));
-  assert.ok(svg.includes("propositions"));
-  const gagne = buildPlateauSvg({ essais: 23, joueurs: 14, trouve: 618 });
-  assert.ok(gagne.includes(">618<") && gagne.includes("par 14 joueurs") && !gagne.includes("Record"));
-  // Nombre dans un coin : l'étiquette reste dans la grille
-  assert.ok(buildPlateauSvg({ essais: 1, trouve: 1 }).includes(">1<"));
+  assert.equal(lirePlateau({ g: "../x", e: "1" }), null);
+  // Courbe compacte : nombres proches = positions proches, toute la plage dans la toile
+  const p = (n) => positionNombre(n, 10000);
+  const ecart = (a, b) => Math.hypot(p(a).x - p(b).x, p(a).y - p(b).y);
+  assert.ok(ecart(5000, 5003) < 15);
+  assert.ok(ecart(1, 10000) > 100);
+  for (const n of [1, 2500, 10000]) {
+    const { x, y } = p(n);
+    assert.ok(x > 34 && x < 589 && y > 176 && y < 528);
+  }
+  // Une tache par nombre distinct, toujours la même pour un nombre donné
+  assert.equal(tache(4242, { x: 100, y: 200 }), tache(4242, { x: 100, y: 200 }));
+  assert.notEqual(tache(4242, { x: 100, y: 200 }), tache(4243, { x: 100, y: 200 }));
+  const svg = buildPlateauSvg({ essais: 4, nombres: [1200, 4300, 4300, 9999], record: 18 });
+  assert.equal((svg.match(/<path /g) ?? []).length, 3);
+  assert.ok(svg.includes('clip-path="url(#toile)"') && svg.includes("Record : 18") && svg.includes("propositions"));
+  assert.ok(svg.includes("10\u00a0000 cachettes"));
 });
-
 test("bilan et réponses privées", () => {
   const trouve = { pseudo: "displaynone", nombre: 642, essais: 23, joueurs: 14 };
   assert.match(texteBilan({ gameId: "c1", trouve, cible: 642 }, { essais: 23, gameId: "c1" }), /displaynone.*642.*23 essais par 14 joueurs[\s\S]*Nouveau record/);
@@ -167,6 +167,9 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   assert.equal(r.dejaPropose, true);
   assert.deepEqual(await compteurs(id), { essais: 3, joueurs: 2 });
   assert.equal(await joueursDuJour(id, j2), 2);
+  const avant = await donneesPlateau(id);
+  assert.deepEqual(avant.nombres.sort((a, b) => a - b), [3200, 4800]);
+  assert.equal(avant.plage, 10000);
   assert.equal(await joueursDuJour(id, j1), 1);
   assert.equal(await hasPlayerInteracted(id, "b"), true);
   assert.equal(await hasPlayerInteracted(id, "c"), false);
@@ -187,6 +190,7 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   assert.deepEqual(await readRecord(), { essais: 4, joueurs: 3, gameId: id, plage: 10000 });
   assert.equal(await readRecord(PLAGE_HISTORIQUE), null);
   assert.deepEqual(await essaisDuJoueur(id, "c"), [5001]);
+  assert.equal((await donneesPlateau(id)).record, 4);
 
   // Bilan, puis nouvelle manche : compteurs purgés, record conservé
   const bilan = await bilanManche(await readState());
@@ -227,4 +231,24 @@ test("manche d'avant 10 000 : plage, paliers et record de 1000 (faux Redis)", { 
   assert.equal((await readRecord()).essais, 40);
   assert.equal(await readRecord(PLAGE_HISTORIQUE), null);
   await resetCacheCache();
+});
+
+test("image de victoire : URL, pancarte et légende", () => {
+  const v = { nombre: 7342, essais: 52, joueurs: 18, pseudo: "displaynone", record: true };
+  assert.equal(queryVictoire(v), "n=7342&e=52&j=18&u=displaynone&r=1");
+  assert.deepEqual(lireVictoire({ n: "7342", e: "52", j: "18", u: "displaynone", r: "1" }), v);
+  assert.equal(lireVictoire({ n: "0", e: "3" }), null);
+  assert.equal(lireVictoire({ n: "12" }), null);
+  const svg = buildVictoireSvg(v);
+  assert.ok(svg.includes(">7\u00a0342<") && svg.includes("Coucou !"));
+  assert.ok(svg.includes(">displaynone<") && svg.includes("52 essais · 18 joueurs · nouveau record !"));
+  // Pseudo échappé et tronqué
+  const piege = buildVictoireSvg({ nombre: 1, essais: 1, pseudo: "<b>Tom & Jerry le pseudo trop long</b>" });
+  assert.ok(!piege.includes("<b>") && piege.includes("&lt;b&gt;Tom &amp;") && piege.includes("…"));
+  assert.ok(buildVictoireSvg({ nombre: 1, essais: 1, joueurs: 1 }).includes("1 essai · 1 joueur<"));
+  // Message de la manche : plateau en cours, image de victoire une fois trouvée
+  assert.match(buildMancheEmbed({ gameId: "c20261217", essais: 5 }).image.url, /\/api\/cachecache\/plateau\?g=c20261217&e=5$/);
+  const trouve = { nombre: 7342, essais: 52, joueurs: 18, pseudo: "displaynone" };
+  const embed = buildMancheEmbed({ gameId: "c20261217", essais: 52, trouve, nouveauRecord: true });
+  assert.match(embed.image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
 });

@@ -175,6 +175,24 @@ export async function joueursDuJour(gameId, now = Date.now()) {
   return Number(await getRedis().scard(jourKey(gameId, jourDeJeu(now)))) || 0;
 }
 
+/**
+ * Données du plateau d'une manche (rendu d'image) : nombres distincts
+ * proposés, plage et record. Manche autre que la manche en cours : plage de
+ * 10 000. Jamais le nombre caché (une fois trouvé, le message de la manche
+ * montre l'image de victoire à la place du plateau).
+ */
+export async function donneesPlateau(gameId) {
+  const [state, nombres] = await Promise.all([readState(), getRedis().hkeys(nombresKey(gameId))]);
+  const courante = state?.gameId === gameId ? state : null;
+  const plage = courante ? plageDe(courante) : PLAGE_MAX;
+  const record = await readRecord(plage);
+  return {
+    nombres: (nombres ?? []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= plage),
+    plage,
+    record: record?.essais ?? null,
+  };
+}
+
 /** Le joueur a-t-il proposé un nombre dans cette manche ? (/mini-jeux) */
 export async function hasPlayerInteracted(gameId, discordId) {
   return (await getRedis().hget(essaisKey(gameId), discordId)) != null;
