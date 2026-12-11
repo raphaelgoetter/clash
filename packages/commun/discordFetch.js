@@ -16,7 +16,12 @@
 //
 // Un POST rejeté en 429 n'a pas été traité par Discord : le réessayer ne
 // crée pas de doublon.
+//
+// Images des messages : envoyées en pièces jointes quand
+// activerImagesJointes() a été appelé (voir discordImagesJointes.js).
 // ============================================================
+
+import { joindreImages } from "./discordImagesJointes.js";
 
 export const MAX_REESSAIS = 2;
 export const ATTENTE_MAX_MS = 5000;
@@ -53,6 +58,7 @@ export async function fetchDiscord(url, init = {}, options = {}) {
     maxReessais = MAX_REESSAIS,
     attenteMaxMs = ATTENTE_MAX_MS,
   } = options;
+  init = await joindreImages(url, init, fetchImpl);
   let attendu = 0;
   // Pause globale en cours (429 global reçu par un autre appel)
   const pause = pauseGlobaleJusqua - now();

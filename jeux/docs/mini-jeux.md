@@ -100,7 +100,7 @@ Clés communes (`<p>` = préfixe du jeu) :
 
 ### Images servies et anti-spoiler
 
-- Routes d'images : `jeux/server/imageRoutes.js` (servi par `jeux/api/images.js`, projet `kevina`). URL d'embed `${URL_JEUX}/api/<jeu>/image?gameId=<gameId>&v=<horodatage>`.
+- Routes d'images : `jeux/server/imageRoutes.js` (servi par `jeux/api/images.js`, projet `kevina`). URL d'embed `${URL_JEUX}/api/<jeu>/image?gameId=<gameId>&v=<horodatage>`, envoyée à Discord en pièce jointe par `fetchDiscord()` (voir « Images des messages en pièces jointes » dans `jeux/CONTRIBUTING.md`).
 - ⚠️ `gameId` épingle l'image de **cette** manche (sinon les anciens messages affichent la manche en cours quand le proxy Discord revalide son cache). La route refuse tout `gameId` jamais posté (registre `<p>:posted_games` ou équivalent), donc aucune manche future devinable. `v` n'est qu'un cache-buster.
 - `Cache-Control` (réponses 200 seulement, jamais les 404) : `public, max-age=31536000, s-maxage=31536000, immutable` quand l'URL désigne une manche déjà postée dont l'image ne change plus (Frame avec `gameId`, Zoom truc et Zoom logo `gameId` + `stage`, Plat Pays, Sékoidon) ; `public, max-age=86400, s-maxage=86400` pour les illustrations fixes et les rendus sans état (`d` dans l'URL) ; `no-store` dès que l'image reflète un état courant (Frame sans `gameId`, Pêle-mêle, plateaux Goblin Hunters et Mario Clash) ou dépend d'un état Redis absent de l'URL (Intrus : ordre des Pokémon, retiré quand le catalogue boucle). Tout ce qui détermine l'image doit figurer dans l'URL pour la mettre en cache.
 - Seules les illustrations fixes de `jeux/public/images/` sont exposées statiquement ; aucun asset de `jeux/data/` ne l'est.

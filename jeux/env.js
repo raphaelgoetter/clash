@@ -10,6 +10,8 @@
 // variables y porteront directement les noms standards.
 
 import dotenv from "dotenv";
+import { activerImagesJointes } from "@clash/commun/discordImagesJointes.js";
+import { URL_JEUX } from "./services/urlJeux.js";
 
 dotenv.config({ path: "./.env" });
 
@@ -35,3 +37,7 @@ if (BOT_JEUX_CONFIGURE) {
 if (process.env.JEUX_BLOB_READ_WRITE_TOKEN) {
   process.env.BLOB_READ_WRITE_TOKEN = process.env.JEUX_BLOB_READ_WRITE_TOKEN;
 }
+
+// Images des messages des jeux envoyées en pièces jointes : Discord tarde à
+// récupérer les images par URL, parfois jamais (packages/commun/discordImagesJointes.js).
+activerImagesJointes([URL_JEUX]);
