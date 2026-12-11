@@ -109,6 +109,14 @@ export function tirerCible(alea = Math.random, plage = PLAGE_MAX) {
 /** Jour de jeu (AAAA-MM-JJ, heure de Paris). */
 export const jourDeJeu = (now = Date.now()) => parisParts(now).date;
 
+/** Jour de la manche (1 = jour de publication), d'après les jours de Paris :
+ * il change à minuit, heure de Paris, comme le droit de proposer. */
+export function jourDeManche(state, now = Date.now()) {
+  if (!state?.startedAt) return 1;
+  const ecart = Date.parse(jourDeJeu(now)) - Date.parse(jourDeJeu(Date.parse(state.startedAt)));
+  return Math.max(1, Math.round(ecart / 86400000) + 1);
+}
+
 /** Identifiant de manche : date UTC de publication (une manche par semaine). */
 export const gameIdPour = (now = new Date()) => `c${new Date(now).toISOString().slice(0, 10).replaceAll("-", "")}`;
 
@@ -160,6 +168,11 @@ export async function compteurs(gameId) {
 /** Nombres proposés par un joueur, dans l'ordre. */
 export async function essaisDuJoueur(gameId, discordId) {
   return listeNombres(await getRedis().hget(essaisKey(gameId), discordId));
+}
+
+/** Nombre de joueurs ayant proposé le jour de `now` (heure de Paris). */
+export async function joueursDuJour(gameId, now = Date.now()) {
+  return Number(await getRedis().scard(jourKey(gameId, jourDeJeu(now)))) || 0;
 }
 
 /** Le joueur a-t-il proposé un nombre dans cette manche ? (/mini-jeux) */

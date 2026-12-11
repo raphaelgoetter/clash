@@ -13,6 +13,8 @@ import {
   lireNombre,
   tirerCible,
   jourDeJeu,
+  jourDeManche,
+  joueursDuJour,
   gameIdPour,
   startNewGame,
   readState,
@@ -28,7 +30,7 @@ import {
   majRecord,
 } from "./cachecache.js";
 import { lirePlateau, queryPlateau, buildPlateauSvg } from "./cachecacheImage.js";
-import { texteBilan, texteReponse } from "../discord/handlers/cachecache.js";
+import { texteBilan, texteReponse, buildMancheEmbed } from "../discord/handlers/cachecache.js";
 
 test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
   assert.equal(PLAGE_MAX, 10000);
@@ -73,6 +75,19 @@ test("jour de jeu : jour calendaire de Paris", () => {
   assert.equal(jourDeJeu(Date.UTC(2026, 11, 3, 23, 30)), "2026-12-04");
   assert.equal(jourDeJeu(Date.UTC(2026, 11, 3, 22, 59)), "2026-12-03");
   assert.equal(gameIdPour(new Date("2026-12-03T18:12:00Z")), "c20261203");
+  // Jour de manche : publiée jeudi 19h12 (Paris), Jour 2 dès minuit à Paris
+  const state = { startedAt: "2026-12-03T18:12:00Z" };
+  assert.equal(jourDeManche(state, Date.UTC(2026, 11, 3, 22, 59)), 1);
+  assert.equal(jourDeManche(state, Date.UTC(2026, 11, 3, 23, 1)), 2);
+  assert.equal(jourDeManche(state, Date.UTC(2026, 11, 10, 12)), 8);
+  assert.equal(jourDeManche(null), 1);
+});
+
+test("message public : Jour N et joueurs du jour", () => {
+  const e = buildMancheEmbed({ essais: 5, jour: 2, joueursJour: 3 });
+  assert.equal(e.title, "🫣 Cache-cache (Jour 2)");
+  assert.match(e.footer.text, /3 joueurs aujourd'hui · Une proposition par jour, nouveau jour à minuit/);
+  assert.match(buildMancheEmbed({ jour: 4, trouve: { nombre: 7, joueurs: 2 } }).footer.text, /jeudi prochain/);
 });
 
 test("plateau : URL sans secret avant la victoire, SVG de 1000 points", () => {
@@ -109,7 +124,7 @@ test("bilan et réponses privées", () => {
   assert.equal(texteBilan(null, null), null);
   const mes = [{ nombre: 300, indice: "frais" }];
   assert.match(texteReponse({ statut: "rate", nombre: 300, indice: "frais", dejaPropose: true, mesEssais: mes }), /déjà été proposé[\s\S]*\*\*300\*\* : frais[\s\S]*- 300 : frais/);
-  assert.match(texteReponse({ statut: "deja_joue", mesEssais: mes }), /Reviens demain/);
+  assert.match(texteReponse({ statut: "deja_joue", mesEssais: mes }), /à partir de minuit/);
   assert.ok(!texteReponse({ statut: "trouve", nombre: 5, mesEssais: [] }).includes("—"));
 });
 
@@ -151,6 +166,8 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   assert.equal(r.statut, "rate");
   assert.equal(r.dejaPropose, true);
   assert.deepEqual(await compteurs(id), { essais: 3, joueurs: 2 });
+  assert.equal(await joueursDuJour(id, j2), 2);
+  assert.equal(await joueursDuJour(id, j1), 1);
   assert.equal(await hasPlayerInteracted(id, "b"), true);
   assert.equal(await hasPlayerInteracted(id, "c"), false);
 

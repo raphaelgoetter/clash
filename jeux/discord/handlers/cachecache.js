@@ -16,6 +16,8 @@ import {
   milliers,
   PLAGE_MAX,
   readState,
+  jourDeManche,
+  joueursDuJour,
   writeState,
   readRecord,
   compteurs,
@@ -57,9 +59,17 @@ function lignePaliers(plage) {
     .join(", ");
 }
 
-export function buildMancheEmbed({ essais = 0, record = null, trouve = null, plage = PLAGE_MAX }) {
+// Pied de la manche : joueurs du jour et passage au jour suivant (minuit,
+// heure de Paris, comme `jourDeJeu()`) ; une fois trouvée, la prochaine manche.
+const footerManche = (trouve, joueursJour) => ({
+  text: trouve
+    ? "Nouvelle manche : jeudi prochain."
+    : `🔎 ${pluriel(joueursJour, "joueur")} aujourd'hui · Une proposition par jour, nouveau jour à minuit`,
+});
+
+export function buildMancheEmbed({ essais = 0, record = null, trouve = null, plage = PLAGE_MAX, jour = 1, joueursJour = 0 }) {
   return {
-    title: "🫣 Le jeu du jeudi : Cache-cache !",
+    title: `🫣 Cache-cache (Jour ${jour})`,
     description: [
       `Kévina s'est cachée derrière un nombre entre **1** et **${milliers(plage)}**. Trouvez-la tous ensemble !`,
       "",
@@ -70,7 +80,7 @@ export function buildMancheEmbed({ essais = 0, record = null, trouve = null, pla
     ].join("\n"),
     image: { url: urlPlateau({ essais, record: record?.essais, trouve: trouve?.nombre, joueurs: trouve?.joueurs, plage }) },
     color: CACHECACHE_COLOR,
-    footer: { text: "Nouvelle manche : jeudi prochain. Bonne chance tout le monde !" },
+    footer: footerManche(trouve, joueursJour),
   };
 }
 
@@ -163,8 +173,13 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
 export async function majMessagePublic(state, { force = false } = {}) {
   if (!state?.messageId || !state.channelId) return false;
   if (!force && !(await reserverMaj(state.gameId))) return false;
-  const [{ essais }, record] = await Promise.all([compteurs(state.gameId), readRecord(plageDe(state))]);
-  const embeds = [...(state.embedsBilan ?? []), buildMancheEmbed({ essais, record, trouve: state.trouve, plage: plageDe(state) })];
+  const [{ essais }, record, joueursJour] = await Promise.all([
+    compteurs(state.gameId),
+    readRecord(plageDe(state)),
+    joueursDuJour(state.gameId),
+  ]);
+  const embed = buildMancheEmbed({ essais, record, trouve: state.trouve, plage: plageDe(state), jour: jourDeManche(state), joueursJour });
+  const embeds = [...(state.embedsBilan ?? []), embed];
   await prechargerPlateau(embeds);
   try {
     const res = await fetchDiscord(`${API}/channels/${state.channelId}/messages/${state.messageId}`, {
@@ -255,7 +270,7 @@ export function texteReponse(r) {
     case "redite":
       return `Tu as déjà proposé **${r.nombre}** : ${r.indice}. Choisis un autre nombre !\n\n${liste}`;
     case "deja_joue":
-      return `Tu as déjà fait ta proposition du jour. Reviens demain !\n\n${liste}`;
+      return `Tu as déjà fait ta proposition du jour. Prochaine proposition à partir de minuit !\n\n${liste}`;
     case "trouve":
       return `🎉 **${r.nombre}** : tu as trouvé Kévina ! Tout le serveur gagne, bravo !`;
     default:

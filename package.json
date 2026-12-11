@@ -104,6 +104,8 @@
     "cachecache:public": "node jeux/scripts/postCacheCache.js --public",
     "cachecache:public:dry": "node jeux/scripts/postCacheCache.js --public --dry-run",
     "cachecache:reset": "node jeux/scripts/resetCacheCache.js",
+    "cachecache:minuit": "node jeux/scripts/majCacheCache.js",
+    "cachecache:minuit:dry": "node jeux/scripts/majCacheCache.js --dry-run",
     "recapsemaine:test": "node jeux/scripts/postRecapSemaine.js --force",
     "recapsemaine:test:dry": "node jeux/scripts/postRecapSemaine.js --dry-run",
     "recapsemaine:public": "node jeux/scripts/postRecapSemaine.js --public",

@@ -1,0 +1,40 @@
+name: Cache-cache (minuit)
+
+permissions:
+  contents: read
+
+on:
+  # Minuit 02 à Paris : 22:02 UTC en été, 23:02 UTC en hiver. Les deux
+  # passages tournent toute l'année ; celui qui tombe hors de minuit
+  # (23h02 ou 1h02 à Paris) refait la même mise à jour, sans effet visible.
+  # Met à jour « Jour N » et les joueurs du jour du message public.
+  schedule:
+    - cron: "2 22 * * *"
+    - cron: "2 23 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  maj-cachecache:
+    runs-on: ubuntu-latest
+    env:
+      DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      # Bot des jeux (jeux/env.js) : vides tant que les secrets n'existent pas.
+      DISCORD_JEUX_TOKEN: ${{ secrets.DISCORD_JEUX_TOKEN }}
+      DISCORD_JEUX_APP_ID: ${{ secrets.DISCORD_JEUX_APP_ID }}
+      KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
+      KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Mise à jour du message Cache-cache
+        run: npm run cachecache:minuit
