@@ -6,7 +6,8 @@
 //   calculées par le serveur : l'URL ne permet donc pas de tester un code ;
 // - jour (message public) : les 6 symboles du jeu, rien de secret ;
 // - code (résultat) : code d'un jour déjà résolu (historique uniquement).
-// SVG rastérisé par @resvg/resvg-js puis encodé en JPEG (fond peint).
+// SVG rastérisé par @resvg/resvg-js en 600 px de large (rendu et encodage
+// deux fois moins coûteux qu'en 900) puis encodé en JPEG (fond peint).
 // Fonds lus depuis Vercel Blob (chemins complets, jamais de constante de
 // dossier) : `npm run assets:upload-blob -- coffre/images`.
 // ============================================================
@@ -24,6 +25,8 @@ const FONT_FAMILY = "Inter";
 const W = 900;
 const H = 600;
 const QUALITE_JPEG = 85;
+// Largeur du JPEG : le SVG reste dessiné en 900 × 600
+const LARGEUR_RENDU = 600;
 const OR = "#f5c542";
 const BLANC = "#ffffff";
 const GRIS = "#a9adc6";
@@ -208,7 +211,7 @@ export function buildCodeSvg(entry, duree, fond) {
 async function rendre(svg) {
   const fontPaths = await readGameFontPaths();
   const rendu = new Resvg(svg, {
-    fitTo: { mode: "width", value: W },
+    fitTo: { mode: "width", value: LARGEUR_RENDU },
     font: { fontFiles: fontPaths, loadSystemFonts: false, defaultFontFamily: FONT_FAMILY },
   }).render();
   const buffer = Buffer.from(jpeg.encode({ data: rendu.pixels, width: rendu.width, height: rendu.height }, QUALITE_JPEG).data);

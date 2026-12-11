@@ -874,7 +874,7 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, un nouveau coffre fermé 
 
 ### Images (Le Coffre)
 
-- `jeux/services/coffreImage.js` : SVG **900 × 600 (paysage 3:2)** rastérisé par `@resvg/resvg-js` (police `readGameFontPaths()`), encodé en JPEG (qualité 85). Plateau à gauche, coffre du décor à droite. Lisibilité mobile : aucun texte de moins de 36 px sur 900 px de large. Routes (`jeux/server/imageRoutes.js`) :
+- `jeux/services/coffreImage.js` : SVG **900 × 600 (paysage 3:2)** rastérisé par `@resvg/resvg-js` en **600 px de large** (police `readGameFontPaths()`), encodé en JPEG (qualité 85) : le CPU du rendu et de l'encodage suit le nombre de pixels, ne pas revenir à 900. Plateau à gauche, coffre du décor à droite. Lisibilité mobile : aucun texte de moins de 36 px sur 900 px de large. Routes (`jeux/server/imageRoutes.js`) :
   - `/api/coffre/plateau?d=<plateau>` : plateau privé rendu sans état depuis `d` (`encodePlateau()` / `decodePlateau()` : jour, essais **avec leurs réponses déjà calculées par le serveur**, coffre ouvert, points, indice). L'URL ne connaît pas le code : elle ne permet pas de tester un essai. Fond ouvert si le coffre l'est ;
   - `/api/coffre/jour?jour=<n>&v=<horodatage>` : les 6 symboles et la règle, rien de secret ;
   - `/api/coffre/code?partie=<partieId>&jour=<n>&v=<horodatage>` : code d'un jour déjà résolu (`coffre:historique`), 404 avant le résultat ou pour une autre partie ;
