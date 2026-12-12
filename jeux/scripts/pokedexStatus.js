@@ -49,7 +49,9 @@ const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
       }))
       .filter(({ ids }) => ids.length)
       .sort((a, b) => b.ids.length - a.ids.length);
-    console.log(`\nLégendaires (${legendaires.length}) :`);
+    // Total des légendaires différents de chaque joueur (doubles non comptés), puis détenteurs
+    const nbLegendaires = legendaires.reduce((s, { ids }) => s + ids.length, 0);
+    console.log(`\nLégendaires (${nbLegendaires}, chez ${legendaires.length} joueur${legendaires.length > 1 ? "s" : ""}) :`);
     if (!legendaires.length) console.log("aucun");
     for (const { nom, ids, joueur } of legendaires) {
       console.log(`- ${nom} : ${ids.map((id) => `${index.nom(id)}${exemplaires(joueur, id) > 1 ? ` ×${exemplaires(joueur, id)}` : ""}`).join(", ")}`);
