@@ -10,7 +10,7 @@ const MESSAGE = `${SALON}/2`;
 const WEBHOOK = "https://discord.com/api/v10/webhooks/3/jeton/messages/@original";
 
 // Faux fetch : images servies par JEUX, message existant pour les GET Discord
-function fauxFetch({ attachments = [], statutImage = 200 } = {}) {
+function fauxFetch({ attachments = [], embeds = [], statutImage = 200 } = {}) {
   const appels = [];
   const fn = async (url, init = {}) => {
     appels.push({ url, method: init.method || "GET", init });
@@ -20,7 +20,7 @@ function fauxFetch({ attachments = [], statutImage = 200 } = {}) {
         headers: { "Content-Type": "image/webp" },
       });
     }
-    if ((init.method || "GET") === "GET") return Response.json({ id: "2", attachments });
+    if ((init.method || "GET") === "GET") return Response.json({ id: "2", attachments, embeds });
     return Response.json({ id: "2" });
   };
   return { fn, appels };
@@ -63,6 +63,17 @@ test("PATCH : image déjà jointe gardée par son id, rien n'est renvoyé", asyn
   assert.deepEqual(payload.attachments, [{ id: "99" }]);
   assert.equal(payload.embeds[0].image.url, `attachment://${nom}`);
   assert.equal(f.appels.filter((a) => a.url.startsWith(JEUX)).length, 0);
+});
+
+test("PATCH : image affichée par l'embed (absente d'`attachments`) gardée par son id", async () => {
+  const url = `${JEUX}/api/x?v=1`;
+  const nom = lirePayload((await joindreImages(SALON, init("POST", { embeds: [{ image: { url } }] }), fauxFetch().fn)).body).attachments[0].filename;
+  const cdn = `https://cdn.discordapp.com/attachments/1/123456/${nom}?ex=6b1e&is=6b1d&hm=abc&`;
+  const f = fauxFetch({ embeds: [{ image: { url: cdn, proxy_url: cdn.replace("cdn.discordapp.com", "media.discordapp.net") } }] });
+  const payload = lirePayload((await joindreImages(MESSAGE, init("PATCH", { embeds: [{ footer: { text: "maj" }, image: { url } }] }), f.fn)).body);
+  assert.deepEqual(payload.attachments, [{ id: "123456" }]);
+  assert.equal(payload.embeds[0].image.url, `attachment://${nom}`);
+  assert.equal(f.appels.filter((a) => a.url.startsWith(JEUX)).length, 0, "image ni retéléchargée ni renvoyée");
 });
 
 test("PATCH : nouvelle image envoyée, l'ancienne retirée", async () => {

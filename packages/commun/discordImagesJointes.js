@@ -13,7 +13,8 @@
 //
 // Une image n'est envoyée que quand elle change : le nom du fichier porte
 // l'empreinte de l'URL (`img-<empreinte>.<ext>`) et, sur un PATCH, une pièce
-// jointe déjà présente sous ce nom est gardée par son id au lieu d'être
+// jointe déjà présente sous ce nom (listée dans `attachments` ou affichée
+// par une image du message) est gardée par son id au lieu d'être
 // renvoyée. Image introuvable ou trop lente : l'URL reste telle quelle.
 // ============================================================
 
@@ -41,7 +42,8 @@ const empreinte = (url) => createHash("sha1").update(url).digest("hex").slice(0,
 const estAJoindre = (url) => typeof url === "string" && prefixes.some((p) => url.startsWith(p));
 
 // Références d'images du message : { lire, ecrire } sur l'objet qui porte l'URL
-function referencesImages(payload) {
+// (`garder` : filtre des URL, par défaut celles à joindre)
+function referencesImages(payload, garder = estAJoindre) {
   const refs = [];
   for (const embed of Array.isArray(payload.embeds) ? payload.embeds : []) {
     for (const champ of ["image", "thumbnail"]) {
@@ -57,7 +59,7 @@ function referencesImages(payload) {
     }
   };
   parcourir(payload.components);
-  return refs.filter((r) => estAJoindre(r.url));
+  return refs.filter((r) => garder(r.url));
 }
 
 const contientV2 = (components) =>
@@ -77,13 +79,23 @@ async function telecharger(url, fetchImpl) {
   }
 }
 
-// Pièces jointes du message existant (PATCH), [] si illisibles
+// URL CDN d'une pièce jointe : …/attachments/<salon>/<id>/<fichier>?…
+const URL_PIECE_JOINTE = /\/attachments\/\d+\/(\d+)\/([^/?#]+)/;
+
+// Pièces jointes du message existant (PATCH), [] si illisibles. Discord ne
+// liste pas dans `attachments` celles qu'affiche un embed ou un composant :
+// elles sont retrouvées par l'URL CDN de l'image ({ id, filename }).
 async function piecesJointesActuelles(url, init, fetchImpl) {
   try {
     const res = await fetchImpl(url, { method: "GET", headers: enTetesSansContentType(init.headers) });
     if (!res.ok) return [];
     const message = await res.json();
-    return Array.isArray(message?.attachments) ? message.attachments : [];
+    const pieces = Array.isArray(message?.attachments) ? [...message.attachments] : [];
+    for (const ref of referencesImages(message ?? {}, () => true)) {
+      const [, id, filename] = String(ref.url).match(URL_PIECE_JOINTE) ?? [];
+      if (id && !pieces.some((p) => p.id === id)) pieces.push({ id, filename: decodeURIComponent(filename) });
+    }
+    return pieces;
   } catch {
     return [];
   }
