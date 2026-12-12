@@ -608,7 +608,7 @@ if (Redis.isFake) {
       assert.ok(vitrines.filter((v) => !v.includes("🏆 1er sur")).every((v) => /\(le 1er en a \d+\)/.test(v)));
       assert.ok(vitrine.includes("/api/pokedex/vitrine?d="));
       assert.ok(!vitrine.includes("pokedex_jouer"), "pas de bouton Jouer dans /pokemon");
-      assert.ok(vitrine.includes("<#salon-test>"), "renvoi vers le salon des jeux");
+      assert.ok(!vitrine.includes("<#salon-test>") && !vitrine.includes("♻️"), "ni renvoi vers le salon ni doubles");
       const absent = JSON.stringify(await buildVitrine("test", "inconnu"));
       assert.ok(absent.includes("Tu n'as encore aucun Pokémon") && absent.includes("<#salon-test>"));
       assert.equal(await readState("public"), null);

@@ -72,7 +72,6 @@ import {
   badgesObtenus,
   compterDetenteurs,
   plusRares,
-  plusEnDouble,
   INFO_SKIN,
   SKINS,
   skinDe,
@@ -940,7 +939,7 @@ export async function handleCollection(webhookUrl, espace, discordId) {
 const rangTexte = (rang) => (rang === 1 ? "1er" : `${rang}e`);
 
 // Vitrine de `discordId` : titre de dresseur, total, raretés, rang, série,
-// Chance, doubles, skins, puis image des 5 plus rares (favori en tête, avec son
+// Chance, skins, puis image des 6 plus rares (favori en tête, avec son
 // étoile) et des badges obtenus. `entete` : lignes en tête (choix du favori).
 export async function buildVitrine(espace, discordId, { entete = [] } = {}) {
   const { index } = await loadPokedex();
@@ -961,14 +960,9 @@ export async function buildVitrine(espace, discordId, { entete = [] } = {}) {
   if (serie) lignes.push(serie);
   const chance = ligneChance(joueur);
   if (chance) lignes.push(chance);
-  const nbDoubles = RARETES.reduce((n, r) => n + b.parRarete[r].doubles, 0);
-  const top = plusEnDouble(joueur);
-  if (top) lignes.push(`♻️ ${pluriel(nbDoubles, "double")} (${index.nom(top.id)} ×${top.doubles})`);
   const skins = listeSkins(joueur);
   if (skins.length) lignes.push(`🎨 Skins : ${listeNoms(skins.map((e) => nomSkin(index, e)))}`);
   if (state.termine) lignes.push("", `🏆 **${state.termine.username}** a complété le Pokédex au jour ${state.termine.jour}.`);
-  // Lien vers le salon du message du jour (une mention de salon ne notifie personne)
-  if (salon) lignes.push("", `🎒 Pour jouer, rendez-vous dans ${salon} !`);
 
   const ids = plusRares(joueur, index, compterDetenteurs(ranking.map((r) => r.joueur)));
   // Pas de bouton Jouer : `/pokemon` est lancée dans le salon des commandes, on joue dans celui des jeux

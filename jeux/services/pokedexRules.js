@@ -616,17 +616,6 @@ export const listeSkins = (joueur) =>
     .filter((e) => SKINS.includes(e.skin))
     .sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin) || a.id - b.id);
 
-// Pokémon le plus en double : { id, doubles } (plus petit n° à égalité),
-// ou null sans double
-export function plusEnDouble(joueur) {
-  let meilleur = null;
-  for (let id = 1; id <= NB_A_COLLECTIONNER; id++) {
-    const d = exemplaires(joueur, id) - 1;
-    if (d > 0 && (!meilleur || d > meilleur.doubles)) meilleur = { id, doubles: d };
-  }
-  return meilleur;
-}
-
 // ── Textes courts ─────────────────────────────────────────────────
 
 export const ligneRaretes = (b) => RARETES.map((r) => `${INFO_RARETE[r].emoji} ${b.parRarete[r].a}/${b.parRarete[r].n}`).join(" · ");

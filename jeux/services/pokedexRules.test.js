@@ -55,7 +55,6 @@ import {
   badgesObtenus,
   compterDetenteurs,
   plusRares,
-  plusEnDouble,
   tirerSkin,
   tirerSkins,
   skinDe,
@@ -286,16 +285,6 @@ test("panneau : manquants listés par rareté à partir de 10", () => {
   assert.ok(ligneManquants(j, index), "10 manquants : listés");
   j.c[index.parRarete.peu_commun[7] - 1] = 0;
   assert.equal(ligneManquants(j, index), null, "11 manquants : rien");
-});
-
-test("vitrine : Pokémon le plus en double, plus petit n° à égalité", () => {
-  const j = nouveauJoueur("Sacha");
-  j.c[0] = 1;
-  assert.equal(plusEnDouble(j), null);
-  j.c[15] = 4;
-  j.c[9] = 4;
-  j.c[3] = 2;
-  assert.deepEqual(plusEnDouble(j), { id: 10, doubles: 3 });
 });
 
 test("vitrine : encodage de l'image, aller-retour, refus et dessin", () => {
