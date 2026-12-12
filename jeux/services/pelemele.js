@@ -575,16 +575,24 @@ export async function listPreparedDraws(theme = THEME_ORDER[0]) {
   return raw.map(fromJson).filter(Boolean);
 }
 
-// Les tirages dont le nom principal a quitté le pool (changement de liste)
-// ou qui dépassent la limite de noms courts sont d'abord retirés de la file. La rotation reprend après le dernier nom
-// en file, sinon après celui de la dernière manche de ce thème.
+// Un tirage préparé reste jouable si son nom principal est toujours dans la
+// rotation et si, avec la liste actuelle, il offre au moins MIN_VALID_WORDS
+// noms sans dépasser la limite de noms courts (un nom retiré de la liste
+// peut le faire passer sous le minimum).
+function isQueuedDrawPlayable(pool, order, draw) {
+  if (!order.includes(draw.seedKey)) return false;
+  const validWords = computeValidWordsForDraw(pool, draw.letters);
+  return validWords.length >= MIN_VALID_WORDS && countShortWords(validWords) <= MAX_SHORT_WORDS;
+}
+
+// Les tirages qui ne sont plus jouables (isQueuedDrawPlayable) sont d'abord
+// retirés de la file. La rotation reprend après le dernier nom en file,
+// sinon après celui de la dernière manche de ce thème.
 export async function refillPreparedDraws(theme = THEME_ORDER[0], target = PREPARED_DRAWS_TARGET) {
   const pool = await loadEligiblePool(theme);
   const order = await loadSeedOrder(pool, theme);
   const stored = await listPreparedDraws(theme);
-  const queued = stored.filter(
-    (draw) => order.includes(draw.seedKey) && countShortWords(computeValidWordsForDraw(pool, draw.letters)) <= MAX_SHORT_WORDS,
-  );
+  const queued = stored.filter((draw) => isQueuedDrawPlayable(pool, order, draw));
   if (queued.length !== stored.length) {
     await getRedis().del(drawsKey(theme));
     if (queued.length) await getRedis().rpush(drawsKey(theme), ...queued.map(toJson));
@@ -606,8 +614,7 @@ export async function refillPreparedDraws(theme = THEME_ORDER[0], target = PREPA
 }
 
 // Retire le prochain tirage de la file (en la remplissant d'abord si elle
-// est vide) ; un tirage dont le nom principal a quitté le pool, ou qui
-// dépasse la limite de noms courts, est jeté.
+// est vide) ; un tirage qui n'est plus jouable (isQueuedDrawPlayable) est jeté.
 async function takeNextDraw(pool, order, theme) {
   for (;;) {
     let draw = fromJson(await getRedis().lpop(drawsKey(theme)));
@@ -615,10 +622,8 @@ async function takeNextDraw(pool, order, theme) {
       await refillPreparedDraws(theme);
       draw = fromJson(await getRedis().lpop(drawsKey(theme)));
     }
-    const currentIndex = order.indexOf(draw.seedKey);
-    if (currentIndex < 0) continue;
-    if (countShortWords(computeValidWordsForDraw(pool, draw.letters)) > MAX_SHORT_WORDS) continue;
-    return { currentIndex, seedKey: draw.seedKey, letters: draw.letters };
+    if (!isQueuedDrawPlayable(pool, order, draw)) continue;
+    return { currentIndex: order.indexOf(draw.seedKey), seedKey: draw.seedKey, letters: draw.letters };
   }
 }
 

@@ -146,11 +146,11 @@ async function main() {
   assert.strictEqual(isPlayableTheme({ theme: "pokemon" }), false);
   assert.strictEqual(isPlayableTheme({}), false);
 
-  // Vrais pools : 206 capitales (209 moins les 3 de plus de DRAW_SIZE lettres), 137 fruits et
+  // Vrais pools : 206 capitales (209 moins les 3 de plus de DRAW_SIZE lettres), 133 fruits et
   // légumes et 314 animaux, sans doublon de lettres ; chaque nom principal
   // (filterSeedPool) tombe dans la fourchette, et presque tous les noms le
   // sont (Animaux : 6 exclus, Grenouille, Sanglier…)
-  const expectedSizes = { capitales: 206, fruitslegumes: 137, animaux: 314 };
+  const expectedSizes = { capitales: 206, fruitslegumes: 133, animaux: 314 };
   for (const theme of THEME_ORDER) {
     const realPool = await loadEligiblePool(theme);
     assert.strictEqual(realPool.length, expectedSizes[theme], theme);
