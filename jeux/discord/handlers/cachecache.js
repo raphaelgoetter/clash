@@ -9,6 +9,7 @@
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { piedProchaineManche } from "./participantsManche.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import {
   paliersPour,
@@ -72,7 +73,7 @@ function lignePaliers(plage) {
 // heure de Paris, comme `jourDeJeu()`) ; une fois trouvée, la prochaine manche.
 const footerManche = (trouve, joueursJour) => ({
   text: trouve
-    ? "Nouvelle manche : jeudi prochain."
+    ? piedProchaineManche("jeudi")
     : `🔎 ${pluriel(joueursJour, "joueur")} aujourd'hui · Une proposition par jour, nouveau jour à minuit`,
 });
 

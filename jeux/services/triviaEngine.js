@@ -310,6 +310,11 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
     return fromJson(await getRedis().get(orderKey(gameId)));
   }
 
+  // Joueurs ayant répondu, affichés en pied du post public (participantsManche.js)
+  async function countPlayers(gameId) {
+    return Number(await getRedis().hlen(participantsKey(gameId))) || 0;
+  }
+
   // ── Réponse à essai unique (HSETNX : chaque clic est définitif) ─────
   async function readParticipant(gameId, discordId) {
     return fromJson(await getRedis().hget(participantsKey(gameId), discordId));
@@ -454,6 +459,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
     getCorrectLetter,
     computeScore,
     readParticipant,
+    countPlayers,
     recordAnswer,
     archiveAnswer,
     getGameParticipants,

@@ -38,6 +38,7 @@ import {
   previewSeasonManche,
   alreadyPostedThisWeek,
   readParticipant,
+  countParticipants,
   getPlayerSeasonResults,
   getSeasonMancheNumber,
   computeSeasonRanking,
@@ -55,6 +56,7 @@ import {
 } from "@clash/commun/discordRoles.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const PELEMELE_COLOR = 0x9b59b6;
@@ -117,9 +119,7 @@ function buildPeleMeleEmbed({
           },
         }
       : {}),
-    footer: {
-      text: "Nouvelle manche : samedi prochain. Bonne chance tout le monde !",
-    },
+    footer: { text: piedProchaineManche("samedi") },
   };
 }
 
@@ -422,6 +422,7 @@ export async function postPeleMele(
 
   const message = await res.json();
   state.messageId = message.id;
+  state.embed = embed;
   await writeState(state);
   await deletePreviousRoundMessage(previousState, "Pêle-mêle");
 
@@ -538,7 +539,12 @@ export async function handleJournalButton(webhookUrl, discordId) {
 }
 
 // ── Soumission de la modal (réponse du joueur) ──────────────────
-export async function handleModalSubmit(
+export const handleModalSubmit = suivreParticipants(
+  { readState, compter: countParticipants, label: "Pêle-mêle" },
+  handleModalSubmitInterne,
+);
+
+async function handleModalSubmitInterne(
   webhookUrl,
   gameId,
   discordId,

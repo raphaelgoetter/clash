@@ -19,6 +19,7 @@ import {
   readState,
   writeState,
   readParticipant,
+  countPlayers,
   startNewGame,
   pickNextPlatIndex,
   gameIdFor,
@@ -44,6 +45,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const PLATPAYS_COLOR = 0x27ae60;
 
@@ -80,7 +82,7 @@ function buildPlatEmbed({ entry, gameId, seasonId, seasonManche, seasonMancheTot
     color: PLATPAYS_COLOR,
     // Licence seule : le nom de l'auteur (écriture, langue) pourrait trahir le
     // pays ; il est cité à la résolution (voir creditLine).
-    footer: { text: `Photo : Wikimedia Commons (${entry.credit.licence}) · Nouvelle manche : vendredi prochain. Bonne chance tout le monde !` },
+    footer: { text: `Photo : Wikimedia Commons (${entry.credit.licence}) · ${piedProchaineManche("vendredi")}` },
   };
 }
 
@@ -258,6 +260,7 @@ export async function postPlatPays(channelId, { dryRun = false, noPing = false, 
 
   const message = await res.json();
   state.messageId = message.id;
+  state.embed = embed;
   await writeState(state);
   await deletePreviousRoundMessage(previousState, "Plat Pays");
 
@@ -281,7 +284,7 @@ async function postEphemeral(webhookUrl, content) {
 
 // ── Boutons indice (ingrédients, continent) ─────────────────
 
-export async function handleHintButton(webhookUrl, gameId, hintKey, discordId, username) {
+async function handleHintButtonInterne(webhookUrl, gameId, hintKey, discordId, username) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -344,7 +347,7 @@ async function sendPlatPaysDM(discordId, text) {
 
 // ── Soumission de la Modal (réponse du joueur) ──────────────────
 
-export async function handleModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer) {
+async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username, rawAnswer) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -389,3 +392,8 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
   }
 }
+
+// Pied du post public : nombre de participants (participantsManche.js)
+const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Plat Pays" };
+export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
+export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

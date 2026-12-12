@@ -32,6 +32,7 @@ import {
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const SEASON_RECAP_MAX_PLAYERS = 20;
 const SEASON_RECAP_MEDALS = ["🥇", "🥈", "🥉"];
@@ -71,7 +72,7 @@ export function createTriviaHandlers(
         "**Merci de ne pas spoiler, sinon c'est pas drôle !**",
       ].join("\n"),
       color,
-      footer: { text: `Nouvelle manche : ${jourSuivant} prochain. Bonne chance tout le monde !` },
+      footer: { text: piedProchaineManche(jourSuivant) },
     };
     // Cache-buster (?v=) : Discord met en cache l'aperçu d'un embed PAR URL,
     // y compris un échec de fetch (même piège que justecarte/frames/zoom).
@@ -267,6 +268,7 @@ export function createTriviaHandlers(
 
     const message = await res.json();
     newState.messageId = message.id;
+    newState.embed = embed;
     await svc.writeState(newState);
     await deletePreviousRoundMessage(previousState, name);
 
@@ -409,5 +411,12 @@ export function createTriviaHandlers(
     }
   }
 
-  return { post, postSeasonRecap, handleAnswerButton };
+  return {
+    post,
+    postSeasonRecap,
+    handleAnswerButton: suivreParticipants(
+      { readState: svc.readState, compter: svc.countPlayers, label: name },
+      handleAnswerButton,
+    ),
+  };
 }

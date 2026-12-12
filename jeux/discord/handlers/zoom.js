@@ -16,6 +16,7 @@ import {
   readState,
   writeState,
   readParticipant,
+  countPlayers,
   startNewGame,
   pickNextZoomIndex,
   checkAnswer,
@@ -39,6 +40,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const ZOOM_COLOR = 0xe67e22;
 
@@ -75,7 +77,7 @@ function buildZoomEmbed({ seasonId, seasonManche, seasonMancheTotal, gameId, cac
     },
     color: ZOOM_COLOR,
     footer: {
-      text: `Nouvelle manche : ${jour} prochain. Bonne chance tout le monde !`,
+      text: piedProchaineManche(jour),
     },
   };
 }
@@ -275,6 +277,7 @@ export async function postZoom(channelId, { dryRun = false, noPing = false, isPu
 
   const message = await res.json();
   state.messageId = message.id;
+  state.embed = embed;
   await writeState(state);
   await deletePreviousRoundMessage(previousState, "Zoom");
 
@@ -312,7 +315,7 @@ export async function repostZoom(channelId) {
   }
 
   const message = await res.json();
-  const newState = { ...state, channelId, messageId: message.id };
+  const newState = { ...state, channelId, messageId: message.id, embed };
   await writeState(newState);
 
   return { state: newState, message };
@@ -352,7 +355,7 @@ async function postEphemeralEmbed(webhookUrl, embed, components = []) {
 // clic individuel, la réponse est donc un embed éphémère avec le crop
 // dézoomé, jamais un PATCH du message d'origine.
 
-export async function handleHintButton(webhookUrl, gameId, discordId, username) {
+async function handleHintButtonInterne(webhookUrl, gameId, discordId, username) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -422,7 +425,7 @@ async function sendZoomDM(discordId, embed) {
 
 // ── Soumission de la modal (réponse du joueur) ──────────────────
 
-export async function handleModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer) {
+async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username, rawAnswer) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -470,3 +473,8 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
   }
 }
+
+// Pied du post public : nombre de participants (participantsManche.js)
+const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Zoom" };
+export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
+export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

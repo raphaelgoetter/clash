@@ -14,6 +14,7 @@ import {
   readState,
   writeState,
   readParticipant,
+  countPlayers,
   startNewGame,
   pickNextFrameIndex,
   checkAnswer,
@@ -35,6 +36,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const FRAME_COLOR = 0x2ecc71;
 
@@ -88,7 +90,7 @@ function buildFrameEmbed({
     },
     color: FRAME_COLOR,
     footer: {
-      text: "Nouvelle manche : mercredi prochain. Bonne chance tout le monde !",
+      text: piedProchaineManche("mercredi"),
     },
   };
 }
@@ -361,6 +363,7 @@ export async function postFrame(channelId, { dryRun = false, noPing = false, isP
 
   const message = await res.json();
   state.messageId = message.id;
+  state.embed = embed;
   await writeState(state);
   await deletePreviousRoundMessage(previousState, "Frame");
 
@@ -410,7 +413,7 @@ export async function repostFrame(channelId) {
   }
 
   const message = await res.json();
-  const newState = { ...state, channelId, messageId: message.id };
+  const newState = { ...state, channelId, messageId: message.id, embed };
   await writeState(newState);
 
   return { state: newState, frameEntry, message };
@@ -433,7 +436,7 @@ async function postEphemeral(webhookUrl, content) {
 
 // ── Bouton indice ────────────────────────────────────────────
 
-export async function handleHintButton(
+async function handleHintButtonInterne(
   webhookUrl,
   gameId,
   hintKey,
@@ -537,7 +540,7 @@ async function sendFrameDM(discordId, text) {
 
 // ── Soumission de la modal (réponse du joueur) ──────────────────
 
-export async function handleModalSubmit(
+async function handleModalSubmitInterne(
   webhookUrl,
   gameId,
   discordId,
@@ -607,3 +610,8 @@ export async function handleModalSubmit(
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
   }
 }
+
+// Pied du post public : nombre de participants (participantsManche.js)
+const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Frame" };
+export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
+export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

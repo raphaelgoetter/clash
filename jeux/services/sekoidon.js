@@ -90,6 +90,7 @@ export const {
   getCorrectLetter,
   computeScore,
   readParticipant,
+  countPlayers,
   recordAnswer,
   archiveAnswer,
   getGameParticipants,

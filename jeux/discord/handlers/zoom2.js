@@ -16,6 +16,7 @@ import {
   readState,
   writeState,
   readParticipant,
+  countPlayers,
   startNewGame,
   pickNextZoom2Index,
   checkAnswer,
@@ -39,6 +40,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const ZOOM2_COLOR = 0x16a085;
 
@@ -73,7 +75,7 @@ function buildZoom2Embed({ seasonId, seasonManche, seasonMancheTotal, gameId }) 
     ].join("\n"),
     image: { url: imageUrl(gameId) },
     color: ZOOM2_COLOR,
-    footer: { text: "Nouvelle manche : vendredi prochain. Bonne chance tout le monde !" },
+    footer: { text: piedProchaineManche("vendredi") },
   };
 }
 
@@ -241,6 +243,7 @@ export async function postZoom2(channelId, { dryRun = false, noPing = false, isP
 
   const message = await res.json();
   state.messageId = message.id;
+  state.embed = embed;
   await writeState(state);
   await deletePreviousRoundMessage(previousState, "Zoom logo");
 
@@ -270,7 +273,7 @@ function postEphemeral(webhookUrl, content) {
 // L'indice est une image : réponse éphémère avec le crop dézoomé, jamais une
 // modification du message public partagé par tout le salon.
 
-export async function handleHintButton(webhookUrl, gameId, discordId, username) {
+async function handleHintButtonInterne(webhookUrl, gameId, discordId, username) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -296,7 +299,7 @@ export async function handleHintButton(webhookUrl, gameId, discordId, username) 
 
 // ── Bouton indice « domaine d'activité » (texte éphémère) ─────────
 
-export async function handleDomaineButton(webhookUrl, gameId, discordId, username) {
+async function handleDomaineButtonInterne(webhookUrl, gameId, discordId, username) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -363,7 +366,7 @@ async function sendZoom2DM(discordId, embed) {
 
 // ── Soumission de la Modal (réponse du joueur) ──────────────────
 
-export async function handleModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer) {
+async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username, rawAnswer) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -407,3 +410,9 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
   }
 }
+
+// Pied du post public : nombre de participants (participantsManche.js)
+const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Zoom logo" };
+export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
+export const handleDomaineButton = suivreParticipants(SUIVI_PARTICIPANTS, handleDomaineButtonInterne);
+export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

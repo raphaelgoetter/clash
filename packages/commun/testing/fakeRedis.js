@@ -42,6 +42,10 @@ export class Redis {
   async smembers(k) { const s = store.get(k); return s instanceof Set ? [...s] : []; }
   async srem(k, ...ms) { const s = store.get(k); if (!(s instanceof Set)) return 0; let n = 0; ms.forEach((m) => { if (s.delete(String(m))) n++; }); return n; }
   async sismember(k, m) { const s = store.get(k); return s instanceof Set && s.has(String(m)) ? 1 : 0; }
+  // Listes : tableau de chaînes
+  async rpush(k, ...vs) { if (!Array.isArray(store.get(k))) store.set(k, []); const l = store.get(k); l.push(...vs.map(String)); return l.length; }
+  async lpop(k) { const l = store.get(k); if (!Array.isArray(l) || !l.length) return null; const v = l.shift(); if (!l.length) store.delete(k); return v; }
+  async lrange(k, start, stop) { const l = store.get(k); return Array.isArray(l) ? l.slice(start, stop === -1 ? undefined : stop + 1) : []; }
   async incr(k) { const n = Number(store.get(k) || 0) + 1; store.set(k, String(n)); return n; }
   async incrby(k, d) { const n = Number(store.get(k) || 0) + Number(d); store.set(k, String(n)); return n; }
   async decrby(k, d) { const n = Number(store.get(k) || 0) - Number(d); store.set(k, String(n)); return n; }

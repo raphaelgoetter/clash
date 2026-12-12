@@ -759,6 +759,11 @@ export async function submitWord(gameId, discordId, username, entry, length, max
   return { isNew: true, participant, points, foundCount: participant.foundWords.length };
 }
 
+// Joueurs ayant trouvé au moins un nom sur la manche (affiché sur le post public)
+export async function countParticipants(gameId) {
+  return (await getRedis().hlen(participantsKey(gameId))) ?? 0;
+}
+
 // ── Résultats archivés (classement de la saison) ─────────────────
 // Pas d'archivage au moment d'un "solved" : ici on
 // fige les résultats de TOUS les participants de la manche en une fois,

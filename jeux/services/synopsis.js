@@ -256,6 +256,12 @@ export async function readParticipant(gameId, discordId) {
   return fromJson(await getRedis().hget(participantsKey(gameId), discordId));
 }
 
+// Joueurs de la manche (au moins une tentative ou un indice), affichés en
+// pied du post public (participantsManche.js)
+export async function countPlayers(gameId) {
+  return Number(await getRedis().hlen(usernamesKey(gameId))) || 0;
+}
+
 async function touchUsername(gameId, discordId, username) {
   await noterManche(discordId, "synopsis", gameId);
   await getRedis().hset(usernamesKey(gameId), { [discordId]: username });

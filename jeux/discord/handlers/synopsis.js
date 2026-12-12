@@ -18,6 +18,7 @@ import {
   readState,
   writeState,
   readParticipant,
+  countPlayers,
   startNewGame,
   pickNextSynopsisIndex,
   gameIdFor,
@@ -39,6 +40,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const SYNOPSIS_COLOR = 0x9b59b6;
 
@@ -93,7 +95,7 @@ function buildSynopsisEmbed({ variante, synopsis, seasonId, seasonManche, season
     // Discord met en cache l'aperçu d'un embed par URL, échecs compris.
     image: { url: `${URL_JEUX}/images/synopsis/synopsis-game.webp?v=${Date.now()}` },
     color: SYNOPSIS_COLOR,
-    footer: { text: "Nouvelle manche : mercredi prochain. Bonne chance tout le monde !" },
+    footer: { text: piedProchaineManche("mercredi") },
   };
 }
 
@@ -262,6 +264,7 @@ export async function postSynopsis(channelId, { dryRun = false, noPing = false, 
 
   const message = await res.json();
   state.messageId = message.id;
+  state.embed = embed;
   await writeState(state);
   await deletePreviousRoundMessage(previousState, "Synopsis éclaté");
 
@@ -285,7 +288,7 @@ async function postEphemeral(webhookUrl, content) {
 
 // ── Boutons indice (année, réalisation) ─────────────────────
 
-export async function handleHintButton(webhookUrl, gameId, hintKey, discordId, username) {
+async function handleHintButtonInterne(webhookUrl, gameId, hintKey, discordId, username) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -346,7 +349,7 @@ async function sendSynopsisDM(discordId, text) {
 
 // ── Soumission de la Modal (réponse du joueur) ──────────────────
 
-export async function handleModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer) {
+async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username, rawAnswer) {
   try {
     const state = await readState();
     if (!state || state.gameId !== gameId) {
@@ -389,3 +392,8 @@ export async function handleModalSubmit(webhookUrl, gameId, discordId, username,
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
   }
 }
+
+// Pied du post public : nombre de participants (participantsManche.js)
+const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Synopsis" };
+export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
+export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);
