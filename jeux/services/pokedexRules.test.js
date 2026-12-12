@@ -138,9 +138,9 @@ test("Transformer : 3 doubles de même rareté, vers un Pokémon manquant, jamai
   assert.equal(r2.nouveau, false);
 });
 
-test("marché : 5 Pokémon distincts, au moins un par rareté ; échange d'un double de même rareté", () => {
+test("marché : 6 Pokémon distincts, au moins un par rareté ; échange d'un double de même rareté", () => {
   const marche = tirerMarche(index, config, graine(7));
-  assert.equal(new Set(marche).size, 5);
+  assert.equal(new Set(marche).size, config.marche_taille);
   for (const r of RARETES) assert.ok(marche.some((id) => index.rarete(id) === r), r);
   const j = nouveauJoueur();
   const commun = marche.find((id) => index.rarete(id) === "commun");
@@ -251,8 +251,8 @@ test("vitrine : Mew, puis rareté, puis les moins détenus, puis n°", () => {
   for (const id of [l1, r1]) autre.c[id - 1] = 1;
   const detenteurs = compterDetenteurs([j, autre, autre]);
   assert.equal(detenteurs[l1 - 1], 3);
-  assert.deepEqual(plusRares(j, index, detenteurs), [151, l2, l1, r2, r1]);
-  assert.deepEqual(plusRares(j, index, compterDetenteurs([j])), [151, l1, l2, r1, r2], "à égalité de détenteurs : par n°");
+  assert.deepEqual(plusRares(j, index, detenteurs), [151, l2, l1, r2, r1, c1]);
+  assert.deepEqual(plusRares(j, index, compterDetenteurs([j])), [151, l1, l2, r1, r2, c1], "à égalité de détenteurs : par n°");
 });
 
 test("jour légendaire : tous les 10 jours, légendaire à 5 % pris sur les communs", () => {
@@ -312,7 +312,8 @@ test("vitrine : encodage de l'image, aller-retour, refus et dessin", () => {
   assert.ok(!buildVitrineSvg({ cartes: carte }).includes("#ffd23f"));
   assert.equal(decodeVitrine("25z.a"), null, "code de skin inconnu");
   assert.equal(decodeVitrine("0.a"), null);
-  assert.equal(decodeVitrine("1-2-3-4-5-6.a"), null);
+  assert.equal(decodeVitrine("1-2-3-4-5-6.a").cartes.length, 6);
+  assert.equal(decodeVitrine("1-2-3-4-5-6-7.a"), null);
   assert.equal(decodeVitrine("25.z"), null);
   const svg = buildVitrineSvg({ cartes: [{ id: 6, etat: "neutre", nom: "Dracaufeu", rarete: "rare", dataUrl: "" }], badges: BADGES });
   assert.ok(svg.includes("Badges") && svg.includes("légendaires") && svg.includes(">140<"));
@@ -528,7 +529,7 @@ test("Échanges : à partir du jour 15", () => {
   assert.equal(echangesActifs(20, { ...config, echanges: undefined }), false, "sans config : jamais");
 });
 
-test("Échanges : doubles des joueurs d'abord (plus rares en tête), puis marché jusqu'à 5", () => {
+test("Échanges : doubles des joueurs d'abord (plus rares en tête), puis marché jusqu'à 6", () => {
   const [c1, c2, c3, c4, c5, c6] = index.parRarete.commun;
   const [l1, l2] = index.parRarete.legendaire;
   const p1 = index.parRarete.peu_commun[0];
@@ -554,6 +555,7 @@ test("Échanges : doubles des joueurs d'abord (plus rares en tête), puis march�
     { id: c3, de: null },
     { id: c4, de: null },
     { id: c5, de: null },
+    { id: c6, de: null },
   ]);
   // Le lendemain, « d » est de nouveau disponible : c3 vient de lui
   assert.deepEqual(offresEchange(moi, autres, index, marche, config, 16)[2], { id: c3, de: "d" });

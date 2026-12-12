@@ -23,7 +23,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
 import { texteAffichable, tronquer } from "@clash/commun/texteImage.js";
-import { INFO_RARETE, INFO_SKIN, RARETES, PLANCHE, NB_POKEMON, NB_A_COLLECTIONNER, ID_SPECIAL, BADGES, decoderBits, decoderDoubles, decoderSkins, skinDuCode } from "./pokedexRules.js";
+import { INFO_RARETE, INFO_SKIN, RARETES, PLANCHE, NB_POKEMON, NB_A_COLLECTIONNER, ID_SPECIAL, BADGES, VITRINE_CARTES, decoderBits, decoderDoubles, decoderSkins, skinDuCode } from "./pokedexRules.js";
 
 const FONT_FAMILY = "Inter";
 const W = 600;
@@ -85,7 +85,7 @@ export function decodeCartes(param) {
   return cartes;
 }
 
-// Vitrine : « f » si la première carte est le favori, cartes (1 à 5, n°
+// Vitrine : « f » si la première carte est le favori, cartes (1 à VITRINE_CARTES, n°
 // suivi du code de son skin) puis badges, une lettre par badge (rang dans
 // BADGES) : `f150o-144-6s.abe`
 const LETTRES_BADGES = "abcdefghijklmnopqrstuvwxyz".slice(0, BADGES.length);
@@ -94,7 +94,7 @@ export const encodeVitrine = ({ cartes, badges, favori = false }) =>
   `${favori ? "f" : ""}${cartes.map((c) => `${c.id}${codeSkin(c.skin)}`).join("-")}.${badges.map((badge) => LETTRES_BADGES[BADGES.indexOf(badge)] ?? "").join("")}`;
 
 export function decodeVitrine(param) {
-  const r = new RegExp(`^(f)?(\\d{1,3}[a-z]?(?:-\\d{1,3}[a-z]?){0,4})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
+  const r = new RegExp(`^(f)?(\\d{1,3}[a-z]?(?:-\\d{1,3}[a-z]?){0,${VITRINE_CARTES - 1}})\\.([${LETTRES_BADGES}]*)$`).exec(String(param ?? ""));
   if (!r) return null;
   const cartes = r[2].split("-").map(decodeIdSkin);
   if (cartes.some((c) => !c)) return null;

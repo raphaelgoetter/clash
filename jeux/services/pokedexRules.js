@@ -563,10 +563,13 @@ export function compterDetenteurs(joueurs) {
 
 const ORDRE_RARETE = ["special", ...[...RARETES].reverse()];
 
+// Cartes de la vitrine de `/pokemon` (2 lignes de 3)
+export const VITRINE_CARTES = 6;
+
 // Les `n` Pokémon les plus rares du joueur : son favori d'abord (`f`), puis
 // Mew, puis ceux qui ont un skin (Doré, puis Shiny), puis par rareté, puis
 // les moins détenus sur le serveur, puis par n°
-export function plusRares(joueur, index, detenteurs, n = 5) {
+export function plusRares(joueur, index, detenteurs, n = VITRINE_CARTES) {
   const rang = (id) => ORDRE_RARETE.indexOf(index.rarete(id));
   const rangSkin = (id) => (skinDe(joueur, id) ? SKINS.length - SKINS.indexOf(skinDe(joueur, id)) : SKINS.length + 1);
   const fav = favoriDe(joueur);

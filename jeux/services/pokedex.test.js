@@ -597,7 +597,7 @@ if (Redis.isFake) {
       assert.ok(texte.includes("Marché du jour"));
       const state = await readState("test");
       assert.equal(state.jour, 2);
-      assert.equal(state.marche.length, 5);
+      assert.equal(state.marche.length, 6);
       const vitrine = JSON.stringify(await buildVitrine("test", "pnj-1"));
       assert.ok(vitrine.includes("Pokédex de Josette"));
       assert.ok(vitrine.includes("sur 5 collectionneurs"));
