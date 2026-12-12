@@ -17,6 +17,9 @@ import {
   echangerAvecJoueur,
   offresEchange,
   serieActuelle,
+  estPalierSerie,
+  recompenseSerie,
+  possede,
   titreDresseur,
   favoriDe,
   bilan,
@@ -594,6 +597,28 @@ test("série : jours de capture d'affilée, record conservé, cassée après un 
   assert.equal(serieActuelle(j, 5), 0, "hier manqué : série cassée");
   capturer(j, 5, index, config, () => 0);
   assert.deepEqual([j.sr, j.sm], [1, 3]);
+});
+
+test("palier de série : un Pokémon manquant tous les 10 jours de capture d'affilée", () => {
+  assert.deepEqual([0, 1, 9, 10, 11, 20, 30].map((n) => estPalierSerie(n, config)), [false, false, false, true, false, true, true]);
+  assert.equal(estPalierSerie(10, { ...config, palier_serie: undefined }), false, "sans config : jamais");
+  const j = nouveauJoueur();
+  for (let jour = 1; jour <= 9; jour++) {
+    capturer(j, jour, index, config, graine(jour));
+    assert.equal(recompenseSerie(j, jour, index, config, graine(jour)), null, `jour ${jour} : pas de palier`);
+  }
+  capturer(j, 10, index, config, graine(10));
+  const avant = structuredClone(j.c);
+  const id = recompenseSerie(j, 10, index, config, graine(10));
+  assert.ok(id !== null && avant[id - 1] === 0 && possede(j, id), "un Pokémon qui manquait");
+  assert.equal(recompenseSerie(nouveauJoueur(), 10, index, config), null, "sans capture du jour : rien");
+  // Tiré comme la Chance : il ne manque qu'un légendaire, c'est lui
+  const presque = nouveauJoueur();
+  presque.c = presque.c.map((_, i) => (i < 150 ? 1 : 0));
+  presque.c[index.parRarete.legendaire[0] - 1] = 0;
+  Object.assign(presque, { j: 20, sr: 20 });
+  assert.equal(recompenseSerie(presque, 20, index, config), index.parRarete.legendaire[0]);
+  assert.equal(recompenseSerie(presque, 20, index, config), null, "collection complète : rien");
 });
 
 test("titre de dresseur : selon le nombre de Pokémon, Champion avec Mew", () => {

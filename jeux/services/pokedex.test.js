@@ -42,6 +42,7 @@ import {
   handleCapturer,
   handleCadeau,
   ligneSerie,
+  ligneRecompenseSerie,
   ligneChance,
   resoudrePokemon,
   choixFavori,
@@ -236,6 +237,19 @@ if (Redis.isFake) {
     assert.equal((await actionCapturer("test", "u1", "Sacha", 3, Math.random, 2)).prises.length, 7);
     // Rien dans l'espace public
     assert.equal(await readJoueur("public", "u1"), null);
+    await resetPokedex("test");
+  });
+
+  test("palier de série : un Pokémon manquant en plus au 10e jour d'affilée (faux Redis)", async () => {
+    await resetPokedex("test");
+    for (let jour = 1; jour <= 9; jour++) assert.equal((await actionCapturer("test", "u1", "Sacha", jour)).serie, null);
+    const avant = await readJoueur("test", "u1");
+    const r = await actionCapturer("test", "u1", "Sacha", 10);
+    assert.ok(r.serie && !avant.c[r.serie.id - 1], "un Pokémon qui manquait");
+    assert.ok(r.nouveaux.includes(r.serie.id));
+    assert.ok((await readJoueur("test", "u1")).c[r.serie.id - 1] > 0);
+    const { index } = await loadPokedex();
+    assert.equal(ligneRecompenseSerie(10, 1, index), `🔥 **Série de 10 jours : tu reçois ${index.nom(1)}, qui te manquait !**`);
     await resetPokedex("test");
   });
 

@@ -184,6 +184,9 @@ export function ligneSerie(joueur, jour) {
   return `🔥 Série : ${pluriel(n, "jour")}${record > n ? ` (record : ${pluriel(record, "jour")})` : ""}`;
 }
 
+// Pokémon offert au palier de série (`recompenseSerie()`), dans la réponse à la capture
+export const ligneRecompenseSerie = (serie, id, index) => `🔥 **Série de ${serie} jours : tu reçois ${index.nom(id)}, qui te manquait !**`;
+
 // « 🍀 Chance : 3 gains sur 4 essais » ; null sans aucun essai
 export const ligneChance = (joueur) => (joueur.ce ? `🍀 Chance : ${pluriel(joueur.cg ?? 0, "gain")} sur ${pluriel(joueur.ce, "essai")}` : null);
 
@@ -649,8 +652,9 @@ export async function handleCapturer(webhookUrl, espace, discordId, username) {
     const lignes = [...avant, `🎯 **${pluriel(r.prises.length, "capture")} : ${r.apres.total}/${NB_A_COLLECTIONNER} (+${r.apres.total - r.avant.total})**`];
     if (nouveaux.length) lignes.push(`✨ Nouveau${nouveaux.length > 1 ? "x" : ""} : ${nouveaux.join(", ")}`);
     if (doublons.length) lignes.push(`Double${doublons.length > 1 ? "s" : ""} : ${doublons.join(", ")}`);
+    if (r.serie) lignes.push(ligneRecompenseSerie(r.joueur.sr, r.serie.id, index));
     lignes.push(...apres);
-    const cartes = cartesCapture(r.prises, index);
+    const cartes = cartesCapture(r.serie ? [...r.prises, { ...r.serie, nouveau: true }] : r.prises, index);
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes }));
     if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
     else await majCompteur(espace, state, { limiter: false });
@@ -1080,6 +1084,7 @@ function buildReglesEmbed(config) {
       "",
       `🎯 **Capturer** : ${base} Pokémon par jour, ${base + 1} si tu as joué la veille, ${base + bonus} dès le 3e jour d'affilée. Chaque jour manqué retire une capture.`,
       ...lignesReglesCollectif(config),
+      ...(config.palier_serie ? [`🔥 **Série** : ${config.palier_serie.tous_les} jours de capture d'affilée (puis ${config.palier_serie.tous_les * 2}, ${config.palier_serie.tous_les * 3}…) et tu reçois en plus un Pokémon qui te manque.`] : []),
       `Chances à chaque capture : ${RARETES.map((r) => `${INFO_RARETE[r].emoji} ${INFO_RARETE[r].nom} ${config.poids[r]} %`).join(", ")}.`,
       `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${config.chance_sur}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
       `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,

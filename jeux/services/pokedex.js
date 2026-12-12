@@ -25,6 +25,7 @@ import {
   ajouter,
   possede,
   capturer,
+  recompenseSerie,
   tenterChance,
   tirerSkins,
   configSkinsDuJour,
@@ -270,24 +271,29 @@ async function agir(espace, discordId, username, jour, faire) {
   }
 }
 
-// Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau, skin? }], skins }.
+// Capture du jour : { statut: "ok" | "deja", prises: [{ id, nouveau, skin? }], skins, serie }.
 // `collectif` : captures en plus du jour pour tous (`capturesEnPlus(state)` :
 // bonus collectif et début de partie).
 // Un tirage de skin par carte capturée (`skin` : skin gagné par cette carte).
+// `serie` : { id, skin? } du Pokémon offert au palier de série (`recompenseSerie()`),
+// avec son tirage de skin comme à la Chance ; null hors palier.
 export async function actionCapturer(espace, discordId, username, jour, rng = Math.random, collectif = 0) {
   const r = await agir(espace, discordId, username, jour, (joueur, { config, index }) => {
     const prises = capturer(joueur, jour, index, config, rng, collectif);
     if (!prises) return { statut: "deja" };
+    const idSerie = recompenseSerie(joueur, jour, index, config, rng);
+    const serie = idSerie === null ? null : { id: idSerie };
     const skins = [];
     const configSkins = configSkinsDuJour(jour, config);
-    for (const p of prises) {
+    for (const p of serie ? [...prises, serie] : prises) {
       const [gagne] = tirerSkins(joueur, [p.id], configSkins, rng);
       if (gagne) {
         p.skin = gagne.skin;
         skins.push(gagne);
       }
     }
-    return { statut: "ok", prises, nouveaux: prises.filter((p) => p.nouveau).map((p) => p.id), skins };
+    const nouveaux = prises.filter((p) => p.nouveau).map((p) => p.id);
+    return { statut: "ok", prises, nouveaux: serie ? [...nouveaux, serie.id] : nouveaux, skins, serie };
   });
   if (r.statut === "ok") {
     await getRedis().sadd(cle.joueursDuJour(espace, jour), discordId);

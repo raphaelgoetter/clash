@@ -51,6 +51,9 @@
       "dates": ["2026-12-25", "2026-12-26"],
       "manquants": 25
     },
+    "palier_serie": {
+      "tous_les": 10
+    },
     "skins": {
       "shiny": 0.3,
       "dore": 0.05

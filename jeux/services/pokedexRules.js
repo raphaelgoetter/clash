@@ -299,6 +299,21 @@ export function tenterChance(joueur, jour, index, config, rng = Math.random) {
   return { statut: "ok", gagne: true, id };
 }
 
+// ── Palier de série ───────────────────────────────────────────────
+
+// `palier_serie` : { tous_les: 10 } ; vrai à 10, 20, 30… jours de capture d'affilée
+export const estPalierSerie = (serie, config) => Boolean(config.palier_serie) && serie > 0 && serie % config.palier_serie.tous_les === 0;
+
+// Récompense de série (mute `joueur`), à appeler juste après `capturer()` :
+// un palier atteint donne un Pokémon qui manque, tiré comme la Chance
+// (poids du jour parmi les raretés où il en manque). n° du Pokémon, ou null
+export function recompenseSerie(joueur, jour, index, config, rng = Math.random) {
+  if (joueur.j !== jour || !estPalierSerie(joueur.sr, config)) return null;
+  const id = tirerManquant(joueur, index, poidsDuJour(jour, config), rng);
+  if (id !== null) ajouter(joueur, id);
+  return id;
+}
+
 // ── Doubles, Transformer, marché ──────────────────────────────────
 
 export const doubles = (joueur, index, rarete) => index.parRarete[rarete].reduce((s, id) => s + Math.max(0, exemplaires(joueur, id) - 1), 0);
