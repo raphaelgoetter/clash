@@ -1045,48 +1045,30 @@ async function choisirFavori(espace, discordId, username, saisie) {
 
 // ── Règles ────────────────────────────────────────────────────────
 
-// « 🤝 Bonus collectif : à 20 collectionneurs dans la journée, +1 capture
-// pour tous le lendemain (+2 à 30). » ; rien sans palier configuré
-function lignesReglesCollectif(config) {
-  const [premier, ...autres] = [...(config.bonus_collectif ?? [])].sort((x, y) => x.seuil - y.seuil);
-  if (!premier) return [];
-  const suite = autres.length ? ` (${autres.map((p) => `+${p.captures} à ${p.seuil}`).join(", ")})` : "";
-  return [`🤝 **Bonus collectif** : à ${premier.seuil} collectionneurs dans la journée, +${pluriel(premier.captures, "capture")} pour tous le lendemain${suite}.`];
-}
-
-// « 🎨 Skins : … 🌈 Shiny (0,3 %) ou 👑 Doré (0,05 %) … » ; rien sans taux
+// « 🎨 Skins : … 🌈 Shiny (0,3 %) ou 👑 Doré (0,05 %). » ; rien sans taux
 function lignesReglesSkins(config) {
   const taux = SKINS.filter((k) => config.skins?.[k]).map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} (${String(config.skins[k]).replace(".", ",")} %)`);
   if (!taux.length) return [];
-  return [`🎨 **Skins** : chaque Pokémon capturé ou gagné à la Chance peut sortir en ${taux.join(" ou ")}. Le skin reste sur ton Pokémon.`];
+  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}.`];
 }
 
-// Règle des Échanges (absente sans `config.echanges`)
-function lignesReglesEchanges(config) {
-  if (!config.echanges) return [];
-  return [
-    `🤝 **Échanges** (dès le jour ${config.echanges.premier}) : le Marché propose aussi les doubles des autres joueurs, contre un de tes doubles qui leur manque. Un autre joueur peut faire de même avec toi, une fois par jour au plus : tu reçois toujours un Pokémon qui te manque.`,
-  ];
-}
-
+// Règles courtes : bonus collectif, paliers de série et événements du jour
+// n'y figurent pas (annoncés dans le message du jour et le panneau)
 function buildReglesEmbed(config) {
   const { captures_base: base, bonus_serie_max: bonus, transformer_cout: cout } = config;
+  const echanges = config.echanges ? ` Le Marché devient 🤝 Échanges dès le jour ${config.echanges.premier}.` : "";
   return {
     title: "📖 Règles du Pokédex",
     description: [
-      `Attrape les ${NB_A_COLLECTIONNER} Pokémon de la 1re génération. Chaque matin vers ${heurePublication()}, nouvelles captures et nouveau marché.`,
+      `Attrape tous les Pokémon de la 1re génération. 🏆 Le premier à réunir les ${NB_A_COLLECTIONNER} reçoit Mew et gagne : la partie s'arrête.`,
       "",
       `🎯 **Capturer** : ${base} Pokémon par jour, ${base + 1} si tu as joué la veille, ${base + bonus} dès le 3e jour d'affilée. Chaque jour manqué retire une capture.`,
-      ...lignesReglesCollectif(config),
-      ...(config.palier_serie ? [`🔥 **Série** : ${config.palier_serie.tous_les} jours de capture d'affilée (puis ${config.palier_serie.tous_les * 2}, ${config.palier_serie.tous_les * 3}…) et tu reçois en plus un Pokémon qui te manque.`] : []),
       `Chances à chaque capture : ${RARETES.map((r) => `${INFO_RARETE[r].emoji} ${INFO_RARETE[r].nom} ${config.poids[r]} %`).join(", ")}.`,
       `❓ **Chance** : une fois par jour, choisis une Poké Ball parmi ${config.chance_sur}. Une chance sur ${config.chance_sur} d'obtenir un Pokémon qui te manque.`,
       `♻️ **Transformer** : ${cout} doubles de même rareté donnent 1 Pokémon de la rareté au-dessus (⚪ → 🟢, 🟢 → 🔵), en priorité un qui te manque.`,
-      `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.`,
-      ...lignesReglesEchanges(config),
+      `🛒 **Marché** : ${config.marche_taille} Pokémon par jour. Un échange par jour : un de tes doubles contre un Pokémon du marché de même rareté.${echanges}`,
       ...lignesReglesSkins(config),
       "",
-      "🏆 Le premier à réunir les 150 reçoit Mew et gagne : la partie s'arrête.",
       `⏳ ${config.inactivite_jours} jours sans jouer et ta collection est perdue.`,
       "`/pokemon` : ta vitrine (tes plus rares, tes badges, ton rang). `/pokemon favori:` choisit ton Pokémon favori.",
     ].join("\n"),
