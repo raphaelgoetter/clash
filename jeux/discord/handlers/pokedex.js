@@ -85,7 +85,7 @@ import {
   capturesEnPlus,
 } from "../../services/pokedexRules.js";
 import { encodeCartes, encodeCollection, encodeVitrine, MAX_CARTES } from "../../services/pokedexImage.js";
-import { heureCron } from "../../services/horairesCrons.js";
+import { heureCron, heureCronParis, formatHeure } from "../../services/horairesCrons.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun, IS_COMPONENTS_V2 } from "../composantsV2.js";
@@ -303,11 +303,19 @@ function objectifCollectif(joueurs, config) {
 
 // Pied du message du jour : collectionneurs (« 17/20 » face au prochain
 // palier collectif), légendaires seulement s'il y en a eu, objectif collectif
-export const footerJour = (joueurs, legendaires = 0, config = {}) => {
+// Heure du reset journalier arrondie aux 10 minutes (cron 8h18 → « 8h20 »,
+// 9h20 l'été). Pure.
+export const heureReset = (now = Date.now()) => {
+  const { h, min } = heureCronParis("pokedex", now);
+  const m = Math.round(min / 10) * 10;
+  return m === 60 ? formatHeure((h + 1) % 24) : formatHeure(h, m);
+};
+
+export const footerJour = (joueurs, legendaires = 0, config = {}, now = Date.now()) => {
   const prochain = prochainPalierCollectif(joueurs, config);
   const compte = prochain ? `${joueurs}/${prochain.seuil} collectionneur${joueurs > 1 ? "s" : ""}` : pluriel(joueurs, "collectionneur");
   const leg = legendaires ? ` et ${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""}` : "";
-  return { text: `🎒 ${compte}${leg} aujourd'hui${objectifCollectif(joueurs, config)}` };
+  return { text: `🎒 ${compte}${leg} aujourd'hui${objectifCollectif(joueurs, config)}. Reset journalier vers ${heureReset(now)}` };
 };
 
 // Ligne du récap quand le bonus collectif du jour est acquis
