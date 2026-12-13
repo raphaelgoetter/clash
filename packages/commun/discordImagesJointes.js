@@ -15,7 +15,8 @@
 // l'empreinte de l'URL (`img-<empreinte>.<ext>`) et, sur un PATCH, une pièce
 // jointe déjà présente sous ce nom (listée dans `attachments` ou affichée
 // par une image du message) est gardée par son id au lieu d'être
-// renvoyée. Image introuvable ou trop lente : l'URL reste telle quelle.
+// renvoyée (embeds seulement : en composants V2, l'image est toujours
+// renvoyée). Image introuvable ou trop lente : l'URL reste telle quelle.
 // ============================================================
 
 import { createHash } from "node:crypto";
@@ -134,7 +135,10 @@ export async function joindreImages(url, init, fetchImpl) {
     return init;
   }
 
-  const actuelles = methode === "PATCH" ? await piecesJointesActuelles(url, init, fetchImpl) : [];
+  // Composants V2 : Discord ne résout pas `attachment://` vers une pièce
+  // jointe gardée par son id (400), l'image est donc toujours renvoyée
+  const reutilisable = methode === "PATCH" && !contientV2(payload.components);
+  const actuelles = reutilisable ? await piecesJointesActuelles(url, init, fetchImpl) : [];
   const attachments = [];
   const fichiers = [];
   const parUrl = new Map();
