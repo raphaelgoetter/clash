@@ -15,6 +15,8 @@ import {
   writeState,
   lireJoueursActifs,
   lireEvenements,
+  lireClassement,
+  enregistrerClassement,
   compteurJour,
   estPerdu,
   resetPokedex,
@@ -34,6 +36,7 @@ import {
   lignesRecap,
   lignesTop,
   buildVitrine,
+  buildClassement,
   enV2,
   lignesEvenements,
   lignesBasculeEchanges,
@@ -637,5 +640,44 @@ if (Redis.isFake) {
     });
     await resetPokedex("test");
     await resetPokedex("public");
+  });
+
+  test("classement complet figé à la clôture du jour, avant les captures du lendemain, effacé par le reset (faux Redis)", async () => {
+    await resetPokedex("test");
+    await avecDiscord(async (appels) => {
+      await postPokedex("salon-test", { force: true, isPublic: false, pnj: true });
+      assert.equal(await lireClassement("test", 0), null, "rien au lancement");
+      assert.ok(JSON.stringify(enV2(await buildClassement("test"))).includes("Aucun classement pour l'instant"));
+      // Le dry-run n'enregistre rien
+      await postPokedex("salon-test", { dryRun: true, isPublic: false });
+      assert.equal(await lireClassement("test", 1), null);
+      const avant = (await lireJoueursActifs("test")).length;
+      await postPokedex("salon-test", { force: true, isPublic: false, now: new Date("2026-12-14T07:18:00Z") });
+      const fige = await lireClassement("test", 1);
+      assert.equal(fige.jour, 1);
+      assert.equal(fige.at, "2026-12-14T07:18:00.000Z");
+      assert.equal(fige.classement.length, avant, "tous les joueurs, pas seulement le top");
+      const top = JSON.stringify((await readState("test")).embeds);
+      for (const ligne of lignesTop(fige.classement, 5)) assert.ok(top.includes(JSON.stringify(ligne).slice(1, -1)), "même classement que le top publié");
+      // Une capture du jour 2 ne change pas le classement figé du jour 1
+      await actionCapturer("test", "u-tard", "Retardataire", 2);
+      assert.equal((await lireClassement("test", 1)).classement.length, avant);
+      // /pokemon classement : tout le classement figé, sans mention, en V2
+      await handleCommande("https://w", "test", "pnj1", null, null, true);
+      const reponse = JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body);
+      assert.ok(reponse.includes("classement à la fin du jour 1"));
+      for (const r of fige.classement) assert.ok(reponse.includes(r.username));
+      assert.ok(!reponse.includes("Retardataire"), "pas les captures du jour en cours");
+      assert.ok(!reponse.includes("<@"), "aucune mention");
+      // Trop de joueurs pour un message : coupé, « et N autres »
+      const foule = Array.from({ length: 200 }, (_, i) => ({ discordId: `f${i}`, username: `Collectionneur ${i}`, total: 200 - i, legendaires: 0, titre: { emoji: "🌱", nom: "Dresseur en herbe" }, favori: null }));
+      await enregistrerClassement("test", 1, foule);
+      const v2 = enV2(await buildClassement("test"));
+      const texte = JSON.stringify(v2);
+      assert.ok(/et \d+ autres/.test(texte));
+      assert.ok(v2.components.flatMap((c) => c.components ?? [c]).reduce((n, c) => n + (c.content?.length ?? 0), 0) <= 4000, "limite de Discord");
+    });
+    await resetPokedex("test");
+    assert.equal(await lireClassement("test", 1), null, "effacé par le reset");
   });
 }

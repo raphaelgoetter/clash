@@ -97,6 +97,8 @@ const cle = {
   // Joueurs ayant capturé ce jour-là (compteur du message public)
   joueursDuJour: (e, jour) => `${prefixe(e)}:joueurs:${jour}`,
   evenements: (e, jour) => `${prefixe(e)}:evenements:${jour}`,
+  // Classement complet d'un jour clos, figé à la publication du lendemain
+  classement: (e, jour) => `${prefixe(e)}:classement:${jour}`,
   verrou: (e, id) => `${prefixe(e)}:verrou:${id}`,
   majCompteur: (e, jour) => `${prefixe(e)}:maj_compteur:${jour}`,
   // Dernier nombre de joueurs affiché dans le pied du message public
@@ -218,6 +220,28 @@ export async function noterCompteurAffiche(espace, jour, texte) {
 // true au plus une fois toutes les MAJ_COMPTEUR_SECONDES par jour (SET NX EX)
 export async function reserverMajCompteur(espace, jour) {
   return Boolean(await getRedis().set(cle.majCompteur(espace, jour), "1", { nx: true, ex: MAJ_COMPTEUR_SECONDES }));
+}
+
+// ── Classement des jours clos ─────────────────────────────────────
+
+// Classement complet à la clôture du jour `jour` (publication du jour
+// suivant, avant toute capture) : { jour, at, classement: [{ discordId,
+// username, total, legendaires, titre: { emoji, nom }, favori }] }
+export async function enregistrerClassement(espace, jour, ranking, now = new Date()) {
+  const classement = ranking.map(({ discordId, username, total, legendaires, titre, favori }) => ({
+    discordId: String(discordId),
+    username,
+    total,
+    legendaires,
+    titre: titre ? { emoji: titre.emoji, nom: titre.nom } : null,
+    favori: favori ?? null,
+  }));
+  await getRedis().set(cle.classement(espace, jour), toJson({ jour, at: now.toISOString(), classement }), { ex: TTL_JOUR_SECONDES });
+}
+
+// Classement figé d'un jour clos, null s'il n'a pas été enregistré (ou a expiré)
+export async function lireClassement(espace, jour) {
+  return fromJson(await getRedis().get(cle.classement(espace, jour)));
 }
 
 // ── Événements du récap public ────────────────────────────────────
@@ -477,6 +501,7 @@ export async function resetPokedex(espace) {
   await scanDelete(`${p}:joueur:*`);
   await scanDelete(`${p}:joueurs:*`);
   await scanDelete(`${p}:evenements:*`);
+  await scanDelete(`${p}:classement:*`);
   await scanDelete(`${p}:verrou:*`);
   await scanDelete(`${p}:maj_compteur:*`);
 }

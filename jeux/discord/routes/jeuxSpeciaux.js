@@ -105,14 +105,16 @@ const espacePokemon = (body) => (body.channel_id && body.channel_id === process.
 const pseudoDe = (body) => body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
 
 export async function routeJeuxSpeciaux(body, res) {
-  // ── Pokédex : /pokemon, vitrine publique du joueur. Espace de test si la commande
+  // ── Pokédex : /pokemon, vitrine publique du joueur (ou classement du dernier
+  // jour complet avec classement:True). Espace de test si la commande
   // est lancée dans le salon de test ──
   if (body.type === 2 && body.data?.name === "pokemon") {
     res.status(200).json({ type: 5 });
     const espace = espacePokemon(body);
     const webhookUrl = buildDiscordWebhookUrl(body);
     const favori = body.data.options?.find((o) => o.name === "favori")?.value ?? null;
-    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori));
+    const classement = body.data.options?.find((o) => o.name === "classement")?.value === true;
+    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori, classement));
     return;
   }
 

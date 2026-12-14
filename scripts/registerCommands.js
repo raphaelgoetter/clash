@@ -644,7 +644,7 @@ const commands = [
   },
   {
     name: "pokemon",
-    description: "Pokédex : ta vitrine (tes Pokémon les plus rares, tes badges, ton rang).",
+    description: "Pokédex : ta vitrine (tes Pokémon les plus rares, tes badges, ton rang) ou le classement.",
     options: [
       {
         type: 3, // STRING
@@ -652,6 +652,12 @@ const commands = [
         description: "Choisis ton Pokémon favori (en tête de ta vitrine et dans le classement)",
         required: false,
         autocomplete: true,
+      },
+      {
+        type: 5, // BOOLEAN
+        name: "classement",
+        description: "Affiche le classement complet à la fin du dernier jour (au lieu de ta vitrine)",
+        required: false,
       },
     ],
   },

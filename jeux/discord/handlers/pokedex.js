@@ -16,6 +16,8 @@ import {
   estPerdu,
   lireJoueursActifs,
   lireEvenements,
+  enregistrerClassement,
+  lireClassement,
   compteurJour,
   legendairesDuJour,
   reserverMajCompteur,
@@ -406,6 +408,8 @@ export async function postPokedex(
   // Début de partie : la config au lancement, puis la copie de l'état
   const debut = state ? (state.debut ?? null) : (config.debut_riche ?? null);
   const description = [];
+  // Classement complet du jour clos (state.jour), figé après publication
+  let ranking = null;
   if (!state) {
     description.push(
       "**Nouveau jeu quotidien !** Attrape les 150 Pokémon de la 1re génération.",
@@ -414,7 +418,8 @@ export async function postPokedex(
   } else {
     const recap = [ligneCollectif(collectif), ...lignesRecap(await lireEvenements(espace, state.jour), index)].filter(Boolean);
     if (recap.length) description.push("**📊 Hier**", ...recap, "");
-    const top = lignesTop(await classementActifs(espace), config.top_recap);
+    ranking = await classementActifs(espace);
+    const top = lignesTop(ranking, config.top_recap);
     if (top.length) description.push("**🏆 Classement général**", ...top, "");
   }
   const evts = lignesEvenements(jour, config);
@@ -438,6 +443,13 @@ export async function postPokedex(
   if (dryRun) return { dryRun: true, jour, embeds, components, marche, collectif, debut };
 
   const out = await publishAndWriteState(espace, channelId, state, { jour, marche, collectif, debut, embeds, components, ping: !state && isPublic && !noPing });
+  if (ranking) {
+    try {
+      await enregistrerClassement(espace, state.jour, ranking, now);
+    } catch (err) {
+      console.warn("[Pokédex] Échec de l'enregistrement du classement:", err.message);
+    }
+  }
   if (pnj && !isPublic) {
     const victoires = await jouerPnj(espace, jour, marche, rng, collectif.captures + bonusDebut(jour, debut), date);
     if (victoires.length) await annoncerVictoire(espace, victoires[0].discordId, victoires[0].joueur);
@@ -1000,6 +1012,37 @@ export async function buildVitrine(espace, discordId, { entete = [] } = {}) {
   };
 }
 
+// ── /pokemon classement : classement figé du dernier jour complet ─
+
+// Texte d'un message V2 : ~4000 caractères au plus, titre compris
+const CLASSEMENT_CARACTERES_MAX = 3600;
+
+// Classement complet à la fin du dernier jour clos (`pokedex:classement:<jour>`,
+// figé à la publication du matin), lignes du top public, coupé au-delà de
+// `CLASSEMENT_CARACTERES_MAX` (« et N autres »). `entete` : comme la vitrine.
+export async function buildClassement(espace, { entete = [] } = {}) {
+  const state = await readState(espace);
+  if (!state) return messageSeul("Le Pokédex n'a pas encore commencé.");
+  const jour = state.jour - 1;
+  const fige = jour >= 1 ? await lireClassement(espace, jour) : null;
+  const tete = [...entete, ...(entete.length ? [""] : [])];
+  if (!fige?.classement.length) return messageSeul([...tete, "Aucun classement pour l'instant : il est établi chaque matin, à la publication du Pokédex."].join("\n"));
+  const lignes = [];
+  let taille = 0;
+  for (const ligne of lignesTop(fige.classement, Infinity)) {
+    if (taille + ligne.length + 1 > CLASSEMENT_CARACTERES_MAX) break;
+    lignes.push(ligne);
+    taille += ligne.length + 1;
+  }
+  const reste = fige.classement.length - lignes.length;
+  if (reste > 0) lignes.push(`et ${pluriel(reste, "autre")}`);
+  return {
+    content: "",
+    embeds: [{ title: `🏆 Pokédex : classement à la fin du jour ${fige.jour}`, description: [...tete, ...lignes].join("\n"), color: POKEDEX_COLOR }],
+    components: [],
+  };
+}
+
 // Nom saisi ou n° choisi dans l'autocomplétion → n°, ou null
 export function resoudrePokemon(saisie, index) {
   const texte = String(saisie ?? "").trim();
@@ -1032,11 +1075,12 @@ export async function choixFavori(espace, discordId, saisie) {
     .map((id) => ({ name: index.nom(id), value: String(id) }));
 }
 
-// `/pokemon` : vitrine ; avec `favori`, choisit d'abord le Pokémon favori
-export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null) {
+// `/pokemon` : vitrine, ou classement du dernier jour complet avec
+// `classement` ; avec `favori`, choisit d'abord le Pokémon favori
+export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null, classement = false) {
   try {
     const entete = favori ? await choisirFavori(espace, discordId, username, favori) : [];
-    await patchOriginal(webhookUrl, await buildVitrine(espace, discordId, { entete }));
+    await patchOriginal(webhookUrl, classement ? await buildClassement(espace, { entete }) : await buildVitrine(espace, discordId, { entete }));
   } catch (err) {
     console.error("[Pokédex] Échec /pokemon:", err.message);
     return patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
