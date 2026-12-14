@@ -106,6 +106,7 @@ function buildPeleMeleEmbed({
       // Nombre de solutions inconnu en dry-run (aucun tirage généré).
       `${totalValidWords != null ? `**${totalValidWords}**` : "Plusieurs"} ${t.caches} derrière ces ${DRAW_SIZE} lettres. Sauras-tu ${t.tous} les retrouver ?\n\n` +
       `🏆 **1 pt** par ${t.unTrouve}, **5 pts** s'il s'agit du nom le plus long.\n` +
+      "🔁 Les lettres resservent pour chaque nom !\n" +
       "♾️ Tu as autant d'essais que tu veux !\n\n" +
       "📜 Détails (orthographe, accents, ponctuation…) dans le bouton **Règles**.\n\n" +
       "**Merci de ne pas spoiler ni tricher, sinon c'est pas drôle !**",
@@ -129,7 +130,8 @@ export function buildRulesEmbed() {
   return {
     title: "📜 Règles de Pêle-mêle",
     description:
-      `${DRAW_SIZE} lettres sont tirées au sort à chaque manche. Selon la manche, retrouve des **capitales du monde**, des **fruits et légumes** ou des **animaux** que tu peux former avec ces lettres, autant de fois que tu veux, aucune limite d'essais.\n\n` +
+      `${DRAW_SIZE} lettres sont tirées au sort à chaque manche. Selon la manche, retrouve des **capitales du monde**, des **fruits et légumes** ou des **animaux** que tu peux former avec ces lettres. Aucune limite d'essais.\n\n` +
+      "🔁 **Chaque nom utilise tout le tirage** : une lettre qui a servi pour un nom peut resservir pour les suivants. Dans un même nom, une lettre ne peut apparaître qu'autant de fois qu'elle est dans le tirage (pour **Vienne**, il faut deux E et deux N).\n\n" +
       "**Barème**\n" +
       "🏆 **5 pts** pour le (ou les) nom(s) le(s) plus long(s) possible(s) sur ce tirage.\n" +
       "✨ **+1 pt** pour chaque autre nom trouvé.\n" +

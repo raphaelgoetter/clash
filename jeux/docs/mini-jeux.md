@@ -272,7 +272,7 @@ Groupe « Ciné-club » (mercredi soir) à partir de la refonte, en alternance a
 
 Groupe « 🔤 Jeux de mots » (samedi soir), en alternance avec Concept. Service `jeux/services/pelemele.js`.
 
-Une manche = un **thème** et un **tirage** ouvert de `DRAW_SIZE` (14) lettres. Tout nom du pool du thème formable avec ces lettres est valide ; la manche n'est jamais « résolue », elle reste ouverte jusqu'à son remplacement. Chaque joueur propose autant de noms qu'il veut.
+Une manche = un **thème** et un **tirage** ouvert de `DRAW_SIZE` (14) lettres. Tout nom du pool du thème formable avec ces lettres est valide, chaque nom étant formé à partir du tirage complet (les lettres ne sont pas consommées d'un nom à l'autre) ; la manche n'est jamais « résolue », elle reste ouverte jusqu'à son remplacement. Chaque joueur propose autant de noms qu'il veut.
 
 ### Barème
 
