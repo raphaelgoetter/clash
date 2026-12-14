@@ -238,6 +238,17 @@ function evenements(config) {
 
 const evenementsDuJour = (jour, config) => evenements(config).filter((e) => e.est(jour, config));
 
+// Événements du jour de partie en cours, pour `pokedex:status` (« 🍀 Jour de
+// Chance », « 🎁 Cadeau de Noël »…), vide sans événement. Pure.
+export function nomsEvenementsDuJour(state, config) {
+  const noms = evenementsDuJour(state.jour, config).map((e) => `${e.emoji} ${e.nom}`);
+  if (estJourCadeau(dateDuJour(state), config)) noms.push("🎁 Cadeau de Noël");
+  const debut = bonusDebut(state.jour, state.debut);
+  if (debut) noms.push(`🎉 Début de partie (+${pluriel(debut, "capture")})`);
+  if (state.jour === config.echanges?.premier) noms.push("🤝 Ouverture des Échanges");
+  return noms;
+}
+
 // Événements dans le message du jour : `aujourdhui` (titre puis une ligne par
 // événement, avant le marché), `demain` (annonce de la veille, après). Pure.
 export function lignesEvenements(jour, config) {

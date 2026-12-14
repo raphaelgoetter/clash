@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // pokedexStatus.js
-// État courant du Pokédex sans Discord : jour, marché, gagnant éventuel,
-// joueurs du jour, joueurs d'hier pas encore revenus, détenteurs de
-// légendaires et retardataires.
+// État courant du Pokédex sans Discord : jour et événements, gagnant
+// éventuel, joueurs du jour, joueurs d'hier pas encore revenus et
+// retardataires.
 //
 // Usage :
 //   node jeux/scripts/pokedexStatus.js           — partie publique
@@ -10,26 +10,27 @@
 
 import "../env.js";
 
-import { loadPokedex, readState, lireJoueursActifs, estPnj } from "../services/pokedex.js";
-import { exemplaires } from "../services/pokedexRules.js";
+import { loadPokedex, readState, lireJoueursActifs, lireJoueursDuJour, estPnj } from "../services/pokedex.js";
+import { nomsEvenementsDuJour } from "../discord/handlers/pokedex.js";
 
 const espace = process.argv.includes("--test") ? "test" : "public";
 const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
 
 (async () => {
   try {
-    const { index } = await loadPokedex();
+    const { config } = await loadPokedex();
     const state = await readState(espace);
     if (!state) {
       console.log(`Aucune partie lancée (${espace}).`);
       return;
     }
     const jour = state.jour;
-    console.log(`[${espace}] Jour ${jour}${state.pause ? " · EN PAUSE" : ""} · marché : ${state.marche.map((id) => index.nom(id)).join(", ")}`);
+    const evenements = nomsEvenementsDuJour(state, config);
+    console.log(`[${espace}] Jour ${jour}${evenements.length ? ` · ${evenements.join(" · ")}` : ""}${state.pause ? " · EN PAUSE" : ""}`);
     if (state.termine) console.log(`Partie terminée : ${state.termine.username} (jour ${state.termine.jour}).`);
 
     const joueurs = (await lireJoueursActifs(espace))
-      .map(({ discordId, joueur }) => ({ nom: `${joueur.n || discordId}${estPnj(discordId) ? " (PNJ)" : ""}`, joueur }))
+      .map(({ discordId, joueur }) => ({ discordId: String(discordId), nom: `${joueur.n || discordId}${estPnj(discordId) ? " (PNJ)" : ""}`, joueur }))
       .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 
     // Joueurs ayant capturé aujourd'hui
@@ -40,33 +41,23 @@ const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
     const enAttente = joueurs.filter(({ joueur }) => joueur.j === jour - 1).map(({ nom }) => nom);
     console.log(`\nJoués hier, pas encore aujourd'hui (${enAttente.length}) : ${liste(enAttente)}`);
 
-    // Détenteurs de légendaires (×N pour les doubles)
-    const legendaires = joueurs
-      .map(({ nom, joueur }) => ({
-        nom,
-        ids: index.parRarete.legendaire.filter((id) => exemplaires(joueur, id) > 0),
-        joueur,
-      }))
-      .filter(({ ids }) => ids.length)
-      .sort((a, b) => b.ids.length - a.ids.length);
-    // Total des légendaires différents de chaque joueur (doubles non comptés), puis détenteurs
-    const nbLegendaires = legendaires.reduce((s, { ids }) => s + ids.length, 0);
-    console.log(`\nLégendaires (${nbLegendaires}, chez ${legendaires.length} joueur${legendaires.length > 1 ? "s" : ""}) :`);
-    if (!legendaires.length) console.log("aucun");
-    for (const { nom, ids, joueur } of legendaires) {
-      console.log(`- ${nom} : ${ids.map((id) => `${index.nom(id)}${exemplaires(joueur, id) > 1 ? ` ×${exemplaires(joueur, id)}` : ""}`).join(", ")}`);
-    }
-
-    // Retardataires : ni aujourd'hui ni hier (au moins un jour manqué)
+    // Retardataires : au moins un jour terminé (1 à jour − 1) sans capture
+    // depuis la première capture, même s'ils sont revenus depuis. Un jour
+    // sans aucun joueur (clé expirée) n'est pas compté.
+    const parJour = [];
+    for (let d = 1; d < jour; d++) parJour.push(new Set(await lireJoueursDuJour(espace, d)));
     const retards = joueurs
-      .filter(({ joueur }) => joueur.j < jour - 1)
-      .map(({ nom, joueur }) => ({ nom, dernier: joueur.j, manques: jour - 1 - joueur.j }))
-      .sort((a, b) => b.manques - a.manques);
-    console.log(`\nRetardataires (${retards.length}) :`);
-    if (!retards.length) console.log("aucun");
-    for (const r of retards) {
-      console.log(`- ${r.nom} : ${r.dernier ? `dernière capture jour ${r.dernier} (${r.manques} jour${r.manques > 1 ? "s" : ""} manqué${r.manques > 1 ? "s" : ""})` : "jamais capturé"}`);
-    }
+      .map(({ discordId, nom, joueur }) => {
+        if (!joueur.j) return { nom, manques: Infinity };
+        const premier = parJour.findIndex((s) => s.has(discordId));
+        const debut = premier === -1 ? joueur.j - 1 : premier;
+        const manques = parJour.slice(debut).filter((s) => s.size && !s.has(discordId)).length;
+        return { nom, manques };
+      })
+      .filter(({ manques }) => manques > 0)
+      .sort((a, b) => a.manques - b.manques || a.nom.localeCompare(b.nom, "fr"));
+    const libelle = ({ nom, manques }) => `${nom} (${manques === Infinity ? "jamais capturé" : `${manques} jour${manques > 1 ? "s" : ""}`})`;
+    console.log(`\nRetardataires (${retards.length}) : ${liste(retards.map(libelle))}`);
   } catch (err) {
     console.error("Échec :", err.message);
     process.exit(1);
