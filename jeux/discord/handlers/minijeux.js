@@ -88,7 +88,6 @@ import {
   readPartie as readMeowPartie,
 } from "../../services/meow.js";
 import { BANDES as MEOW_BANDES, jourDe as meowJourDe, horloge as meowHorloge } from "../../services/meowRules.js";
-import { BLACKJACK_START_IMAGE_URL } from "./blackjack.js";
 import {
   readState as readPontState,
   loadPontConfig,
@@ -765,8 +764,6 @@ export async function buildMiniJeuxEmbed(now = new Date()) {
     description,
     color: MINIJEUX_COLOR,
     fields,
-    // Illustration fixe de la commande (pas liée au jeu spécial actif).
-    image: { url: BLACKJACK_START_IMAGE_URL },
     footer: {
       text: `Fin de la saison mini-jeux en cours : dans ${daysUntilSeasonEnd}j !`,
     },

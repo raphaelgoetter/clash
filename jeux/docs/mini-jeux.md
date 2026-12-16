@@ -126,7 +126,7 @@ Prévisualisation : `npm run <groupe>:public:dry` ou `<jeu>:test:dry`.
 Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **général** un récap de la semaine des jeux, destiné aux membres qui ne jouent pas encore. Service `jeux/services/recapSemaine.js` (collecte en lecture seule, `construireRecap()` pure, tests `recapSemaine.test.js`), publication `jeux/discord/handlers/recapSemaine.js`, script `jeux/scripts/postRecapSemaine.js`, cron `jeux-recap-semaine.yml` (dimanche 18:14 UTC, `14 18 * * 0` ; le script refuse un autre jour UTC sans `--force`).
 
 - **Semaine** : du lundi minuit (heure de Paris, `debutSemaine()`/`semaineDe()` de `saison.js`) jusqu'à la publication.
-- **Message** : un embed, titre `#` puis sections `##`, illustration de `/mini-jeux` (`BLACKJACK_START_IMAGE_URL`), pseudos en texte. **Jamais de ping**, même en public (`allowed_mentions: { parse: [] }`), aucun `content`.
+- **Message** : un embed, titre `#` puis sections `##`, illustration de la taverne (`BLACKJACK_START_IMAGE_URL`), pseudos en texte. **Jamais de ping**, même en public (`allowed_mentions: { parse: [] }`), aucun `content`.
   1. `# 🎲 La semaine des jeux` : joueurs distincts, participations aux mini-jeux (« N participations aux mini-jeux » = couples joueur × manche du registre), duels joués (« N duels joués » = parties de duel terminées, victoires, défaites et nuls ; un chiffre nul n'est pas affiché).
   2. `## 🆕 Nouveauté(s)`, si une nouveauté est à annoncer (voir plus bas).
   3. `## ✨ Faits marquants`, **une ligne par catégorie**, au plus 3 noms (`MAX_NOMS`) puis « et X autres », catégorie absente sans événement :
