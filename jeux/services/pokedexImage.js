@@ -2,8 +2,8 @@
 // pokedexImage.js — Images du Pokédex, style sombre :
 // - cartes : 1 à MAX_CARTES Pokémon (capture, Transformer, échange,
 //   marché du jour), fond papier quasi blanc, liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
-//   pour un double ; skin Shiny : artwork officiel Shiny et reflet
-//   arc-en-ciel ; skin Doré : carte or dessinée en SVG (rayons, halo,
+//   pour un double ; skin Shiny : artwork officiel Shiny, voile
+//   arc-en-ciel dense, étincelles ; skin Doré : carte or dessinée en SVG (rayons, halo,
 //   étincelles, double bordure) (600 px de large) ;
 // - Poké Balls : les 3 balles numérotées de la Chance (dessin SVG, aucune
 //   image lue) ;
@@ -207,6 +207,7 @@ const arret = (couleurs, opacite = 1) =>
 const DEFS_SKINS = `<defs>
 <linearGradient id="skin-arc" x1="0" y1="0" x2="1" y2="1">${arret(ARC)}</linearGradient>
 <linearGradient id="skin-arc-fond" x1="0" y1="0" x2="1" y2="1">${arret(ARC, 0.38)}</linearGradient>
+<linearGradient id="skin-arc-voile" x1="0" y1="0" x2="1" y2="1">${arret(ARC, 0.75)}</linearGradient>
 <linearGradient id="skin-or" x1="0" y1="0" x2="1" y2="1">${arret(["#7a5309", "#e9b83a", "#fff3c4", "#d9a520", "#8a6212", "#f7d774", "#fffbe8", "#b8860b"])}</linearGradient>
 <linearGradient id="skin-or-bord" x1="0" y1="0" x2="1" y2="1">${arret(["#fffbe8", "#b8860b", "#fde68a", "#7a5309", "#fff3c4"])}</linearGradient>
 <radialGradient id="skin-or-halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="0.45" stop-color="#fff3c4" stop-opacity="0.45"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
@@ -220,10 +221,10 @@ function eclat(cx, cy, r, fill) {
   return `<path d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z" fill="${fill}" stroke="#111111" stroke-width="2"/>`;
 }
 
-// Étincelle blanche à 4 branches, sans contour (Doré)
-function etincelle(cx, cy, r) {
+// Étincelle blanche à 4 branches, sans contour (Doré, Shiny)
+function etincelle(cx, cy, r, fill = BLANC) {
   const k = r * 0.16;
-  return `<path d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z" fill="${BLANC}"/>`;
+  return `<path d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z" fill="${fill}"/>`;
 }
 
 // Rayons de soleil depuis (cx, cy) : `nb` triangles blancs translucides
@@ -240,23 +241,31 @@ function rayons(cx, cy, nb = 12, r = 220) {
 // Fond, reflets, décor par-dessus l'artwork et contour d'une carte à skin
 // (rx 16) : { fond, reflets, dessus, bord, epaisseur, nom }
 function styleSkin(skin, x, y) {
+  const cx = x + CARTE_W / 2;
+  const cy = y + 12 + ART / 2;
+  // Shiny : voile arc-en-ciel dense (certains Shiny changent à peine de
+  // couleur), halo blanc derrière l'artwork, étincelles blanches, filet
+  // blanc intérieur, contour arc-en-ciel épais
   if (skin === "shiny") {
     return {
       fond: CARTE_FOND,
       reflets:
-        `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" fill="url(#skin-arc-fond)"/>` +
-        `<polygon points="${x - 40},${y + 60} ${x + 60},${y - 40} ${x + 100},${y - 40} ${x - 40},${y + 100}" fill="${BLANC}" fill-opacity="0.22"/>` +
-        `<polygon points="${x + 40},${y + CARTE_H + 20} ${x + CARTE_W + 20},${y + 60} ${x + CARTE_W + 20},${y + 85} ${x + 65},${y + CARTE_H + 20}" fill="${BLANC}" fill-opacity="0.16"/>`,
-      dessus: "",
+        `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" fill="url(#skin-arc-voile)"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="${ART / 2 + 8}" fill="url(#skin-or-halo)"/>` +
+        `<polygon points="${x - 40},${y + 60} ${x + 60},${y - 40} ${x + 100},${y - 40} ${x - 40},${y + 100}" fill="${BLANC}" fill-opacity="0.3"/>`,
+      dessus:
+        etincelle(x + CARTE_W - 22, y + 26, 14) +
+        etincelle(x + CARTE_W - 42, y + 50, 7) +
+        etincelle(x + 22, y + CARTE_H - 64, 11) +
+        etincelle(x + CARTE_W - 20, y + CARTE_H - 72, 7) +
+        `<rect x="${x + 10}" y="${y + 10}" width="${CARTE_W - 20}" height="${CARTE_H - 20}" rx="9" fill="none" stroke="${BLANC}" stroke-opacity="0.9" stroke-width="2"/>`,
       bord: "url(#skin-arc)",
-      epaisseur: 6,
+      epaisseur: 9,
       nom: CARTE_NOM,
     };
   }
   // Doré : rayons et halo derrière l'artwork, étincelles par-dessus,
   // double bordure (or épais, filet clair à l'intérieur)
-  const cx = x + CARTE_W / 2;
-  const cy = y + 12 + ART / 2;
   return {
     fond: "url(#skin-or)",
     reflets:
