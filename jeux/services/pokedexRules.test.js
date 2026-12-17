@@ -58,6 +58,9 @@ import {
   tirerSkin,
   tirerSkins,
   skinDe,
+  tirerElu,
+  tirageDisponible,
+  recompenseTirage,
   listeSkins,
   encoderSkins,
   decoderSkins,
@@ -588,6 +591,30 @@ test("série : jours de capture d'affilée, record conservé, cassée après un 
   assert.equal(serieActuelle(j, 5), 0, "hier manqué : série cassée");
   capturer(j, 5, index, config, () => 0);
   assert.deepEqual([j.sr, j.sm], [1, 3]);
+});
+
+test("tirage au sort : élu au hasard parmi les joueurs de la veille, bonus le jour même, double possible, cumulable avec le palier", () => {
+  assert.equal(tirerElu([], () => 0), null, "personne hier : pas de tirage");
+  assert.equal(tirerElu(["a", "b", "c"], () => 0.99), "c");
+  // Vrai aléatoire : le même joueur peut être tiré plusieurs jours de suite
+  assert.deepEqual([0.1, 0.2, 0.3].map((x) => tirerElu(["a", "b", "c"], () => x)), ["a", "a", "a"]);
+  const state = { jour: 5, tirage: { discordId: "42", username: "Sacha" } };
+  const j = nouveauJoueur();
+  assert.equal(tirageDisponible(j, state, "42"), true);
+  assert.equal(tirageDisponible(j, state, "7"), false, "seulement l'élu");
+  assert.equal(tirageDisponible(j, { jour: 5, tirage: null }, "42"), false);
+  // Parmi les 150, aux poids du jour : un double est possible
+  j.c = j.c.map((_, i) => (i < 150 ? 1 : 0));
+  const { id, nouveau } = recompenseTirage(j, 5, index, config, () => 0);
+  assert.equal(nouveau, false, "double");
+  assert.equal(j.c[id - 1], 2);
+  assert.equal(tirageDisponible(j, state, "42"), false, "reçu une seule fois");
+  assert.equal(tirageDisponible(j, { ...state, jour: 6 }, "42"), true, "réélu le lendemain : nouveau bonus");
+  // Cumulable avec le palier de série : le bonus ne touche pas à la série
+  const serie = nouveauJoueur();
+  for (let jour = 1; jour <= 10; jour++) capturer(serie, jour, index, config, graine(jour));
+  recompenseTirage(serie, 10, index, config, graine(99));
+  assert.notEqual(recompenseSerie(serie, 10, index, config, graine(10)), null, "palier toujours servi");
 });
 
 test("palier de série : un Pokémon manquant tous les 10 jours de capture d'affilée", () => {

@@ -41,6 +41,7 @@ import {
   doubles,
   ouvrirCadeau,
   cadeauDisponible,
+  recompenseTirage,
   champGalerie,
   lireChampGalerie,
   INFO_SKIN,
@@ -414,6 +415,18 @@ export function actionCadeau(espace, discordId, username, jour, date, rng = Math
   });
 }
 
+// Bonus du tirage au sort, reçu par l'élu du jour à l'ouverture de son
+// panneau : { statut: "ok" | "deja", id, nouveau, skins } (tirage de skin
+// comme à la Chance). L'élu est vérifié par l'appelant (`tirageDisponible()`).
+export function actionTirage(espace, discordId, username, jour, rng = Math.random) {
+  return agir(espace, discordId, username, jour, (joueur, { config, index }) => {
+    if (joueur.tb === jour) return { statut: "deja" };
+    const res = recompenseTirage(joueur, jour, index, config, rng);
+    const skins = tirerSkins(joueur, [res.id], configSkinsDuJour(jour, config), rng);
+    return { statut: "ok", ...res, nouveaux: res.nouveau ? [res.id] : [], skins };
+  });
+}
+
 // Favori (`/pokemon vitrine favori:`) : { statut: "ok" | "absent", id } ; "absent"
 // si le joueur ne possède pas ce Pokémon
 export function actionFavori(espace, discordId, username, jour, id) {
@@ -529,13 +542,16 @@ export const estPnj = (discordId) => String(discordId).startsWith("pnj-");
 // puis prend au marché le Pokémon le plus rare qui lui manque (à partir du
 // jour `echanges.premier` : la première offre d'échange). Jamais sur
 // le salon public. Renvoie les résultats qui ont fini la partie.
-export async function jouerPnj(espace, jour, marche, rng = Math.random, collectif = 0, date = null) {
+// `elu` : élu du tirage au sort du jour ; s'il s'agit d'un PNJ, il reçoit
+// son bonus.
+export async function jouerPnj(espace, jour, marche, rng = Math.random, collectif = 0, date = null, elu = null) {
   if (espace !== "test") return [];
   const { config, index } = await loadPokedex();
   const victoires = [];
   for (const [i, nom] of PNJ.entries()) {
     const id = `pnj-${i + 1}`;
     const resultats = [await actionCapturer(espace, id, nom, jour, rng, collectif), await actionChance(espace, id, nom, jour, rng)];
+    if (elu === id) resultats.push(await actionTirage(espace, id, nom, jour, rng));
     const avantCadeau = await readJoueur(espace, id);
     if (avantCadeau && cadeauDisponible(avantCadeau, date, config)) resultats.push(await actionCadeau(espace, id, nom, jour, date, rng));
     for (const rarete of TRANSFORMABLES) {

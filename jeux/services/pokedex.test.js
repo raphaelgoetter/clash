@@ -56,6 +56,7 @@ import {
   choixFavori,
   handleCommande,
   buildGalerie,
+  ligneTirage,
 } from "../discord/handlers/pokedex.js";
 import { sousCommandePokemon } from "../discord/routes/jeuxSpeciaux.js";
 import { buildCartesSvg, buildGalerieSvg, encodeGalerie, decodeGalerie } from "./pokedexImage.js";
@@ -481,6 +482,42 @@ if (Redis.isFake) {
     await avecDiscord(async (appels) => {
       await handleJouer("https://w", "test", "u3");
       assert.ok(!JSON.stringify(appels.at(-1).body).includes("pokedex_cadeau"));
+    });
+    await resetPokedex("test");
+  });
+
+  test("tirage au sort : pas au lancement, élu parmi les joueurs de la veille, bonus à l'ouverture du panneau, le jour même (faux Redis)", async () => {
+    await resetPokedex("test");
+    await avecDiscord(async (appels) => {
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      assert.equal((await readState("test")).tirage, null, "jour 1 : pas de tirage");
+      await actionCapturer("test", "u1", "Sacha", 1);
+      await actionCapturer("test", "u2", "Ondine", 1);
+      // Jour 2 : rng 0 → premier des joueurs de la veille
+      await postPokedex("salon-test", { force: true, isPublic: false, rng: () => 0 });
+      const state = await readState("test");
+      assert.ok(["u1", "u2"].includes(state.tirage.discordId));
+      const elu = state.tirage.discordId;
+      const autre = elu === "u1" ? "u2" : "u1";
+      assert.ok(JSON.stringify(state.embeds).includes(JSON.stringify(ligneTirage(state.tirage)).slice(1, -1)), "annoncé dans le message du jour");
+      assert.ok(!JSON.stringify(state.embeds).includes("<@"), "sans mention");
+      // L'élu ouvre son panneau : bonus reçu, carte affichée
+      const avant = (await readJoueur("test", elu)).c.reduce((a, b) => a + b, 0);
+      await handleJouer("https://w", "test", elu);
+      const panneau = JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body);
+      assert.ok(panneau.includes("🎲 **Tirage au sort : tu gagnes"));
+      assert.ok(panneau.includes("/api/pokedex/cartes"));
+      const apres = await readJoueur("test", elu);
+      assert.equal(apres.c.reduce((a, b) => a + b, 0), avant + 1);
+      assert.equal(apres.tb, 2);
+      // Une seule fois ; rien pour les autres
+      await handleJouer("https://w", "test", elu);
+      assert.ok(!JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body).includes("Tirage au sort"));
+      await handleJouer("https://w", "test", autre);
+      assert.ok(!JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body).includes("Tirage au sort"));
+      // Jour 3 : personne n'a capturé au jour 2 → pas de tirage ; le bonus d'hier est perdu
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      assert.equal((await readState("test")).tirage, null);
     });
     await resetPokedex("test");
   });

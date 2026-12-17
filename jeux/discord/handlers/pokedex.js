@@ -35,6 +35,8 @@ import {
   jouerPnj,
   codeEspace,
   lireGalerie,
+  lireJoueursDuJour,
+  actionTirage,
 } from "../../services/pokedex.js";
 import {
   RARETES,
@@ -87,6 +89,8 @@ import {
   bonusDebut,
   capturesEnPlus,
   trierGalerie,
+  tirerElu,
+  tirageDisponible,
   GALERIE_PAR_IMAGE,
   GALERIE_IMAGES_MAX,
 } from "../../services/pokedexRules.js";
@@ -359,7 +363,7 @@ async function discordFetch(chemin, options = {}) {
 
 export const versV2 = (embeds, components = [], roleId = null) => versV2Commun(embeds, components, roleId, POKEDEX_COLOR);
 
-async function publishAndWriteState(espace, channelId, previousState, { jour, marche, collectif, debut, embeds, components, ping }) {
+async function publishAndWriteState(espace, channelId, previousState, { jour, marche, collectif, debut, tirage = null, embeds, components, ping }) {
   if (previousState?.messageId && previousState?.channelId) {
     try {
       const del = await discordFetch(`/channels/${previousState.channelId}/messages/${previousState.messageId}`, { method: "DELETE" });
@@ -376,10 +380,15 @@ async function publishAndWriteState(espace, channelId, previousState, { jour, ma
   // (compteur, fin de partie) n'effacent pas la mention et sa notification.
   // `collectif` : { joueurs: collectionneurs de la veille, captures: bonus du jour }
   // `debut` : captures en plus des premiers jours, figées au lancement (`debut_riche`)
-  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, collectif, debut, termine: null, embeds, components, roleId };
+  // `tirage` : élu du tirage au sort du jour ({ discordId, username }), null au lancement
+  const state = { jour, channelId, messageId: message.id, publishedAt: new Date().toISOString(), pause: false, marche, collectif, debut, tirage, termine: null, embeds, components, roleId };
   await writeState(espace, state);
   return { jour, embeds, message, state };
 }
+
+// « 🎲 Tirage au sort : aujourd'hui Pseudo gagne un Pokémon bonus ! »
+// (pseudo en texte, jamais de mention)
+export const ligneTirage = (tirage) => `🎲 **Tirage au sort** : aujourd'hui **${tirage.username}** gagne un Pokémon bonus !`;
 
 // Publie la présentation et le premier marché (premier lancement), puis
 // chaque matin le récap de la veille, le top et le marché du jour. La
@@ -415,6 +424,8 @@ export async function postPokedex(
   const description = [];
   // Classement complet du jour clos (state.jour), figé après publication
   let ranking = null;
+  // Tirage au sort : un joueur de la veille (jour clos) gagne un Pokémon bonus
+  let tirage = null;
   if (!state) {
     description.push(
       "**Nouveau jeu quotidien !** Attrape les 150 Pokémon de la 1re génération.",
@@ -426,6 +437,11 @@ export async function postPokedex(
     ranking = await classementActifs(espace);
     const top = lignesTop(ranking, config.top_recap);
     if (top.length) description.push("**🏆 Classement général**", ...top, "");
+    const elu = tirerElu(await lireJoueursDuJour(espace, state.jour), rng);
+    if (elu) {
+      tirage = { discordId: elu, username: (await readJoueur(espace, elu))?.n || "Collectionneur" };
+      description.push(ligneTirage(tirage), "");
+    }
   }
   const evts = lignesEvenements(jour, config);
   const bascule = lignesBasculeEchanges(jour, config);
@@ -445,9 +461,9 @@ export async function postPokedex(
     },
   ];
   const components = buildJourComponents(espace);
-  if (dryRun) return { dryRun: true, jour, embeds, components, marche, collectif, debut };
+  if (dryRun) return { dryRun: true, jour, embeds, components, marche, collectif, debut, tirage };
 
-  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, collectif, debut, embeds, components, ping: !state && isPublic && !noPing });
+  const out = await publishAndWriteState(espace, channelId, state, { jour, marche, collectif, debut, tirage, embeds, components, ping: !state && isPublic && !noPing });
   if (ranking) {
     try {
       await enregistrerClassement(espace, state.jour, ranking, now);
@@ -456,7 +472,7 @@ export async function postPokedex(
     }
   }
   if (pnj && !isPublic) {
-    const victoires = await jouerPnj(espace, jour, marche, rng, collectif.captures + bonusDebut(jour, debut), date);
+    const victoires = await jouerPnj(espace, jour, marche, rng, collectif.captures + bonusDebut(jour, debut), date, tirage?.discordId ?? null);
     if (victoires.length) await annoncerVictoire(espace, victoires[0].discordId, victoires[0].joueur);
     else await majCompteur(espace, await readState(espace), { force: true });
   }
@@ -664,12 +680,30 @@ export async function handleJouer(webhookUrl, espace, discordId) {
     const state = await etatJouable(webhookUrl, espace);
     if (!state) return;
     const joueur = await readJoueur(espace, discordId);
-    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur }));
-    if (joueur?.e?.length) await effacerEchangesVus(espace, discordId);
-    await majCompteur(espace, state);
+    // Élu du tirage au sort : le Pokémon bonus est donné à l'ouverture du panneau
+    const tirage = tirageDisponible(joueur, state, discordId) ? await recevoirTirage(espace, state, discordId) : null;
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, tirage ?? { joueur }));
+    if ((tirage?.joueur ?? joueur)?.e?.length) await effacerEchangesVus(espace, discordId);
+    if (tirage?.victoire) await annoncerVictoire(espace, discordId, tirage.joueur);
+    else await majCompteur(espace, state, { limiter: !tirage });
   } catch (err) {
     console.error("[Pokédex] Échec Jouer:", err.message);
   }
+}
+
+// Bonus du tirage au sort : options de vuePanneau() (joueur, lignes, carte)
+// et `victoire`, ou null si déjà reçu ou action en cours
+async function recevoirTirage(espace, state, discordId) {
+  const { config, index } = await loadPokedex();
+  const r = await actionTirage(espace, discordId, null, state.jour);
+  if (r.statut !== "ok") return null;
+  const { avant, apres } = lignesApres(r, config);
+  return {
+    joueur: r.joueur,
+    lignes: [...avant, `🎲 **Tirage au sort : tu gagnes ${index.nom(r.id)} ${r.nouveau ? "(nouveau !)" : "(double)"}**`, ...apres],
+    cartes: cartesCapture([{ id: r.id, nouveau: r.nouveau, skin: r.skins[0]?.skin }], index),
+    victoire: r.victoire,
+  };
 }
 
 export async function handleRetour(webhookUrl, espace, discordId) {

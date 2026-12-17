@@ -64,7 +64,8 @@ export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j
 // Champs facultatifs : `s` skins, `r` jour du dernier échange subi, `e`
 // échanges subis pas encore vus ([{ n: pseudo, d: n° cédé, r: n° reçu }]),
 // `sr` série en cours (jours de capture d'affilée), `sm` meilleure série,
-// `f` n° du Pokémon favori, `cn` date d'ouverture du cadeau de Noël
+// `f` n° du Pokémon favori, `cn` date d'ouverture du cadeau de Noël, `tb`
+// jour du dernier bonus du tirage au sort reçu
 export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
 export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
 
@@ -334,6 +335,26 @@ export function recompenseSerie(joueur, jour, index, config, rng = Math.random) 
   const id = tirerManquant(joueur, index, poidsDuJour(jour, config), rng);
   if (id !== null) ajouter(joueur, id);
   return id;
+}
+
+// ── Tirage au sort ────────────────────────────────────────────────
+
+// Élu du jour : un joueur de la veille au hasard (vrai aléatoire, sans
+// remise d'une journée à l'autre : un joueur peut être tiré plusieurs fois,
+// un autre jamais), null sans joueur
+export const tirerElu = (ids, rng = Math.random) => (ids.length ? ids[Math.floor(rng() * ids.length)] : null);
+
+// Bonus du tirage disponible : élu du jour (`state.tirage`), pas encore reçu
+// (`tb` : jour du dernier bonus reçu). Valable le jour même seulement.
+export const tirageDisponible = (joueur, state, discordId) =>
+  Boolean(state?.tirage && String(state.tirage.discordId) === String(discordId) && joueur?.tb !== state.jour);
+
+// Pokémon bonus (mute `joueur`) : parmi les 150, aux poids du jour comme une
+// capture (un double est possible). { id, nouveau }
+export function recompenseTirage(joueur, jour, index, config, rng = Math.random) {
+  const id = tirerPokemon(index, tirerRarete(poidsDuJour(jour, config), rng), rng);
+  joueur.tb = jour;
+  return { id, nouveau: ajouter(joueur, id) };
 }
 
 // ── Doubles, Transformer, marché ──────────────────────────────────

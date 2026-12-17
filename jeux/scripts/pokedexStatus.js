@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pokedexStatus.js
 // État courant du Pokédex sans Discord : jour et événements, gagnant
-// éventuel, joueurs du jour, joueurs d'hier pas encore revenus et
+// éventuel, élu du tirage au sort, joueurs du jour, joueurs d'hier pas encore revenus et
 // retardataires.
 //
 // Usage :
@@ -32,6 +32,12 @@ const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
     const joueurs = (await lireJoueursActifs(espace))
       .map(({ discordId, joueur }) => ({ discordId: String(discordId), nom: `${joueur.n || discordId}${estPnj(discordId) ? " (PNJ)" : ""}`, joueur }))
       .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+
+    // Tirage au sort du jour : élu et bonus reçu ou non
+    if (state.tirage) {
+      const elu = joueurs.find((j) => j.discordId === String(state.tirage.discordId));
+      console.log(`Tirage au sort : ${state.tirage.username} (${elu?.joueur.tb === jour ? "bonus reçu" : "bonus pas encore reçu"})`);
+    }
 
     // Joueurs ayant capturé aujourd'hui
     const duJour = joueurs.filter(({ joueur }) => joueur.j === jour).map(({ nom }) => nom);
