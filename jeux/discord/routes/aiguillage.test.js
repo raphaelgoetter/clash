@@ -114,7 +114,7 @@ test("chaque famille de custom_id reconnue par une route est aiguillée vers ell
 test("chaque famille de custom_id émise par un handler est dans la table", () => {
   const emises = famillesEmises();
   // Garde-fou de l'extraction : quelques familles connues
-  for (const f of ["boss", "pokedex", "coffre", "blackjack", "blackjackduel", "trivia", "poll", "zoom2"]) {
+  for (const f of ["boss", "pokedex", "coffre", "meow", "blackjackduel", "trivia", "poll", "zoom2"]) {
     assert.ok(emises.has(f), `extraction : ${f} non trouvée`);
   }
   for (const famille of emises) {
@@ -129,9 +129,9 @@ test("routePour : boutons, selects et modales par famille, familles proches dist
   assert.equal(bouton("zoom_answer:1"), "miniJeux");
   assert.equal(bouton("zoom2_answer_modal:1", 5), "miniJeux");
   assert.equal(bouton("poll_idea_modal", 5), "miniJeux");
-  assert.equal(bouton("blackjack_jouer:2"), "jeuxSpeciaux");
+  assert.equal(bouton("meow_jouer"), "jeuxSpeciaux");
   assert.equal(bouton("blackjackduel_jouer:abc"), "duels");
-  assert.equal(bouton("gobelet_regles"), "jeuxSpeciaux");
+  assert.equal(bouton("pont_regles"), "jeuxSpeciaux");
   assert.equal(bouton("gobeletduel_regles"), "duels");
   assert.equal(bouton("pokedex_echange:p:4"), "jeuxSpeciaux");
   assert.equal(bouton("pokedex_ball:p:2"), "jeuxSpeciaux");

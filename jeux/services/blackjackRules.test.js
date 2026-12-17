@@ -13,9 +13,7 @@ import {
   applyHandAction,
   resolveDay,
   buildRanking,
-  addResultsCardsToTotals,
-  isTooSoonSinceLastClosure,
-} from "./blackjack.js";
+} from "./blackjackRules.js";
 
 function rngSequence(values) {
   let i = 0;
@@ -167,24 +165,7 @@ async function main() {
     assert.deepStrictEqual(tied.map((r) => r.discordId), ["b", "c", "a"]);
   }
 
-  // ── addResultsCardsToTotals — cumule les cartes de plusieurs jours ──
-  {
-    const totals = {};
-    addResultsCardsToTotals(totals, [
-      { discordId: "a", cards: [1, 2] },
-      { discordId: "b", cards: [1, 2, 3] },
-    ]);
-    addResultsCardsToTotals(totals, [{ discordId: "a", cards: [1, 2, 3, 4] }]);
-    assert.deepStrictEqual(totals, { a: 6, b: 3 });
-  }
-
-  // ── isTooSoonSinceLastClosure — garde-fou anti-double-avancée ──
-  const now = Date.now();
-  assert.strictEqual(isTooSoonSinceLastClosure(null, now), false);
-  assert.strictEqual(isTooSoonSinceLastClosure(new Date(now - 1 * 3_600_000).toISOString(), now), true);
-  assert.strictEqual(isTooSoonSinceLastClosure(new Date(now - 9 * 3_600_000).toISOString(), now), false);
-
-  console.log("✓ blackjack service tests passed");
+  console.log("✓ blackjack rules tests passed");
 }
 
 main().catch((err) => {

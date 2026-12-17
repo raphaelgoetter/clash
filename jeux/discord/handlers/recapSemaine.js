@@ -10,15 +10,18 @@
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { collecterRecap, construireRecap, lireDerniereSemaine, noterPublication } from "../../services/recapSemaine.js";
-import { BLACKJACK_START_IMAGE_URL } from "./blackjack.js";
+import { URL_JEUX } from "../../services/urlJeux.js";
 
 const API = "https://discord.com/api/v10";
 const MINIJEUX_COLOR = 0x5865f2;
+// Illustration de la taverne (suffixe ?v= à incrémenter si le fichier change :
+// Discord met les images en cache par URL exacte)
+const TAVERNE_IMAGE_URL = `${URL_JEUX}/images/recap/taverne.webp?v=1`;
 
-/** Pure : message Discord du récap, avec l'illustration de /mini-jeux. */
+/** Pure : message Discord du récap, avec l'illustration de la taverne. */
 export function construirePayload(description) {
   return {
-    embeds: [{ description, color: MINIJEUX_COLOR, image: { url: BLACKJACK_START_IMAGE_URL } }],
+    embeds: [{ description, color: MINIJEUX_COLOR, image: { url: TAVERNE_IMAGE_URL } }],
     allowed_mentions: { parse: [] },
   };
 }

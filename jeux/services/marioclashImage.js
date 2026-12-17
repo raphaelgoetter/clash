@@ -2,14 +2,14 @@
 // marioclashImage.js — Synthèse de l'image du plateau pour Mario Clash :
 // compose le décor statique (jeux/data/marioclash/images/mario-clash-board.jpg)
 // avec les pions des joueurs positionnés sur leur case (0 à 48). Même
-// technique que goblinhuntersImage.js/zoomImage.js : SVG avec un
+// technique que zoomImage.js : SVG avec un
 // `<image href="data:...">` de fond, rastérisé via @resvg/resvg-js puis
 // encodé en JPEG (jpeg-js).
 //
 // ⚠️ JPEG, ni WebP ni AVIF : les deux échouent SILENCIEUSEMENT (aucune
 // exception, l'image de fond reste simplement absente du rendu) — resvg/
-// usvg ne sait décoder que PNG/JPEG/GIF en `<image>` embarqué. Même piège
-// que documenté dans goblinhuntersImage.js. `mario-clash-board.webp` (asset
+// usvg ne sait décoder que PNG/JPEG/GIF en `<image>` embarqué.
+// `mario-clash-board.webp` (asset
 // original généré) est conservé pour archive uniquement ; le rendu utilise
 // `mario-clash-board.jpg` (qualité 85, converti via
 // `sips -s format jpeg -s formatOptions 85`).
@@ -26,7 +26,7 @@
 // ⚠️ Police embarquée OBLIGATOIRE (data/fonts/Inter-Bold.ttf, numéros et
 // badges des cases) : l'initiale des anciens pions ne s'affichait pas en
 // production — la cause réelle était le même piège que documenté dans
-// pelemeleImage.js/goblinhuntersImage.js : resvg-js n'a aucune police
+// pelemeleImage.js : resvg-js n'a aucune police
 // système disponible sur le runtime serverless Vercel (contrairement à une
 // machine de dev locale, où "Inter, system-ui, sans-serif" retombe
 // silencieusement sur une police système présente) — le texte ne
@@ -304,8 +304,7 @@ export async function getBoardImage(jour) {
 // plateau) : WebP fonctionne très bien pour un fichier servi directement
 // par une route Express, seule sa décodabilité PAR resvg à l'intérieur d'un
 // `<image>` embarqué posait problème (voir board.jpg plus haut) — deux
-// contraintes différentes, pas de conflit ici. Même principe que
-// getEndImage()/getStartImage() de goblinhuntersImage.js.
+// contraintes différentes, pas de conflit ici.
 let illustrationCache = null;
 
 export async function getIllustrationImage() {

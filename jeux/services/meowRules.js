@@ -157,8 +157,7 @@ export function enSieste(ms, config) {
 // Événements horaires strictement après `de` et jusqu'à `a` inclus, dans
 // l'ordre : sieste (0 h), distributions, décompte. `heure_decompte` peut
 // dépasser 24 : le décompte du jour D tombe alors le lendemain, avec la
-// date D (32 = 8h le lendemain, décision du 16/11 : mêmes horaires que
-// Blackjack et Gobelet, jour de jeu de 8h à 8h ; les points ne comptant
+// date D (32 = 8h le lendemain : jour de jeu de 8h à 8h ; les points ne comptant
 // pas la nuit, le total est le même qu'avec un décompte à minuit).
 export function evenementsEntre(de, a, config) {
   const out = [];
@@ -724,8 +723,7 @@ export function jouerPnj(partie, id, { config, now, rng = Math.random }) {
 }
 
 // ── Messagerie de bande ─────────────────────────────────────────────
-// Messages signés, visibles uniquement par la bande de l'auteur (décision du
-// 16/10, adaptée de la messagerie anonyme de Goblin Hunters), live.
+// Messages signés, visibles uniquement par la bande de l'auteur, live.
 
 const MESSAGES_GARDES = 30;
 

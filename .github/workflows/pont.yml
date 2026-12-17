@@ -15,12 +15,12 @@ on:
   schedule:
     # Deux passages par jour, le script fait la transition prête
     # (jeux/services/pont.js, transitionPrete) :
-    # - 7h14 UTC = 8h14 à Paris en hiver (9h14 en été) : résultat de la
+    # - 7h06 UTC = 8h06 à Paris en hiver (9h06 en été) : résultat de la
     #   veille (ponts fermés à minuit) et question Vrai/Faux du matin ;
     # - 13h04 UTC = 14h04 à Paris en hiver (15h04 en été) : ouverture des ponts.
     # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
     # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "14 7 * * *"
+    - cron: "6 7 * * *"
     - cron: "4 13 * * *"
   workflow_dispatch: {}
 

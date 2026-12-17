@@ -2,15 +2,11 @@
 // gobeletDuel.js — Handlers Discord pour le Jeu du Gobelet, duel autonome
 // (1 ou 2 joueurs, N manches), lancé à la demande via /gobelet.
 //
-// Développé EN PARALLÈLE du jeu spécial (_handlers/gobelet.js), sans aucun
-// impact dessus : custom_id préfixés `gobeletduel_*` (jamais `gobelet_*`),
-// état Redis dans jeux/services/gobeletDuel.js (`gobeletduel:*`), aucun
-// import d'état du service du jeu spécial (seules ses fonctions pures sont
-// réutilisées).
+// custom_id préfixés `gobeletduel_*`, état Redis dans
+// jeux/services/gobeletDuel.js (`gobeletduel:*`), règles pures dans
+// jeux/services/gobeletRules.js.
 //
-// Contrairement au jeu spécial, le message public est ÉDITÉ EN PLACE à
-// chaque avancée : il n'y a pas de "jour" qui change, seulement des
-// manches qui s'enchaînent en direct. En fin de partie, le récapitulatif
+// Le message public est ÉDITÉ EN PLACE à chaque avancée : des manches qui s'enchaînent en direct. En fin de partie, le récapitulatif
 // est reposté dans un nouveau message et l'original supprimé.
 // ============================================================
 
@@ -39,7 +35,7 @@ import {
   listChoices,
   JOKER,
   NO_COMBINATION,
-} from "../../services/gobelet.js";
+} from "../../services/gobeletRules.js";
 import { COURTS, encodeFin, encodeMain, encodeManche, meilleureCombinaison } from "../../services/gobeletImage.js";
 import { emojisDesGobeletDisponibles, formatDesGobelet } from "../../services/desGobelet.js";
 import {
@@ -304,8 +300,7 @@ async function buildTableEmbed(
   const imageManche = previousResults?.length ? await urlImageManche(state, previousResults) : null;
 
   // Pas de "Manche X/Y" ici : déjà dans le titre de l'embed (buildTableEmbed
-  // est utilisé pour le body) — même principe que buildTodaySection du jeu
-  // spécial (_handlers/gobelet.js).
+  // est utilisé pour le body).
   const seatsLabel = `${state.players.length}/${state.maxPlayers} joueur${state.maxPlayers > 1 ? "s" : ""} inscrit${state.players.length > 1 ? "s" : ""}`;
   // Inscriptions closes : pas d'appel générique (il laisserait croire qu'on
   // peut encore rejoindre), la ligne d'attente nomme les joueurs concernés.
@@ -594,8 +589,7 @@ function buildDieEmoji(kept) {
 }
 
 // Le bouton Valider n'apparaît que si les dés COURANTS forment déjà une
-// combinaison pas encore réalisée, dès le 1ᵉʳ tirage — même règle que le
-// jeu spécial (_handlers/gobelet.js). Le libellé ne nomme volontairement
+// combinaison pas encore réalisée, dès le 1ᵉʳ tirage. Le libellé ne nomme volontairement
 // pas la combinaison : à chacun de la repérer.
 // Main terminée : « Manche suivante » reste grisé jusqu'à la résolution de
 // la manche (activé ensuite par activateNextButtons), pour enchaîner depuis
@@ -621,8 +615,7 @@ function buildNextComponents(gid, manche, totalManches, ready) {
 }
 
 // Main en attente de choix : un select avec chaque combinaison possible
-// (Joker compris s'il est libre), la plus payante en premier — même rendu
-// que le jeu spécial (dupliqué, voir _handlers/gobelet.js).
+// (Joker compris s'il est libre), la plus payante en premier.
 function buildChoiceComponents(customId, hand, used) {
   const choices = listChoices(hand.dice, used);
   return [

@@ -18,7 +18,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import { texteAffichable, tronquer } from "@clash/commun/texteImage.js";
 import { readGameFontPaths } from "@clash/commun/blobAssets.js";
-import { COMBINATIONS, JOKER, NO_COMBINATION } from "./gobelet.js";
+import { COMBINATIONS, JOKER, NO_COMBINATION } from "./gobeletRules.js";
 
 const FONT_FAMILY = "Inter";
 const LARGEUR = 600;

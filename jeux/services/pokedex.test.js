@@ -66,7 +66,7 @@ import { nouveauJoueur, indexer, trierGalerie, lireChampGalerie } from "./pokede
 
 test("pied du jour : légendaires seulement s'il y en a, objectif collectif, heure du reset", () => {
   const hiver = Date.UTC(2026, 11, 3);
-  const r = ". Reset journalier vers 8h20";
+  const r = ". Reset journalier vers 8h10";
   assert.equal(footerJour(19, 0, {}, hiver).text, `🎒 19 collectionneurs aujourd'hui${r}`);
   assert.equal(footerJour(19, 1, {}, hiver).text, `🎒 19 collectionneurs et 1 légendaire attrapé aujourd'hui${r}`);
   assert.equal(footerJour(19, 3, {}, hiver).text, `🎒 19 collectionneurs et 3 légendaires attrapés aujourd'hui${r}`);
@@ -75,8 +75,8 @@ test("pied du jour : légendaires seulement s'il y en a, objectif collectif, heu
   assert.equal(footerJour(17, 2, config, hiver).text, `🎒 17/20 collectionneurs et 2 légendaires attrapés aujourd'hui (+1 capture demain à 20)${r}`);
   assert.equal(footerJour(23, 0, config, hiver).text, `🎒 23/30 collectionneurs aujourd'hui (+1 capture demain, +2 à 30)${r}`);
   assert.equal(footerJour(31, 0, config, hiver).text, `🎒 31 collectionneurs aujourd'hui (+2 captures demain)${r}`);
-  assert.equal(heureReset(hiver), "8h20");
-  assert.equal(heureReset(Date.UTC(2026, 6, 3)), "9h20");
+  assert.equal(heureReset(hiver), "8h10");
+  assert.equal(heureReset(Date.UTC(2026, 6, 3)), "9h10");
   assert.equal(ligneCollectif({ joueurs: 23, captures: 1 }), "🤝 23 collectionneurs : +1 capture pour tous aujourd'hui !");
   assert.equal(ligneCollectif({ joueurs: 12, captures: 0 }), null);
 });
@@ -168,9 +168,9 @@ test("top : emoji du titre et favori ; ligne de série", () => {
   assert.equal(ligneChance({ k: 0 }), null);
 });
 
-test("heure de publication : 8h18 en hiver, 9h18 en été (cron à 7h18 UTC)", () => {
-  assert.equal(heurePublication(new Date(Date.UTC(2026, 11, 3))), "8h18");
-  assert.equal(heurePublication(new Date(Date.UTC(2026, 6, 3))), "9h18");
+test("heure de publication : 8h10 en hiver, 9h10 en été (cron à 7h10 UTC)", () => {
+  assert.equal(heurePublication(new Date(Date.UTC(2026, 11, 3))), "8h10");
+  assert.equal(heurePublication(new Date(Date.UTC(2026, 6, 3))), "9h10");
 });
 
 test("récap et top : pseudos sans mention, rang au point échappé", () => {

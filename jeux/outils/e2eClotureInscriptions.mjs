@@ -1,4 +1,4 @@
-// Clôture des inscriptions à l'heure (Meow, Goblin Hunters),
+// Clôture des inscriptions à l'heure (Meow),
 // Redis et Discord simulés.
 // Usage : node --import @clash/commun/testing/registerFakeRedis.js jeux/outils/e2eClotureInscriptions.mjs
 import dotenv from "dotenv";
@@ -29,7 +29,6 @@ const eph = (id) => [...sent].reverse().find((s) => s.url === `wh-${id}/messages
 
 const JEUX = [
   { nom: "Meow", h: "../discord/handlers/meow.js", s: "../services/meow.js", reset: "resetMeow", post: "postMeow", inscrire: "handleParticiper", desinscrire: "handleDesinscrire" },
-  { nom: "Goblin Hunters", h: "../discord/handlers/goblinhunters.js", s: "../services/goblinhunters.js", reset: "resetGoblinHunters", post: "postGoblinHunters", inscrire: "handleRegisterButton", desinscrire: "handleUnregisterButton" },
 ];
 
 for (const jeu of JEUX) {
@@ -40,7 +39,7 @@ for (const jeu of JEUX) {
     await H[jeu.post]("chan", { isPublic: true, noPing: true });
     const st0 = await S.readState();
     assert(st0.openedAt, `${jeu.nom} : openedAt absent`);
-    const min = (await (S.loadMeowConfig || S.loadGoblinHuntersConfig)()).effectif_min;
+    const min = (await S.loadMeowConfig()).effectif_min;
     const n = assez ? min : min - 2;
     for (let i = 1; i <= n; i++) await H[jeu.inscrire](`wh-u${i}`, `u${i}`, `Joueur ${i}`, "fake");
     // Inscriptions encore ouvertes : rien à clôturer

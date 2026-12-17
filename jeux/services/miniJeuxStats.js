@@ -9,9 +9,7 @@
 //   seulement les manches résolues). Moyenne = joueurs par manche archivée.
 // - Jeux spéciaux : pas de saison, une manche archivée = une partie de 7
 //   jours. Seules les parties dont le nombre de joueurs est connu
-//   (`nbJoueurs` ou `ranking`) sont comptées — Tamagotchi, Robinson, Boss
-//   Raid, Goblin Hunters et les parties Mario Clash archivées avant le
-//   18/10/2026 n'archivent qu'un résultat collectif ou un vainqueur.
+//   (`nbJoueurs` ou `ranking`) sont comptées.
 // - Assidus : manches hebdomadaires d'une saison mini-jeux (calendaire,
 //   rangées par date de publication). Saison précédente tant qu'une de ses
 //   manches court encore (7 jours après sa publication), saison en cours
@@ -30,9 +28,7 @@ import { getAllArchivedResults as getSynopsisResults } from "./synopsis.js";
 import { getAllArchivedResults as getZoomResults } from "./zoom.js";
 import { getAllArchivedResults as getZoom2Results } from "./zoom2.js";
 import { getAllArchivedResults as getPlatPaysResults } from "./platpays.js";
-import { listManches as listBlackjackManches } from "./blackjack.js";
 import { listManches as listMarioClashManches } from "./marioclash.js";
-import { listManches as listGobeletManches } from "./gobelet.js";
 import { listManches as listMeowManches } from "./meow.js";
 import { listManches as listPontManches } from "./pont.js";
 import { listManches as listCoffreManches } from "./coffre.js";
@@ -63,9 +59,7 @@ export const WEEKLY_GAMES = [
 ];
 
 export const SPECIAL_GAMES = [
-  { key: "blackjack", title: "🂡 Blackjack", fetch: listBlackjackManches },
   { key: "marioclash", title: "🏎️ Mario Clash", fetch: listMarioClashManches },
-  { key: "gobelet", title: "🎲 Gobelet", fetch: listGobeletManches },
   { key: "meow", title: "🐱 Meow", fetch: listMeowManches },
   { key: "pont", title: "🧌 Pont du Troll", fetch: listPontManches },
   { key: "coffre", title: "🔐 Le Coffre", fetch: listCoffreManches },

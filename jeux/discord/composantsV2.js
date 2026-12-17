@@ -1,6 +1,6 @@
 // ============================================================
 // composantsV2.js — Conversion de vues écrites comme des embeds en
-// message Components V2 (Pont du Troll, Robinson).
+// message Components V2 (Pont du Troll, Le Coffre, Pokédex).
 // Discord limite la hauteur d'une image d'embed (~300 px sur ordinateur),
 // une galerie (type 12) l'affiche bien plus grande. Un conteneur à liseré
 // par embed : titre ###, texte, galerie, texte `apres` sous l'image, pied

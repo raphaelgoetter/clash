@@ -2,22 +2,14 @@
 // blackjackDuel.js — Blackjack duel autonome (1 ou 2 joueurs, N manches),
 // lancé à la demande via la commande /blackjack (rôle MINI-JEUX requis).
 //
-// Développé EN PARALLÈLE du jeu spécial (jeux/services/blackjack.js),
-// sans aucun couplage d'état : espace de clés Redis dédié
-// `blackjackduel:*`, entièrement séparé de `blackjack:*`. Seules les
-// fonctions PURES de logique de cartes (dealHand, applyHandAction,
-// dealerPlay, resolveDay, buildRanking, pointsForResult, isNatural)
-// sont réutilisées par import direct — elles n'ont aucun état, les
-// réutiliser ne crée donc aucun risque d'impact sur le jeu spécial.
+// Espace de clés Redis `blackjackduel:*`. Règles pures (dealHand,
+// applyHandAction, dealerPlay, resolveDay, buildRanking, pointsForResult,
+// isNatural) dans blackjackRules.js.
 //
-// Différences structurelles avec le jeu spécial :
-// - Lobby FERMÉ (1 ou 2 joueurs inscrits au lancement via le bouton Jouer,
-//   pas un lobby ouvert à tous) ;
+// - Lobby FERMÉ (1 ou 2 joueurs inscrits au lancement via le bouton Jouer) ;
 // - avancement piloté par les ACTIONS des joueurs (une manche se termine
-//   dès que tous les sièges sont occupés et que chacun a joué), pas par un
-//   cron quotidien ;
-// - pas d'historique persistant (aucun équivalent à archiveManche /
-//   writeHistoriqueEntry) ;
+//   dès que tous les sièges sont occupés et que chacun a joué) ;
+// - pas d'historique persistant ;
 // - comme les autres duels : une partie par joueur contre le Croupier,
 //   une seule à 2 joueurs, chacune expirée 2 min après la dernière action
 //   (TTL Redis, ni cron ni nettoyage manuel) ; `npm run blackjackduel:status`
@@ -38,7 +30,7 @@ import {
   resolveDay,
   buildRanking,
   pointsForResult,
-} from "./blackjack.js";
+} from "./blackjackRules.js";
 
 let _redis = null;
 function getRedis() {
@@ -359,7 +351,7 @@ export async function startGame(channelId, discordId, { maxPlayers, totalManches
 }
 
 // ── Bouton [Jouer] — inscription (si nouveau siège libre) + distribution ──
-// Idempotent comme le jeu spécial : un clic sur une main déjà distribuée
+// Idempotent : un clic sur une main déjà distribuée
 // pour la manche en cours la renvoie telle quelle sans rien muter.
 
 // Pure : décide si un joueur peut occuper un siège (déjà inscrit, ou

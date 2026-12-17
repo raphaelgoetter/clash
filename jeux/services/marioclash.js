@@ -4,16 +4,14 @@
 // état de la partie (phase/jour/joueurs), actions quotidiennes, clôture,
 // historique, manches.
 //
-// Stockage : Upstash Redis (mêmes conventions que bossraid.js/robinson.js)
-// — espace de clés `marioclash:*`.
+// Stockage : Upstash Redis — espace de clés `marioclash:*`.
 //
-// ⚠️ Modèle de référence = Boss Raid, pas Robinson, pour l'objet et le
-// sort : ce sont de simples CHOIX enregistrés pendant la journée
+// ⚠️ L'objet et le sort sont de simples CHOIX enregistrés pendant la journée
 // (`marioclash:actions:<jour>`, HSET écrasable) — aucun tirage aléatoire au
 // clic. Ils se résolvent UNE SEULE FOIS à la clôture, dans
 // `computeCloture()`, une fonction pure (aucun I/O, `rng` injectable pour
-// des tests déterministes — convention `rollXxx(..., rng = Math.random)` de
-// robinson.js). Raison : ils peuvent cibler un AUTRE joueur, et l'ordre par
+// des tests déterministes, convention `rollXxx(..., rng = Math.random)`).
+// Raison : ils peuvent cibler un AUTRE joueur, et l'ordre par
 // rapport à l'immunité Étoile du jour doit être déterministe.
 //
 // ⚠️ Ordre de résolution à la clôture (décision explicite, voir
@@ -137,8 +135,7 @@ export async function writeState(state) {
 
 // ── Joueurs (position, points boutique, objet détenu) ──────────────
 // HASH discordId → JSON { username, position, points, objet }. Pas
-// d'inscription préalable (participation libre, comme Robinson/Tamagoshi/
-// Boss Raid) : un joueur est créé au tout premier clic via ensureJoueur().
+// d'inscription préalable (participation libre) : un joueur est créé au tout premier clic via ensureJoueur().
 
 export async function readJoueurs() {
   return hgetallJson(JOUEURS_KEY);

@@ -5,10 +5,10 @@ permissions:
 
 on:
   schedule:
-    # Chaque jour 7h20 UTC : ouverture le 1er, clôture le 8 (script idempotent).
+    # Chaque jour 7h12 UTC : ouverture le 1er, clôture le 8 (script idempotent).
     # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
     # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "20 7 * * *"
+    - cron: "12 7 * * *"
   workflow_dispatch: {}
 
 jobs:

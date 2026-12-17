@@ -1,7 +1,6 @@
 // ============================================================
 // desGobelet.js — Dés ivoire du Gobelet en emojis d'application Discord
-// (vue de main du Gobelet Duel à la place de l'image, et du jeu spécial à
-// la place des keycaps). Même dessin que les dés de gobeletImage.js (face
+// (vue de main du Gobelet Duel à la place de l'image). Même dessin que les dés de gobeletImage.js (face
 // ivoire en dégradé, biseau, points noirs), à plat et remplissant l'emoji,
 // points agrandis pour rester lisibles à 22 px. Bang! garde ses dés
 // colorés (dices.js) ; les boutons de dés du Gobelet (🔒/🎲 et valeur) ne

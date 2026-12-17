@@ -1,14 +1,9 @@
 // ============================================================
 // minijeux.js — Handler Discord pour /mini-jeux : état des lieux des 5
 // groupes de mini-jeux hebdomadaires (deux jeux en alternance chacun, voir
-// refonte.js) et de Cache-cache (jeudi, hors paires), du jeu spécial actuellement actif (Robinson, Goblin Hunters,
-// Blackjack, Pont du Troll, Le Coffre, Mario Clash, Gobelet ou Meow ; Qui
-// est-ce ? archivé) et des duels.
-// Lecture seule, aucune écriture Redis.
-//
-// ⚠️ Goblin Hunters : ne jamais lire/afficher state.joueurs[].camp/role/pv —
-// seuls le nombre d'inscrits/vivants et le jour sont publics (voir la mise
-// en garde de jeux/scripts/goblinHuntersStatus.js).
+// refonte.js) et de Cache-cache (jeudi, hors paires), du jeu spécial
+// actuellement actif (Pont du Troll, Le Coffre, Mario Clash ou Meow) et des
+// duels. Lecture seule, aucune écriture Redis.
 // ============================================================
 
 // Imports en namespace : /mini-jeux n'a besoin que de readState(), mais le
@@ -51,37 +46,11 @@ import {
 } from "../../services/jeuxclash.js";
 
 import {
-  readState as readRobinsonState,
-  loadRobinsonConfig,
-  countUniqueVoters as countRobinsonVoters,
-  listVotes as listRobinsonVotes,
-} from "../../services/robinson.js";
-import {
-  readState as readGoblinState,
-  loadGoblinHuntersConfig,
-  listInscriptions as listGoblinInscriptions,
-  readPlayerAction as readGoblinPlayerAction,
-} from "../../services/goblinhunters.js";
-import {
-  readState as readBlackjackState,
-  loadBlackjackConfig,
-  listHands as listBlackjackHands,
-  readHand as readBlackjackHand,
-  readPoints as readBlackjackPoints,
-} from "../../services/blackjack.js";
-import {
   readState as readMarioClashState,
   loadMarioClashConfig,
   readActions as readMarioClashActions,
   readJoueur as readMarioClashJoueur,
 } from "../../services/marioclash.js";
-import {
-  readState as readGobeletState,
-  loadGobeletConfig,
-  listHands as listGobeletHands,
-  readHand as readGobeletHand,
-  readPoints as readGobeletPoints,
-} from "../../services/gobelet.js";
 import {
   readState as readMeowState,
   loadMeowConfig,
@@ -106,21 +75,6 @@ import {
   compterJoueurs as compterCoffreJoueurs,
   readPoints as readCoffrePoints,
 } from "../../services/coffre.js";
-import { CRENEAUX, creneauJouable } from "../../services/creneaux.js";
-
-// Blackjack et Gobelet : deux mains par jour (creneaux.js). « A joué » =
-// main du créneau ouvert (hors créneau : l'une des deux) ; participants =
-// joueurs ayant joué au moins une main du jour.
-async function aJoueCreneau(readHand, state, discordId) {
-  const creneau = creneauJouable(state.publishedAt);
-  const mains = await Promise.all((creneau ? [creneau] : CRENEAUX).map((c) => readHand(state.jour, discordId, c)));
-  return mains.some((m) => m != null);
-}
-async function participantsDuJour(listHands, jour) {
-  const parCreneau = await Promise.all(CRENEAUX.map((c) => listHands(jour, c)));
-  return new Set(parCreneau.flatMap((h) => Object.keys(h))).size;
-}
-
 import { deMois, getCurrentSeasonBounds, seasonIdForDate } from "../../services/saison.js";
 import { getWiredGame } from "../../services/refonte.js";
 import { computeMiniJeuxStats } from "../../services/miniJeuxStats.js";
@@ -283,119 +237,6 @@ async function resolveCacheCacheGame() {
 // terminé sur le salon public) gagne.
 const SPECIAL_GAMES = [
   {
-    key: "robinson",
-    title: "Robinson",
-    style: "Collaboratif",
-    readState: readRobinsonState,
-    async participation(state, discordId) {
-      if (state.phase === "annonce") return null;
-      const votes = await listRobinsonVotes(state.jour);
-      return { played: votes.some((v) => v.discordId === discordId) };
-    },
-    async detail(state) {
-      if (state.phase === "annonce") {
-        // Jour de présentation : pas encore de jour joué (jour = null) —
-        // même traitement que Mario Clash ci-dessous.
-        return {
-          jour: null,
-          dureeJours: null,
-          participantsLabel: null,
-          phaseLabel: "Phase de présentation du jeu",
-        };
-      }
-      const config = await loadRobinsonConfig();
-      const participants = await countRobinsonVoters(state.jour);
-      return {
-        jour: state.jour,
-        dureeJours: config.duree_jours,
-        participantsLabel: formatParticipantsToday(participants),
-      };
-    },
-  },
-  {
-    key: "goblinhunters",
-    title: "Goblin Hunters",
-    style: "Identité secrète",
-    readState: readGoblinState,
-    // Jamais camp/rôle/PV ici non plus, même pour le joueur lui-même :
-    // seule l'inscription et l'action du jour sont affichées.
-    async participation(state, discordId) {
-      if (state.phase === "inscription") {
-        const inscriptions = await listGoblinInscriptions();
-        const inscrit = inscriptions.some((i) => i.discordId === discordId);
-        return { statusLabel: inscrit ? "✅ Inscrit" : "❌ Pas inscrit" };
-      }
-      if (!state.joueurs.some((j) => j.discordId === discordId)) {
-        return { statusLabel: "Pas inscrit à cette partie" };
-      }
-      const action = await readGoblinPlayerAction(state.jour, discordId);
-      return { played: action != null };
-    },
-    async detail(state) {
-      const config = await loadGoblinHuntersConfig();
-      if (state.phase === "inscription") {
-        // Seul jeu spécial où l'on peut "participer" (s'inscrire) avant que
-        // le jour 1 ne démarre — voir formatParticipantsToday() pour les
-        // autres jeux, où ce cas de figure n'existe pas encore.
-        const inscriptions = await listGoblinInscriptions();
-        const count = inscriptions.length;
-        return {
-          jour: null,
-          dureeJours: null,
-          participantsLabel: `${count} inscrit${count > 1 ? "s" : ""} à ce jour`,
-          phaseLabel: "Phase de présentation du jeu",
-        };
-      }
-      // Jamais lire state.joueurs[].camp/role/pv ici — seul le décompte des
-      // vivants est public.
-      const vivants = state.joueurs.filter((j) => j.alive).length;
-      return {
-        jour: state.jour,
-        dureeJours: config.duree_jours,
-        participantsLabel: `${vivants} joueur${vivants > 1 ? "s" : ""} en vie`,
-      };
-    },
-  },
-  {
-    key: "blackjack",
-    title: "Blackjack",
-    style: "Casino",
-    readState: readBlackjackState,
-    // Joueurs ayant joué depuis le début de la partie (bouton "📊 Stats").
-    async livePlayerIds() {
-      return Object.keys(await readBlackjackPoints());
-    },
-    async participation(state, discordId) {
-      if (state.phase === "annonce") return null;
-      const [played, points] = await Promise.all([
-        aJoueCreneau(readBlackjackHand, state, discordId),
-        readBlackjackPoints(),
-      ]);
-      return {
-        played,
-        scoreLabel: `Score de la partie : **${formatPoints(points[discordId] ?? 0)}**`,
-      };
-    },
-    async detail(state) {
-      if (state.phase === "annonce") {
-        // Jour de présentation : pas encore de jour joué (jour = null) —
-        // même traitement que Mario Clash ci-dessous.
-        return {
-          jour: null,
-          dureeJours: null,
-          participantsLabel: null,
-          phaseLabel: "Phase de présentation du jeu",
-        };
-      }
-      const config = await loadBlackjackConfig();
-      return {
-        jour: state.jour,
-        dureeJours: config.duree_jours,
-        participantsLabel: formatParticipantsToday(await participantsDuJour(listBlackjackHands, state.jour)),
-      };
-    },
-  },
-  {
     key: "pont",
     title: "Pont du Troll",
     style: "Minorité",
@@ -480,7 +321,7 @@ const SPECIAL_GAMES = [
       const config = await loadMarioClashConfig();
       if (state.phase === "annonce") {
         // Jour de présentation : pas encore de jour de course ni d'action
-        // possible — même traitement que Goblin Hunters ci-dessus.
+        // possible.
         return {
           jour: null,
           dureeJours: null,
@@ -493,43 +334,6 @@ const SPECIAL_GAMES = [
         jour: state.jour,
         dureeJours: config.duree_jours,
         participantsLabel: formatParticipantsToday(Object.keys(actions).length),
-      };
-    },
-  },
-  {
-    key: "gobelet",
-    title: "Gobelet",
-    style: "Casino",
-    readState: readGobeletState,
-    // Joueurs ayant joué depuis le début de la partie (bouton "📊 Stats").
-    async livePlayerIds() {
-      return Object.keys(await readGobeletPoints());
-    },
-    async participation(state, discordId) {
-      if (state.phase === "annonce") return null;
-      const [played, points] = await Promise.all([
-        aJoueCreneau(readGobeletHand, state, discordId),
-        readGobeletPoints(),
-      ]);
-      return {
-        played,
-        scoreLabel: `Score de la partie : **${formatPoints(points[discordId] ?? 0)}**`,
-      };
-    },
-    async detail(state) {
-      const config = await loadGobeletConfig();
-      if (state.phase === "annonce") {
-        return {
-          jour: null,
-          dureeJours: null,
-          participantsLabel: null,
-          phaseLabel: "Phase de présentation du jeu",
-        };
-      }
-      return {
-        jour: state.jour,
-        dureeJours: config.duree_jours,
-        participantsLabel: formatParticipantsToday(await participantsDuJour(listGobeletHands, state.jour)),
       };
     },
   },
@@ -579,11 +383,8 @@ const SPECIAL_GAMES = [
   },
 ];
 
-// Robinson/Blackjack ne comptent que les votants
-// du JOUR courant (aucune trace des jours précédents n'est agrégée côté
-// service) — le préciser pour ne pas laisser croire à un total sur toute la
-// partie. Goblin Hunters s'exprime différemment (inscrits ou vivants), voir
-// son detail() dédié.
+// Participants du JOUR courant seulement : le préciser pour ne pas laisser
+// croire à un total sur toute la partie.
 function formatParticipantsToday(count) {
   return `${count} participant${count > 1 ? "s" : ""} ce jour`;
 }

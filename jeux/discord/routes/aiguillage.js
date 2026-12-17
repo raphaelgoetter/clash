@@ -41,8 +41,7 @@ export const ROUTE_PAR_COMMANDE = {
 };
 
 // Familles de custom_id (boutons, selects, modales : texte avant le premier
-// « _ » ou « : ») → route. `blackjack` (jeu spécial) et `blackjackduel`
-// (duel), `zoom` et `zoom2` sont des familles distinctes.
+// « _ » ou « : ») → route. `zoom` et `zoom2` sont des familles distinctes.
 export const ROUTE_PAR_FAMILLE = {
   boss: "boss",
   // Mini-jeux hebdomadaires, /mini-jeux, sondage d'idées
@@ -64,10 +63,6 @@ export const ROUTE_PAR_FAMILLE = {
   pokedex: "jeuxSpeciaux",
   coffre: "jeuxSpeciaux",
   pont: "jeuxSpeciaux",
-  blackjack: "jeuxSpeciaux",
-  gobelet: "jeuxSpeciaux",
-  robinson: "jeuxSpeciaux",
-  goblinhunters: "jeuxSpeciaux",
   marioclash: "jeuxSpeciaux",
   meow: "jeuxSpeciaux",
   // Duels

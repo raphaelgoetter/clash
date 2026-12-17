@@ -142,8 +142,7 @@ export async function routeDuels(body, res) {
   body = commandeRejouer(body) ?? body;
 
   // ── /blackjack : lance un duel Blackjack autonome (contre le Croupier ou à
-  // 2 joueurs, N manches) — jeu développé en parallèle du jeu spécial, sans lien avec
-  // lui. Réservé au rôle MINI-JEUX : le check se fait ici en arrière-plan
+  // 2 joueurs, N manches). Réservé au rôle MINI-JEUX : le check se fait ici en arrière-plan
   // (getRoleIdByName fait un appel réseau, trop risqué dans la fenêtre de
   // 3s d'accusé de réception) — d'où le defer éphémère systématique, suivi
   // soit du rejet, soit du lancement réel.
@@ -590,8 +589,7 @@ export async function routeDuels(body, res) {
   }
 
   // ── /gobelet : lance un duel du Jeu du Gobelet autonome (1 ou 2 joueurs, N
-  // manches) — jeu développé en parallèle du jeu spécial, sans lien avec
-  // lui. Réservé au rôle MINI-JEUX, même principe que /blackjack ci-dessus.
+  // manches). Réservé au rôle MINI-JEUX, même principe que /blackjack ci-dessus.
   if (body.type === 2 && body.data?.name === "gobelet") {
     const manchesOpt = body.data.options?.find((o) => o.name === "manches");
     const maxPlayers = nombreDeJoueurs(body);
@@ -621,7 +619,7 @@ export async function routeDuels(body, res) {
     const gid = body.data.custom_id.split(":")[1];
     const { discordId, username } = extractBlackjackDuelMember(body);
     // type 5 = DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE (éphémère) : crée le
-    // message éphémère "ta main", comme blackjack_jouer: du jeu spécial.
+    // message éphémère "ta main".
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleBlackjackDuelJouer(webhookUrl, gid, discordId, username));
@@ -690,7 +688,7 @@ export async function routeDuels(body, res) {
     const gid = body.data.custom_id.split(":")[1];
     const { discordId, username } = extractGobeletDuelMember(body);
     // type 5 = DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE (éphémère) : crée le
-    // message éphémère "ta main", comme gobelet_jouer: du jeu spécial.
+    // message éphémère "ta main".
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleGobeletDuelJouer(webhookUrl, gid, discordId, username));

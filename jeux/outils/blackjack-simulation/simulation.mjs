@@ -12,7 +12,7 @@
 // Usage : node jeux/outils/blackjack-simulation/simulation.mjs [mains] [graine]
 // ============================================================
 
-import { computeHandValue, drawCard, drawUniqueCard } from "../../services/blackjack.js";
+import { computeHandValue, drawCard, drawUniqueCard } from "../../services/blackjackRules.js";
 
 // Ancienne règle (avant le Croupier officiel) : score tiré uniformément
 // entre min et max, jamais de dépassement. Gardée ici pour la comparaison.

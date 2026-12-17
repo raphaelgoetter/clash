@@ -2,16 +2,16 @@
 // pelemeleImage.js — Synthèse de l'image "chevalet de Scrabble" pour Le
 // Pêle-mêle : les DRAW_SIZE lettres tirées, affichées en tuiles (fond
 // crème, lettre centrée, valeur Scrabble FR en coin) plutôt qu'en texte brut
-// dans l'embed. Même technique que zoomImage.js/goblinhuntersImage.js : SVG
+// dans l'embed. Même technique que zoomImage.js : SVG
 // généré à la volée, rastérisé en PNG via @resvg/resvg-js — aucun asset
 // externe nécessaire (pas de pack d'images de tuiles à fournir).
 //
 // Contrairement à Zoom/Frame (image figée par gameId, anti-spoiler), ce
 // rendu reflète TOUJOURS le tirage de la manche EN COURS : les lettres sont
-// publiques dès la publication, aucune notion de secret à protéger ici. Même
-// principe que goblinhuntersImage.js pour le paramètre de cache-buster côté
-// route (voir backend/server.js) : sert uniquement à invalider le cache
-// Discord entre deux manches, pas une clé de lookup.
+// publiques dès la publication, aucune notion de secret à protéger ici. Le
+// paramètre de cache-buster côté route (voir jeux/server/imageRoutes.js) sert
+// uniquement à invalider le cache Discord entre deux manches, pas une clé de
+// lookup.
 //
 // ⚠️ Police embarquée OBLIGATOIRE (data/fonts/Inter-Bold.ttf, licence SIL
 // OFL — voir data/fonts/OFL.txt) : constaté en production sur Vercel que
@@ -20,7 +20,7 @@
 // sans-serif" retombe silencieusement sur une police système présente) — le
 // texte ne s'affichait pas du tout (tuiles vides), sans erreur levée, seule
 // une vérification VISUELLE du PNG produit l'a révélé (même piège que
-// documenté dans goblinhuntersImage.js pour le format d'image).
+// documenté dans marioclashImage.js pour le format d'image).
 // `loadSystemFonts: false` + `fontFiles` : jamais compter sur une police
 // système ici.
 //
@@ -42,8 +42,7 @@ import { readGameFontPaths } from "@clash/commun/blobAssets.js";
 
 // La police est servie depuis Vercel Blob (voir blobAssets.js) et non plus
 // depuis data/ — évite qu'elle soit réembarquée dans le bundle de fonction
-// à chaque déploiement (voir goblinhuntersImage.js pour le détail du
-// mécanisme).
+// à chaque déploiement.
 const FONT_FAMILY = "Inter";
 
 const TILE = 90;

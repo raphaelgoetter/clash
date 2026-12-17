@@ -7,10 +7,10 @@ on:
   # Le lancement se fait à la main (workflow_dispatch) ; le cron passe
   # --require-active et n'avance qu'une course déjà lancée.
   schedule:
-    # 7h12 UTC = 8h12 à Paris en hiver (9h12 en été).
+    # 7h02 UTC = 8h02 à Paris en hiver (9h02 en été).
     # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
     # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "12 7 * * *"
+    - cron: "2 7 * * *"
   workflow_dispatch: {}
 
 jobs:

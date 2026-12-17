@@ -105,9 +105,9 @@ test("bilan du jour : joueurs, ouvertures, meilleur", () => {
   assert.deepEqual(b.parEssais, { 2: 1, 3: 1 });
 });
 
-test("horaires : coffre fermé de minuit au cron, ouverture 8h16 l'hiver, 9h16 l'été", () => {
-  assert.equal(heureOuverture(A(12)), "8h16");
-  assert.equal(heureOuverture(E(12)), "9h16");
+test("horaires : coffre fermé de minuit au cron, ouverture 8h08 l'hiver, 9h08 l'été", () => {
+  assert.equal(heureOuverture(A(12)), "8h08");
+  assert.equal(heureOuverture(E(12)), "9h08");
   const publie = new Date(A(8)).toISOString();
   assert.ok(jourOuvert(publie, A(23)));
   assert.ok(!jourOuvert(publie, A(1, 21)), "après minuit");

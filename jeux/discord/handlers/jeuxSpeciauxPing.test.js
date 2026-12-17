@@ -1,26 +1,15 @@
 // Verrou de ping des jeux spéciaux : hors salon public (`isPublic` faux),
 // jamais de ping (ni rôle MINI-JEUX ni joueurs), même avec noPing: false.
-// Blackjack, Gobelet, Meow, Goblin Hunters et Mario Clash, de l'annonce (ou
-// des inscriptions) aux jours suivants ; Robinson, Pont du Troll, Le Coffre
-// et le Pokédex ont leur propre test. Annulation faute d'inscrits au premier
-// clic après la clôture (Meow, Goblin Hunters) : ping en public seulement,
+// Meow et Mario Clash, de l'annonce (ou des inscriptions) aux jours
+// suivants ; Pont du Troll, Le Coffre et le Pokédex ont leur propre test.
+// Annulation faute d'inscrits au premier clic après la clôture (Meow) : ping en public seulement,
 // une seule annonce. Aucun appel Discord réel : fetch est remplacé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
-import { postBlackjack } from "./blackjack.js";
-import { postGobelet } from "./gobelet.js";
 import { postMeow, cloturerInscriptions as cloturerMeow } from "./meow.js";
-import { postGoblinHunters, cloturerInscriptions as cloturerGoblinHunters } from "./goblinhunters.js";
 import { postMarioClash } from "./marioclash.js";
-import { resetBlackjack } from "../../services/blackjack.js";
-import { resetGobelet } from "../../services/gobelet.js";
 import { resetMeow, readState as readMeow, writeState as writeMeow } from "../../services/meow.js";
-import {
-  resetGoblinHunters,
-  readState as readGoblinHunters,
-  writeState as writeGoblinHunters,
-} from "../../services/goblinhunters.js";
 import { resetMarioClash } from "../../services/marioclash.js";
 
 if (!Redis.isFake) {
@@ -67,10 +56,7 @@ const messagesDuSalon = (appels) =>
   appels.filter((a) => ["POST", "PATCH"].includes(a.method) && a.url.includes(`/channels/${SALON}/messages`) && a.body);
 
 const JEUX = [
-  { nom: "Blackjack", post: postBlackjack, reset: resetBlackjack },
-  { nom: "Gobelet", post: postGobelet, reset: resetGobelet },
   { nom: "Meow", post: postMeow, reset: resetMeow },
-  { nom: "Goblin Hunters", post: postGoblinHunters, reset: resetGoblinHunters },
   { nom: "Mario Clash", post: postMarioClash, reset: resetMarioClash },
 ];
 
@@ -105,14 +91,6 @@ for (const jeu of JEUX) {
 // croisent.
 const ANNULATIONS = [
   { nom: "Meow", post: postMeow, reset: resetMeow, cloturer: cloturerMeow, readState: readMeow, writeState: writeMeow },
-  {
-    nom: "Goblin Hunters",
-    post: postGoblinHunters,
-    reset: resetGoblinHunters,
-    cloturer: cloturerGoblinHunters,
-    readState: readGoblinHunters,
-    writeState: writeGoblinHunters,
-  },
 ];
 
 // Inscriptions ouvertes (aucun inscrit), heure de clôture passée

@@ -1,10 +1,10 @@
 // ============================================================
 // horairesCrons.js — Source unique des heures de cron (UTC) des jeux
-// spéciaux, du Pokédex et du Boss, et de leur affichage en heure de Paris
-// (été/hiver). Les crons tournent à heure UTC fixe : un texte joueur ne
-// donne jamais d'heure en dur, il la calcule ici.
+// spéciaux, du Pokédex et du Boss, de leur affichage en heure de Paris
+// (été/hiver) et du jour de jeu (8h à 8h). Les crons tournent à heure UTC
+// fixe : un texte joueur ne donne jamais d'heure en dur, il la calcule ici.
 //
-// Règle : de 7h02 à 7h20 UTC, une minute paire distincte par jeu (après
+// Règle : de 7h02 à 7h12 UTC, une minute paire distincte par jeu (après
 // 7h00 UTC, soit après le décompte de 8h à Paris en hiver). Le test
 // horairesCrons.test.js vérifie que chaque `.github/workflows/<jeu>.yml`
 // porte bien ces horaires : modifier les deux ensemble.
@@ -15,16 +15,12 @@ import { parisParts } from "./meowRules.js";
 // Jeu → workflow et crons quotidiens [heure, minute] UTC, dans l'ordre du
 // fichier (Pont du Troll : matin puis ouverture des ponts).
 export const CRONS = {
-  robinson: { workflow: "robinson.yml", crons: [[7, 2]] },
-  blackjack: { workflow: "blackjack.yml", crons: [[7, 4]] },
-  gobelet: { workflow: "gobelet.yml", crons: [[7, 6]] },
-  meow: { workflow: "meow.yml", crons: [[7, 8]] },
-  goblinhunters: { workflow: "goblinhunters.yml", crons: [[7, 10]] },
-  marioclash: { workflow: "marioclash.yml", crons: [[7, 12]] },
-  pont: { workflow: "pont.yml", crons: [[7, 14], [13, 4]] },
-  coffre: { workflow: "coffre.yml", crons: [[7, 16]] },
-  pokedex: { workflow: "pokedex.yml", crons: [[7, 18]] },
-  boss: { workflow: "boss.yml", crons: [[7, 20]] },
+  marioclash: { workflow: "marioclash.yml", crons: [[7, 2]] },
+  meow: { workflow: "meow.yml", crons: [[7, 4]] },
+  pont: { workflow: "pont.yml", crons: [[7, 6], [13, 4]] },
+  coffre: { workflow: "coffre.yml", crons: [[7, 8]] },
+  pokedex: { workflow: "pokedex.yml", crons: [[7, 10]] },
+  boss: { workflow: "boss.yml", crons: [[7, 12]] },
 };
 
 // Cron n° `i` du jeu : { h, m } UTC
@@ -76,4 +72,13 @@ export function instantCron(jeu, date, i = 0) {
   const [y, mo, d] = date.split("-").map(Number);
   const { h, m } = cronUtc(jeu, i);
   return Date.UTC(y, mo - 1, d, h, m);
+}
+
+// Jour de jeu (« AAAA-MM-JJ ») de l'instant, de 8h à 8h heure de Paris :
+// celui de la veille avant 8h (décompte du Pont du Troll et du Coffre). Pure.
+export function jourDeJeu(now) {
+  const t = new Date(now).getTime();
+  const { date, h } = parisParts(t);
+  if (h >= 8) return date;
+  return parisParts(t - (h + 1) * 3_600_000).date;
 }

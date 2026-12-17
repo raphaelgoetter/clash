@@ -43,13 +43,12 @@ import {
   resetPartie,
 } from "../../services/coffre.js";
 import { encodePlateau } from "../../services/coffreImage.js";
-import { jourDeJeu } from "../../services/creneaux.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
-import { heureCron } from "../../services/horairesCrons.js";
+import { heureCron, jourDeJeu } from "../../services/horairesCrons.js";
 
 const COFFRE_COLOR = 0xc9952b;
 // À incrémenter après remplacement de l'illustration d'annonce (cache Discord)

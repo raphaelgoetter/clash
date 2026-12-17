@@ -9,13 +9,12 @@ import {
   withUsedCategory,
   formatBaremeLines,
   COMBINATIONS,
-  isTooSoonSinceLastClosure,
   listChoices,
   finishHand,
   pickChoice,
   JOKER,
   NO_COMBINATION,
-} from "./gobelet.js";
+} from "./gobeletRules.js";
 
 function rngSequence(values) {
   let i = 0;
@@ -161,12 +160,6 @@ async function main() {
   const ranking = buildRanking({ x: 20, y: 60, z: 0 });
   assert.deepStrictEqual(ranking.map((r) => r.discordId), ["y", "x", "z"]);
 
-  // ── isTooSoonSinceLastClosure — garde-fou anti-double-avancée ──
-  const now = Date.now();
-  assert.strictEqual(isTooSoonSinceLastClosure(null, now), false);
-  assert.strictEqual(isTooSoonSinceLastClosure(new Date(now - 1 * 3_600_000).toISOString(), now), true);
-  assert.strictEqual(isTooSoonSinceLastClosure(new Date(now - 9 * 3_600_000).toISOString(), now), false);
-
   // ── listChoices / finishHand / pickChoice — choix de la combinaison ──
   // 6 6 6 5 5 : Full, Somme ≥ 28, Brelan, Double + Joker (28), triés par points.
   const full = [6, 6, 6, 5, 5];
@@ -189,7 +182,7 @@ async function main() {
   const [auto] = resolveJour({ a: { ...enChoix, username: "A" } }, { a: [] });
   assert.deepStrictEqual([auto.category, auto.points], ["Somme ≥ 28", 50]);
 
-  console.log("✓ gobelet service tests passed");
+  console.log("✓ gobelet rules tests passed");
 }
 
 main().catch((err) => {

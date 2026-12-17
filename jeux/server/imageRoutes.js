@@ -14,13 +14,11 @@ const cachecache = () => import("../services/cachecacheImage.js");
 const intrus = () => import("../services/intrusImage.js");
 const sekoidon = () => import("../services/sekoidonImage.js");
 const pelemele = () => import("../services/pelemeleImage.js");
-const goblinhunters = () => import("../services/goblinhuntersImage.js");
 const marioclash = () => import("../services/marioclashImage.js");
 const meow = () => import("../services/meowImage.js");
 const bac = () => import("../services/bacImage.js");
 const pendu = () => import("../services/penduImage.js");
 const frise = () => import("../services/friseImage.js");
-const robinson = () => import("../services/robinsonImage.js");
 const potato = () => import("../services/potatoImage.js");
 const blackjack = () => import("../services/blackjackImage.js");
 const gobelet = () => import("../services/gobeletImage.js");
@@ -41,7 +39,7 @@ const router = express.Router();
 // - CACHE_JOUR : illustration fixe (fichier Blob), rendu sans état ou image
 //   figée pour la journée (plateau de Mario Clash) ;
 // - no-store : image qui reflète l'état courant (Frame sans gameId,
-//   Pêle-mêle, plateau de Goblin Hunters) ou dépend d'un état Redis absent
+//   Pêle-mêle) ou dépend d'un état Redis absent
 //   de l'URL (ordre des Pokémon de l'Intrus).
 const CACHE_IMMUABLE = "public, max-age=31536000, s-maxage=31536000, immutable";
 const CACHE_JOUR = "public, max-age=86400, s-maxage=86400";
@@ -143,54 +141,13 @@ router.get("/api/sekoidon/image", async (req, res) => {
 // [TEST] Jeu Pêle-mêle : sert l'image du chevalet de tuiles pour
 // la manche EN COURS (pas d'anti-spoiler ici, les lettres sont publiques dès
 // la publication — voir pelemeleImage.js). gameId n'est qu'un
-// cache-buster d'URL, comme `jour` pour Goblin Hunters ci-dessous.
+// cache-buster d'URL.
 router.get("/api/pelemele/image", async (req, res) => {
   const { getPeleMeleRackImage } = await pelemele();
   const image = await getPeleMeleRackImage().catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", "image/png");
   res.setHeader("Cache-Control", "no-store");
-  res.send(image.buffer);
-});
-
-// Jeu Goblin Hunters : sert l'image du plateau (positions publiques). Le
-// paramètre jour n'est PAS une clé de lookup (contrairement à gameId côté
-// Frame/Zoom) : le rendu reflète toujours l'état COURANT de la partie —
-// l'ancien message est supprimé avant chaque repost, donc aucune image
-// passée ne reste jamais référencée ailleurs. jour sert uniquement à
-// invalider le cache Discord (voir goblinhuntersImage.js).
-router.get("/api/goblinhunters/image", async (req, res) => {
-  const { getBoardImage: getGoblinHuntersBoardImage } = await goblinhunters();
-  const { jour } = req.query;
-  if (!jour) return res.status(400).end();
-  const image = await getGoblinHuntersBoardImage().catch(() => null);
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", "image/png");
-  res.setHeader("Cache-Control", "no-store");
-  res.send(image.buffer);
-});
-
-// Jeu Goblin Hunters : illustration statique de fin de partie (servie telle
-// quelle, jamais composée via resvg contrairement au plateau — voir
-// goblinhuntersImage.js). Pas de paramètre : un seul fichier, inchangé
-// pendant toute la manche.
-router.get("/api/goblinhunters/end-image", async (req, res) => {
-  const { getEndImage: getGoblinHuntersEndImage } = await goblinhunters();
-  const image = await getGoblinHuntersEndImage().catch(() => null);
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", CACHE_JOUR);
-  res.send(image.buffer);
-});
-
-// Jeu Goblin Hunters : illustration statique d'inscription (même principe
-// que end-image ci-dessus).
-router.get("/api/goblinhunters/start-image", async (req, res) => {
-  const { getStartImage: getGoblinHuntersStartImage } = await goblinhunters();
-  const image = await getGoblinHuntersStartImage().catch(() => null);
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", CACHE_JOUR);
   res.send(image.buffer);
 });
 
@@ -211,7 +168,7 @@ router.get("/api/marioclash/image", async (req, res) => {
 });
 
 // Jeu Mario Clash : illustration statique (jour de présentation / fin de
-// course), servie telle quelle — même principe que /api/goblinhunters/end-image.
+// course), servie telle quelle.
 router.get("/api/marioclash/illustration", async (req, res) => {
   const { getIllustrationImage: getMarioClashIllustrationImage } = await marioclash();
   const image = await getMarioClashIllustrationImage().catch(() => null);
@@ -290,7 +247,7 @@ router.get("/api/quatre/bandeau", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Blackjack (jeu spécial et duel) : main d'un joueur et du Croupier /
+// Blackjack Duel : main d'un joueur et du Croupier /
 // de Kévina, rendu sans état à partir de l'état encodé dans l'URL (d, voir
 // encodeMain).
 router.get("/api/blackjack/main", async (req, res) => {
@@ -384,19 +341,6 @@ router.get("/api/pendu/final", async (req, res) => {
   const { decodeFinal: decodePenduFinal, getFinalImage: getPenduFinalImage } = await pendu();
   const final = decodePenduFinal(req.query.d);
   const image = final ? await getPenduFinalImage(final).catch(() => null) : null;
-  if (!image) return res.status(404).end();
-  res.setHeader("Content-Type", image.mimeType);
-  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-  res.send(image.buffer);
-});
-
-// Robinson : plateau du jour (stocks, Radeau, constructions, récolte,
-// frise), rendu sans état à partir de l'état encodé dans l'URL (d, voir
-// encodePlateau). L'URL change avec l'état : cache CDN sans risque.
-router.get("/api/robinson/plateau", async (req, res) => {
-  const { decodePlateau: decodeRobinsonPlateau, getPlateauImage: getRobinsonPlateauImage } = await robinson();
-  const plateau = decodeRobinsonPlateau(req.query.d);
-  const image = plateau ? await getRobinsonPlateauImage(plateau).catch(() => null) : null;
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", image.mimeType);
   res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");

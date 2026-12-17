@@ -154,6 +154,6 @@ assert.strictEqual(
 const payload = construirePayload("texte");
 assert.deepStrictEqual(payload.allowed_mentions, { parse: [] });
 assert.strictEqual(payload.content, undefined);
-assert.match(payload.embeds[0].image.url, /blackjack-start\.webp/);
+assert.match(payload.embeds[0].image.url, /recap\/taverne\.webp/);
 
 console.log("recapSemaine.test.js OK");

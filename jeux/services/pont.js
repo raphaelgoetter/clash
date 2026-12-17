@@ -22,8 +22,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { noterJeuSpecial } from "./passeport.js";
-import { jourDeJeu } from "./creneaux.js";
-import { heureRondeCron } from "./horairesCrons.js";
+import { heureRondeCron, jourDeJeu } from "./horairesCrons.js";
 import { parisParts } from "./meowRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -154,7 +153,7 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
 }
 
 // Horaires des phases (heures rondes), en heure de Paris du jour de `now`.
-// Les crons tournent à heure UTC fixe (horairesCrons.js : 7h14 et 13h04
+// Les crons tournent à heure UTC fixe (horairesCrons.js : 7h06 et 13h04
 // UTC) : matin à 8h et ponts à 14h en hiver, 9h et 15h en été. Fin de la
 // traversée à minuit dans les deux cas. Indice : chiffres exacts les 3
 // premières heures des ponts, fourchette les 3 suivantes, tendance ensuite.

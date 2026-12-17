@@ -2,23 +2,14 @@
 // gobeletDuel.js — Jeu du Gobelet, duel autonome (1 ou 2 joueurs, N manches),
 // lancé à la demande via la commande /gobelet (rôle MINI-JEUX requis).
 //
-// Développé EN PARALLÈLE du jeu spécial (jeux/services/gobelet.js), sans
-// aucun couplage d'état : espace de clés Redis dédié `gobeletduel:*`,
-// entièrement séparé de `gobelet:*`. Seules les fonctions PURES de logique
-// de dés (rollDice, rerollKept, computeBestCombination, resolveJour,
-// buildRanking) sont réutilisées par import direct — elles n'ont aucun
-// état, les réutiliser ne crée donc aucun risque d'impact sur le jeu
-// spécial. Même principe exact que blackjackDuel.js vis-à-vis de
-// blackjack.js.
+// Espace de clés Redis `gobeletduel:*`. Règles pures (rollDice, rerollKept,
+// computeBestCombination, resolveJour, buildRanking…) dans gobeletRules.js.
 //
-// Différences structurelles avec le jeu spécial :
-// - Lobby FERMÉ (1 ou 2 joueurs inscrits au lancement via le bouton Jouer,
-//   pas un lobby ouvert à tous) ;
+// - Lobby FERMÉ (1 ou 2 joueurs inscrits au lancement via le bouton Jouer) ;
 // - avancement piloté par les ACTIONS des joueurs (une manche se termine
 //   dès que tous les sièges sont occupés et que chacun a terminé ses 3
-//   tirages), pas par un cron quotidien ;
-// - pas d'historique persistant (aucun équivalent à archiveManche /
-//   writeHistoriqueEntry) ;
+//   tirages) ;
+// - pas d'historique persistant ;
 // - comme les autres duels : une partie par joueur en solo, une seule à
 //   2 joueurs, chacune expirée 2 min après la dernière action (TTL Redis, ni
 //   cron ni nettoyage manuel) ; `npm run gobeletduel:status` liste les
@@ -37,9 +28,8 @@ import {
   resolveJour,
   buildRanking,
   withUsedCategory,
-  withHandLock,
   NO_COMBINATION,
-} from "./gobelet.js";
+} from "./gobeletRules.js";
 
 let _redis = null;
 function getRedis() {
@@ -219,8 +209,7 @@ export async function listHands(gid, manche) {
 }
 
 // ── Dés conservés (un champ Redis par dé, PAS un tableau dans le blob JSON
-// de la main) — même correctif que le jeu spécial (gobelet.js) pour la même
-// race condition : deux clics quasi simultanés sur des dés DIFFÉRENTS
+// de la main) : deux clics quasi simultanés sur des dés DIFFÉRENTS
 // écrasaient le tableau `kept` en repartant d'une lecture antérieure à
 // l'écriture de l'autre clic. Isoler chaque dé dans son propre champ de
 // hash Redis élimine ce conflit.
@@ -247,9 +236,7 @@ export async function readUsedCategories(gid, discordId) {
   return fromJson(await getRedis().hget(usedKey(gid), discordId)) || [];
 }
 
-// Combinaisons déjà réalisées par les ADVERSAIRES du joueur (duel
-// uniquement — pas dans le jeu spécial, où les joueurs sont trop nombreux) :
-// aspect tactique, chacun voit ce que les autres ont déjà "consommé".
+// Combinaisons déjà réalisées par les ADVERSAIRES du joueur : aspect tactique, chacun voit ce que les autres ont déjà "consommé".
 function opponentsDepuis(state, discordId, allUsed, usernames) {
   return state.players
     .filter((id) => id !== discordId)
@@ -393,14 +380,27 @@ export async function startGame(channelId, discordId, { maxPlayers, totalManches
   return { state, replaced };
 }
 
-// Verrou par joueur (voir withHandLock dans gobelet.js) : un clic arrivé
-// pendant le traitement d'un autre renvoie { busy: true } et est ignoré.
+// Verrou par joueur : les actions sur une main lisent la main, attendent
+// plusieurs appels Redis puis la réécrivent. Des clics arrivés ensemble
+// (double clic, démarrage à froid de Vercel) liraient tous le même tirage et
+// relanceraient sans faire avancer le compteur. Un clic arrivé pendant le
+// traitement d'un autre renvoie { busy: true } et est ignoré.
 function handLockKey(discordId) {
   return `gobeletduel:lock:${discordId}`;
 }
 
+async function withHandLock(key, fn) {
+  const acquired = await getRedis().set(key, "1", { nx: true, px: 10_000 });
+  if (!acquired) return { busy: true };
+  try {
+    return await fn();
+  } finally {
+    await getRedis().del(key);
+  }
+}
+
 // ── Bouton [Jouer] — inscription (si nouveau siège libre) + 1ᵉʳ tirage ──
-// Idempotent comme le jeu spécial : un clic sur une main déjà distribuée
+// Idempotent : un clic sur une main déjà distribuée
 // pour la manche en cours la renvoie telle quelle sans rien muter.
 
 // Pure : décide si un joueur peut occuper un siège (déjà inscrit, ou
@@ -508,8 +508,7 @@ async function relanceUnlocked(gid, discordId, mancheBouton) {
     nextKept = [false, false, false, false, false];
   } else {
     updated = { ...hand, dice, tirage };
-    // kept N'EST PAS réinitialisé (même retour utilisateur que le jeu
-    // spécial, 16/09) : les dés déjà cochés "à garder" le restent au tirage
+    // kept N'EST PAS réinitialisé : les dés déjà cochés "à garder" le restent au tirage
     // suivant.
     nextKept = kept;
   }
@@ -521,7 +520,7 @@ async function relanceUnlocked(gid, discordId, mancheBouton) {
 
 // Fige la main immédiatement si les dés courants forment déjà une
 // combinaison (n'importe laquelle sauf "Aucune combinaison"), sans attendre
-// les 2 relances — même règle que le jeu spécial (gobelet.js).
+// les 2 relances.
 export async function valider(gid, discordId, mancheBouton = null) {
   return withHandLock(handLockKey(discordId), () => validerUnlocked(gid, discordId, mancheBouton));
 }
@@ -549,7 +548,7 @@ async function validerUnlocked(gid, discordId, mancheBouton) {
 }
 
 // Combinaison choisie dans le select de fin de main (main en statut
-// "choix", voir finishHand dans gobelet.js). Un choix invalide (ancien
+// "choix", voir finishHand dans gobeletRules.js). Un choix invalide (ancien
 // message, main déjà figée) renvoie simplement l'état réel.
 export async function choisir(gid, discordId, category, mancheBouton = null) {
   return withHandLock(handLockKey(discordId), () => choisirUnlocked(gid, discordId, category, mancheBouton));

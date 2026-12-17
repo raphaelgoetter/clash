@@ -1,8 +1,8 @@
 // ============================================================
-// blackjackImage.js — Image de la main de Blackjack (jeu spécial et duel),
+// blackjackImage.js — Image de la main de Blackjack Duel,
 // format portrait pensé pour le mobile : tapis vert, main du Croupier
 // en haut (absente en 1v1), main du joueur en bas, score en
-// pastille à droite de chaque nom, légende en pied (jour ou manche).
+// pastille à droite de chaque nom, légende en pied (manche).
 // Cartes classiques dessinées en SVG (rang + couleur) ; au-delà de 3
 // cartes, elles se chevauchent pour garder une largeur fixe.
 // Même technique que potatoImage.js : SVG généré à la volée, rastérisé en

@@ -11,11 +11,11 @@ on:
   # se passe rien (l'état est partagé avec le salon de test, voir
   # jeux/docs/jeux-speciaux.md).
   schedule:
-    # 7h16 UTC = 8h16 à Paris en hiver (9h16 en été) : code de la veille
+    # 7h08 UTC = 8h08 à Paris en hiver (9h08 en été) : code de la veille
     # (coffre fermé à minuit) et nouveau coffre.
     # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
     # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "16 7 * * *"
+    - cron: "8 7 * * *"
   workflow_dispatch: {}
 
 jobs:

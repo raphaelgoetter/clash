@@ -6,15 +6,13 @@
 // jeux/scripts/postMarioClash.js (postMarioClash) — les boutons/selects restent
 // gérés par api/discord/interactions.js.
 //
-// ⚠️ Modèle de référence = Boss Raid, pas Robinson : rien n'est appliqué en
-// direct pendant la journée (dé/objet/sort) — tout se résout UNE SEULE FOIS
-// à la clôture, dans computeCloture() (jeux/services/marioclash.js). Seul
+// ⚠️ Rien n'est appliqué en direct pendant la journée (dé/objet/sort) :
+// tout se résout UNE SEULE FOIS à la clôture, dans computeCloture() (jeux/services/marioclash.js). Seul
 // l'achat en boutique est résolu en direct (action individuelle, sans
 // interaction avec les autres joueurs — voir marioclash.js).
 //
-// ⚠️ Participation libre, comme Robinson/Tamagoshi/Boss Raid : pas
-// d'inscription préalable, un joueur rejoint la course au premier clic
-// (ensureJoueur()).
+// ⚠️ Participation libre : pas d'inscription préalable, un joueur rejoint
+// la course au premier clic (ensureJoueur()).
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
@@ -128,8 +126,7 @@ function formatRankingLines(
 
 // ── Résumé narratif du jour (remplace la description statique du message
 // public) — sélection déterministe par jour (jamais Math.random(), pour
-// rester testable/reproductible), même convention que pickFlavor() de
-// bossraid.js/goblinhunters.js.
+// rester testable/reproductible).
 
 function pickFlavor(pool, seed) {
   if (!pool?.length) return "";

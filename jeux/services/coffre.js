@@ -16,8 +16,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { Redis } from "@upstash/redis";
 import { noterJeuSpecial } from "./passeport.js";
-import { jourDeJeu } from "./creneaux.js";
-import { heureCron } from "./horairesCrons.js";
+import { heureCron, jourDeJeu } from "./horairesCrons.js";
 import { parisParts } from "./meowRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -130,7 +129,7 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
 }
 
 // Heure d'ouverture du coffre en texte, heure de Paris du jour de `now` :
-// celle du cron (horairesCrons.js, 7h16 UTC), soit 8h16 en hiver et 9h16 en
+// celle du cron (horairesCrons.js, 7h08 UTC), soit 8h08 en hiver et 9h08 en
 // été. Fermeture à minuit toute l'année. Pure.
 export const heureOuverture = (now = Date.now()) => heureCron("coffre", now);
 

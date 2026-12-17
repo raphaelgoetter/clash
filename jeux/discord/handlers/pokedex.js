@@ -327,8 +327,8 @@ function objectifCollectif(joueurs, config) {
 
 // Pied du message du jour : collectionneurs (« 17/20 » face au prochain
 // palier collectif), légendaires seulement s'il y en a eu, objectif collectif
-// Heure du reset journalier arrondie aux 10 minutes (cron 8h18 → « 8h20 »,
-// 9h20 l'été). Pure.
+// Heure du reset journalier arrondie aux 10 minutes (cron 8h10 → « 8h10 »,
+// 9h10 l'été). Pure.
 export const heureReset = (now = Date.now()) => {
   const { h, min } = heureCronParis("pokedex", now);
   const m = Math.round(min / 10) * 10;

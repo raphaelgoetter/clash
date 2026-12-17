@@ -9,11 +9,11 @@ on:
   # événements horaires (distributions, décompte, sieste) n'ont pas besoin
   # de cron : ils sont rattrapés à chaque action.
   schedule:
-    # 7h08 UTC = 8h08 à Paris en hiver (9h08 en été) : après le bilan de
+    # 7h04 UTC = 8h04 à Paris en hiver (9h04 en été) : après le bilan de
     # 8h (heure de Paris). Clôture des inscriptions calée sur cette heure.
     # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
     # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "8 7 * * *"
+    - cron: "4 7 * * *"
   workflow_dispatch: {}
 
 jobs:

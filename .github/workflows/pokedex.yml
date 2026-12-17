@@ -9,11 +9,11 @@ on:
   # en pause ou terminé, npm run pokedex:pause), il ne se passe rien. Un lancement
   # manuel relance un jeu en pause.
   schedule:
-    # 7h18 UTC = 8h18 à Paris en hiver (9h18 en été) : récap de la veille,
+    # 7h10 UTC = 8h10 à Paris en hiver (9h10 en été) : récap de la veille,
     # top et marché du jour.
     # Horaires : jeux/services/horairesCrons.js (vérifié par son test) et
     # jeux/docs/jeux-speciaux.md, section « Crons GitHub Actions (jeux spéciaux) ».
-    - cron: "18 7 * * *"
+    - cron: "10 7 * * *"
   workflow_dispatch: {}
 
 jobs:

@@ -2,14 +2,11 @@
 // blackjackDuel.js — Handlers Discord pour le Blackjack duel autonome
 // (1 ou 2 joueurs, N manches), lancé à la demande via /blackjack.
 //
-// Développé EN PARALLÈLE du jeu spécial (_handlers/blackjack.js), sans
-// aucun impact dessus : custom_id préfixés `blackjackduel_*` (jamais
-// `blackjack_*`), état Redis dans jeux/services/blackjackDuel.js
-// (`blackjackduel:*`), aucun import du service du jeu spécial.
+// custom_id préfixés `blackjackduel_*`, état Redis dans
+// jeux/services/blackjackDuel.js (`blackjackduel:*`), règles pures dans
+// jeux/services/blackjackRules.js.
 //
-// Contrairement au jeu spécial, le message public est ÉDITÉ EN PLACE à
-// chaque avancée : il n'y a pas de "jour" qui change, seulement des
-// manches qui s'enchaînent en direct. En fin de partie, le récapitulatif
+// Le message public est ÉDITÉ EN PLACE à chaque avancée : des manches qui s'enchaînent en direct. En fin de partie, le récapitulatif
 // est reposté dans un nouveau message et l'original supprimé.
 // ============================================================
 
@@ -334,9 +331,7 @@ async function buildTableEmbed(
   const imageManche = previousResults ? await urlImageManche(state.manche - 1, previousResults, previousDealer, isSolo, state.players) : null;
 
   // Pas de "Manche X/Y" ici : déjà dans le titre de l'embed (buildTableEmbed
-  // est utilisé pour le body) — même principe que buildDealerTargetSection
-  // du jeu spécial (_handlers/blackjack.js), qui n'affiche pas non plus le
-  // "Jour X/Y" en double dans son propre corps de message.
+  // est utilisé pour le body).
   if (!isSolo) {
     // 2 joueurs : pas de Croupier — duel direct, résultat connu dès que
     // tous les joueurs inscrits ont fini leur main.

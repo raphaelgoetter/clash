@@ -431,10 +431,10 @@ test("cadeau de Noël : dates de décembre 2026 seulement, jamais dans une autre
   assert.deepEqual(["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2027-12-25"].map((d) => estJourCadeau(d, config)), [false, true, true, false, false]);
   assert.equal(estJourCadeau(null, config), false);
   assert.equal(estJourCadeau("2026-12-25", { ...config, cadeau_noel: undefined }), false, "sans config : jamais");
-  // Date à Paris de la publication : 8h18 le 25 (7h18 UTC), minuit et demi le 26 (23h30 UTC la veille)
-  assert.equal(dateParis(Date.parse("2026-12-25T07:18:00Z")), "2026-12-25");
+  // Date à Paris de la publication : 8h10 le 25 (7h10 UTC), minuit et demi le 26 (23h30 UTC la veille)
+  assert.equal(dateParis(Date.parse("2026-12-25T07:10:00Z")), "2026-12-25");
   assert.equal(dateParis(Date.parse("2026-12-25T23:30:00Z")), "2026-12-26");
-  assert.equal(dateDuJour({ publishedAt: "2026-12-25T07:18:00.000Z" }), "2026-12-25");
+  assert.equal(dateDuJour({ publishedAt: "2026-12-25T07:10:00.000Z" }), "2026-12-25");
   assert.equal(dateDuJour({}), null);
 });
 
