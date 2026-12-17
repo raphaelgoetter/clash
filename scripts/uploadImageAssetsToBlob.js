@@ -89,6 +89,7 @@ const TARGETS = [
   { dir: "jeux-visuels/sekoidon/images" },
   { file: "pokedex/planche.png" },
   { file: "pokedex/planche-silhouettes.png" },
+  { file: "pokedex/artworks-shiny.bin" },
   { dir: "card-art", root: DATA_DIR, stores: ["trustroyale"] },
 ];
 

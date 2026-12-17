@@ -16,6 +16,12 @@
 //     écrit les deux planches de la collection (planche.png en couleur,
 //     planche-silhouettes.png), puis :
 //     npm run assets:upload-blob -- jeux-visuels/intrus pokedex
+//   npm run pokedex:catalogue -- --shiny
+//     Télécharge les artworks officiels Shiny des n°1 à 150 (Mew n'a
+//     jamais de skin), réduits à 220 px, et les groupe dans un seul fichier
+//     (jeux/data/pokedex/artworks-shiny.bin, format de emballerArtworks()
+//     dans pokedexImage.js) : un seul envoi Blob au lieu de 150 :
+//     npm run assets:upload-blob -- pokedex/artworks-shiny
 //
 // Raretés : stade d'évolution (formes de base = commun, stade 2 = peu
 // commun, stade 3 = rare), corrigé par les listes ci-dessous (Pokémon seuls
@@ -26,14 +32,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
-import { PLANCHE } from "../../services/pokedexRules.js";
+import { PLANCHE, NB_A_COLLECTIONNER } from "../../services/pokedexRules.js";
+import { emballerArtworks } from "../../services/pokedexImage.js";
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const CACHE = path.join(RACINE, "temp", "pokedex");
 const DATA = path.join(RACINE, "jeux", "data", "pokedex");
 const CATALOGUE = path.join(DATA, "pokedex.json");
 const CSV_URL = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/";
-const ARTWORK = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+const ARTWORK = (id, variante = "") => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${variante ? `${variante}/` : ""}${id}.png`;
 // Banque d'artworks partagée avec L'Intrus du Pokédex (même format)
 const ARTWORKS = path.join(RACINE, "jeux", "data", "jeux-visuels", "intrus", "images");
 const TAILLE_ARTWORK = 220;
@@ -80,13 +87,14 @@ async function catalogue() {
   console.log(`${pokemons.length} Pokémon écrits dans ${CATALOGUE} :`, compte);
 }
 
-async function artwork(id) {
-  const dossier = path.join(CACHE, "artwork");
+// `variante` : "" (normal) ou "shiny"
+async function artwork(id, variante = "") {
+  const dossier = path.join(CACHE, variante ? `artwork-${variante}` : "artwork");
   fs.mkdirSync(dossier, { recursive: true });
   const fichier = path.join(dossier, `${id}.png`);
   if (!fs.existsSync(fichier)) {
-    const res = await fetch(ARTWORK(id));
-    if (!res.ok) throw new Error(`artwork ${id} : HTTP ${res.status}`);
+    const res = await fetch(ARTWORK(id, variante));
+    if (!res.ok) throw new Error(`artwork ${variante} ${id} : HTTP ${res.status}`);
     fs.writeFileSync(fichier, Buffer.from(await res.arrayBuffer()));
   }
   return `data:image/png;base64,${fs.readFileSync(fichier).toString("base64")}`;
@@ -127,5 +135,19 @@ async function images() {
   console.log(`${ajoutes} artworks ajoutés dans ${ARTWORKS}, planches dans ${DATA}. Ensuite : npm run assets:upload-blob -- jeux-visuels/intrus pokedex`);
 }
 
+// Artworks Shiny (n°1 à 150) groupés en un seul fichier
+async function shiny() {
+  const t = TAILLE_ARTWORK;
+  const pngs = new Map();
+  for (let id = 1; id <= NB_A_COLLECTIONNER; id++) {
+    const src = await artwork(id, "shiny");
+    pngs.set(id, png(`<svg xmlns="http://www.w3.org/2000/svg" width="${t}" height="${t}"><image width="${t}" height="${t}" href="${src}"/></svg>`));
+  }
+  const fichier = path.join(DATA, "artworks-shiny.bin");
+  fs.writeFileSync(fichier, emballerArtworks(pngs));
+  console.log(`${pngs.size} artworks Shiny dans ${fichier} (${(fs.statSync(fichier).size / 1024 / 1024).toFixed(1)} Mo). Ensuite : npm run assets:upload-blob -- pokedex/artworks-shiny`);
+}
+
 if (args.includes("--images")) await images();
+else if (args.includes("--shiny")) await shiny();
 else await catalogue();

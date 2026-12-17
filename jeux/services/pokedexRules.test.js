@@ -65,7 +65,7 @@ import {
   encoderSkins,
   decoderSkins,
 } from "./pokedexRules.js";
-import { MAX_CARTES, decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg, buildCartesSvg, buildCollectionSvg } from "./pokedexImage.js";
+import { MAX_CARTES, decodeCartes, encodeCartes, decodeCollection, encodeCollection, encodeVitrine, decodeVitrine, buildVitrineSvg, buildCartesSvg, buildCollectionSvg, emballerArtworks, deballerArtworks } from "./pokedexImage.js";
 
 const { config, pokemons } = JSON.parse(fs.readFileSync(new URL("../data/pokedex/pokedex.json", import.meta.url), "utf8"));
 const index = indexer(pokemons);
@@ -514,6 +514,18 @@ test("skins : moments forts, badge Premier skin, vitrine et encodage", () => {
   const carte = buildCartesSvg([{ id: 25, etat: "double", skin: "dore", nom: "Pikachu", rarete: "commun", dataUrl: "" }]);
   assert.ok(carte.includes("url(#skin-or)") && !carte.includes('opacity="0.4"'));
   assert.ok(!buildCartesSvg([{ id: 25, etat: "double", nom: "Pikachu", rarete: "commun", dataUrl: "" }]).includes("skin-"), "sans skin : aucun dégradé");
+  assert.ok(carte.includes("url(#skin-or-halo)") && carte.includes("skin-or-halo"), "Doré : halo derrière l'artwork");
+});
+
+test("artworks Shiny : fichier groupé, emballé puis déballé à l'identique", () => {
+  const pngs = new Map([
+    [1, Buffer.from([1, 2, 3])],
+    [25, Buffer.from("pikachu")],
+    [150, Buffer.alloc(0)],
+  ]);
+  const lot = deballerArtworks(emballerArtworks(pngs));
+  assert.deepEqual([...lot.keys()], [1, 25, 150]);
+  for (const [id, png] of pngs) assert.ok(lot.get(id).equals(png), `n°${id}`);
 });
 
 test("Échanges : à partir du jour 15", () => {

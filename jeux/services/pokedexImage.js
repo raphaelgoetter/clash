@@ -2,8 +2,9 @@
 // pokedexImage.js — Images du Pokédex, style sombre :
 // - cartes : 1 à MAX_CARTES Pokémon (capture, Transformer, échange,
 //   marché du jour), fond papier quasi blanc, liseré de la couleur de leur rareté, « Nouveau ! » ou grisé
-//   pour un double, skin Shiny (reflet arc-en-ciel) ou Doré (carte or)
-//   dessiné en SVG sans aucune image en plus (600 px de large) ;
+//   pour un double ; skin Shiny : artwork officiel Shiny et reflet
+//   arc-en-ciel ; skin Doré : carte or dessinée en SVG (rayons, halo,
+//   étincelles, double bordure) (600 px de large) ;
 // - Poké Balls : les 3 balles numérotées de la Chance (dessin SVG, aucune
 //   image lue) ;
 // - vitrine (/pokemon) : les 5 Pokémon les plus rares du joueur en cartes,
@@ -17,7 +18,8 @@
 //   deux images à décoder au lieu de 150.
 // Rendu sans état depuis le paramètre `d` de l'URL. Images lues dans
 // Vercel Blob : artworks de `jeux-visuels/intrus/images/` (partagés avec
-// L'Intrus du Pokédex), planches `pokedex/…`. SVG rastérisé par @resvg/resvg-js (police
+// L'Intrus du Pokédex), artworks Shiny groupés dans un seul fichier
+// (`pokedex/artworks-shiny.bin`, un seul envoi Blob), planches `pokedex/…`. SVG rastérisé par @resvg/resvg-js (police
 // embarquée). Lisibilité mobile : aucun texte de moins de 24 px, sauf la
 // pastille « Nouveau » des cartes (22 px).
 // ============================================================
@@ -50,6 +52,57 @@ function texte(x, y, contenu, { taille = 24, couleur = BLANC, ancre = "middle" }
 const dataUrl = (buffer) => `data:image/png;base64,${Buffer.from(buffer).toString("base64")}`;
 // Artworks (220 px) : banque partagée avec L'Intrus du Pokédex
 const lireGrand = async (id) => dataUrl(await readBlobAsset(`jeux-visuels/intrus/images/${id}.png`));
+
+// Fichier groupé d'artworks (Shiny) : UInt32BE (taille de l'index), index
+// JSON { n°: [début, taille] } (positions après l'index), puis les PNG bout
+// à bout. Écrit par jeux/outils/pokedex/genererCatalogue.mjs --shiny.
+export function emballerArtworks(pngs) {
+  const index = {};
+  let debut = 0;
+  for (const [id, png] of pngs) {
+    index[id] = [debut, png.length];
+    debut += png.length;
+  }
+  const json = Buffer.from(JSON.stringify(index), "utf8");
+  const entete = Buffer.alloc(4);
+  entete.writeUInt32BE(json.length);
+  return Buffer.concat([entete, json, ...pngs.values()]);
+}
+
+// Map n° → PNG (vues sur le tampon, sans copie)
+export function deballerArtworks(buffer) {
+  const taille = buffer.readUInt32BE(0);
+  const index = JSON.parse(buffer.subarray(4, 4 + taille).toString("utf8"));
+  const base = 4 + taille;
+  return new Map(Object.entries(index).map(([id, [debut, long]]) => [Number(id), buffer.subarray(base + debut, base + debut + long)]));
+}
+
+// Lu une fois par instance ; en cas d'échec, artwork normal pendant 10 min
+// (la carte garde son reflet arc-en-ciel) avant de réessayer
+const LOT_SHINY = "pokedex/artworks-shiny.bin";
+let lotShiny = null;
+let echecShiny = 0;
+function lireLotShiny() {
+  if (!lotShiny && Date.now() - echecShiny > 10 * 60_000) {
+    lotShiny = readBlobAsset(LOT_SHINY).then(deballerArtworks);
+    lotShiny.catch(() => {
+      lotShiny = null;
+      echecShiny = Date.now();
+    });
+  }
+  return lotShiny ?? Promise.reject(new Error("artworks Shiny indisponibles"));
+}
+
+// Artwork d'une carte : version officielle Shiny pour ce skin
+async function lireArtwork(id, skin) {
+  if (skin === "shiny") {
+    const png = await lireLotShiny()
+      .then((lot) => lot.get(id))
+      .catch(() => null);
+    if (png) return dataUrl(png);
+  }
+  return lireGrand(id);
+}
 
 // ── Encodage (URL sans état) ──────────────────────────────────────
 
@@ -154,8 +207,9 @@ const arret = (couleurs, opacite = 1) =>
 const DEFS_SKINS = `<defs>
 <linearGradient id="skin-arc" x1="0" y1="0" x2="1" y2="1">${arret(ARC)}</linearGradient>
 <linearGradient id="skin-arc-fond" x1="0" y1="0" x2="1" y2="1">${arret(ARC, 0.38)}</linearGradient>
-<linearGradient id="skin-or" x1="0" y1="0" x2="1" y2="1">${arret(["#8a6212", "#f7d774", "#fff3c4", "#d9a520", "#7a5309"])}</linearGradient>
-<linearGradient id="skin-or-bord" x1="0" y1="0" x2="1" y2="1">${arret(["#fff3c4", "#b8860b", "#fde68a"])}</linearGradient>
+<linearGradient id="skin-or" x1="0" y1="0" x2="1" y2="1">${arret(["#7a5309", "#e9b83a", "#fff3c4", "#d9a520", "#8a6212", "#f7d774", "#fffbe8", "#b8860b"])}</linearGradient>
+<linearGradient id="skin-or-bord" x1="0" y1="0" x2="1" y2="1">${arret(["#fffbe8", "#b8860b", "#fde68a", "#7a5309", "#fff3c4"])}</linearGradient>
+<radialGradient id="skin-or-halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="0.45" stop-color="#fff3c4" stop-opacity="0.45"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
 </defs>`;
 // Remplissage du skin dans un petit élément (contour, éclat) : `url(#…)`
 const COULEUR_SKIN = { shiny: "url(#skin-arc)", dore: "#fbbf24" };
@@ -166,8 +220,25 @@ function eclat(cx, cy, r, fill) {
   return `<path d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z" fill="${fill}" stroke="#111111" stroke-width="2"/>`;
 }
 
-// Fond, reflets et contour d'une carte à skin (rx 16) : { fond, reflets,
-// bord, epaisseur, nom }
+// Étincelle blanche à 4 branches, sans contour (Doré)
+function etincelle(cx, cy, r) {
+  const k = r * 0.16;
+  return `<path d="M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z" fill="${BLANC}"/>`;
+}
+
+// Rayons de soleil depuis (cx, cy) : `nb` triangles blancs translucides
+function rayons(cx, cy, nb = 12, r = 220) {
+  let s = "";
+  for (let i = 0; i < nb; i++) {
+    const a = (i * 2 * Math.PI) / nb;
+    const b = a + Math.PI / nb;
+    s += `${cx},${cy} ${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)} ${(cx + r * Math.cos(b)).toFixed(1)},${(cy + r * Math.sin(b)).toFixed(1)} `;
+  }
+  return s;
+}
+
+// Fond, reflets, décor par-dessus l'artwork et contour d'une carte à skin
+// (rx 16) : { fond, reflets, dessus, bord, epaisseur, nom }
 function styleSkin(skin, x, y) {
   if (skin === "shiny") {
     return {
@@ -176,16 +247,31 @@ function styleSkin(skin, x, y) {
         `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" fill="url(#skin-arc-fond)"/>` +
         `<polygon points="${x - 40},${y + 60} ${x + 60},${y - 40} ${x + 100},${y - 40} ${x - 40},${y + 100}" fill="${BLANC}" fill-opacity="0.22"/>` +
         `<polygon points="${x + 40},${y + CARTE_H + 20} ${x + CARTE_W + 20},${y + 60} ${x + CARTE_W + 20},${y + 85} ${x + 65},${y + CARTE_H + 20}" fill="${BLANC}" fill-opacity="0.16"/>`,
+      dessus: "",
       bord: "url(#skin-arc)",
       epaisseur: 6,
       nom: CARTE_NOM,
     };
   }
+  // Doré : rayons et halo derrière l'artwork, étincelles par-dessus,
+  // double bordure (or épais, filet clair à l'intérieur)
+  const cx = x + CARTE_W / 2;
+  const cy = y + 12 + ART / 2;
   return {
     fond: "url(#skin-or)",
-    reflets: `<polygon points="${x - 40},${y + 90} ${x + 90},${y - 40} ${x + 120},${y - 40} ${x - 40},${y + 120}" fill="${BLANC}" fill-opacity="0.3"/>`,
+    reflets:
+      `<polygon points="${rayons(cx, cy)}" fill="${BLANC}" fill-opacity="0.2"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${ART / 2 + 8}" fill="url(#skin-or-halo)"/>` +
+      `<polygon points="${x - 40},${y + 90} ${x + 90},${y - 40} ${x + 120},${y - 40} ${x - 40},${y + 120}" fill="${BLANC}" fill-opacity="0.3"/>` +
+      `<polygon points="${x + 60},${y + CARTE_H + 20} ${x + CARTE_W + 20},${y + 100} ${x + CARTE_W + 20},${y + 112} ${x + 72},${y + CARTE_H + 20}" fill="${BLANC}" fill-opacity="0.35"/>`,
+    dessus:
+      etincelle(x + CARTE_W - 22, y + 24, 12) +
+      etincelle(x + CARTE_W - 40, y + 46, 6) +
+      etincelle(x + 20, y + CARTE_H - 62, 9) +
+      etincelle(x + CARTE_W - 18, y + CARTE_H - 70, 6) +
+      `<rect x="${x + 9}" y="${y + 9}" width="${CARTE_W - 18}" height="${CARTE_H - 18}" rx="9" fill="none" stroke="#fffbe8" stroke-opacity="0.85" stroke-width="1.5"/>`,
     bord: "url(#skin-or-bord)",
-    epaisseur: 6,
+    epaisseur: 7,
     nom: "#2a1a00",
   };
 }
@@ -213,7 +299,7 @@ function dessinerCartes(cartes, y0, pas = CARTE_H + GAP) {
       s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="${CARTE_FOND}" stroke="${double ? BORD : couleur}" stroke-width="${double ? 2 : 4}"/>`;
     }
     s += `<image x="${x + (CARTE_W - ART) / 2}" y="${y + 12}" width="${ART}" height="${ART}" href="${c.dataUrl}"${double ? ` opacity="0.4"` : ""}/>`;
-    if (skin) s += `<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="none" stroke="${skin.bord}" stroke-width="${skin.epaisseur}"/>`;
+    if (skin) s += `${skin.dessus}<rect x="${x}" y="${y}" width="${CARTE_W}" height="${CARTE_H}" rx="16" fill="none" stroke="${skin.bord}" stroke-width="${skin.epaisseur}"/>`;
     s += texteNom(x + CARTE_W / 2, y + CARTE_H - 26, c.nom, skin ? skin.nom : double ? CARTE_NOM_DOUBLE : CARTE_NOM);
     if (c.etat === "nouveau") {
       // Seule exception aux 24 px : pastille courte, mot connu
@@ -468,20 +554,20 @@ async function rendre(svg, L = W) {
 // `index` : catalogue indexé (pokedexRules.indexer)
 export async function getCartesImage(cartes, index) {
   const pleines = await Promise.all(
-    cartes.map(async (c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: await lireGrand(c.id) })),
+    cartes.map(async (c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: await lireArtwork(c.id, c.skin) })),
   );
   return rendre(buildCartesSvg(pleines));
 }
 
 export async function getVitrineImage({ cartes: choix, badges, favori }, index) {
   const cartes = await Promise.all(
-    choix.map(async ({ id, skin }) => ({ id, etat: "neutre", skin, nom: index.nom(id), rarete: index.rarete(id), dataUrl: await lireGrand(id) })),
+    choix.map(async ({ id, skin }) => ({ id, etat: "neutre", skin, nom: index.nom(id), rarete: index.rarete(id), dataUrl: await lireArtwork(id, skin) })),
   );
   return rendre(buildVitrineSvg({ cartes, badges, favori }));
 }
 
 export async function getGalerieImage(cartes, index) {
-  const pleines = await Promise.all(cartes.map(async (c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: await lireGrand(c.id) })));
+  const pleines = await Promise.all(cartes.map(async (c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: await lireArtwork(c.id, c.skin) })));
   return rendre(buildGalerieSvg(pleines));
 }
 
