@@ -9,6 +9,7 @@ import {
   actionFavori,
   actionTransformer,
   actionCadeau,
+  actionCadeauSkin,
   loadPokedex,
   readJoueur,
   readState,
@@ -49,6 +50,7 @@ import {
   cartesCapture,
   handleCapturer,
   handleCadeau,
+  handleCadeauSkin,
   ligneSerie,
   ligneRecompenseSerie,
   ligneChance,
@@ -328,6 +330,33 @@ if (Redis.isFake) {
     const c = await actionChance("test", "u2", "Ondine", 1, () => 0);
     assert.ok(c.gagne);
     assert.deepEqual(c.skins, [{ id: c.id, skin: "dore" }]);
+    await resetPokedex("test");
+  });
+
+  test("cadeau de skin : mis de côté au skin gagné, bouton et ligne au panneau, ouvert comme une capture (faux Redis)", async () => {
+    await resetPokedex("test");
+    await writeState("test", { jour: 3, channelId: "c", messageId: "m", publishedAt: "2026-12-10T07:18:00.000Z", marche: [1, 2, 3, 4, 150], termine: null });
+    // rng 0 : un commun Doré à la première carte → cadeau de 15 Pokémon
+    const r = await actionCapturer("test", "u1", "Sacha", 3, () => 0);
+    assert.deepEqual(r.skins, [{ id: r.prises[0].id, skin: "dore" }]);
+    assert.deepEqual((await readJoueur("test", "u1")).ks, [{ id: r.prises[0].id, skin: "dore" }]);
+    await avecDiscord(async (appels) => {
+      await handleJouer("https://w", "test", "u1");
+      const panneau = JSON.stringify(appels.at(-1).body);
+      assert.ok(panneau.includes("pokedex_skin:t"), "bouton du cadeau");
+      assert.ok(panneau.includes("Cadeau Doré : 15 Pokémon t'attendent !"));
+      const avant = (await readJoueur("test", "u1")).c.reduce((a, b) => a + b, 0);
+      await handleCadeauSkin("https://w", "test", "u1", "Sacha");
+      const vue = JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body);
+      assert.ok(vue.includes("👑 **Cadeau Doré : 15 Pokémon !"));
+      assert.ok(vue.includes("/api/pokedex/cartes"));
+      assert.ok(!vue.includes("pokedex_skin:t"), "bouton retiré une fois ouvert");
+      const apres = await readJoueur("test", "u1");
+      assert.equal(apres.c.reduce((a, b) => a + b, 0), avant + 15);
+      assert.equal(apres.ks, undefined);
+      // Plus rien à ouvrir
+      assert.equal((await actionCadeauSkin("test", "u1", "Sacha", 3)).statut, "aucun");
+    });
     await resetPokedex("test");
   });
 

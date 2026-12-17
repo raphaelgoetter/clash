@@ -65,7 +65,8 @@ export const nouveauJoueur = (pseudo = "") => ({ c: Array(NB_POKEMON).fill(0), j
 // échanges subis pas encore vus ([{ n: pseudo, d: n° cédé, r: n° reçu }]),
 // `sr` série en cours (jours de capture d'affilée), `sm` meilleure série,
 // `f` n° du Pokémon favori, `cn` date d'ouverture du cadeau de Noël, `tb`
-// jour du dernier bonus du tirage au sort reçu
+// jour du dernier bonus du tirage au sort reçu, `ks` cadeaux de skin pas
+// encore ouverts ([{ id, skin }])
 export const exemplaires = (joueur, id) => joueur.c[id - 1] || 0;
 export const possede = (joueur, id) => exemplaires(joueur, id) > 0;
 
@@ -355,6 +356,37 @@ export function recompenseTirage(joueur, jour, index, config, rng = Math.random)
   const id = tirerPokemon(index, tirerRarete(poidsDuJour(jour, config), rng), rng);
   joueur.tb = jour;
   return { id, nouveau: ajouter(joueur, id) };
+}
+
+// ── Cadeau de skin ────────────────────────────────────────────────
+
+// `cadeau_skin` : { shiny: 5, dore: 15 } ; chaque skin gagné (capture,
+// palier de série, Chance, tirage au sort) met de côté un cadeau de N
+// Pokémon, ouvert par le joueur (bouton du panneau). Mute `joueur`.
+export function noterCadeauxSkin(joueur, skins, config) {
+  const cadeaux = skins.filter((g) => config.cadeau_skin?.[g.skin] > 0).map(({ id, skin }) => ({ id, skin }));
+  if (cadeaux.length) joueur.ks = [...(joueur.ks ?? []), ...cadeaux];
+  return cadeaux;
+}
+
+// Prochain cadeau de skin à ouvrir ({ id, skin }), ou null
+export const cadeauSkinEnAttente = (joueur) => joueur?.ks?.[0] ?? null;
+
+// Ouvre le premier cadeau de skin (mute `joueur`) : `cadeau_skin[skin]`
+// Pokémon parmi les 150, aux poids du jour comme une capture (doubles
+// possibles), sans tirage de skin.
+// { statut: "ok" | "aucun", id (n° du Pokémon à skin), skin, prises: [{ id, nouveau }] }
+export function ouvrirCadeauSkin(joueur, jour, index, config, rng = Math.random) {
+  const cadeau = cadeauSkinEnAttente(joueur);
+  if (!cadeau) return { statut: "aucun" };
+  joueur.ks = joueur.ks.slice(1);
+  if (!joueur.ks.length) delete joueur.ks;
+  const poids = poidsDuJour(jour, config);
+  const prises = Array.from({ length: config.cadeau_skin?.[cadeau.skin] ?? 0 }, () => {
+    const id = tirerPokemon(index, tirerRarete(poids, rng), rng);
+    return { id, nouveau: ajouter(joueur, id) };
+  });
+  return { statut: "ok", id: cadeau.id, skin: cadeau.skin, prises };
 }
 
 // ── Doubles, Transformer, marché ──────────────────────────────────

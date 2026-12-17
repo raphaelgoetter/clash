@@ -61,6 +61,9 @@ import {
   tirerElu,
   tirageDisponible,
   recompenseTirage,
+  noterCadeauxSkin,
+  cadeauSkinEnAttente,
+  ouvrirCadeauSkin,
   listeSkins,
   encoderSkins,
   decoderSkins,
@@ -627,6 +630,31 @@ test("tirage au sort : élu au hasard parmi les joueurs de la veille, bonus le j
   for (let jour = 1; jour <= 10; jour++) capturer(serie, jour, index, config, graine(jour));
   recompenseTirage(serie, 10, index, config, graine(99));
   assert.notEqual(recompenseSerie(serie, 10, index, config, graine(10)), null, "palier toujours servi");
+});
+
+test("cadeau de skin : un cadeau par skin gagné, N Pokémon aux poids du jour, doubles possibles, sans skin", () => {
+  assert.deepEqual(config.cadeau_skin, { shiny: 5, dore: 15 });
+  const j = nouveauJoueur();
+  assert.equal(cadeauSkinEnAttente(j), null);
+  assert.deepEqual(ouvrirCadeauSkin(j, 3, index, config, () => 0), { statut: "aucun" });
+  assert.deepEqual(noterCadeauxSkin(j, [], config), []);
+  assert.equal(j.ks, undefined, "rien à noter : pas de champ");
+  noterCadeauxSkin(j, [{ id: 25, skin: "shiny" }, { id: 4, skin: "dore" }], config);
+  assert.deepEqual(cadeauSkinEnAttente(j), { id: 25, skin: "shiny" }, "dans l'ordre d'obtention");
+  // rng 0 : toujours le même commun, donc un nouveau puis des doubles
+  const shiny = ouvrirCadeauSkin(j, 3, index, config, () => 0);
+  assert.equal(shiny.statut, "ok");
+  assert.deepEqual([shiny.id, shiny.skin, shiny.prises.length], [25, "shiny", 5]);
+  assert.deepEqual(shiny.prises.map((p) => p.nouveau), [true, false, false, false, false]);
+  assert.equal(j.c[shiny.prises[0].id - 1], 5);
+  assert.equal(j.s, undefined, "aucun tirage de skin");
+  const dore = ouvrirCadeauSkin(j, 3, index, config, graine(7));
+  assert.deepEqual([dore.skin, dore.prises.length], ["dore", 15]);
+  assert.equal(j.ks, undefined, "plus rien en attente");
+  // Sans config : aucun cadeau
+  const sans = nouveauJoueur();
+  noterCadeauxSkin(sans, [{ id: 25, skin: "shiny" }], { ...config, cadeau_skin: undefined });
+  assert.equal(cadeauSkinEnAttente(sans), null);
 });
 
 test("palier de série : un Pokémon manquant tous les 10 jours de capture d'affilée", () => {

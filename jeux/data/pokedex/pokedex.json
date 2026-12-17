@@ -57,6 +57,10 @@
     "skins": {
       "shiny": 0.3,
       "dore": 0.05
+    },
+    "cadeau_skin": {
+      "shiny": 5,
+      "dore": 15
     }
   },
   "pokemons": [

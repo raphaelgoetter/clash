@@ -37,6 +37,7 @@ import {
   lireGalerie,
   lireJoueursDuJour,
   actionTirage,
+  actionCadeauSkin,
 } from "../../services/pokedex.js";
 import {
   RARETES,
@@ -91,6 +92,7 @@ import {
   trierGalerie,
   tirerElu,
   tirageDisponible,
+  cadeauSkinEnAttente,
   GALERIE_PAR_IMAGE,
   GALERIE_IMAGES_MAX,
 } from "../../services/pokedexRules.js";
@@ -603,6 +605,11 @@ function boutonsPanneau(espace, state, joueur, b, config, index) {
       : { type: 2, style: 2, label: "Marché", emoji: { name: "🛒" }, custom_id: cust("marche", espace), disabled: joueur.m === state.jour || !echangeables(joueur, index, state.marche ?? []).length },
     { type: 2, style: 2, label: "Collection", emoji: { name: "🖼️" }, custom_id: cust("collection", espace) },
   ];
+  // Cadeau de skin : en tête de la seconde ligne tant qu'il en reste un à ouvrir
+  const enAttente = cadeauSkinEnAttente(joueur);
+  const cadeauSkin = enAttente
+    ? [{ type: 2, style: 3, label: `Cadeau ${INFO_SKIN[enAttente.skin].nom}`, emoji: { name: INFO_SKIN[enAttente.skin].emoji }, custom_id: cust("skin", espace) }]
+    : [];
   const transformations = TRANSFORMABLES.map((r) => ({
     type: 2,
     style: 2,
@@ -613,7 +620,7 @@ function boutonsPanneau(espace, state, joueur, b, config, index) {
   }));
   return [
     { type: 1, components: actions },
-    { type: 1, components: transformations },
+    { type: 1, components: [...cadeauSkin, ...transformations] },
   ];
 }
 
@@ -636,6 +643,7 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
   const manque = ligneManquants(j, index);
   if (manque) texte.push(`⏳ Il ne te manque plus que : ${manque}.`);
   if (cadeauDisponible(j, dateDuJour(state), config)) texte.push(`🎁 Cadeau de Noël : ${config.cadeau_noel.manquants} Pokémon qui te manquent t'attendent !`);
+  for (const k of j.ks ?? []) texte.push(`${INFO_SKIN[k.skin].emoji} Cadeau ${INFO_SKIN[k.skin].nom} : ${config.cadeau_skin?.[k.skin] ?? 0} Pokémon t'attendent !`);
   // Événements du jour : Chance, Rare garanti et Skins seulement tant qu'ils servent
   for (const e of evenementsDuJour(state.jour, config)) {
     if ((e.est === estJourChance || e.est === estJourChanceGarantie) && !chanceDisponible(j, state.jour)) continue;
@@ -830,6 +838,31 @@ export async function handleCadeau(webhookUrl, espace, discordId, username) {
     else await majCompteur(espace, state, { limiter: false });
   } catch (err) {
     console.error("[Pokédex] Échec Cadeau:", err.message);
+  }
+}
+
+// Cadeau de skin : affiché comme une capture (nouveaux, doubles, image)
+export async function handleCadeauSkin(webhookUrl, espace, discordId, username) {
+  try {
+    const state = await etatJouable(webhookUrl, espace);
+    if (!state) return;
+    const { config, index } = await loadPokedex();
+    const r = await actionCadeauSkin(espace, discordId, username, state.jour);
+    if (r.statut === "occupe") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { lignes: [ligneOccupe] }));
+    if (r.statut !== "ok") return patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes: ["Aucun cadeau à ouvrir."] }));
+    const { avant, apres } = lignesApres(r, config);
+    const nouveaux = r.prises.filter((p) => p.nouveau).map((p) => index.nom(p.id));
+    const doublons = r.prises.filter((p) => !p.nouveau).map((p) => index.nom(p.id));
+    const info = INFO_SKIN[r.skin];
+    const lignes = [...avant, `${info.emoji} **Cadeau ${info.nom} : ${r.prises.length} Pokémon ! ${r.apres.total}/${NB_A_COLLECTIONNER} (+${r.apres.total - r.avant.total})**`];
+    if (nouveaux.length) lignes.push(`✨ Nouveau${nouveaux.length > 1 ? "x" : ""} : ${nouveaux.join(", ")}`);
+    if (doublons.length) lignes.push(`Double${doublons.length > 1 ? "s" : ""} : ${doublons.join(", ")}`);
+    lignes.push(...apres);
+    await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, { joueur: r.joueur, lignes, cartes: cartesCapture(r.prises, index) }));
+    if (r.victoire) await annoncerVictoire(espace, discordId, r.joueur);
+    else await majCompteur(espace, state, { limiter: false });
+  } catch (err) {
+    console.error("[Pokédex] Échec Cadeau de skin:", err.message);
   }
 }
 
@@ -1187,11 +1220,14 @@ async function choisirFavori(espace, discordId, username, saisie) {
 
 // ── Règles ────────────────────────────────────────────────────────
 
-// « 🎨 Skins : … 🌈 Shiny (0,3 %) ou 👑 Doré (0,05 %). » ; rien sans taux
+// « 🎨 Skins : … 🌈 Shiny (0,3 %) ou 👑 Doré (0,05 %), avec en cadeau 5 ou
+// 15 Pokémon. » ; rien sans taux
 function lignesReglesSkins(config) {
-  const taux = SKINS.filter((k) => config.skins?.[k]).map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} (${String(config.skins[k]).replace(".", ",")} %)`);
-  if (!taux.length) return [];
-  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}. Le premier à obtenir un skin entre dans la galerie (\`/pokemon skins\`).`];
+  const skins = SKINS.filter((k) => config.skins?.[k]);
+  if (!skins.length) return [];
+  const taux = skins.map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} (${String(config.skins[k]).replace(".", ",")} %)`);
+  const cadeaux = skins.every((k) => config.cadeau_skin?.[k] > 0) ? `, avec en cadeau ${skins.map((k) => config.cadeau_skin[k]).join(" ou ")} Pokémon` : "";
+  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}${cadeaux}. Le premier à obtenir un skin entre dans la galerie (\`/pokemon skins\`).`];
 }
 
 // Règles courtes : bonus collectif, paliers de série et événements du jour
