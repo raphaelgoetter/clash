@@ -106,7 +106,7 @@ const pseudoDe = (body) => body.member?.nick || body.member?.user?.global_name |
 
 export async function routeJeuxSpeciaux(body, res) {
   // ── Pokédex : /pokemon, vitrine publique du joueur (ou classement du dernier
-  // jour complet avec classement:True). Espace de test si la commande
+  // jour complet avec classement:True, galerie des skins avec skins:True). Espace de test si la commande
   // est lancée dans le salon de test ──
   if (body.type === 2 && body.data?.name === "pokemon") {
     res.status(200).json({ type: 5 });
@@ -114,7 +114,8 @@ export async function routeJeuxSpeciaux(body, res) {
     const webhookUrl = buildDiscordWebhookUrl(body);
     const favori = body.data.options?.find((o) => o.name === "favori")?.value ?? null;
     const classement = body.data.options?.find((o) => o.name === "classement")?.value === true;
-    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori, classement));
+    const skins = body.data.options?.find((o) => o.name === "skins")?.value === true;
+    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori, classement, skins));
     return;
   }
 

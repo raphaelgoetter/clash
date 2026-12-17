@@ -108,6 +108,28 @@ export function tirerSkins(joueur, ids, config, rng = Math.random) {
   return gagnes;
 }
 
+// ── Galerie des skins ─────────────────────────────────────────────
+
+// Galerie permanente du serveur : le premier dresseur à obtenir un skin
+// (un Pokémon dans une finition) y garde son nom pour toujours, d'une
+// manche à l'autre. Champ du hash : « dore:149 ».
+export const champGalerie = (skin, id) => `${skin}:${id}`;
+export function lireChampGalerie(champ) {
+  const [skin, n] = String(champ).split(":");
+  const id = Number(n);
+  return INFO_SKIN[skin] && Number.isInteger(id) && id >= 1 && id <= NB_A_COLLECTIONNER ? { skin, id } : null;
+}
+
+// Skin le plus rare d'abord (Doré, puis Shiny), puis carte la plus rare,
+// puis n°
+export const trierGalerie = (entrees, index) =>
+  [...entrees].sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin) || RARETES.indexOf(index.rarete(b.id)) - RARETES.indexOf(index.rarete(a.id)) || a.id - b.id);
+
+// Cartes par image (3 lignes de 3) et images par message (limite d'embeds
+// de Discord)
+export const GALERIE_PAR_IMAGE = 9;
+export const GALERIE_IMAGES_MAX = 10;
+
 // ── Captures et série ─────────────────────────────────────────────
 
 // Bonus de série du jour : celui gagné à la dernière capture, moins 1 par

@@ -41,6 +41,9 @@ import {
   doubles,
   ouvrirCadeau,
   cadeauDisponible,
+  champGalerie,
+  lireChampGalerie,
+  INFO_SKIN,
   ID_SPECIAL,
   TRANSFORMABLES,
   RARETES,
@@ -104,6 +107,8 @@ const cle = {
   // Dernier nombre de joueurs affiché dans le pied du message public
   compteurAffiche: (e, jour) => `${prefixe(e)}:compteur_affiche:${jour}`,
   gagnant: (e) => `${prefixe(e)}:gagnant`,
+  // Galerie des skins : permanente, jamais effacée par resetPokedex()
+  galerie: (e) => `${prefixe(e)}:galerie`,
 };
 
 const TTL_JOUR_SECONDES = 40 * 24 * 3600;
@@ -189,6 +194,67 @@ export async function lireJoueursActifs(espace) {
     await getRedis().sadd(cle.perdus(espace), ...expires);
   }
   return actifs;
+}
+
+// ── Galerie des skins ─────────────────────────────────────────────
+
+// Inscrit les skins gagnés dont personne n'est encore le détenteur (HSETNX :
+// le premier garde son nom pour toujours). Renvoie ceux qui entrent dans la
+// galerie : [{ id, skin }]. `at` : null pour un skin repris d'une collection
+// (date d'obtention inconnue).
+export async function noterGalerie(espace, discordId, username, skins, at = new Date().toISOString()) {
+  const entres = [];
+  for (const { id, skin } of skins ?? []) {
+    const valeur = toJson({ discordId: String(discordId), username: username || "Collectionneur", at });
+    if (Number(await getRedis().hsetnx(cle.galerie(espace), champGalerie(skin, id), valeur))) entres.push({ id, skin });
+  }
+  return entres;
+}
+
+// Efface la galerie (tests, `pokedex:reset -- --galerie`) : jamais fait par
+// resetPokedex(), elle survit aux manches
+export async function effacerGalerie(espace) {
+  await getRedis().del(cle.galerie(espace));
+}
+
+// Galerie : [{ skin, id, discordId, username, at }], sans ordre
+export async function lireGalerie(espace) {
+  const brut = (await getRedis().hgetall(cle.galerie(espace))) ?? [];
+  const paires = Array.isArray(brut) ? Array.from({ length: brut.length / 2 }, (_, i) => [brut[2 * i], brut[2 * i + 1]]) : Object.entries(brut);
+  return paires
+    .map(([champ, valeur]) => {
+      const cleSkin = lireChampGalerie(champ);
+      const detenteur = typeof valeur === "string" ? fromJson(valeur) : valeur;
+      return cleSkin && detenteur ? { ...cleSkin, ...detenteur } : null;
+    })
+    .filter(Boolean);
+}
+
+// Reprise des skins déjà présents dans les collections actives (mise en
+// place de la galerie) : chaque skin libre va à un de ses détenteurs, sans
+// date. `conflits` : skins détenus par plusieurs joueurs (ordre d'obtention
+// inconnu, le premier lu l'emporte) ; `dryRun` n'écrit rien.
+export async function reprendreGalerie(espace, { dryRun = false } = {}) {
+  const existants = new Set((await lireGalerie(espace)).map((e) => champGalerie(e.skin, e.id)));
+  const parChamp = new Map();
+  for (const { discordId, joueur } of await lireJoueursActifs(espace)) {
+    for (const [id, skin] of Object.entries(joueur.s ?? {})) {
+      if (!INFO_SKIN[skin]) continue;
+      const champ = champGalerie(skin, Number(id));
+      if (existants.has(champ)) continue;
+      if (!parChamp.has(champ)) parChamp.set(champ, []);
+      parChamp.get(champ).push({ discordId, username: joueur.n, id: Number(id), skin });
+    }
+  }
+  const ajoutes = [];
+  const conflits = [];
+  for (const [champ, detenteurs] of parChamp) {
+    const [premier] = detenteurs;
+    if (detenteurs.length > 1) conflits.push({ champ, detenteurs: detenteurs.map((d) => d.username) });
+    if (!dryRun) await noterGalerie(espace, premier.discordId, premier.username, [premier], null);
+    ajoutes.push({ ...premier });
+  }
+  return { ajoutes, conflits };
 }
 
 // ── Compteur du message public ────────────────────────────────────
@@ -284,6 +350,8 @@ async function agir(espace, discordId, username, jour, faire) {
     }
     if (username) joueur.n = username;
     await ecrireJoueur(espace, discordId, joueur, config);
+    // Galerie : le skin y entre si personne ne l'a encore eu (sans annonce)
+    await noterGalerie(espace, discordId, joueur.n, res.skins ?? []);
     await ajouterEvenements(
       espace,
       jour,

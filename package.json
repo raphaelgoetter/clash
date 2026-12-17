@@ -191,6 +191,7 @@
     "pokedex:public:dry": "node jeux/scripts/postPokedex.js --public --dry-run",
     "pokedex:status": "node jeux/scripts/pokedexStatus.js",
     "pokedex:classement": "node jeux/scripts/pokedexClassement.js",
+    "pokedex:galerie": "node jeux/scripts/pokedexGalerie.js",
     "pokedex:pause": "node jeux/scripts/postPokedex.js --public --pause",
     "pokedex:reset": "node jeux/scripts/resetPokedex.js",
     "pokedex:catalogue": "node jeux/outils/pokedex/genererCatalogue.mjs",

@@ -659,6 +659,12 @@ const commands = [
         description: "Affiche le classement complet à la fin du dernier jour (au lieu de ta vitrine)",
         required: false,
       },
+      {
+        type: 5, // BOOLEAN
+        name: "skins",
+        description: "Affiche la galerie des skins : le premier à obtenir chaque skin, pour toujours",
+        required: false,
+      },
     ],
   },
   {

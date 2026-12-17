@@ -534,6 +534,16 @@ router.get("/api/pokedex/vitrine", async (req, res) => {
   envoyerImage(res, await getVitrineImage(vitrine, index).catch(() => null));
 });
 
+// Galerie des skins de /pokemon skins : une image de 9 cartes au plus,
+// avec le pseudo de leur premier détenteur
+router.get("/api/pokedex/galerie", async (req, res) => {
+  const [{ decodeGalerie, getGalerieImage }, { loadPokedex }] = await Promise.all([pokedexImage(), pokedex()]);
+  const cartes = decodeGalerie(req.query.d);
+  if (!cartes) return res.status(404).end();
+  const { index } = await loadPokedex();
+  envoyerImage(res, await getGalerieImage(cartes, index).catch(() => null));
+});
+
 // Cache-cache : plateau public (toile de taches). L'URL ne porte que la
 // manche et le nombre d'essais (clé de cache) ; nombres proposés et record
 // sont lus dans Redis au rendu, jamais le nombre caché.

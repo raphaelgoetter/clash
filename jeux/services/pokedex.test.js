@@ -20,6 +20,10 @@ import {
   compteurJour,
   estPerdu,
   resetPokedex,
+  lireGalerie,
+  noterGalerie,
+  reprendreGalerie,
+  effacerGalerie,
 } from "./pokedex.js";
 import {
   postPokedex,
@@ -51,9 +55,10 @@ import {
   resoudrePokemon,
   choixFavori,
   handleCommande,
+  buildGalerie,
 } from "../discord/handlers/pokedex.js";
-import { buildCartesSvg } from "./pokedexImage.js";
-import { nouveauJoueur, indexer } from "./pokedexRules.js";
+import { buildCartesSvg, buildGalerieSvg, encodeGalerie, decodeGalerie } from "./pokedexImage.js";
+import { nouveauJoueur, indexer, trierGalerie, lireChampGalerie } from "./pokedexRules.js";
 
 test("pied du jour : légendaires seulement s'il y en a, objectif collectif, heure du reset", () => {
   const hiver = Date.UTC(2026, 11, 3);
@@ -201,6 +206,42 @@ test("récap et top : pseudos sans mention, rang au point échappé", () => {
   assert.deepEqual(top, ["1\\. A : 90/150 (🟡 2)", "1\\. B : 90/150 (🟡 2)", "3\\. C : 12/150"]);
 });
 
+test("galerie des skins : tri Doré puis Shiny, carte la plus rare, n° ; image et encodage", () => {
+  const index = indexer([
+    { id: 1, nom: "Bulbizarre", rarete: "commun" },
+    { id: 25, nom: "Pikachu", rarete: "commun" },
+    { id: 6, nom: "Dracaufeu", rarete: "rare" },
+    { id: 150, nom: "Mewtwo", rarete: "legendaire" },
+  ]);
+  const tri = trierGalerie(
+    [
+      { id: 25, skin: "shiny" },
+      { id: 150, skin: "shiny" },
+      { id: 1, skin: "dore" },
+      { id: 6, skin: "shiny" },
+      { id: 1, skin: "shiny" },
+    ],
+    index,
+  );
+  assert.deepEqual(
+    tri.map((e) => `${e.skin}:${e.id}`),
+    ["dore:1", "shiny:150", "shiny:6", "shiny:1", "shiny:25"],
+  );
+  assert.deepEqual(lireChampGalerie("dore:149"), { skin: "dore", id: 149 });
+  assert.equal(lireChampGalerie("cosmos:1"), null);
+  assert.equal(lireChampGalerie("shiny:151"), null, "Mew n'est jamais dans la galerie");
+  // Encodage : n°, skin et pseudo ; au plus 9 cartes par image
+  const cartes = [{ id: 150, skin: "dore", username: "Sacha <3" }, { id: 25, skin: "shiny", username: "Ondine" }];
+  assert.deepEqual(decodeGalerie(encodeGalerie(cartes)), cartes);
+  assert.equal(decodeGalerie("pas-du-json"), null);
+  assert.equal(decodeGalerie(Buffer.from(JSON.stringify([[151, "o", "x"]])).toString("base64url")), null);
+  assert.equal(decodeGalerie(encodeGalerie(Array.from({ length: 12 }, () => cartes[0]))).length, 9);
+  const svg = buildGalerieSvg(cartes.map((c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: "" })));
+  assert.ok(svg.includes(">Sacha &lt;3<"), "pseudo échappé sous la carte");
+  assert.ok(svg.includes(">Ondine<"));
+  assert.ok(!/font-size="(1\d|2[0-3])"/.test(svg), "aucun texte de moins de 24 px");
+});
+
 test("réponses en Components V2 (image en grand) ; ♀ et ♂ dessinés, jamais écrits", () => {
   const v2 = enV2({ embeds: [{ title: "T", description: "D", image: { url: "https://x/i.png" } }], components: [] });
   assert.equal(v2.flags, 1 << 15);
@@ -277,6 +318,66 @@ if (Redis.isFake) {
     assert.ok(c.gagne);
     assert.deepEqual(c.skins, [{ id: c.id, skin: "dore" }]);
     await resetPokedex("test");
+  });
+
+  test("galerie des skins : premier détenteur seulement, permanente, sans annonce, /pokemon skins (faux Redis)", async () => {
+    await resetPokedex("test");
+    await effacerGalerie("test");
+    // rng 0 : un commun Doré à la première carte
+    const r = await actionCapturer("test", "u1", "Sacha", 1, () => 0);
+    const id = r.prises[0].id;
+    assert.ok(!r.moments.lignes.some((l) => l.includes("galerie")), "aucune annonce au joueur");
+    assert.ok(!(await lireEvenements("test", 1)).some((e) => "galerie" in e), "rien de plus au récap");
+    // Un second détenteur du même skin n'y entre pas
+    const r2 = await actionCapturer("test", "u2", "Ondine", 1, () => 0);
+    assert.deepEqual(r2.skins, [{ id, skin: "dore" }]);
+    assert.deepEqual(await noterGalerie("test", "u3", "Pierre", [{ id, skin: "dore" }]), []);
+    const galerie = await lireGalerie("test");
+    assert.equal(galerie.length, 1);
+    assert.equal(galerie[0].username, "Sacha");
+    assert.equal(galerie[0].discordId, "u1");
+    // Survit à la remise à zéro de la manche
+    await resetPokedex("test");
+    assert.equal((await lireGalerie("test")).length, 1, "permanente");
+    // /pokemon skins : un seul bloc V2, une image par tranche de 9
+    await noterGalerie("test", "u4", "Brock", Array.from({ length: 10 }, (_, i) => ({ id: i + 30, skin: "shiny" })));
+    const v2 = await buildGalerie("test");
+    const bloc = v2.components[0];
+    assert.equal(v2.components.length, 1);
+    const images = bloc.components.filter((c) => c.type === 12);
+    assert.equal(images.length, 2, "11 skins : 9 + 2");
+    assert.ok(images.every((c) => c.items.length === 1), "une image par galerie, jamais en mosaïque");
+    assert.ok(bloc.components[0].content.includes("👑 Doré : 1/150 · 🌈 Shiny : 10/150"));
+    const premiere = decodeGalerie(new URL(images[0].items[0].media.url).searchParams.get("d"));
+    assert.deepEqual(premiere[0], { id, skin: "dore", username: "Sacha" }, "Doré en tête");
+    await avecDiscord(async (appels) => {
+      await handleCommande("https://w", "test", "u1", "Sacha", null, true, true);
+      const reponse = JSON.stringify(appels.at(-1).body);
+      assert.ok(reponse.includes("Galerie des skins"), "la galerie l'emporte sur le classement");
+    });
+    await effacerGalerie("test");
+    assert.ok(JSON.stringify(await buildGalerie("test")).includes("Aucun skin pour l'instant"));
+  });
+
+  test("galerie des skins : reprise des collections actives, conflits signalés, dry-run sans écriture (faux Redis)", async () => {
+    await resetPokedex("test");
+    await effacerGalerie("test");
+    await actionCapturer("test", "u1", "Sacha", 1, () => 0);
+    const id = (await lireGalerie("test"))[0].id;
+    await effacerGalerie("test");
+    await actionCapturer("test", "u2", "Ondine", 1, () => 0);
+    await effacerGalerie("test");
+    const essai = await reprendreGalerie("test", { dryRun: true });
+    assert.equal(essai.ajoutes.length, 1);
+    assert.equal(essai.conflits.length, 1, "deux détenteurs du même skin");
+    assert.equal((await lireGalerie("test")).length, 0, "dry-run : rien d'écrit");
+    await reprendreGalerie("test");
+    const [entree] = await lireGalerie("test");
+    assert.equal(entree.id, id);
+    assert.equal(entree.at, null, "date d'obtention inconnue");
+    assert.equal((await reprendreGalerie("test")).ajoutes.length, 0, "déjà repris");
+    await resetPokedex("test");
+    await effacerGalerie("test");
   });
 
   test("Chance : une par jour, nouveau Pokémon enregistré, victoire possible (faux Redis)", async () => {

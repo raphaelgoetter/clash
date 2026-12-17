@@ -34,6 +34,7 @@ import {
   effacerEchangesVus,
   jouerPnj,
   codeEspace,
+  lireGalerie,
 } from "../../services/pokedex.js";
 import {
   RARETES,
@@ -85,8 +86,11 @@ import {
   dateDuJour,
   bonusDebut,
   capturesEnPlus,
+  trierGalerie,
+  GALERIE_PAR_IMAGE,
+  GALERIE_IMAGES_MAX,
 } from "../../services/pokedexRules.js";
-import { encodeCartes, encodeCollection, encodeVitrine, MAX_CARTES } from "../../services/pokedexImage.js";
+import { encodeCartes, encodeCollection, encodeVitrine, encodeGalerie, MAX_CARTES } from "../../services/pokedexImage.js";
 import { heureCron, heureCronParis, formatHeure } from "../../services/horairesCrons.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -115,6 +119,7 @@ export function isTooSoonSinceLastClosure(publishedAt, now = Date.now()) {
 const urlCartes = (cartes) => `${URL_JEUX}/api/pokedex/cartes?d=${encodeCartes(cartes)}`;
 const urlPokeballs = `${URL_JEUX}/api/pokedex/pokeballs`;
 const urlVitrine = (vitrine) => `${URL_JEUX}/api/pokedex/vitrine?d=${encodeVitrine(vitrine)}`;
+const urlGalerie = (cartes) => `${URL_JEUX}/api/pokedex/galerie?d=${encodeGalerie(cartes)}`;
 const urlCollection = (joueur) => `${URL_JEUX}/api/pokedex/collection?d=${encodeCollection({ bits: encoderBits(joueur), doubles: encoderDoubles(joueur), skins: encoderSkins(joueur), nom: joueur.n })}`;
 
 // ── Textes ────────────────────────────────────────────────────────
@@ -502,7 +507,10 @@ export async function annoncerVictoire(espace, discordId, joueur) {
 
 // Réponses (éphémères, /pokemon) en Components V2 : l'image s'y affiche
 // bien plus grande qu'en embed. Vues écrites comme des embeds, converties ici.
-export function enV2({ content = "", embeds = [], components = [] }) {
+export function enV2(payload) {
+  // Déjà en Components V2 (galerie des skins) : tel quel
+  if (payload.flags === IS_COMPONENTS_V2) return payload;
+  const { content = "", embeds = [], components = [] } = payload;
   if (embeds.length) return versV2(embeds, components);
   return { flags: IS_COMPONENTS_V2, components: [{ type: 10, content: content || "…" }, ...components] };
 }
@@ -1043,6 +1051,40 @@ export async function buildClassement(espace, { entete = [] } = {}) {
   };
 }
 
+// ── /pokemon skins : galerie des skins du serveur ─────────────────
+
+// Galerie permanente : le premier détenteur de chaque skin, Dorés puis
+// Shiny, cartes les plus rares d'abord ; une image par tranche de
+// GALERIE_PAR_IMAGE, GALERIE_IMAGES_MAX images au plus, l'une sous l'autre
+// dans un seul bloc V2 (une galerie d'un seul média par image : plusieurs
+// médias dans une galerie seraient recadrés en mosaïque).
+// `entete` : comme la vitrine.
+export async function buildGalerie(espace, { entete = [] } = {}) {
+  const { index } = await loadPokedex();
+  const entrees = trierGalerie(await lireGalerie(espace), index);
+  const tete = [...entete, ...(entete.length ? [""] : [])];
+  const titre = "🖼️ Galerie des skins";
+  if (!entrees.length) {
+    return {
+      content: "",
+      embeds: [{ title: titre, description: [...tete, "Aucun skin pour l'instant. Le premier à en obtenir un y laissera son nom, pour toujours."].join("\n"), color: POKEDEX_COLOR }],
+      components: [],
+    };
+  }
+  const max = GALERIE_PAR_IMAGE * GALERIE_IMAGES_MAX;
+  const compte = SKINS.slice()
+    .reverse()
+    .map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} : ${entrees.filter((e) => e.skin === k).length}/${NB_A_COLLECTIONNER}`)
+    .join(" · ");
+  const description = [...tete, "Le premier à obtenir un skin y laisse son nom, pour toujours.", "", compte];
+  if (entrees.length > max) description.push(`Les ${max} plus rares sont affichés.`);
+  const pages = [];
+  for (let i = 0; i < Math.min(entrees.length, max); i += GALERIE_PAR_IMAGE) pages.push(entrees.slice(i, i + GALERIE_PAR_IMAGE));
+  const v2 = enV2({ embeds: [{ title: titre, description: description.join("\n"), color: POKEDEX_COLOR }], components: [] });
+  v2.components[0].components.push(...pages.map((page) => ({ type: 12, items: [{ media: { url: urlGalerie(page) } }] })));
+  return v2;
+}
+
 // Nom saisi ou n° choisi dans l'autocomplétion → n°, ou null
 export function resoudrePokemon(saisie, index) {
   const texte = String(saisie ?? "").trim();
@@ -1075,12 +1117,18 @@ export async function choixFavori(espace, discordId, saisie) {
     .map((id) => ({ name: index.nom(id), value: String(id) }));
 }
 
-// `/pokemon` : vitrine, ou classement du dernier jour complet avec
-// `classement` ; avec `favori`, choisit d'abord le Pokémon favori
-export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null, classement = false) {
+// `/pokemon` : vitrine, galerie des skins avec `skins`, ou classement du
+// dernier jour complet avec `classement` (la galerie l'emporte si les deux
+// sont demandés) ; avec `favori`, choisit d'abord le Pokémon favori
+export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null, classement = false, skins = false) {
   try {
     const entete = favori ? await choisirFavori(espace, discordId, username, favori) : [];
-    await patchOriginal(webhookUrl, classement ? await buildClassement(espace, { entete }) : await buildVitrine(espace, discordId, { entete }));
+    const message = skins
+      ? await buildGalerie(espace, { entete })
+      : classement
+        ? await buildClassement(espace, { entete })
+        : await buildVitrine(espace, discordId, { entete });
+    await patchOriginal(webhookUrl, message);
   } catch (err) {
     console.error("[Pokédex] Échec /pokemon:", err.message);
     return patchOriginal(webhookUrl, messageSeul("Impossible d'afficher le Pokédex pour l'instant."));
@@ -1112,7 +1160,7 @@ async function choisirFavori(espace, discordId, username, saisie) {
 function lignesReglesSkins(config) {
   const taux = SKINS.filter((k) => config.skins?.[k]).map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} (${String(config.skins[k]).replace(".", ",")} %)`);
   if (!taux.length) return [];
-  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}.`];
+  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}. Le premier à obtenir un skin entre dans la galerie (\`/pokemon skins:\`).`];
 }
 
 // Règles courtes : bonus collectif, paliers de série et événements du jour
