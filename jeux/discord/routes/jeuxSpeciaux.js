@@ -102,26 +102,33 @@ import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInte
 // Espace de test si la commande est lancée dans le salon de test
 const espacePokemon = (body) => (body.channel_id && body.channel_id === process.env.DISCORD_CHANNEL_JEUX_TEST ? "test" : "public");
 
+// Sous-commande de /pokemon (« vitrine », « classement », « skins ») et ses
+// options ; vitrine par défaut
+export function sousCommandePokemon(body) {
+  const [sous] = body.data?.options ?? [];
+  if (sous?.type === 1) return { vue: sous.name, options: sous.options ?? [] };
+  return { vue: "vitrine", options: body.data?.options ?? [] };
+}
+
 const pseudoDe = (body) => body.member?.nick || body.member?.user?.global_name || body.member?.user?.username || "Inconnu";
 
 export async function routeJeuxSpeciaux(body, res) {
-  // ── Pokédex : /pokemon, vitrine publique du joueur (ou classement du dernier
-  // jour complet avec classement:True, galerie des skins avec skins:True). Espace de test si la commande
-  // est lancée dans le salon de test ──
+  // ── Pokédex : /pokemon vitrine [favori], /pokemon classement (dernier jour
+  // complet), /pokemon skins (galerie). Espace de test si la commande est
+  // lancée dans le salon de test ──
   if (body.type === 2 && body.data?.name === "pokemon") {
     res.status(200).json({ type: 5 });
     const espace = espacePokemon(body);
     const webhookUrl = buildDiscordWebhookUrl(body);
-    const favori = body.data.options?.find((o) => o.name === "favori")?.value ?? null;
-    const classement = body.data.options?.find((o) => o.name === "classement")?.value === true;
-    const skins = body.data.options?.find((o) => o.name === "skins")?.value === true;
-    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori, classement, skins));
+    const { vue, options } = sousCommandePokemon(body);
+    const favori = options.find((o) => o.name === "favori")?.value ?? null;
+    runBackground(() => handlePokedexCommande(webhookUrl, espace, body.member?.user?.id, pseudoDe(body), favori, vue));
     return;
   }
 
-  // ── Pokédex : autocomplétion de /pokemon favori: (réponse directe, type 8) ──
+  // ── Pokédex : autocomplétion de /pokemon vitrine favori: (réponse directe, type 8) ──
   if (body.type === 4 && body.data?.name === "pokemon") {
-    const saisie = body.data.options?.find((o) => o.focused)?.value ?? "";
+    const saisie = sousCommandePokemon(body).options.find((o) => o.focused)?.value ?? "";
     const choices = await choixFavori(espacePokemon(body), body.member?.user?.id, saisie).catch(() => []);
     res.status(200).json({ type: 8, data: { choices } });
     return;

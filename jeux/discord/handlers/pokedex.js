@@ -1102,7 +1102,7 @@ const normaliser = (texte) =>
     .toLowerCase()
     .trim();
 
-// Choix de l'autocomplétion de `/pokemon favori:` : les Pokémon du joueur
+// Choix de l'autocomplétion de `/pokemon vitrine favori:` : les Pokémon du joueur
 // dont le nom contient la saisie, les plus rares d'abord (ordre de
 // plusRares(), favori actuel en tête, sans lire les autres joueurs : à
 // rareté égale, par n°), 25 au plus (limite de Discord), valeur = n°
@@ -1117,17 +1117,14 @@ export async function choixFavori(espace, discordId, saisie) {
     .map((id) => ({ name: index.nom(id), value: String(id) }));
 }
 
-// `/pokemon` : vitrine, galerie des skins avec `skins`, ou classement du
-// dernier jour complet avec `classement` (la galerie l'emporte si les deux
-// sont demandés) ; avec `favori`, choisit d'abord le Pokémon favori
-export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null, classement = false, skins = false) {
+// `/pokemon` : `vue` = sous-commande, « vitrine » (avec `favori`, choisit
+// d'abord le Pokémon favori), « classement » (dernier jour complet) ou
+// « skins » (galerie des skins)
+export async function handleCommande(webhookUrl, espace, discordId, username = null, favori = null, vue = "vitrine") {
   try {
     const entete = favori ? await choisirFavori(espace, discordId, username, favori) : [];
-    const message = skins
-      ? await buildGalerie(espace, { entete })
-      : classement
-        ? await buildClassement(espace, { entete })
-        : await buildVitrine(espace, discordId, { entete });
+    const message =
+      vue === "skins" ? await buildGalerie(espace, { entete }) : vue === "classement" ? await buildClassement(espace, { entete }) : await buildVitrine(espace, discordId, { entete });
     await patchOriginal(webhookUrl, message);
   } catch (err) {
     console.error("[Pokédex] Échec /pokemon:", err.message);
@@ -1160,7 +1157,7 @@ async function choisirFavori(espace, discordId, username, saisie) {
 function lignesReglesSkins(config) {
   const taux = SKINS.filter((k) => config.skins?.[k]).map((k) => `${INFO_SKIN[k].emoji} ${INFO_SKIN[k].nom} (${String(config.skins[k]).replace(".", ",")} %)`);
   if (!taux.length) return [];
-  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}. Le premier à obtenir un skin entre dans la galerie (\`/pokemon skins:\`).`];
+  return [`🎨 **Skins** : chaque Pokémon peut être capturé en ${taux.join(" ou ")}. Le premier à obtenir un skin entre dans la galerie (\`/pokemon skins\`).`];
 }
 
 // Règles courtes : bonus collectif, paliers de série et événements du jour
@@ -1181,7 +1178,7 @@ function buildReglesEmbed(config) {
       ...lignesReglesSkins(config),
       "",
       `⏳ ${config.inactivite_jours} jours sans jouer et ta collection est perdue.`,
-      "`/pokemon` : ta vitrine (tes plus rares, tes badges, ton rang). `/pokemon favori:` choisit ton Pokémon favori.",
+      "`/pokemon vitrine` : tes plus rares, tes badges, ton rang (option `favori` : ton Pokémon favori). `/pokemon classement` : le classement complet.",
     ].join("\n"),
     color: POKEDEX_COLOR,
   };

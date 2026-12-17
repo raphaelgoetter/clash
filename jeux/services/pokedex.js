@@ -414,7 +414,7 @@ export function actionCadeau(espace, discordId, username, jour, date, rng = Math
   });
 }
 
-// Favori (`/pokemon favori:`) : { statut: "ok" | "absent", id } ; "absent"
+// Favori (`/pokemon vitrine favori:`) : { statut: "ok" | "absent", id } ; "absent"
 // si le joueur ne possède pas ce Pokémon
 export function actionFavori(espace, discordId, username, jour, id) {
   return agir(espace, discordId, username, jour, (joueur) => {

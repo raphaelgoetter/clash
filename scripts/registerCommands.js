@@ -644,26 +644,32 @@ const commands = [
   },
   {
     name: "pokemon",
-    description: "Pokédex : ta vitrine (tes Pokémon les plus rares, tes badges, ton rang) ou le classement.",
+    description: "Pokédex : ta vitrine, le classement ou la galerie des skins.",
+    // Sous-commandes : un clic suffit, sans option True/False à choisir
     options: [
       {
-        type: 3, // STRING
-        name: "favori",
-        description: "Choisis ton Pokémon favori (en tête de ta vitrine et dans le classement)",
-        required: false,
-        autocomplete: true,
+        type: 1, // SUB_COMMAND
+        name: "vitrine",
+        description: "Ta vitrine : tes Pokémon les plus rares, tes badges, ton rang",
+        options: [
+          {
+            type: 3, // STRING
+            name: "favori",
+            description: "Choisis ton Pokémon favori (en tête de ta vitrine et dans le classement)",
+            required: false,
+            autocomplete: true,
+          },
+        ],
       },
       {
-        type: 5, // BOOLEAN
+        type: 1, // SUB_COMMAND
         name: "classement",
-        description: "Affiche le classement complet à la fin du dernier jour (au lieu de ta vitrine)",
-        required: false,
+        description: "Classement complet à la fin du dernier jour",
       },
       {
-        type: 5, // BOOLEAN
+        type: 1, // SUB_COMMAND
         name: "skins",
-        description: "Affiche la galerie des skins : le premier à obtenir chaque skin, pour toujours",
-        required: false,
+        description: "Galerie des skins : le premier à obtenir chaque skin, pour toujours",
       },
     ],
   },

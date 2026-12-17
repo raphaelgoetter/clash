@@ -57,6 +57,7 @@ import {
   handleCommande,
   buildGalerie,
 } from "../discord/handlers/pokedex.js";
+import { sousCommandePokemon } from "../discord/routes/jeuxSpeciaux.js";
 import { buildCartesSvg, buildGalerieSvg, encodeGalerie, decodeGalerie } from "./pokedexImage.js";
 import { nouveauJoueur, indexer, trierGalerie, lireChampGalerie } from "./pokedexRules.js";
 
@@ -242,6 +243,15 @@ test("galerie des skins : tri Doré puis Shiny, carte la plus rare, n° ; image 
   assert.ok(!/font-size="(1\d|2[0-3])"/.test(svg), "aucun texte de moins de 24 px");
 });
 
+test("/pokemon : sous-commandes vitrine (favori), classement et skins", () => {
+  const corps = (options) => ({ data: { name: "pokemon", options } });
+  assert.deepEqual(sousCommandePokemon(corps([{ type: 1, name: "skins" }])), { vue: "skins", options: [] });
+  assert.deepEqual(sousCommandePokemon(corps([{ type: 1, name: "classement" }])), { vue: "classement", options: [] });
+  const favori = [{ type: 3, name: "favori", value: "150", focused: true }];
+  assert.deepEqual(sousCommandePokemon(corps([{ type: 1, name: "vitrine", options: favori }])), { vue: "vitrine", options: favori });
+  assert.deepEqual(sousCommandePokemon(corps(undefined)), { vue: "vitrine", options: [] });
+});
+
 test("réponses en Components V2 (image en grand) ; ♀ et ♂ dessinés, jamais écrits", () => {
   const v2 = enV2({ embeds: [{ title: "T", description: "D", image: { url: "https://x/i.png" } }], components: [] });
   assert.equal(v2.flags, 1 << 15);
@@ -351,9 +361,9 @@ if (Redis.isFake) {
     const premiere = decodeGalerie(new URL(images[0].items[0].media.url).searchParams.get("d"));
     assert.deepEqual(premiere[0], { id, skin: "dore", username: "Sacha" }, "Doré en tête");
     await avecDiscord(async (appels) => {
-      await handleCommande("https://w", "test", "u1", "Sacha", null, true, true);
+      await handleCommande("https://w", "test", "u1", "Sacha", null, "skins");
       const reponse = JSON.stringify(appels.at(-1).body);
-      assert.ok(reponse.includes("Galerie des skins"), "la galerie l'emporte sur le classement");
+      assert.ok(reponse.includes("Galerie des skins"), "sous-commande skins");
     });
     await effacerGalerie("test");
     assert.ok(JSON.stringify(await buildGalerie("test")).includes("Aucun skin pour l'instant"));
@@ -764,7 +774,7 @@ if (Redis.isFake) {
       await actionCapturer("test", "u-tard", "Retardataire", 2);
       assert.equal((await lireClassement("test", 1)).classement.length, avant);
       // /pokemon classement : tout le classement figé, sans mention, en V2
-      await handleCommande("https://w", "test", "pnj1", null, null, true);
+      await handleCommande("https://w", "test", "pnj1", null, null, "classement");
       const reponse = JSON.stringify(appels.filter((a) => a.url.startsWith("https://w")).at(-1).body);
       assert.ok(reponse.includes("classement à la fin du jour 1"));
       for (const r of fige.classement) assert.ok(reponse.includes(r.username));
