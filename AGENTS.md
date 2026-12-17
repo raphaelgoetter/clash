@@ -101,7 +101,7 @@ Ne pas confondre `description` (4096) et `field.value` (1024) — pour une longu
 
 ## Bot Discord — règles critiques
 
-- `res.status(200).json({ type: 5 })` **avant tout `await`**
+- `res.status(200).json({ type: 5 })` **avant tout `await`** (seule exception : le contrôle des quotas des commandes, voir « Quotas des commandes » dans `CONTRIBUTING.md`)
 - `runBackground()` obligatoire (jamais `Promise.resolve().then()`)
 - Ne pas importer les services backend directement depuis un handler Discord → passer par les endpoints HTTP
 - Pas de backtick littéral multiligne dans une string (`'```\n'` correct, pas de vrai saut de ligne)

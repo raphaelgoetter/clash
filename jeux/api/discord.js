@@ -8,10 +8,26 @@ import {
   isAuthorizedGuild,
   readRawBody,
   verifyDiscordSignature,
+  runBackground,
 } from "@clash/commun/discordInteractions.js";
+import { memoriserMessage, reponseRefus, verifierQuota } from "@clash/commun/quotasCommandes.js";
+import { Redis } from "@upstash/redis";
 // Routes chargées à la demande (table d'aiguillage) : une instance froide
 // n'importe que la route de l'interaction reçue, pas les 4 et leurs handlers.
 import { chargerRoute, estBoutonBoss, routesAEssayer } from "../discord/routes/aiguillage.js";
+import { commandeRejouer } from "../discord/rejouerDuel.js";
+
+let _redis = null;
+function getRedis() {
+  if (!_redis) {
+    _redis = new Redis({
+      url: process.env.KV_REST_API_URL,
+      token: process.env.KV_REST_API_TOKEN,
+      automaticDeserialization: false,
+    });
+  }
+  return _redis;
+}
 
 export default async function handler(req, res) {
   // Tant que le bot des jeux n'est pas configuré, l'endpoint n'existe pas.
@@ -51,12 +67,27 @@ export default async function handler(req, res) {
     });
   }
 
+  // Quotas d'utilisation par jour (@clash/commun/quotasCommandes.js), seul
+  // `await` admis avant la réponse : une requête Redis bornée à 800 ms. Le
+  // bouton 🔁 Rejouer compte comme la commande du duel ; le salon de test
+  // n'est pas limité. Premier lancement du jour d'une commande limitée à
+  // tout le serveur : lien de son message mémorisé pour les refus suivants.
+  let cleMessage = null;
+  if (body.channel_id !== process.env.DISCORD_CHANNEL_JEUX_TEST) {
+    const quota = await verifierQuota(commandeRejouer(body) ?? body, { redis: getRedis() });
+    if (quota.refus) return res.status(200).json(reponseRefus(quota.refus));
+    cleMessage = quota.cleMessage;
+  }
+
   // Signature et serveur vérifiés avant tout import : la route visée par la
   // table d'abord, puis les autres dans l'ordre historique (repli).
   for (const nom of routesAEssayer(body)) {
     const route = await chargerRoute(nom);
     await route(body, res);
-    if (res.headersSent) return;
+    if (res.headersSent) {
+      if (cleMessage) runBackground(() => memoriserMessage(body, cleMessage, { redis: getRedis() }));
+      return;
+    }
   }
 
   return res.status(400).json({ error: "Unsupported interaction type" });

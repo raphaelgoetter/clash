@@ -381,9 +381,25 @@ Vérification de signature, lecture du corps brut et liste blanche des serveurs 
 - Utilitaires partagés : `api/discord/_lib/commun.js` (`runBackground` et `buildDiscordWebhookUrl` viennent de `@clash/commun/discordInteractions.js`) ; handlers volumineux dans `api/discord/_handlers/` (`blacklist.js`, `championHistory.js`, `multi.js`). Les dossiers préfixés `_` ne sont pas exposés comme fonctions par Vercel.
 - `/clan` masque les données de fiabilité GDC pour les clans de `NO_WAR_FAMILY_CLAN_TAGS` (`_routes/clan.js`, actuellement `QU9UQJRL`, GDC non obligatoire).
 
+### Quotas des commandes
+
+Les deux endpoints (`api/discord/interactions.js` et `jeux/api/discord.js`) limitent le nombre d'utilisations par jour des commandes slash, pour tenir le quota CPU Vercel (offre Hobby, partagé par les deux projets) et éviter d'encombrer les salons. Table et logique : `@clash/commun/quotasCommandes.js` (test : `quotasCommandes.test.js`).
+
+- **1 par joueur et par jour** : `/matchup-gdc`, `/pokemon vitrine` (ou `/pokemon` seul), `/pendu-generator`.
+- **1 par jour pour tout le serveur** (le premier qui la lance la bloque pour les autres) : `/pokemon classement`, `/pokemon skins`, `/mini-jeux`, `/mini-jeux-champions`.
+- **10 par joueur et par jour, par commande** : chaque duel (`/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`), le bouton 🔁 Rejouer comptant comme sa commande ; toutes les autres commandes de TrustRoyale (analyses de clan et fiches joueur).
+- **Sans limite** : `/help`, `/late`, `/late-ping`, `/blacklist`, `/discord-link`, autocomplétions, boutons (hors 🔁 Rejouer).
+- Jour calendaire à Paris : compteur Redis `quota:<commande>[:<sous-commande>]:<AAAA-MM-JJ>[:<discordId>]`, gardé 2 jours.
+- Le staff suit les mêmes limites. Seul le salon de test de Kévina (`DISCORD_CHANNEL_JEUX_TEST`) n'est pas limité.
+- Toute utilisation compte, y compris celle qui échoue ensuite (tag invalide, rôle manquant) ou qui est refusée.
+- Refus : réponse éphémère immédiate (`type: 4`, `flags: 64`) qui donne la limite et renvoie au lendemain.
+- Limite de serveur : au premier lancement du jour, `memoriserMessage()` (en arrière-plan, après la réponse) lit le message publié par le webhook d'interaction (`GET …/messages/@original`, 3 essais à 1 s) et garde son lien sous `quota:…:<AAAA-MM-JJ>:message` ; les refus suivants le donnent (« Le message du jour : … »), sans requête de plus (lu dans le même pipeline que le compteur). Lien encore absent (refus dans la seconde) ou message supprimé : refus sans lien ou lien mort.
+- Contrôle borné à 800 ms : Redis lent ou en erreur, la commande passe.
+- Une nouvelle commande n'est pas limitée tant qu'elle n'est pas ajoutée à `QUOTAS`.
+
 ### Règles techniques
 
-- Répondre `{ type: 5 }` **avant tout `await`**.
+- Répondre `{ type: 5 }` **avant tout `await`**, sauf le contrôle des quotas (une requête Redis bornée à 800 ms, voir « Quotas des commandes »).
 - Utiliser `runBackground()`, jamais `Promise.resolve().then(...)`.
 - Ne pas appeler les services backend lourds depuis un handler : passer par les endpoints HTTP.
 - Vérifier la signature Ed25519 avant de répondre au PING.

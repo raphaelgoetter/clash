@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { COMMANDES_REJOUER, boutonRejouer, commandeRejouer } from "./rejouerDuel.js";
 import { ROUTE_PAR_COMMANDE, ROUTE_PAR_FAMILLE, familleCustomId } from "./routes/aiguillage.js";
+import { quotaDe } from "@clash/commun/quotasCommandes.js";
 
 const clic = (custom_id) => ({
   type: 3,
@@ -53,5 +54,13 @@ test("chaque duel rejouable mène à une commande et une famille de la route des
   for (const [prefixe, commande] of Object.entries(COMMANDES_REJOUER)) {
     assert.equal(ROUTE_PAR_COMMANDE[commande], "duels", commande);
     assert.equal(ROUTE_PAR_FAMILLE[familleCustomId(boutonRejouer(prefixe).custom_id)], "duels", prefixe);
+  }
+});
+
+test("🔁 Rejouer compte dans le quota du duel (10 par joueur et par jour)", () => {
+  for (const [prefixe, commande] of Object.entries(COMMANDES_REJOUER)) {
+    const quota = quotaDe(commandeRejouer(clic(boutonRejouer(prefixe).custom_id)));
+    assert.equal(quota?.max, 10, prefixe);
+    assert.match(quota.cle, new RegExp(`^quota:${commande}:`), prefixe);
   }
 });

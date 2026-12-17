@@ -10,6 +10,8 @@ import {
   readRawBody,
   verifyDiscordSignature,
 } from "@clash/commun/discordInteractions.js";
+import { reponseRefus, verifierQuota } from "@clash/commun/quotasCommandes.js";
+import { Redis } from "@upstash/redis";
 import { routeAdmin } from "./_routes/admin.js";
 import { routeJoueur } from "./_routes/joueur.js";
 import { routeClan } from "./_routes/clan.js";
@@ -29,6 +31,18 @@ const TAG_AUTOCOMPLETE_COMMANDS = new Set([
   "collection",
   "combats",
 ]);
+
+let _redis = null;
+function getRedis() {
+  if (!_redis) {
+    _redis = new Redis({
+      url: process.env.KV_REST_API_URL,
+      token: process.env.KV_REST_API_TOKEN,
+      automaticDeserialization: false,
+    });
+  }
+  return _redis;
+}
 
 const TAG_NAME_CACHE_TTL = 6 * 60 * 60 * 1000;
 
@@ -176,6 +190,11 @@ export default async function handler(req, res) {
       },
     });
   }
+
+  // Quotas d'utilisation par jour (@clash/commun/quotasCommandes.js), seul
+  // `await` admis avant la réponse : une requête Redis bornée à 800 ms.
+  const { refus } = await verifierQuota(body, { redis: getRedis() });
+  if (refus) return res.status(200).json(reponseRefus(refus));
 
   // Chaque module répond à Discord s'il reconnaît l'interaction ; sinon il
   // rend la main sans rien envoyer et on essaie le suivant.

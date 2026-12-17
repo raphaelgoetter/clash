@@ -47,7 +47,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 ## Performance
 
 - Redis Upstash facturé à la commande : pas d'`await` Redis dans une boucle sur les joueurs (pipeline, `MGET`, `Promise.all`), pas de `HGETALL` d'un gros hash sur un chemin de clic fréquent, pas de `SCAN` sur un clic, TTL sur toute clé par joueur et par manche.
-- Interaction Discord : `type: 5` avant tout `await`, travail dans `runBackground()`.
+- Interaction Discord : `type: 5` avant tout `await` (sauf le contrôle des quotas, « Quotas des commandes » de `CONTRIBUTING.md`), travail dans `runBackground()`.
 - Appels Discord par `fetchDiscord()` (`@clash/commun/discordFetch.js`, réessai sur 429), jamais `fetch` nu.
 - Compteur d'un message public mis à jour au clic : compteurs Redis (`HLEN`, `SCARD`), jamais la relecture des parties, et PATCH limité (`SET … NX EX 30`), comme Le Coffre et le Pokédex.
 
