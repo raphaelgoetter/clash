@@ -16,7 +16,7 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 | ---- | ------ | ---- |
 | Mini-jeux hebdomadaires | 11 (5 paires, un jeu par paire et par mois, plus Cache-cache hors paires) | Synopsis éclaté / Trouve le film (Frame), Concept / Pêle-mêle, Zoom logo / Plat Pays, Trivia Geek / L'Intrus du Pokédex, Sékoidon / Zoom truc ; Cache-cache (jeudi, collaboratif) |
 | Duels à la demande | 9 | Blackjack Duel, Gobelet Duel, Bang!, Quatre à la suite, Punto, Frise, Potato, Petit Bac, Pendu |
-| Jeux spéciaux sur 7 jours | 4 | Meow, Mario Clash, Pont du Troll, Le Coffre |
+| Jeux spéciaux sur 7 jours | 5 | Meow, Mario Clash, Pont du Troll, Le Coffre, Carte au trésor |
 | Jeu quotidien | 1 | Pokédex |
 | Passeport mensuel | 1 | 5 tampons, Boss de fin de saison |
 
@@ -45,7 +45,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | Module                                | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Cache-cache), sondage d'idées, `/mini-jeux` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/mini-jeux-champions` (champions et finalistes du Boss de chaque mois : voir « Boss de fin de saison ») |
-| `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Clash, Meow, Pont du Troll, Le Coffre) et le Pokédex (jeu quotidien, `/pokemon`) |
+| `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor) et le Pokédex (jeu quotidien, `/pokemon`) |
 | `jeux/discord/routes/duels.js`        | `/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`, `/pendu-generator` et leurs boutons de duel |
 
 | `jeux/discord/routes/boss.js`         | Boutons du Boss (`boss_*`), seule interaction admise hors serveur (MP) |

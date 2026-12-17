@@ -1,5 +1,5 @@
 // Jeux spéciaux sur 7 jours : Mario Clash, Meow, Pont du Troll, Le Coffre,
-// et Pokédex (jeu quotidien de collection, commande /pokemon)
+// Carte au trésor, et Pokédex (jeu quotidien de collection, commande /pokemon)
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
 // Discord via `res` s'il reconnaît l'interaction, sinon la fonction rend
@@ -46,6 +46,12 @@ import {
   handleRegles as handleCoffreRegles,
   majBrouillon as majCoffreBrouillon,
 } from "../handlers/coffre.js";
+import {
+  handleCarte as handleTresorCarte,
+  handlePion as handleTresorPion,
+  handleRegles as handleTresorRegles,
+  majBrouillon as majTresorBrouillon,
+} from "../handlers/tresor.js";
 import {
   handleJouer as handlePokedexJouer,
   handleRetour as handlePokedexRetour,
@@ -172,6 +178,36 @@ export async function routeJeuxSpeciaux(body, res) {
     res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleCoffreEssai(webhookUrl, jour, brouillon, discordId, username));
+    return;
+  }
+
+  // ── Carte au trésor : Ma carte et Règles (nouvel éphémère) ──
+  // custom_id : tresor_carte, tresor_regles
+  if (body.type === 3 && (body.data?.custom_id === "tresor_carte" || body.data?.custom_id === "tresor_regles")) {
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    if (body.data.custom_id === "tresor_regles") runBackground(() => handleTresorRegles(webhookUrl));
+    else runBackground(() => handleTresorCarte(webhookUrl, discordId));
+    return;
+  }
+
+  // ── Carte au trésor : menus pirate, ligne, colonne (réponse immédiate) ──
+  // Pur, aucun accès Redis : le brouillon est porté par le bouton Placer.
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^tresor_(pirate|ligne|colonne)$/.test(body.data.custom_id)) {
+    const components = majTresorBrouillon(body.message, body.data.custom_id, body.data.values?.[0]);
+    res.status(200).json({ type: 7, data: { components } });
+    return;
+  }
+
+  // ── Carte au trésor : Placer, Retirer (édition en place de l'éphémère) ──
+  // custom_id : tresor_placer:<brouillon>, tresor_retirer:<brouillon>
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^tresor_(placer|retirer):[0-5x]{3}$/.test(body.data.custom_id)) {
+    const [action, brouillon] = body.data.custom_id.split(":");
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 6 });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleTresorPion(webhookUrl, brouillon, discordId, pseudoDe(body), { retirer: action === "tresor_retirer" }));
     return;
   }
 

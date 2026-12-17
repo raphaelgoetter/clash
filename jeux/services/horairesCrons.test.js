@@ -21,11 +21,11 @@ test("chaque workflow porte les crons déclarés dans horairesCrons.js", () => {
   }
 });
 
-test("crons du matin entre 7h02 et 7h12 UTC, minute paire distincte", () => {
+test("crons du matin entre 7h02 et 7h14 UTC, minute paire distincte", () => {
   const minutes = Object.keys(CRONS).map((jeu) => cronUtc(jeu));
   for (const { h, m } of minutes) {
     assert.equal(h, 7);
-    assert.ok(m >= 2 && m <= 12 && m % 2 === 0, `minute ${m}`);
+    assert.ok(m >= 2 && m <= 14 && m % 2 === 0, `minute ${m}`);
   }
   assert.equal(new Set(minutes.map(({ m }) => m)).size, minutes.length);
 });
@@ -36,6 +36,8 @@ test("affichage en heure de Paris, été comme hiver", () => {
   assert.equal(heureCron("marioclash", hiver), "8h02");
   assert.equal(heureCron("marioclash", ete), "9h02");
   assert.equal(heureCron("pont", hiver, 1), "14h04");
+  assert.equal(heureCron("tresor", hiver, 1), "18h04");
+  assert.equal(heureCron("tresor", ete), "9h14");
   assert.equal(heureRondeCron("pokedex", ete), 9);
   assert.equal(formatHeure(8), "8h");
   assert.equal(formatHeure(8, 30), "8h30");

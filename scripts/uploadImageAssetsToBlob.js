@@ -78,6 +78,7 @@ const TARGETS = [
   { file: "bac/images/bac-game.webp" },
   { dir: "pont/images" },
   { dir: "coffre/images" },
+  { dir: "tresor/images" },
   { dir: "cachecache/images" },
   { dir: "jeux-visuels/zoom/images" },
   { dir: "jeux-visuels/zoom2/images" },

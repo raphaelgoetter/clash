@@ -4,7 +4,7 @@ Partie de la documentation des jeux ; architecture, périmètre, routes et conve
 
 ## Jeux spéciaux : fonctionnement commun
 
-Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scripts/post<Jeu>.js`, boutons routés par `jeux/discord/routes/jeuxSpeciaux.js`) : Mario Clash, Meow, Pont du Troll, Le Coffre. Un seul jeu spécial actif à la fois sur le salon public, affiché dans `/mini-jeux` (`SPECIAL_GAMES`, `jeux/discord/handlers/minijeux.js`, premier état non terminé sur le salon public).
+Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scripts/post<Jeu>.js`, boutons routés par `jeux/discord/routes/jeuxSpeciaux.js`) : Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor. Un seul jeu spécial actif à la fois sur le salon public, affiché dans `/mini-jeux` (`SPECIAL_GAMES`, `jeux/discord/handlers/minijeux.js`, premier état non terminé sur le salon public).
 
 ### Lancement : jour d'annonce obligatoire
 
@@ -14,14 +14,14 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
 
 ### Textes communs : annonce, fin de partie, Journal
 
-- Pied de l'annonce : « La partie commence demain à <heure>. », heure de Paris calculée (été/hiver) : `heureCron(<jeu>)` (Mario Clash, Pont du Troll, Le Coffre). Jeu à inscriptions (Meow) : pied « Clôture des inscriptions : … ».
-- Titre de fin : « 🏁 <Nom du jeu> : fin de partie » (Meow, Mario Clash, Pont du Troll, Le Coffre) ; l'issue propre au jeu (bande gagnante…) va dans la description.
-- Bouton Journal seulement si l'historique des actions individuelles a un intérêt (Meow, Mario Clash) ; sans objet pour le Pont du Troll et Le Coffre.
+- Pied de l'annonce : « La partie commence demain à <heure>. », heure de Paris calculée (été/hiver) : `heureCron(<jeu>)` (Mario Clash, Pont du Troll, Le Coffre, Carte au trésor). Jeu à inscriptions (Meow) : pied « Clôture des inscriptions : … ».
+- Titre de fin : « 🏁 <Nom du jeu> : fin de partie » (Meow, Mario Clash, Pont du Troll, Le Coffre, Carte au trésor) ; l'issue propre au jeu (bande gagnante…) va dans la description.
+- Bouton Journal seulement si l'historique des actions individuelles a un intérêt (Meow, Mario Clash) ; sans objet pour le Pont du Troll, Le Coffre et la Carte au trésor.
 
 ### Cron et `--require-active`
 
-- Workflow `.github/workflows/<jeu>.yml` : `workflow_dispatch` (lancement) + `schedule` quotidien. Horaires : voir « Crons GitHub Actions (jeux spéciaux) » (de 7h02 à 7h12 UTC).
-- ⚠️ Heures de cron : source unique `jeux/services/horairesCrons.js` (`CRONS`), utilisée par la clôture des inscriptions (`dateCloture()`), le jour de jeu de 8 h à 8 h (`jourDeJeu()`, Pont du Troll et Le Coffre) et toute heure affichée aux joueurs (`heureCron()` : heure du cron à Paris, été/hiver ; `heureRondeCron()` pour les plages « de 8h à minuit »). Format unique : « 8h » pile, « 8h02 » sinon. `horairesCrons.test.js` vérifie que chaque `.yml` porte ces horaires : modifier les deux ensemble.
+- Workflow `.github/workflows/<jeu>.yml` : `workflow_dispatch` (lancement) + `schedule` quotidien. Horaires : voir « Crons GitHub Actions (jeux spéciaux) » (de 7h02 à 7h14 UTC).
+- ⚠️ Heures de cron : source unique `jeux/services/horairesCrons.js` (`CRONS`), utilisée par la clôture des inscriptions (`dateCloture()`), le jour de jeu de 8 h à 8 h (`jourDeJeu()`, Pont du Troll, Le Coffre et Carte au trésor) et toute heure affichée aux joueurs (`heureCron()` : heure du cron à Paris, été/hiver ; `heureRondeCron()` pour les plages « de 8h à minuit »). Format unique : « 8h » pile, « 8h02 » sinon. `horairesCrons.test.js` vérifie que chaque `.yml` porte ces horaires : modifier les deux ensemble.
 - Le run `schedule` passe `--require-active` (`requireActiveState`) : sans état en Redis, ne fait rien. Pour économiser les minutes GitHub Actions, une première étape du workflow lit `<jeu>:state` dans Upstash (API REST, `curl …/get/<jeu>:state`) et, sur `{"result":null}` seulement, saute checkout, `npm ci` et le script (output `actif`, `if:` sur chaque étape) ; toute autre réponse (erreur réseau, état présent, terminé compris) exécute le script. Jamais sauté en `workflow_dispatch`. `actions/setup-node` avec `cache: npm`. ⚠️ Le cron ne démarre jamais une partie seul ; seul un lancement manuel le fait (l'annonce compte comme partie active).
 - Garde-fou anti-double-avancée : `isTooSoonSinceLastClosure()` refuse de clôturer un jour publié depuis moins de `MIN_HOURS_BETWEEN_CLOSURES` (8 h) (cron en retard après une relance manuelle). `--force` le contourne ; automatique hors `--public`. (Meow n'en a pas besoin : son jour se déduit de l'horloge de la partie, `jourDe()`, et un second passage le même jour est ignoré, `dejaPublie`.)
 - Partie terminée (`state.termine`) : les runs suivants sont des no-op.
@@ -40,7 +40,7 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
   - Fonction de publication : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()`, quel que soit l'appelant, et en tête de `publishAndWriteState()` quand une fin de partie (annulation comprise) peut partir d'un clic avec l'état stocké (Meow).
   - Tout nouveau jeu reprend ce verrou et un test qui publie hors public en demandant le ping (`noPing: false`) puis vérifie qu'aucun message n'a de `content` ni d'`allowed_mentions` (modèle : `jeux/services/pont.test.js` ; Meow et Mario Clash : `jeux/discord/handlers/jeuxSpeciauxPing.test.js`, qui vérifie aussi l'annulation au clic de Meow : ping en public, une seule annonce, aucun ping hors public).
   - Les mentions dans un embed ne notifient jamais : seul le `content` du message pingue.
-- Ping à l'annonce, à chaque jour de jeu et à la fin de partie (y compris annulation). Au Jour 1 des jeux à inscriptions (Meow), seuls les inscrits sont mentionnés (`buildUserPingFields()`, PNJ exclus), pas le rôle. Rappels de la fenêtre d'inscription : sans ping. Un jeu à deux messages par jour ne pingue qu'au premier (Pont du Troll : le matin).
+- Ping à l'annonce, à chaque jour de jeu et à la fin de partie (y compris annulation). Au Jour 1 des jeux à inscriptions (Meow), seuls les inscrits sont mentionnés (`buildUserPingFields()`, PNJ exclus), pas le rôle. Rappels de la fenêtre d'inscription : sans ping. Un jeu à deux messages par jour ne pingue qu'au premier (Pont du Troll et Carte au trésor : le matin).
 
 ### Inscriptions (Meow)
 
@@ -56,12 +56,12 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
 ### Classements
 
 - Rangs ex aequo : deux joueurs à égalité partagent le même rang (« 1, 2, 2, 4 ») via `rangExAequo()` (`@clash/commun/classement.js`) ; les récaps utilisent `findTiedRank()`.
-- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, du Pokédex, de Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium), de Meow (actions cumulées par bande), des résultats du Boss et des récapitulatifs de fin de saison des mini-jeux. Départages propres à un jeu : voir sa section.
+- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, de la Carte au trésor, du Pokédex, de Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium), de Meow (actions cumulées par bande), des résultats du Boss et des récapitulatifs de fin de saison des mini-jeux. Départages propres à un jeu : voir sa section.
 
 
 ## Crons GitHub Actions (jeux spéciaux)
 
-Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu>.yml`. ⚠️ Règle : jeux spéciaux, Pokédex et Boss de **7h02 à 7h12 UTC**, une minute paire **distincte** chacun (après 7h00 UTC, donc après le décompte de 8h à Paris en hiver, condition des jeux dont le jour bascule à 8 h ; Meow avant sa distribution de 8h30 en hiver). Mini-jeux hebdomadaires de 18h02 à 18h12 UTC (voir leurs workflows `jeux-*.yml`). Horaires déclarés dans `jeux/services/horairesCrons.js` (`CRONS`), vérifiés par `horairesCrons.test.js`. Heure de Paris : +1 h en hiver, +2 h en été.
+Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu>.yml`. ⚠️ Règle : jeux spéciaux, Pokédex et Boss de **7h02 à 7h14 UTC**, une minute paire **distincte** chacun (après 7h00 UTC, donc après le décompte de 8h à Paris en hiver, condition des jeux dont le jour bascule à 8 h ; Meow avant sa distribution de 8h30 en hiver). Mini-jeux hebdomadaires de 18h02 à 18h12 UTC (voir leurs workflows `jeux-*.yml`). Horaires déclarés dans `jeux/services/horairesCrons.js` (`CRONS`), vérifiés par `horairesCrons.test.js`. Heure de Paris : +1 h en hiver, +2 h en été.
 
 | Jeu                   | Workflow         | Cron UTC                                                                                |
 | --------------------- | ---------------- | --------------------------------------------------------------------------------------- |
@@ -71,6 +71,7 @@ Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu
 | Le Coffre             | `coffre.yml`     | `8 7 * * *` (code de la veille et nouveau coffre)                                       |
 | Pokédex               | `pokedex.yml`    | `10 7 * * *` (jeu quotidien jusqu'à la victoire : voir « Pokédex »)                     |
 | Boss de fin de saison | `boss.yml`       | `12 7 * * *` (tous les jours, sans `--require-active` : voir « Boss de fin de saison ») |
+| Carte au trésor       | `tresor.yml`     | `14 7 * * *` (indice du matin ou révélation) et `4 17 * * *` (indice du soir)           |
 
 - Le cron lance `npm run <jeu>:public -- --require-active` : il n'avance qu'une partie déjà lancée. Le lancement se fait à la main (`workflow_dispatch`, bouton « Run workflow » ou `gh workflow run <fichier>.yml`).
 - ⚠️ Ne jamais caler deux crons sur la même minute ni sur une heure ronde : les triggers `schedule` de GitHub sont _best-effort_ et retardés aux heures chargées.
@@ -503,6 +504,107 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, un nouveau coffre fermé 
 | `npm run coffre:status`                   | Jour, code **secret** du jour, joueurs (essais, ouverture, indice), classement. Sans Discord   |
 
 Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/coffre.yml` : `8 7 * * *` (8h08 à Paris en hiver, 9h08 en été). Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`).
+
+
+## Carte au trésor (déduction façon Murdoku)
+
+Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur une île de 6 × 6 cases, **un par ligne et par colonne**, jamais sous un obstacle. Un indice chaque matin et chaque soir (14 au total), **les mêmes pour tous**. Chaque joueur place 6 pions (un par coffre) sur sa carte privée et les déplace quand il veut ; à chaque nouvel indice et à la révélation, chaque pion bien placé rapporte des pièces. Scores secrets jusqu'à la révélation. Pas de commande slash. Pas d'inscription : tout membre peut jouer à partir de n'importe quel indice.
+
+| Rôle                                             | Fichier                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Carte (zones, obstacles, repères, équipage)      | `jeux/services/tresorCarte.js` (données pures)                                                |
+| Générateur de parties et solveurs                | `jeux/services/tresorGenerateur.js`                                                           |
+| Règles, Redis, PNJ                               | `jeux/services/tresor.js`                                                                     |
+| Images (fond, pions, révélation)                 | `jeux/services/tresorImage.js`                                                                |
+| Discord (`postTresor()`, carte privée, Règles)   | `jeux/discord/handlers/tresor.js`                                                             |
+| Routage des boutons et menus                     | `jeux/discord/routes/jeuxSpeciaux.js`                                                         |
+| Publication, statut, remise à zéro               | `jeux/scripts/postTresor.js`, `jeux/scripts/tresorStatus.js`, `jeux/scripts/resetTresor.js`   |
+| Config                                           | `jeux/data/tresor/tresor.json` : `duree_jours` (7), `bonus_kevina` (3), `indice_cible` (11)   |
+| Simulation, fond vectoriel                       | `jeux/outils/tresor/simuler.mjs`, `jeux/outils/tresor/genererFond.mjs`                        |
+| Tests                                            | `jeux/services/tresor.test.js`                                                                |
+| Fond de la carte, illustration d'annonce         | `jeux/data/tresor/images/` (Vercel Blob, voir « Images »)                                     |
+
+### Déroulement (Carte au trésor)
+
+- Jour d'annonce, puis Jours 1 à 7 (voir « Lancement : jour d'annonce obligatoire »). Un seul message actif. Chaque jour a **deux phases** (`state.phase`), un message chacune : `matin` (cron 7h14 UTC, 8h14 en hiver) et `soir` (cron 17h04 UTC, 18h04 en hiver), une heure plus tard en été (`horaires()` : `heureCron("tresor", …, 0 | 1)`, ⚠️ jamais d'heure en dur dans un texte joueur). Indice n° `numeroIndice()` : 1 le Jour 1 au matin… 14 le Jour 7 au soir.
+- `postTresor()` fait la transition prête : annonce -> Jour 1 matin (nouvelle partie : `resetPartie()`, génération, indice 1) ; matin -> soir ; soir -> matin du jour suivant ; après le soir du Jour 7 -> révélation (`termine: true`, les runs suivants sont des no-op). Avant chaque nouvel indice et à la révélation : relevé des points (`releverPoints()`).
+- Garde-fou `transitionPrete()` : annonce -> Jour 1 au moins 8 h après l'annonce (`isTooSoonSinceLastClosure()`) ; matin -> soir à partir de l'heure du soir, ou dès le jour de jeu suivant si ce passage a manqué ; soir -> suite au jour de jeu suivant (`jourDeJeu()`, après 8h). Contourné par `--force` et automatiquement hors `--public`.
+- **Pions déplaçables à tout moment**, de jour comme de nuit, sauf après minuit (heure de Paris) le soir du Jour 7 : plus rien ne bouge jusqu'à la révélation (`pionsBloques()`). Pendant l'annonce, aucun pion (seul le bouton Règles).
+- ⚠️ **Jamais de ping hors salon public** : `if (!isPublic) noPing = true` en tête de `postTresor()` (en plus de `NO_PING` dans `postTresor.js`), testé dans `tresor.test.js`. Ping à l'annonce, à l'indice du matin et à la révélation (jamais le soir).
+- **PNJ du salon de test** : 5 joueurs fictifs (`PNJ`, ids `pnj-1` à `pnj-5`) replacent leurs 6 pions après chaque indice (`jouerPnj()`) : chaque pion juste avec une probabilité qui grandit au fil des indices, selon leur niveau, sinon au hasard. Jamais sur le salon public, même demandés (`pnj && !isPublic`), jamais de passeport. `--sans-pnj` les désactive.
+
+### Règles (Carte au trésor)
+
+- **Carte** (`tresorCarte.js`) : colonnes A à F d'ouest en est, lignes 1 à 6 du nord au sud. Zones : Falaises, Jungle, Village, Marais, Ruines, Plage. Obstacles (pas de coffre) : rochers B1 et A6, cascade E1, puits D3, sables mouvants F4. Repères (cases creusables) : canon C1, palmiers C2, E5 et B6, crâne A3, tonneaux C4, statue B5, épave F6. Carte fixe : chaque partie change la répartition des coffres et les indices, jamais le décor.
+- **Équipage** (`PIRATES`, couleur et émoji rond assortis) : 🔵 Barbe-à-Papa (B), 🟣 Gueule-de-Bois (G), 🟢 Tête-de-Pioche (T), 🟠 Mal-de-Mer (M), 🔴 Rhum-Arrangé (R), 🟡 Kévina (K, le trésor). Chaque coffre contient de l'or : ⚠️ aucun texte ne doit laisser croire que les coffres des pirates sont vides.
+- **Indices** : toujours vrais, formulés sans humour (l'humour est dans les noms). Types (`indicesVrais()`) : zone (« X a creusé dans la jungle »), hors d'une zone, aucun coffre dans une zone, sur un repère (« au pied d'un palmier »), à côté d'un repère ou d'un obstacle (case voisine par un côté), ligne, colonne, au bord de l'île ou non (ligne 1 ou 6, colonne A ou F), plus au nord/sud/est/ouest qu'un autre, coffres qui se touchent par un coin, même zone ou non. Les Règles définissent « à côté » et « au bord ».
+- **Génération** (`genererPartie()`, une fois au passage au Jour 1, ~1 s, jamais sur un clic) : répartition tirée au hasard parmi les 214 560 possibles, en évitant la case de Kévina de la partie précédente (`tresor:derniere_kevina`). Deux solveurs vérifient la progression : exhaustif (solutions restantes) et par propagation (`deduire()`, niveaux « logicien » et « moyen », imitation d'un joueur sans essai-erreur).
+  - Indices 1 à `indice_cible` (11) : chacun élimine des solutions (aucun indice inutile), le nombre de solutions suit une courbe logarithmique, plafond par type d'indice (`MAX_TYPE`), chaque pirate cité ; Kévina garde au moins 4 cases possibles jusqu'à l'indice 8, 3 au 9, 2 au 10 (`MIN_K`), et le logicien la trouve **pile à l'indice 11** (Jour 6 matin).
+  - Indices 12 à 14 (rattrapage) : un pirate différent chacun, ceux que le joueur moyen n'a pas encore placés d'abord, Kévina au dernier ; solution unique et Kévina trouvable par le joueur moyen à l'indice 14.
+- Stockage de la partie (`partieStockable()`) : solution et textes des indices, jamais les tests.
+
+### Barème et classement (Carte au trésor)
+
+- **Relevé** (`piecesReleve()`) à chaque nouvel indice (2 à 14) et à la révélation : 1 pièce par pion bien placé, `bonus_kevina` (3) pour Kévina. Un pion posé (pour la dernière fois) juste après l'indice k et bien placé rapporte donc `15 - k` relevés ; aucun pion avant l'indice 1. Tout chasseur présent à un relevé entre au classement, même à 0 pièce.
+- `buildRanking()` : pièces décroissantes, puis coffres trouvés à la révélation ; ex aequo au-delà (`rangExAequo()`). Affichage : « 3. Gérard (42 pièces, 5/6 coffres) ».
+- ⚠️ **Scores secrets** jusqu'à la révélation : ni classement dans les messages, ni position dans la carte privée, ni score dans `/mini-jeux` (seulement « Pions posés : n/6 »). Sinon un joueur verrait quels pions sont justes.
+- Simulation (100 parties, `simuler.mjs`, bonus ×3, sur 120 pièces au maximum) : pions toujours posés et corrigés à chaque indice 44 pièces, logicien qui attend d'être sûr 35, joueur moyen 28, joueur qui passe un jour sur deux 24 ; Kévina pèse environ un tiers des points. Le joueur moyen trouve Kévina à l'indice 11 (42 %), 12 (45 %) ou 13 (13 %).
+- Score de manche (champ `points` de l'archive) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`). `/mini-jeux` : « a joué » = au moins un pion posé, nombre de chasseurs, pions posés.
+
+### Interface (Carte au trésor)
+
+- **Message public en Components V2** (`versV2()`, `jeux/discord/composantsV2.js`), un seul bloc et une seule image (la carte vierge). Boutons `[🗺️ Ma carte]` (`tresor_carte`) et `[📖 Règles]` (`tresor_regles`).
+  - Annonce : principe, équipage, illustration d'annonce, seul bouton Règles ; pied « La partie commence demain à 8h14. ».
+  - Indice : titre `🗺️ Carte au trésor (Jour N/7)`, « 📜 Indice n/14 » et le texte en citation et en titre `###`, la carte, puis « Indices précédents » numérotés sous l'image (Jour 1 matin : « Place tes 6 pions avec 🗺️ Ma carte, et déplace-les quand tu veux. »).
+  - Pied (`footerIndice()`) : « 🏴‍☠️ N chasseurs · Prochain indice à 18h04 » (le soir : « demain à 8h14 » ; dernier soir : « Pions bloqués à minuit · Révélation demain à 8h14 »). Chasseurs : `HLEN tresor:pions`, mis à jour au premier pion d'un joueur (`majCompteur()`), un PATCH au plus toutes les 30 s (`SET tresor:maj_compteur NX EX 30`) ; les PNJ du salon de test (`force`) ignorent le limiteur.
+  - Révélation : titre « 🏁 Carte au trésor : fin de partie », case de chaque coffre, nombre de chasseurs qui ont trouvé Kévina, image des coffres, puis classement complet (20 premiers), vainqueurs et vainqueurs des parties précédentes.
+- **Carte privée** (éphémère, embed comme le plateau du Coffre : les menus y répondent sans Redis) : image des pions du joueur, liste « 🔵 Barbe-à-Papa : D1 » ou « pas posé », 3 menus (`tresor_pirate`, `tresor_ligne`, `tresor_colonne`) et `[📍 Placer]` (`tresor_placer:<brouillon>`), `[🗑️ Retirer]` (`tresor_retirer:<brouillon>`).
+  - Le **brouillon** (3 caractères : pirate, ligne, colonne, chiffre 0 à 5 ou `x`) est porté par le `custom_id` des boutons : un choix dans un menu répond tout de suite (type 7, `majBrouillon()`, pur). Placer actif quand les trois sont choisis (libellé « Placer Kévina en C4 »), Retirer quand un pirate l'est.
+  - Placement (`placerPion()`) : case d'obstacle refusée (« On ne creuse pas sous un obstacle : en D3, il y a le puits. ») ; plusieurs pions sur une même case ou une même ligne acceptés (c'est la carte du joueur). Passeport noté à chaque placement (`noterJeuSpecial(…, "tresor")`).
+  - Pions bloqués : liste sans menus, « 🔒 Pions bloqués depuis minuit. Révélation vers 8h14. ».
+- Vocabulaire joueur : « chasseur(s) », « pion(s) », « coffre(s) », « pièce(s) » (🪙).
+
+### Images (Carte au trésor)
+
+- `jeux/services/tresorImage.js` : SVG **1200 × 1200** rastérisé par `@resvg/resvg-js` en **600 px de large** (police `readGameFontPaths()`), JPEG qualité 85. Écart justifié au format paysage : Discord plafonne la hauteur des images, une carte carrée s'affiche donc aussi grande qu'un paysage sur ordinateur et plus grande sur mobile. Lisibilité mobile : aucun texte de moins de 48 px sur 1200 px de large. Routes (`jeux/server/imageRoutes.js`) :
+  - `/api/tresor/illustration?v=<version>` : illustration d'annonce `tresor/images/tresor-start.webp` (900 × 507) servie telle quelle, `ILLUSTRATION_VERSION` (`jeux/discord/handlers/tresor.js`) à incrémenter après remplacement ;
+  - `/api/tresor/carte?v=<version>` : le fond seul (messages des indices), rien de secret ;
+  - `/api/tresor/pions?d=<pions>&v=<version>` : pions d'un joueur rendus sans état depuis `d` (6 caractères : case en base 36 ou `x`, `decodePions()` refuse obstacles et cases inconnues), aucun secret ;
+  - `/api/tresor/revelation?partie=<partieId>&v=<horodatage>` : les 6 coffres (Kévina auréolé), 404 tant que la partie `partie` n'est pas terminée.
+- **Fond** : `tresor/images/tresor-fond.png` (1200 × 1200) lu par `readBlobAsset()` : mer, île, zones (teinte, motif, frontières épaisses), obstacles assombris, repères, noms de zone, coordonnées et boussole. Produit depuis le décor vectoriel `terrainSvg()` par `node jeux/outils/tresor/genererFond.mjs` ; une illustration peut le remplacer à cadrage identique (grille à x = y = 110, cases de 165 px). Après remplacement : `npm run assets:upload-blob -- tresor/images` et incrémenter `FOND_VERSION` (`jeux/discord/handlers/tresor.js`, cache Discord).
+- Pions : rond de la couleur du pirate avec son initiale ; plusieurs pions d'une même case sont décalés. Coffres de la révélation : couleur et initiale du pirate.
+
+### Manches (Carte au trésor)
+
+`archiveManche({ ranking, winners, maxPoints, resolvedAt, solution })` archive chaque partie terminée dans `tresor:manches` (numéro via `INCR tresor:manche_seq`), **uniquement en publication publique**.
+
+### Stockage Redis (`tresor:*`)
+
+| Clé                      | Type   | Contenu                                                                                                              |
+| ------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------- |
+| `tresor:state`           | STRING | `{ phase: "annonce" \| "matin" \| "soir", jour, partieId, channelId, messageId, publishedAt, termine, embeds, components }` |
+| `tresor:partie`          | STRING | `{ graine, solution: [6 cases], indices: [{ texte, type, pirates }] }` (secret jusqu'à la révélation)                 |
+| `tresor:pions`           | HASH   | `discordId → 6 caractères` (case de chaque pion en base 36, `x` sans pion)                                           |
+| `tresor:points`          | HASH   | `discordId → pièces` des relevés                                                                                     |
+| `tresor:usernames`       | HASH   | `discordId → pseudo`                                                                                                 |
+| `tresor:maj_compteur`    | STRING | limiteur du PATCH du compteur public (`SET NX EX 30`)                                                                |
+| `tresor:derniere_kevina` | STRING | case de Kévina à la partie précédente (jamais remise à zéro)                                                         |
+| `tresor:manches`         | HASH   | `manche → { manche, ranking: [{ discordId, username, points, coffres }], winners, maxPoints, solution, resolvedAt }`, jamais nettoyé sauf `--manches` |
+| `tresor:manche_seq`      | STRING | compteur de manches                                                                                                  |
+
+`tresor:pions`, `tresor:points` et `tresor:usernames` expirent 30 jours après le dernier relevé ; elles sont effacées, avec `tresor:partie`, au passage au Jour 1 (`resetPartie()`).
+
+### Scripts et cron (Carte au trésor)
+
+| Commande                                | Effet                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run tresor:test` / `:test:dry`     | Salon de test (jamais de ping, 5 PNJ) / aperçu console                                              |
+| `npm run tresor:public` / `:public:dry` | Salon public (cron)                                                                                 |
+| `npm run tresor:reset`                  | **Destructif** : partie en cours effacée, `tresor:manches` préservé                                 |
+| `npm run tresor:reset:manches`          | **Destructif** : efface aussi l'archive des manches                                                 |
+| `npm run tresor:status`                 | Étape, solution **secrète**, indices publiés, pions et justes de chaque chasseur, classement provisoire. Sans Discord |
+
+Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/tresor.yml` : `14 7 * * *` (8h14 à Paris en hiver : indice du matin, ou révélation) et `4 17 * * *` (18h04 : indice du soir), même commande, le script fait la transition prête. Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`).
 
 
 ## Pokédex (jeu quotidien de collection)

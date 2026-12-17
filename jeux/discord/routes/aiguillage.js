@@ -62,6 +62,7 @@ export const ROUTE_PAR_FAMILLE = {
   // Jeux spéciaux et Pokédex
   pokedex: "jeuxSpeciaux",
   coffre: "jeuxSpeciaux",
+  tresor: "jeuxSpeciaux",
   pont: "jeuxSpeciaux",
   marioclash: "jeuxSpeciaux",
   meow: "jeuxSpeciaux",

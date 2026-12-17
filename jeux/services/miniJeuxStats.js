@@ -32,6 +32,7 @@ import { listManches as listMarioClashManches } from "./marioclash.js";
 import { listManches as listMeowManches } from "./meow.js";
 import { listManches as listPontManches } from "./pont.js";
 import { listManches as listCoffreManches } from "./coffre.js";
+import { listManches as listTresorManches } from "./tresor.js";
 
 // Au-delà des 3 premiers paliers, un palier d'assidus n'est affiché que s'il
 // compte au plus ce nombre de joueurs (l'affichage s'arrête au premier trop peuplé).
@@ -63,6 +64,7 @@ export const SPECIAL_GAMES = [
   { key: "meow", title: "🐱 Meow", fetch: listMeowManches },
   { key: "pont", title: "🧌 Pont du Troll", fetch: listPontManches },
   { key: "coffre", title: "🔐 Le Coffre", fetch: listCoffreManches },
+  { key: "tresor", title: "🗺️ Carte au trésor", fetch: listTresorManches },
 ];
 
 function mancheParticipantCount(manche) {

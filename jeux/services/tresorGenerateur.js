@@ -1,0 +1,362 @@
+// ============================================================
+// tresorGenerateur.js — Générateur de parties de la Carte au trésor (jeu
+// spécial façon Murdoku). Carte 6 × 6 fixe (tresorCarte.js), 5 pirates +
+// Kévina, un coffre par ligne et par colonne ; le trésor est le coffre de
+// Kévina. Appelé une fois par partie, au passage au Jour 1 (script du cron) :
+// ~1 s de calcul, jamais sur un clic.
+//
+// Deux solveurs :
+// - exhaustif : les 214 560 répartitions possibles, filtrées indice par indice
+//   (unicité, nombre de solutions restantes) ;
+// - par propagation (`deduire`), qui imite un joueur : niveau « logicien »
+//   (contraintes entre pirates, sous-ensembles de lignes/colonnes) ou « moyen »
+//   (indices directs, exclusion des lignes/colonnes prises, seul candidat
+//   d'une ligne ou d'une colonne).
+//
+// Une partie = `total` indices (14) : les `cible` premiers (11) font baisser
+// le nombre de solutions régulièrement et Kévina devient trouvable par le
+// logicien pile à l'indice `cible` (Jour 6 matin) ; les suivants sont des
+// indices de rattrapage, choisis pour que le joueur « moyen » finisse la carte.
+// Simulation : jeux/outils/tresor/simuler.mjs.
+// Règles : jeux/docs/jeux-speciaux.md, section « Carte au trésor ».
+// ============================================================
+
+import {
+  COLS,
+  ZONES,
+  OBSTACLES,
+  REPERES,
+  PIRATES,
+  K,
+  NB_PIRATES as NP,
+  ligne,
+  col,
+  nomCase,
+  zoneDe,
+  obstacleDe,
+  CREUSABLES,
+} from "./tresorCarte.js";
+
+const SUR = {
+  canon: "au pied du canon",
+  palmier: "au pied d'un palmier",
+  crane: "sous le crâne",
+  tonneaux: "au milieu des tonneaux",
+  statue: "au pied de la statue",
+  epave: "sous l'épave",
+};
+const A_COTE = {
+  canon: "à côté du canon",
+  palmier: "à côté d'un palmier",
+  crane: "à côté du crâne",
+  tonneaux: "à côté des tonneaux",
+  statue: "à côté de la statue",
+  epave: "à côté de l'épave",
+  rocher: "à côté d'un rocher",
+  cascade: "à côté de la cascade",
+  puits: "à côté du puits",
+  sables: "à côté des sables mouvants",
+};
+
+// Plafond d'usage de chaque type d'indice parmi les indices principaux
+const MAX_TYPE = {
+  zone: 3,
+  pasZone: 2,
+  aucun: 2,
+  sur: 2,
+  aCote: 3,
+  ligne: 1,
+  colonne: 1,
+  nordSud: 2,
+  estOuest: 2,
+  coin: 1,
+  memeZone: 1,
+  pasMemeZone: 1,
+  bord: 1,
+};
+
+// Cases encore possibles pour Kévina, au minimum, après l'indice n (avant l'indice cible)
+const MIN_K = (n) => (n <= 8 ? 4 : n === 9 ? 3 : 2);
+
+// ── Géométrie ───────────────────────────────────────────────
+const voisins = (i) =>
+  [
+    [ligne(i) - 1, col(i)],
+    [ligne(i) + 1, col(i)],
+    [ligne(i), col(i) - 1],
+    [ligne(i), col(i) + 1],
+  ]
+    .filter(([r, c]) => r >= 0 && r < 6 && c >= 0 && c < 6)
+    .map(([r, c]) => r * 6 + c);
+const repereDe = (i) => REPERES[nomCase(i)] ?? OBSTACLES[nomCase(i)];
+const auBord = (i) => ligne(i) === 0 || ligne(i) === 5 || col(i) === 0 || col(i) === 5;
+const masque = (pred) => Uint8Array.from({ length: 36 }, (_, i) => (pred(i) ? 1 : 0));
+const OBST = new Set([...Array(36).keys()].filter((i) => obstacleDe(i)));
+
+// ── Hasard reproductible ────────────────────────────────────
+export function mulberry32(graine) {
+  // Mélange de la graine : des graines voisines donnent des tirages sans rapport
+  let a = Math.imul(graine ^ 0x5bd1e995, 0x9e3779b1) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── Solveur exhaustif ───────────────────────────────────────
+const permutations = (a) =>
+  a.length <= 1 ? [a] : a.flatMap((x, i) => permutations([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+
+let SOLUTIONS = null;
+// Toutes les répartitions : S[n * 6 + p] = case du pirate p dans la solution n
+export function toutesLesSolutions() {
+  if (SOLUTIONS) return SOLUTIONS;
+  const placements = permutations([0, 1, 2, 3, 4, 5]).filter((pl) => pl.every((c, r) => !OBST.has(r * 6 + c)));
+  const attributions = permutations([0, 1, 2, 3, 4, 5]);
+  SOLUTIONS = new Uint8Array(placements.length * attributions.length * NP);
+  let k = 0;
+  for (const pl of placements)
+    for (const at of attributions) for (let p = 0; p < NP; p++) SOLUTIONS[k++] = at[p] * 6 + pl[at[p]];
+  return SOLUTIONS;
+}
+
+// Test d'un indice sur une solution (S, base = n * 6)
+function testeur(ind) {
+  if (ind.unaire) {
+    const { p, m } = ind.unaire;
+    return (S, b) => m[S[b + p]] === 1;
+  }
+  if (ind.tous) {
+    const m = ind.tous;
+    return (S, b) => m[S[b]] && m[S[b + 1]] && m[S[b + 2]] && m[S[b + 3]] && m[S[b + 4]] && m[S[b + 5]];
+  }
+  const { p, q, f } = ind.binaire;
+  return (S, b) => f(S[b + p], S[b + q]);
+}
+
+function filtrer(reste, test) {
+  const S = toutesLesSolutions();
+  const out = new Int32Array(reste.length);
+  let n = 0;
+  for (let i = 0; i < reste.length; i++) if (test(S, reste[i] * NP)) out[n++] = reste[i];
+  return out.subarray(0, n);
+}
+
+// Cases encore possibles pour le pirate p (solveur exhaustif)
+export function casesPossibles(reste, p) {
+  const S = toutesLesSolutions();
+  const vu = new Set();
+  for (let i = 0; i < reste.length; i++) vu.add(S[reste[i] * NP + p]);
+  return [...vu].sort((a, b) => a - b);
+}
+
+export function solutionsApres(indices) {
+  const N = toutesLesSolutions().length / NP;
+  let reste = Int32Array.from({ length: N }, (_, i) => i);
+  return indices.map((ind) => (reste = filtrer(reste, ind.test ?? testeur(ind))));
+}
+
+// ── Indices vrais pour une solution ─────────────────────────
+export function indicesVrais(pos) {
+  const L = [];
+  const nom = (p) => PIRATES[p].nom;
+  for (let p = 0; p < NP; p++) {
+    const c = pos[p];
+    const z = zoneDe(c);
+    L.push({ type: "zone", cle: `zone-${p}`, pirates: [p], texte: `${nom(p)} a creusé ${ZONES[z].dans}.`, unaire: { p, m: masque((i) => zoneDe(i) === z) } });
+    for (const Z of Object.keys(ZONES))
+      if (Z !== z)
+        L.push({ type: "pasZone", cle: `pasZone-${p}-${Z}`, pirates: [p], texte: `${nom(p)} n'a pas creusé ${ZONES[Z].dans}.`, unaire: { p, m: masque((i) => zoneDe(i) !== Z) } });
+    const rep = REPERES[nomCase(c)];
+    if (rep) L.push({ type: "sur", cle: `sur-${p}`, pirates: [p], texte: `${nom(p)} a creusé ${SUR[rep]}.`, unaire: { p, m: masque((i) => REPERES[nomCase(i)] === rep) } });
+    for (const t of Object.keys(A_COTE))
+      if (voisins(c).some((v) => repereDe(v) === t))
+        L.push({ type: "aCote", cle: `aCote-${p}-${t}`, pirates: [p], texte: `${nom(p)} a creusé ${A_COTE[t]}.`, unaire: { p, m: masque((i) => voisins(i).some((v) => repereDe(v) === t)) } });
+    L.push({ type: "ligne", cle: `ligne-${p}`, pirates: [p], texte: `${nom(p)} a creusé sur la ligne ${ligne(c) + 1}.`, unaire: { p, m: masque((i) => ligne(i) === ligne(c)) } });
+    L.push({ type: "colonne", cle: `colonne-${p}`, pirates: [p], texte: `${nom(p)} a creusé dans la colonne ${COLS[col(c)]}.`, unaire: { p, m: masque((i) => col(i) === col(c)) } });
+    const b = auBord(c);
+    L.push({ type: "bord", cle: `bord-${p}`, pirates: [p], texte: b ? `${nom(p)} a creusé au bord de l'île.` : `${nom(p)} n'a pas creusé au bord de l'île.`, unaire: { p, m: masque((i) => auBord(i) === b) } });
+  }
+  for (const Z of Object.keys(ZONES))
+    if (pos.every((c) => zoneDe(c) !== Z)) L.push({ type: "aucun", cle: `aucun-${Z}`, pirates: [], texte: `Aucun coffre ${ZONES[Z].dans}.`, tous: masque((i) => zoneDe(i) !== Z) });
+  for (let p = 0; p < NP; p++)
+    for (let q = p + 1; q < NP; q++) {
+      const [a, b] = [pos[p], pos[q]];
+      // Nord/sud et est/ouest : deux tournures pour la même information (même clé)
+      const [n, s] = ligne(a) < ligne(b) ? [p, q] : [q, p];
+      L.push({ type: "nordSud", cle: `ns-${p}-${q}`, pirates: [p, q], texte: `${nom(n)} a creusé plus au nord que ${nom(s)}.`, binaire: { p: n, q: s, f: (x, y) => ligne(x) < ligne(y) } });
+      L.push({ type: "nordSud", cle: `ns-${p}-${q}`, pirates: [p, q], texte: `${nom(s)} a creusé plus au sud que ${nom(n)}.`, binaire: { p: n, q: s, f: (x, y) => ligne(x) < ligne(y) } });
+      const [o, e] = col(a) < col(b) ? [p, q] : [q, p];
+      L.push({ type: "estOuest", cle: `eo-${p}-${q}`, pirates: [p, q], texte: `${nom(o)} a creusé plus à l'ouest que ${nom(e)}.`, binaire: { p: o, q: e, f: (x, y) => col(x) < col(y) } });
+      L.push({ type: "estOuest", cle: `eo-${p}-${q}`, pirates: [p, q], texte: `${nom(e)} a creusé plus à l'est que ${nom(o)}.`, binaire: { p: o, q: e, f: (x, y) => col(x) < col(y) } });
+      const diag = (x, y) => Math.abs(ligne(x) - ligne(y)) === 1 && Math.abs(col(x) - col(y)) === 1;
+      if (diag(a, b)) L.push({ type: "coin", cle: `coin-${p}-${q}`, pirates: [p, q], texte: `Les coffres de ${nom(p)} et de ${nom(q)} se touchent par un coin.`, binaire: { p, q, f: diag } });
+      if (zoneDe(a) === zoneDe(b)) L.push({ type: "memeZone", cle: `zz-${p}-${q}`, pirates: [p, q], texte: `${nom(p)} et ${nom(q)} ont creusé dans la même zone.`, binaire: { p, q, f: (x, y) => zoneDe(x) === zoneDe(y) } });
+      else L.push({ type: "pasMemeZone", cle: `zz-${p}-${q}`, pirates: [p, q], texte: `${nom(p)} et ${nom(q)} n'ont pas creusé dans la même zone.`, binaire: { p, q, f: (x, y) => zoneDe(x) !== zoneDe(y) } });
+    }
+  for (const ind of L) ind.test = testeur(ind);
+  return L;
+}
+
+// ── Solveur par propagation (joueur humain) ─────────────────
+const domaine = (D, p) => CREUSABLES.filter((i) => D[p][i]);
+const axe = (i, a) => (a === 0 ? ligne(i) : col(i));
+function rangsDe(D, p, a) {
+  let m = 0;
+  for (const i of CREUSABLES) if (D[p][i]) m |= 1 << axe(i, a);
+  return m;
+}
+function retirer(D, p, pred) {
+  let ch = false;
+  for (const i of CREUSABLES)
+    if (D[p][i] && pred(i)) {
+      D[p][i] = 0;
+      ch = true;
+    }
+  return ch;
+}
+const bits = (m) => {
+  let n = 0;
+  for (; m; m &= m - 1) n++;
+  return n;
+};
+
+// Domaines des pirates (D[p][case] = 1 si possible) après les indices donnés
+export function deduire(indices, niveau = "logicien") {
+  const D = Array.from({ length: NP }, () => masque((i) => !OBST.has(i)));
+  for (const ind of indices) {
+    if (ind.unaire) retirer(D, ind.unaire.p, (i) => !ind.unaire.m[i]);
+    if (ind.tous) for (let p = 0; p < NP; p++) retirer(D, p, (i) => !ind.tous[i]);
+  }
+  const binaires = indices.filter((i) => i.binaire).map((i) => i.binaire);
+  const compatibles = (a, b) => ligne(a) !== ligne(b) && col(a) !== col(b);
+  let change = true;
+  while (change) {
+    change = false;
+    // Contraintes entre deux pirates
+    for (const { p, q, f } of binaires) {
+      const [dp, dq] = [domaine(D, p), domaine(D, q)];
+      if (niveau === "moyen" && dp.length > 1 && dq.length > 1) continue;
+      change = retirer(D, p, (a) => !dq.some((b) => compatibles(a, b) && f(a, b))) || change;
+      const dp2 = domaine(D, p);
+      change = retirer(D, q, (b) => !dp2.some((a) => compatibles(a, b) && f(a, b))) || change;
+    }
+    for (const a of [0, 1]) {
+      // Sous-ensembles de k pirates enfermés dans k lignes (ou colonnes) : on les retire aux autres.
+      // Le joueur moyen ne voit que k = 1 (pirate dont la ligne est connue).
+      const kMax = niveau === "moyen" ? 1 : NP - 1;
+      for (let s = 1; s < 1 << NP; s++) {
+        const k = bits(s);
+        if (k > kMax) continue;
+        let u = 0;
+        for (let p = 0; p < NP; p++) if (s & (1 << p)) u |= rangsDe(D, p, a);
+        if (bits(u) !== k) continue;
+        for (let p = 0; p < NP; p++) if (!(s & (1 << p))) change = retirer(D, p, (i) => (u >> axe(i, a)) & 1) || change;
+      }
+      // Seul pirate possible pour une ligne (ou colonne) : il y est forcément
+      for (let r = 0; r < 6; r++) {
+        const qui = [...Array(NP).keys()].filter((p) => (rangsDe(D, p, a) >> r) & 1);
+        if (qui.length === 1) change = retirer(D, qui[0], (i) => axe(i, a) !== r) || change;
+      }
+    }
+  }
+  return D;
+}
+
+export const tailles = (D) => D.map((m) => m.reduce((s, x) => s + x, 0));
+
+// ── Générateur ──────────────────────────────────────────────
+export function genererPartie(graine, { cible = 11, total = 14, essaisMax = 300, eviterKevina = null } = {}) {
+  const rng = mulberry32(graine);
+  const S = toutesLesSolutions();
+  const N = S.length / NP;
+  const tous = Int32Array.from({ length: N }, (_, i) => i);
+  for (let essai = 1; essai <= essaisMax; essai++) {
+    const n0 = Math.floor(rng() * N);
+    const pos = Array.from({ length: NP }, (_, p) => S[n0 * NP + p]);
+    if (pos[K] === eviterKevina) continue; // jamais deux parties de suite au même endroit
+    const cands = indicesVrais(pos);
+    let reste = tous;
+    const choisis = [];
+    const usage = {};
+    let ok = true;
+
+    // Indices principaux : nombre de solutions qui suit une courbe logarithmique
+    for (let etape = 1; etape <= cible && ok; etape++) {
+      const viser = Math.log(N) * (1 - etape / cible);
+      const cites = new Set(choisis.flatMap((c) => c.pirates));
+      let notes = [];
+      for (const ind of cands) {
+        if (choisis.some((c) => c.cle === ind.cle)) continue;
+        if ((usage[ind.type] ?? 0) >= MAX_TYPE[ind.type]) continue;
+        const nouv = filtrer(reste, ind.test);
+        if (nouv.length === reste.length) continue; // indice inutile
+        const nbK = casesPossibles(nouv, K).length;
+        if (etape < cible && nbK < MIN_K(etape)) continue; // Kévina ne doit pas être trouvable trop tôt
+        if (etape === cible && nbK !== 1) continue;
+        let note = Math.abs(Math.log(nouv.length) - viser);
+        const dernier = choisis.at(-1);
+        if (dernier && ind.pirates.some((p) => dernier.pirates.includes(p))) note += 0.6; // varier les pirates
+        if (etape >= 4 && ind.pirates.some((p) => !cites.has(p))) note -= 0.4; // citer tout le monde
+        notes.push({ ind, nouv, note });
+      }
+      if (etape === cible) notes = notes.filter(({ ind }) => tailles(deduire([...choisis, ind]))[K] === 1);
+      if (!notes.length) {
+        ok = false;
+        break;
+      }
+      notes.sort((a, b) => a.note - b.note);
+      const choix = notes[Math.floor(rng() * Math.min(3, notes.length))];
+      choisis.push(choix.ind);
+      usage[choix.ind.type] = (usage[choix.ind.type] ?? 0) + 1;
+      reste = choix.nouv;
+    }
+    if (!ok) continue;
+    if (new Set(choisis.flatMap((c) => c.pirates)).size < NP) continue; // chaque pirate cité au moins une fois
+
+    // Indices de rattrapage : le joueur moyen doit finir la carte. Un pirate
+    // différent à chaque fois, ceux que le joueur moyen n'a pas encore placés
+    // d'abord ; Kévina seulement au dernier indice.
+    const rattrapes = new Set();
+    for (let etape = cible + 1; etape <= total && ok; etape++) {
+      const avant = tailles(deduire(choisis, "moyen"));
+      let notes = [];
+      for (const ind of cands) {
+        if (choisis.some((c) => c.cle === ind.cle)) continue;
+        if (!["zone", "sur", "ligne", "colonne", "aCote"].includes(ind.type)) continue;
+        const p = ind.pirates[0];
+        if (rattrapes.has(p)) continue;
+        const D = tailles(deduire([...choisis, ind], "moyen"));
+        const fixes = D.filter((t) => t === 1).length;
+        const nouv = filtrer(reste, ind.test);
+        if (etape === total && (D[K] !== 1 || nouv.length !== 1)) continue;
+        let note = -fixes + rng() * 0.5;
+        if (avant[p] > 1) note -= 1; // pirate pas encore placé par le joueur moyen
+        if (p === K) note += etape < total ? 3 : -3;
+        if (["ligne", "colonne"].includes(ind.type)) note += 0.3; // préférer les indices illustrés
+        notes.push({ ind, nouv, note });
+      }
+      if (!notes.length) {
+        ok = false;
+        break;
+      }
+      notes.sort((a, b) => a.note - b.note);
+      choisis.push(notes[0].ind);
+      rattrapes.add(notes[0].ind.pirates[0]);
+      reste = notes[0].nouv;
+    }
+    if (!ok || reste.length !== 1) continue;
+    return { graine, essais: essai, solution: pos, indices: choisis };
+  }
+  throw new Error(`Aucune partie générée pour la graine ${graine}`);
+}
+
+// Partie à stocker (JSON) : solution et textes des indices, sans les tests
+export const partieStockable = ({ graine, solution, indices }) => ({
+  graine,
+  solution,
+  indices: indices.map(({ texte, type, pirates }) => ({ texte, type, pirates })),
+});

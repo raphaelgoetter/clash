@@ -75,6 +75,14 @@ import {
   compterJoueurs as compterCoffreJoueurs,
   readPoints as readCoffrePoints,
 } from "../../services/coffre.js";
+import {
+  readState as readTresorState,
+  loadTresorConfig,
+  readPions as readTresorPions,
+  nbPionsPoses as nbTresorPionsPoses,
+  compterChasseurs as compterTresorChasseurs,
+  readPoints as readTresorPoints,
+} from "../../services/tresor.js";
 import { deMois, getCurrentSeasonBounds, seasonIdForDate } from "../../services/saison.js";
 import { getWiredGame } from "../../services/refonte.js";
 import { computeMiniJeuxStats } from "../../services/miniJeuxStats.js";
@@ -299,6 +307,30 @@ const SPECIAL_GAMES = [
         dureeJours: config.duree_jours,
         participantsLabel: formatParticipantsToday(await compterCoffreJoueurs(state.jour)),
       };
+    },
+  },
+  {
+    key: "tresor",
+    title: "Carte au trésor",
+    style: "Déduction",
+    readState: readTresorState,
+    // Chasseurs classés : présents à au moins un relevé (bouton "📊 Stats")
+    async livePlayerIds() {
+      return Object.keys(await readTresorPoints());
+    },
+    // ⚠️ Score secret jusqu'à la révélation : seulement les pions posés
+    async participation(state, discordId) {
+      if (state.phase === "annonce") return null;
+      const poses = nbTresorPionsPoses(await readTresorPions(discordId));
+      return { played: poses > 0, scoreLabel: `Pions posés : **${poses}/6**` };
+    },
+    async detail(state) {
+      if (state.phase === "annonce") {
+        return { jour: null, dureeJours: null, participantsLabel: null, phaseLabel: "Phase de présentation du jeu" };
+      }
+      const config = await loadTresorConfig();
+      const n = await compterTresorChasseurs();
+      return { jour: state.jour, dureeJours: config.duree_jours, participantsLabel: `${n} chasseur${n > 1 ? "s" : ""}` };
     },
   },
   {
