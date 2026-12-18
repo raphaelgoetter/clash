@@ -437,8 +437,9 @@ export function composantsCarte(brouillon) {
       "Pirate",
       PIRATES.map((pir, i) => ({ label: pir.nom, value: String(i), emoji: { name: pir.emoji }, default: p === i })),
     ),
-    menu("tresor_ligne", "Ligne", [...Array(6).keys()].map((i) => ({ label: `Ligne ${i + 1}`, value: String(i), default: l === i }))),
+    // Colonne avant ligne, dans l'ordre où l'on lit une case (D4)
     menu("tresor_colonne", "Colonne", [...COLS].map((x, i) => ({ label: `Colonne ${x}`, value: String(i), default: c === i }))),
+    menu("tresor_ligne", "Ligne", [...Array(6).keys()].map((i) => ({ label: `Ligne ${i + 1}`, value: String(i), default: l === i }))),
     {
       type: 1,
       components: [
@@ -482,7 +483,7 @@ async function vueCarte(state, discordId, { message = null } = {}) {
     "",
     bloque
       ? `🔒 Pions bloqués depuis minuit. Révélation vers ${horaires().matin}.`
-      : "Choisis un pirate, une ligne et une colonne, puis **Placer**.",
+      : "Choisis un pirate, une colonne et une ligne, puis **Placer**.",
   );
   return {
     content: "",
@@ -513,7 +514,7 @@ export async function handlePion(webhookUrl, brouillonTexte, discordId, username
     }
     const [p, l, c] = lireBrouillon(brouillonTexte);
     if (p === null || (!retirer && (l === null || c === null))) {
-      await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message: "Choisis d'abord un pirate, une ligne et une colonne." }));
+      await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message: "Choisis d'abord un pirate, une colonne et une ligne." }));
       return;
     }
     const cell = retirer ? null : l * 6 + c;
@@ -546,7 +547,7 @@ function buildReglesEmbed(config, ile) {
       `- Un coffre par ligne et par colonne, jamais sous un obstacle (${carteIle(ile).obstaclesRegles}).`,
       `- Un indice chaque jour à ${h.matin} et à ${h.soir}, pendant ${config.duree_jours} jours.`,
       "- Place tes 6 pions avec 🗺️ *Ma carte* et déplace-les quand tu veux.",
-      `- À chaque nouvel indice et à la révélation, chaque pion bien placé rapporte 1 🪙 (${config.bonus_kevina} pour Kévina).`,
+      `- À chaque nouvel indice et à la révélation, chaque pion bien placé rapporte 1 🪙 (${config.bonus_kevina} pour Kévina), dévoilé à la révélation.`,
       `- Pions bloqués le Jour ${config.duree_jours} à minuit, révélation le lendemain matin.`,
       "",
       "*À côté* : case voisine par un côté. *Au bord* : ligne 1 ou 6, colonne A ou F.",
