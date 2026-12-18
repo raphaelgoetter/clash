@@ -31,7 +31,7 @@ import {
   majRecord,
 } from "./cachecache.js";
 import { lirePlateau, queryPlateau, buildPlateauSvg, positionNombre, tache, lireVictoire, queryVictoire, buildVictoireSvg } from "./cachecacheImage.js";
-import { texteBilan, texteReponse, buildMancheEmbed } from "../discord/handlers/cachecache.js";
+import { texteBilan, texteReponse, buildMancheEmbed, buildMancheComponents, buildVictoireEmbed } from "../discord/handlers/cachecache.js";
 
 test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
   assert.equal(PLAGE_MAX, 10000);
@@ -88,7 +88,7 @@ test("message public : Jour N et joueurs du jour", () => {
   const e = buildMancheEmbed({ essais: 5, jour: 2, joueursJour: 3 });
   assert.equal(e.title, "🫣 Cache-cache (Jour 2)");
   assert.match(e.footer.text, /3 joueurs aujourd'hui · Une proposition par jour, nouveau jour à minuit/);
-  assert.match(buildMancheEmbed({ jour: 4, trouve: { nombre: 7, joueurs: 2 } }).footer.text, /jeudi prochain/);
+  assert.match(buildVictoireEmbed({ nombre: 7, joueurs: 2, essais: 3, pseudo: "x" }, false).footer.text, /jeudi prochain/);
 });
 
 test("plateau : URL sans nombre, taches sur la courbe compacte", () => {
@@ -116,12 +116,12 @@ test("plateau : URL sans nombre, taches sur la courbe compacte", () => {
   assert.ok(svg.includes("10\u00a0000 cachettes"));
 });
 test("bilan et réponses privées", () => {
+  // Manche trouvée : pas de bilan, la victoire a été annoncée à chaud
   const trouve = { pseudo: "displaynone", nombre: 642, essais: 23, joueurs: 14 };
-  assert.match(texteBilan({ gameId: "c1", trouve, cible: 642 }, { essais: 23, gameId: "c1" }), /displaynone.*642.*23 essais par 14 joueurs[\s\S]*Nouveau record/);
-  assert.match(texteBilan({ gameId: "c2", trouve, cible: 642 }, { essais: 18, gameId: "c1" }), /Record du serveur : 18 essais/);
-  assert.match(texteBilan({ gameId: "c3", cible: 77, essais: 40, joueurs: 20, trouve: null }, null), /personne n'a trouvé.*77.*40 essais par 20 joueurs/);
-  assert.match(texteBilan({ gameId: "c4", cible: 9, essais: 0, joueurs: 0, trouve: null }, null), /personne n'a cherché/);
-  assert.equal(texteBilan(null, null), null);
+  assert.equal(texteBilan({ gameId: "c1", trouve, cible: 642 }), null);
+  assert.match(texteBilan({ gameId: "c3", cible: 77, essais: 40, joueurs: 20, trouve: null }), /personne n'a trouvé.*77.*40 essais par 20 joueurs/);
+  assert.match(texteBilan({ gameId: "c4", cible: 9, essais: 0, joueurs: 0, trouve: null }), /personne n'a cherché/);
+  assert.equal(texteBilan(null), null);
   const mes = [{ nombre: 300, indice: "frais" }];
   assert.match(texteReponse({ statut: "rate", nombre: 300, indice: "frais", dejaPropose: true, mesEssais: mes }), /déjà été proposé[\s\S]*\*\*300\*\* : frais[\s\S]*- 300 : frais/);
   assert.match(texteReponse({ statut: "deja_joue", mesEssais: mes }), /à partir de minuit/);
@@ -246,9 +246,20 @@ test("image de victoire : URL, pancarte et légende", () => {
   const piege = buildVictoireSvg({ nombre: 1, essais: 1, pseudo: "<b>Tom & Jerry le pseudo trop long</b>" });
   assert.ok(!piege.includes("<b>") && piege.includes("&lt;b&gt;Tom &amp;") && piege.includes("…"));
   assert.ok(buildVictoireSvg({ nombre: 1, essais: 1, joueurs: 1 }).includes("1 essai · 1 joueur<"));
-  // Message de la manche : plateau en cours, image de victoire une fois trouvée
+  // Message de la manche : plateau en cours ; une fois trouvée, une ligne qui
+  // renvoie à l'annonce (image de victoire), sans bouton
   assert.match(buildMancheEmbed({ gameId: "c20261217", essais: 5 }).image.url, /\/api\/cachecache\/plateau\?g=c20261217&e=5$/);
+  assert.equal(buildMancheComponents("c20261217").length, 1);
+  assert.deepEqual(buildMancheComponents("c20261217", { trouve: true }), []);
   const trouve = { nombre: 7342, essais: 52, joueurs: 18, pseudo: "displaynone" };
-  const embed = buildMancheEmbed({ gameId: "c20261217", essais: 52, trouve, nouveauRecord: true });
-  assert.match(embed.image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
+  const lien = "https://discord.com/channels/1/2/3";
+  const close = buildMancheEmbed({ gameId: "c20261217", essais: 52, trouve, nouveauRecord: true, lienAnnonce: lien });
+  assert.equal(close.image, undefined);
+  assert.match(close.description, /7\u00a0342.*displaynone.*\(\[voir l'annonce\]\(https:\/\/discord\.com\/channels\/1\/2\/3\)\)/);
+  assert.match(buildMancheEmbed({ trouve, lienAnnonce: "" }).description, /voir l'annonce plus bas/);
+  // Annonce en échec : l'image reste sur le message de la manche
+  assert.match(buildMancheEmbed({ trouve, nouveauRecord: true }).image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
+  const annonce = buildVictoireEmbed(trouve, true);
+  assert.match(annonce.image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
+  assert.match(annonce.description, /displaynone.*7\u00a0342/);
 });

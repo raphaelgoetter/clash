@@ -178,8 +178,8 @@ export async function joueursDuJour(gameId, now = Date.now()) {
 /**
  * Données du plateau d'une manche (rendu d'image) : nombres distincts
  * proposés, plage et record. Manche autre que la manche en cours : plage de
- * 10 000. Jamais le nombre caché (une fois trouvé, le message de la manche
- * montre l'image de victoire à la place du plateau).
+ * 10 000. Jamais le nombre caché (une fois trouvé, le plateau disparaît au
+ * profit de l'annonce de victoire).
  */
 export async function donneesPlateau(gameId) {
   const [state, nombres] = await Promise.all([readState(), getRedis().hkeys(nombresKey(gameId))]);

@@ -222,7 +222,7 @@ export async function routeMiniJeux(body, res) {
       "Inconnu";
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleCacheCacheSubmit(webhookUrl, gameId, discordId, username, saisie));
+    runBackground(() => handleCacheCacheSubmit(webhookUrl, gameId, discordId, username, saisie, body.guild_id));
     return;
   }
 

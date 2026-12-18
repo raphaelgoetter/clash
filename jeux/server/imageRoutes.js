@@ -526,7 +526,7 @@ router.get("/api/cachecache/plateau", async (req, res) => {
   envoyerImage(res, plateau ? await getCacheCachePlateauImage(plateau).catch(() => null) : null);
 });
 
-// Cache-cache : image de victoire, à la place du plateau une fois Kévina
+// Cache-cache : image de victoire, dans l'annonce postée une fois Kévina
 // trouvée (sans état : l'URL n'est postée qu'à ce moment).
 router.get("/api/cachecache/victoire", async (req, res) => {
   const { lireVictoire, getVictoireImage } = await cachecache();
