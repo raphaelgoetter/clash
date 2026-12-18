@@ -22,6 +22,8 @@ import {
   coffresTrouves,
   pionsBloques,
   estPnj,
+  readLonguevues,
+  readCoutsLonguevue,
 } from "../services/tresor.js";
 import { PIRATES, nomCase, carteIle } from "../services/tresorCarte.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
@@ -58,14 +60,16 @@ import { rangExAequo } from "@clash/commun/classement.js";
     const usernames = await readUsernames();
     const nom = async (id) => (estPnj(id) ? `${usernames[id]} (PNJ)` : resolveDisplayName(id, usernames[id]));
     const pions = await listPions();
+    const longuevues = await readLonguevues();
     console.log(`\n${Object.keys(pions).length} chasseur(s) :`);
     for (const [id, texte] of Object.entries(pions)) {
       const p = lirePions(texte);
       const liste = p.map((c, i) => `${PIRATES[i].cle} ${c === null ? "-" : nomCase(c)}`).join(" ");
-      console.log(`- ${await nom(id)} : ${liste} · ${coffresTrouves(p, partie.solution)}/6 justes`);
+      const lv = longuevues[id] ? ` · 🔭 ${longuevues[id]}` : "";
+      console.log(`- ${await nom(id)} : ${liste} · ${coffresTrouves(p, partie.solution)}/6 justes${lv}`);
     }
 
-    const ranking = buildRanking(await readPoints(), pions, partie.solution);
+    const ranking = buildRanking(await readPoints(), pions, partie.solution, {}, await readCoutsLonguevue(config.longuevue_prix));
     console.log("\nClassement provisoire (points des relevés déjà faits) :");
     if (!ranking.length) console.log("(vide)");
     for (const [i, r] of ranking.entries()) {

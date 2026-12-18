@@ -340,6 +340,40 @@ export function genererPartie(graine, { ile, cible = 11, total = 14, essaisMax =
   throw new Error(`Aucune partie générée pour la graine ${graine}`);
 }
 
+// ── Longue-vue (vérification d'une carte de joueur) ──────────
+
+// Erreurs d'une carte au regard des `nbPublies` premiers indices et de la
+// règle « un coffre par ligne et par colonne ». La solution ne sert qu'à
+// reconstruire les tests des indices publiés (retrouvés par leur texte) : le
+// résultat ne dépend que de l'information publique, jamais de la place des
+// coffres. Renvoie [{ indice, pirates }] puis [{ meme: "case" | "ligne" |
+// "colonne", pirates: [p, q] }].
+export function verifierCarte(pions, partie, nbPublies) {
+  const tests = new Map(indicesVrais(partie.solution, partie.ile).map((ind) => [ind.texte, ind]));
+  const pose = (p) => Number.isInteger(pions[p]);
+  const erreurs = [];
+  partie.indices.slice(0, nbPublies).forEach((publie, k) => {
+    const ind = tests.get(publie.texte);
+    if (!ind) return;
+    let fautifs = [];
+    if (ind.unaire) fautifs = pose(ind.unaire.p) && !ind.unaire.m[pions[ind.unaire.p]] ? [ind.unaire.p] : [];
+    else if (ind.tous) fautifs = [...Array(NP).keys()].filter((p) => pose(p) && !ind.tous[pions[p]]);
+    else {
+      const { p, q, f } = ind.binaire;
+      fautifs = pose(p) && pose(q) && !f(pions[p], pions[q]) ? [Math.min(p, q), Math.max(p, q)] : [];
+    }
+    if (fautifs.length) erreurs.push({ indice: k + 1, pirates: fautifs });
+  });
+  for (let p = 0; p < NP; p++)
+    for (let q = p + 1; q < NP; q++) {
+      if (!pose(p) || !pose(q)) continue;
+      const [a, b] = [pions[p], pions[q]];
+      const meme = a === b ? "case" : ligne(a) === ligne(b) ? "ligne" : col(a) === col(b) ? "colonne" : null;
+      if (meme) erreurs.push({ meme, pirates: [p, q] });
+    }
+  return erreurs;
+}
+
 // Partie à stocker (JSON) : île, solution et textes des indices, sans les tests
 export const partieStockable = ({ graine, ile, solution, indices }) => ({
   graine,

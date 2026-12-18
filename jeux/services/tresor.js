@@ -69,6 +69,10 @@ const POINTS_KEY = "tresor:points";
 const USERNAMES_KEY = "tresor:usernames";
 const MAJ_COMPTEUR_KEY = "tresor:maj_compteur";
 const DERNIERE_ILE_KEY = "tresor:derniere_ile";
+// Longue-vue : `<discordId>` → utilisations, `<discordId>:dernier` → numéro
+// du dernier indice vérifié ; réservation atomique par indice (SET NX)
+const LONGUEVUE_KEY = "tresor:longuevue";
+const longuevueIndiceKey = (partieId, numero, discordId) => `tresor:longuevue:${partieId}:${numero}:${discordId}`;
 const MANCHES_KEY = "tresor:manches";
 const MANCHE_SEQ_KEY = "tresor:manche_seq";
 export const MAJ_COMPTEUR_SECONDES = 30;
@@ -163,14 +167,18 @@ export function piecesReleve(pions, solution, bonusKevina) {
   return solution.reduce((s, c, p) => s + (pions[p] === c ? (p === K ? bonusKevina : 1) : 0), 0);
 }
 
-// Classement : pièces décroissantes, puis coffres trouvés à la fin
-export function buildRanking(points, pionsParJoueur, solution, usernames = {}) {
+// Prix de la longue-vue : la première de la partie est offerte
+export const coutLonguevue = (utilisations, prix) => prix * Math.max(0, utilisations - 1);
+
+// Classement : pièces décroissantes (prix de la longue-vue déduit, jamais
+// sous 0), puis coffres trouvés à la fin
+export function buildRanking(points, pionsParJoueur, solution, usernames = {}, couts = {}) {
   const ids = new Set([...Object.keys(points), ...Object.keys(pionsParJoueur)]);
   return [...ids]
     .map((discordId) => ({
       discordId,
       username: usernames[discordId] || null,
-      points: points[discordId] ?? 0,
+      points: Math.max(0, (points[discordId] ?? 0) - (couts[discordId] ?? 0)),
       coffres: solution ? coffresTrouves(lirePions(pionsParJoueur[discordId]), solution) : 0,
     }))
     .sort((a, b) => b.points - a.points || b.coffres - a.coffres);
@@ -232,6 +240,42 @@ export async function placerPion(discordId, pirate, cell, { ile = null, username
   return { statut: "ok", pions, premier: brut == null };
 }
 
+// ── Longue-vue ────────────────────────────────────────────────────
+
+// Utilisations du joueur et numéro du dernier indice vérifié (un seul HMGET)
+export async function lireLonguevue(discordId) {
+  // Upstash renvoie un objet { champ: valeur } (ou null si la clé n'existe pas)
+  const r = (await getRedis().hmget(LONGUEVUE_KEY, discordId, `${discordId}:dernier`)) ?? {};
+  const dernier = r[`${discordId}:dernier`];
+  return { utilisations: Number(r[discordId]) || 0, dernier: dernier == null ? null : Number(dernier) };
+}
+
+// Utilisations de tous les joueurs (cron et statut uniquement)
+export async function readLonguevues() {
+  const tout = await hgetallNombres(LONGUEVUE_KEY);
+  return Object.fromEntries(Object.entries(tout).filter(([k]) => !k.includes(":")));
+}
+
+// Coût de la longue-vue de chaque joueur (à déduire au classement)
+export async function readCoutsLonguevue(prix) {
+  const u = await readLonguevues();
+  return Object.fromEntries(Object.entries(u).map(([id, n]) => [id, coutLonguevue(n, prix)]));
+}
+
+// Une utilisation par indice : réservation atomique, puis compteur. Renvoie
+// le nombre d'utilisations, ou null si déjà utilisée pour cet indice.
+export async function utiliserLonguevue(discordId, partieId, numero) {
+  const ok = await getRedis().set(longuevueIndiceKey(partieId, numero, discordId), "1", { nx: true, ex: 2 * 86400 });
+  if (!ok) return null;
+  const [n] = await getRedis()
+    .pipeline()
+    .hincrby(LONGUEVUE_KEY, discordId, 1)
+    .hset(LONGUEVUE_KEY, { [`${discordId}:dernier`]: String(numero) })
+    .expire(LONGUEVUE_KEY, TTL_PARTIE_SECONDES)
+    .exec();
+  return Number(n);
+}
+
 // true au plus une fois toutes les MAJ_COMPTEUR_SECONDES (SET NX EX)
 export async function reserverMajCompteur() {
   return Boolean(await getRedis().set(MAJ_COMPTEUR_KEY, "1", { nx: true, ex: MAJ_COMPTEUR_SECONDES }));
@@ -252,7 +296,7 @@ export async function releverPoints(solution, bonusKevina) {
     n += 1;
   }
   if (n) {
-    tx.expire(POINTS_KEY, TTL_PARTIE_SECONDES).expire(PIONS_KEY, TTL_PARTIE_SECONDES).expire(USERNAMES_KEY, TTL_PARTIE_SECONDES);
+    tx.expire(POINTS_KEY, TTL_PARTIE_SECONDES).expire(PIONS_KEY, TTL_PARTIE_SECONDES).expire(USERNAMES_KEY, TTL_PARTIE_SECONDES).expire(LONGUEVUE_KEY, TTL_PARTIE_SECONDES);
     await tx.exec();
   }
   return n;
@@ -301,7 +345,7 @@ export async function listManches({ limit = 10 } = {}) {
 
 // Données d'une partie (au passage au Jour 1 et par resetTresor)
 export async function resetPartie() {
-  await getRedis().del(PARTIE_KEY, PIONS_KEY, POINTS_KEY, USERNAMES_KEY, MAJ_COMPTEUR_KEY);
+  await getRedis().del(PARTIE_KEY, PIONS_KEY, POINTS_KEY, USERNAMES_KEY, MAJ_COMPTEUR_KEY, LONGUEVUE_KEY);
 }
 
 export async function resetTresor({ clearManches = false } = {}) {

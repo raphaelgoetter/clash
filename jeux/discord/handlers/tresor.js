@@ -29,6 +29,11 @@ import {
   prochaineIle,
   writeDerniereIle,
   readPions,
+  nbPionsPoses,
+  lireLonguevue,
+  utiliserLonguevue,
+  coutLonguevue,
+  readCoutsLonguevue,
   listPions,
   compterChasseurs,
   placerPion,
@@ -174,6 +179,19 @@ async function buildFinEmbed(partie, ranking, manches, pionsParJoueur, { partieI
 
 const boutonRegles = { type: 2, style: 2, label: "Règles", emoji: { name: "📖" }, custom_id: "tresor_regles" };
 
+// Fin de partie : Règles (pour qui n'a pas joué) et rappel des indices. La
+// graine identifie la partie : le bouton d'une ancienne révélation ne montre
+// jamais les indices de la partie suivante.
+const composantsFin = (partie) => [
+  {
+    type: 1,
+    components: [
+      { type: 2, style: 1, label: "Indices", emoji: { name: "📜" }, custom_id: `tresor_indices:${partie.graine}` },
+      boutonRegles,
+    ],
+  },
+];
+
 const COMPOSANTS_INDICE = [
   {
     type: 1,
@@ -300,7 +318,13 @@ export async function postTresor(
   if (estFin) {
     if (!dryRun) await releverPoints(partie.solution, config.bonus_kevina);
     const pionsParJoueur = await listPions();
-    const ranking = buildRanking(await readPoints(), pionsParJoueur, partie.solution, await readUsernames());
+    const ranking = buildRanking(
+      await readPoints(),
+      pionsParJoueur,
+      partie.solution,
+      await readUsernames(),
+      await readCoutsLonguevue(config.longuevue_prix),
+    );
     const manches = await listManches({ limit: 10 });
     const embeds = [await buildFinEmbed(partie, ranking, manches, pionsParJoueur, { partieId: state.partieId, v })];
     if (dryRun) return { dryRun: true, final: true, embeds };
@@ -330,7 +354,7 @@ export async function postTresor(
       partieId: state.partieId,
       ile: partie.ile,
       embeds,
-      components: [],
+      components: composantsFin(partie),
       ping,
       termine: true,
     });
@@ -424,9 +448,24 @@ export const lireBrouillon = (texte) =>
 export const ecrireBrouillon = (b) => b.map((v) => (v === null ? "x" : String(v))).join("");
 const CHAMPS = { tresor_pirate: 0, tresor_ligne: 1, tresor_colonne: 2 };
 
-// 3 menus (pirate, ligne, colonne) et les boutons. Placer actif quand les
-// trois sont choisis, Retirer quand un pirate l'est.
-export function composantsCarte(brouillon) {
+// Bouton de la longue-vue : offert la première fois, puis payant ; grisé une
+// fois utilisé pour l'indice en cours
+export function boutonLonguevue(lv, numero, prix) {
+  const utilisee = lv.dernier === numero;
+  return {
+    type: 2,
+    style: 2,
+    label: utilisee ? "Vérifié pour cet indice" : lv.utilisations === 0 ? "Vérifier (offert)" : `Vérifier (${prix} 🪙)`,
+    emoji: { name: "🔭" },
+    custom_id: "tresor_verifier",
+    disabled: utilisee,
+  };
+}
+
+// 3 menus (pirate, colonne, ligne) et les boutons. Placer actif quand les
+// trois sont choisis, Retirer quand un pirate l'est. `longuevue` : bouton
+// Vérifier (repris tel quel par majBrouillon, qui ne lit pas Redis).
+export function composantsCarte(brouillon, longuevue = null) {
   const [p, l, c] = brouillon;
   const b = ecrireBrouillon(brouillon);
   const complet = p !== null && l !== null && c !== null;
@@ -452,6 +491,7 @@ export function composantsCarte(brouillon) {
           disabled: !complet,
         },
         { type: 2, style: 2, label: "Retirer", emoji: { name: "🗑️" }, custom_id: `tresor_retirer:${b}`, disabled: p === null },
+        ...(longuevue ? [longuevue] : []),
       ],
     },
   ];
@@ -464,21 +504,26 @@ export function majBrouillon(message, customId, valeur) {
     .flatMap((row) => row.components ?? [])
     .find((x) => String(x.custom_id ?? "").startsWith("tresor_placer:"));
   const brouillon = lireBrouillon(bouton?.custom_id.split(":")[1]);
+  const longuevue = (message?.components ?? []).flatMap((row) => row.components ?? []).find((x) => x.custom_id === "tresor_verifier") ?? null;
   const champ = CHAMPS[customId];
   const n = Number(valeur);
   if (champ !== undefined && Number.isInteger(n) && n >= 0 && n < 6) brouillon[champ] = n;
-  return composantsCarte(brouillon);
+  return composantsCarte(brouillon, longuevue);
 }
 
 // Vue éphémère : pions du joueur sur la carte et liste, menus (sauf pions
 // bloqués). `message` : ligne d'en-tête (pion placé…).
 async function vueCarte(state, discordId, { message = null } = {}) {
   const config = await loadTresorConfig();
-  const pions = await readPions(discordId);
+  const [pions, lv] = await Promise.all([readPions(discordId), lireLonguevue(discordId)]);
   const bloque = pionsBloques(state, config);
   const lignes = [];
   if (message) lignes.push(message, "");
   lignes.push(...ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom} : ${pions[i] === null ? "pas posé" : `**${nomCase(pions[i])}**`}`));
+  if (lv.utilisations) {
+    const cout = coutLonguevue(lv.utilisations, config.longuevue_prix);
+    lignes.push("", `🔭 Longue-vue : ${lv.utilisations} utilisée${lv.utilisations > 1 ? "s" : ""} (${cout ? `−${cout} 🪙` : "offerte"})`);
+  }
   lignes.push(
     "",
     bloque
@@ -488,8 +533,58 @@ async function vueCarte(state, discordId, { message = null } = {}) {
   return {
     content: "",
     embeds: [{ title: "🗺️ Ma carte", description: lignes.join("\n"), color: TRESOR_COLOR, image: { url: urlPions(pions, state.ile) } }],
-    components: bloque ? [] : composantsCarte(lireBrouillon(BROUILLON_VIDE)),
+    components: bloque
+      ? []
+      : composantsCarte(lireBrouillon(BROUILLON_VIDE), boutonLonguevue(lv, numeroIndice(state.phase, state.jour), config.longuevue_prix)),
   };
+}
+
+// Texte d'une erreur repérée par la longue-vue
+const nomsPirates = (liste) => {
+  const noms = liste.map((p) => PIRATES[p].nom);
+  return noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
+};
+export function texteErreur(e) {
+  if (e.meme) return `${nomsPirates(e.pirates)} sont sur la même ${e.meme}.`;
+  return e.pirates.length === 1
+    ? `Le pion de ${PIRATES[e.pirates[0]].nom} contredit l'indice ${e.indice}.`
+    : `Les pions de ${nomsPirates(e.pirates)} contredisent l'indice ${e.indice}.`;
+}
+
+// Longue-vue : vérifie les pions posés contre les indices publiés et la règle
+// d'un coffre par ligne et par colonne. Une fois par indice, la première de
+// la partie offerte, puis longuevue_prix pièces (déduites au classement).
+export async function handleLonguevue(webhookUrl, discordId) {
+  try {
+    const state = await etatEnCours(webhookUrl);
+    if (!state) return;
+    const config = await loadTresorConfig();
+    if (pionsBloques(state, config)) {
+      await patchOriginal(webhookUrl, await vueCarte(state, discordId));
+      return;
+    }
+    const pions = await readPions(discordId);
+    if (!nbPionsPoses(pions)) {
+      await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message: "🔭 Pose d'abord des pions à vérifier." }));
+      return;
+    }
+    const numero = numeroIndice(state.phase, state.jour);
+    const n = await utiliserLonguevue(discordId, state.partieId, numero);
+    if (n === null) {
+      await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message: "🔭 Déjà utilisée pour cet indice : elle se recharge au prochain." }));
+      return;
+    }
+    const [{ verifierCarte }, partie] = await Promise.all([import("../../services/tresorGenerateur.js"), readPartie()]);
+    const erreurs = verifierCarte(pions, partie, numero);
+    const prix = n === 1 ? "offerte" : `−${config.longuevue_prix} 🪙`;
+    const tous = nbPionsPoses(pions) === PIRATES.length;
+    const message = erreurs.length
+      ? [`🔭 Longue-vue (${prix}) : ${pluriel(erreurs.length, "erreur")}`, ...erreurs.map((e) => `- ${texteErreur(e)}`)].join("\n")
+      : `🔭 Longue-vue (${prix}) : ${tous ? "tes pions respectent" : "tes pions posés respectent"} tous les indices publiés.`;
+    await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message }));
+  } catch (err) {
+    console.error("[Trésor] Échec longue-vue:", err.message);
+  }
 }
 
 export async function handleCarte(webhookUrl, discordId) {
@@ -547,6 +642,7 @@ function buildReglesEmbed(config, ile) {
       `- Un coffre par ligne et par colonne, jamais sous un obstacle (${carteIle(ile).obstaclesRegles}).`,
       `- Un indice chaque jour à ${h.matin} et à ${h.soir}, pendant ${config.duree_jours} jours.`,
       "- Place tes 6 pions avec 🗺️ *Ma carte* et déplace-les quand tu veux.",
+      `- 🔭 *Vérifier* (dans Ma carte) : Kévina signale les pions qui contredisent un indice. Une fois par indice, la première offerte, puis ${config.longuevue_prix} 🪙.`,
       `- À chaque nouvel indice et à la révélation, chaque pion bien placé rapporte 1 🪙 (${config.bonus_kevina} pour Kévina), dévoilé à la révélation.`,
       `- Pions bloqués le Jour ${config.duree_jours} à minuit, révélation le lendemain matin.`,
       "",
@@ -554,6 +650,25 @@ function buildReglesEmbed(config, ile) {
     ].join("\n"),
     color: TRESOR_COLOR,
   };
+}
+
+// Rappel des 14 indices d'une partie terminée (éphémère), pour retracer ses erreurs
+export async function handleIndices(webhookUrl, graine) {
+  try {
+    const [config, partie] = await Promise.all([loadTresorConfig(), readPartie()]);
+    if (!partie || String(partie.graine) !== String(graine)) {
+      await patchOriginal(webhookUrl, messageSeul("Les indices de cette partie ne sont plus disponibles."));
+      return;
+    }
+    const embed = {
+      title: `📜 Les ${nombreIndices(config)} indices`,
+      description: partie.indices.map((ind, i) => `${i + 1}\\. ${ind.texte}`).join("\n"),
+      color: TRESOR_COLOR,
+    };
+    await patchOriginal(webhookUrl, { embeds: [embed], components: [] });
+  } catch (err) {
+    console.error("[Trésor] Échec Indices:", err.message);
+  }
 }
 
 export async function handleRegles(webhookUrl) {

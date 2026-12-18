@@ -50,6 +50,8 @@ import {
   handleCarte as handleTresorCarte,
   handlePion as handleTresorPion,
   handleRegles as handleTresorRegles,
+  handleIndices as handleTresorIndices,
+  handleLonguevue as handleTresorLonguevue,
   majBrouillon as majTresorBrouillon,
 } from "../handlers/tresor.js";
 import {
@@ -189,6 +191,26 @@ export async function routeJeuxSpeciaux(body, res) {
     const webhookUrl = buildDiscordWebhookUrl(body);
     if (body.data.custom_id === "tresor_regles") runBackground(() => handleTresorRegles(webhookUrl));
     else runBackground(() => handleTresorCarte(webhookUrl, discordId));
+    return;
+  }
+
+  // ── Carte au trésor : longue-vue (bouton de la carte privée, mise à jour) ──
+  // custom_id : tresor_verifier
+  if (body.type === 3 && body.data?.custom_id === "tresor_verifier") {
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 6 });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleTresorLonguevue(webhookUrl, discordId));
+    return;
+  }
+
+  // ── Carte au trésor : rappel des indices d'une partie terminée (nouvel éphémère) ──
+  // custom_id : tresor_indices:<graine>
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^tresor_indices:\d+$/.test(body.data.custom_id)) {
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    const graine = body.data.custom_id.split(":")[1];
+    runBackground(() => handleTresorIndices(webhookUrl, graine));
     return;
   }
 

@@ -519,7 +519,7 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 | Discord (`postTresor()`, carte privée, Règles)   | `jeux/discord/handlers/tresor.js`                                                             |
 | Routage des boutons et menus                     | `jeux/discord/routes/jeuxSpeciaux.js`                                                         |
 | Publication, statut, remise à zéro               | `jeux/scripts/postTresor.js`, `jeux/scripts/tresorStatus.js`, `jeux/scripts/resetTresor.js`   |
-| Config                                           | `jeux/data/tresor/tresor.json` : `duree_jours` (7), `bonus_kevina` (3), `indice_cible` (11)   |
+| Config                                           | `jeux/data/tresor/tresor.json` : `duree_jours` (7), `bonus_kevina` (3), `indice_cible` (11), `longuevue_prix` (2) |
 | Simulation, fond vectoriel                       | `jeux/outils/tresor/simuler.mjs`, `jeux/outils/tresor/genererFond.mjs`                        |
 | Tests                                            | `jeux/services/tresor.test.js`                                                                |
 | Fonds des îles, illustrations d'annonce          | `jeux/data/tresor/images/` (Vercel Blob, voir « Images »)                                     |
@@ -549,6 +549,7 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 ### Barème et classement (Carte au trésor)
 
 - **Relevé** (`piecesReleve()`) à chaque nouvel indice (2 à 14) et à la révélation : 1 pièce par pion bien placé, `bonus_kevina` (3) pour Kévina. Un pion posé (pour la dernière fois) juste après l'indice k et bien placé rapporte donc `15 - k` relevés ; aucun pion avant l'indice 1. Tout chasseur présent à un relevé entre au classement, même à 0 pièce.
+- **Longue-vue** : son prix (`coutLonguevue()` : `longuevue_prix` × utilisations au-delà de la première) est déduit des pièces au classement (`buildRanking(…, couts)`, `readCoutsLonguevue()`), jamais sous 0 ; le classement final, l'archive et `/mini-jeux` montrent les pièces déjà déduites, sans autre mention.
 - `buildRanking()` : pièces décroissantes, puis coffres trouvés à la révélation ; ex aequo au-delà (`rangExAequo()`). Affichage : « 3. Gérard (42 pièces, 5/6 coffres) ».
 - ⚠️ **Scores secrets** jusqu'à la révélation (les Règles le disent : « dévoilé à la révélation ») : ni classement dans les messages, ni position dans la carte privée, ni score dans `/mini-jeux` (seulement « Pions posés : n/6 »). Sinon un joueur verrait quels pions sont justes.
 - Simulation (100 parties par île, `simuler.mjs`, bonus ×3, sur 120 pièces au maximum, écarts d'une île à l'autre inférieurs à 1 pièce) : pions toujours posés et corrigés à chaque indice 45 pièces, logicien qui attend d'être sûr 35, joueur moyen 29, joueur qui passe un jour sur deux 24 ; Kévina pèse environ un tiers des points. Le joueur moyen trouve Kévina à l'indice 11 (environ 42 %), 12 (45 à 50 %) ou plus tard.
@@ -561,9 +562,11 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
   - Indice : titre `🗺️ Carte au trésor (Jour N/7)`, « 📜 Indice n/14 » et le texte en citation et en titre `###`, la carte, puis « Indices précédents » numérotés sous l'image (Jour 1 matin : « Place tes 6 pions avec 🗺️ Ma carte, et déplace-les quand tu veux. »).
   - Pied (`footerIndice()`) : « 🏴‍☠️ N chasseurs · Prochain indice à 18h04 » (le soir : « demain à 8h14 » ; dernier soir : « Pions bloqués à minuit · Révélation demain à 8h14 »). Chasseurs : `HLEN tresor:pions`, mis à jour au premier pion d'un joueur (`majCompteur()`), un PATCH au plus toutes les 30 s (`SET tresor:maj_compteur NX EX 30`) ; les PNJ du salon de test (`force`) ignorent le limiteur.
   - Révélation : titre « 🏁 Carte au trésor : fin de partie », case de chaque coffre, nombre de chasseurs qui ont trouvé Kévina, image des coffres, puis classement complet (20 premiers), vainqueurs et vainqueurs des parties précédentes.
+  - Boutons de la révélation : `[📜 Indices]` (`tresor_indices:<graine>`, éphémère `handleIndices()` : les 14 indices numérotés, pour retracer ses erreurs ; graine différente de `tresor:partie` = « Les indices de cette partie ne sont plus disponibles. », la partie suivante l'ayant remplacée au Jour 1) et `[📖 Règles]` (pour qui n'a pas joué).
 - **Carte privée** (éphémère, embed comme le plateau du Coffre : les menus y répondent sans Redis) : image des pions du joueur, liste « 🔵 Barbe-à-Papa : D1 » ou « pas posé », 3 menus dans l'ordre de lecture d'une case (`tresor_pirate`, `tresor_colonne` puis `tresor_ligne` : on dit « D4 ») et `[📍 Placer]` (`tresor_placer:<brouillon>`), `[🗑️ Retirer]` (`tresor_retirer:<brouillon>`).
   - Le **brouillon** (3 caractères : pirate, ligne, colonne, chiffre 0 à 5 ou `x`) est porté par le `custom_id` des boutons : un choix dans un menu répond tout de suite (type 7, `majBrouillon()`, pur). Placer actif quand les trois sont choisis (libellé « Placer Kévina en C4 »), Retirer quand un pirate l'est.
   - Placement (`placerPion(…, { ile })`, île lue dans `state.ile`) : case d'obstacle refusée (« On ne creuse pas sous un obstacle : en D3, il y a le puits. ») ; plusieurs pions sur une même case ou une même ligne acceptés (c'est la carte du joueur). Passeport noté à chaque placement (`noterJeuSpecial(…, "tresor")`).
+  - **Longue-vue** (`[🔭 Vérifier]`, `tresor_verifier`, `handleLonguevue()`, type 6 puis PATCH de la carte) : Kévina vérifie les pions posés contre les indices déjà publiés et la règle d'un coffre par ligne et par colonne (`verifierCarte()` de `tresorGenerateur.js`, pure : la solution ne sert qu'à reconstruire les tests des indices publiés, retrouvés par leur texte, le résultat ne dépend que de l'information publique). Réponse en tête de la carte : « 🔭 Longue-vue (offerte | −2 🪙) : 2 erreurs » puis une ligne par erreur (« Le pion de Tête-de-Pioche contredit l'indice 5. », « Les pions de X et Y contredisent l'indice 4. », « X et Y sont sur la même colonne. » (ou ligne, ou case)), ou « … tes pions (posés) respectent tous les indices publiés. ». **Une fois par indice** (réservation atomique `SET NX`, refus « Déjà utilisée pour cet indice : elle se recharge au prochain. »), la **première de la partie offerte**, puis `longuevue_prix` pièces ; sans pion posé, refus gratuit. Bouton `boutonLonguevue()` : « Vérifier (offert) », « Vérifier (2 🪙) », grisé « Vérifié pour cet indice » ; repris tel quel par `majBrouillon()` (pur). Ligne « 🔭 Longue-vue : n utilisées (−X 🪙) » dans la carte dès la première. Pas de longue-vue une fois les pions bloqués.
   - Pions bloqués : liste sans menus, « 🔒 Pions bloqués depuis minuit. Révélation vers 8h14. ».
 - Vocabulaire joueur : « chasseur(s) », « pion(s) », « coffre(s) », « pièce(s) » (🪙).
 
@@ -592,11 +595,13 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 | `tresor:points`          | HASH   | `discordId → pièces` des relevés                                                                                     |
 | `tresor:usernames`       | HASH   | `discordId → pseudo`                                                                                                 |
 | `tresor:maj_compteur`    | STRING | limiteur du PATCH du compteur public (`SET NX EX 30`)                                                                |
+| `tresor:longuevue`       | HASH   | `discordId → utilisations`, `discordId:dernier → numéro du dernier indice vérifié` (un `HMGET` par vue de la carte) |
+| `tresor:longuevue:<partieId>:<n>:<discordId>` | STRING | réservation d'une longue-vue pour l'indice n (`SET NX EX 2 jours`)                        |
 | `tresor:derniere_ile`    | STRING | île de la partie précédente (rotation), effacée seulement par `tresor:reset:manches`                                 |
 | `tresor:manches`         | HASH   | `manche → { manche, ranking: [{ discordId, username, points, coffres }], winners, maxPoints, ile, solution, resolvedAt }`, jamais nettoyé sauf `--manches` |
 | `tresor:manche_seq`      | STRING | compteur de manches                                                                                                  |
 
-`tresor:pions`, `tresor:points` et `tresor:usernames` expirent 30 jours après le dernier relevé ; elles sont effacées, avec `tresor:partie`, au passage au Jour 1 (`resetPartie()`).
+`tresor:pions`, `tresor:points`, `tresor:usernames` et `tresor:longuevue` expirent 30 jours après le dernier relevé ; elles sont effacées, avec `tresor:partie`, au passage au Jour 1 (`resetPartie()`).
 
 ### Scripts et cron (Carte au trésor)
 
@@ -606,7 +611,7 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 | `npm run tresor:public` / `:public:dry` | Salon public (cron)                                                                                 |
 | `npm run tresor:reset`                  | **Destructif** : partie en cours effacée, `tresor:manches` préservé                                 |
 | `npm run tresor:reset:manches`          | **Destructif** : efface aussi l'archive des manches et la rotation des îles (prochaine : tropicale) |
-| `npm run tresor:status`                 | Étape, île, solution **secrète**, indices publiés, pions et justes de chaque chasseur, classement provisoire. Sans Discord |
+| `npm run tresor:status`                 | Étape, île, solution **secrète**, indices publiés, pions, justes et longues-vues de chaque chasseur, classement provisoire (prix déduit). Sans Discord |
 
 Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/tresor.yml` : `14 7 * * *` (8h14 à Paris en hiver : indice du matin, ou révélation) et `4 17 * * *` (18h04 : indice du soir), même commande, le script fait la transition prête. Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`).
 

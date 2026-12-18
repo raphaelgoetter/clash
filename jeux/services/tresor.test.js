@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
-import { genererPartie, partieStockable, solutionsApres, deduire, tailles, indicesVrais } from "./tresorGenerateur.js";
+import { genererPartie, partieStockable, solutionsApres, deduire, tailles, indicesVrais, verifierCarte } from "./tresorGenerateur.js";
 import { PIRATES, K, ILES, indexDe, ligne, col, carteIle, ileSuivante } from "./tresorCarte.js";
 import {
   MATIN,
@@ -10,6 +10,7 @@ import {
   ecrirePions,
   piecesReleve,
   buildRanking,
+  coutLonguevue,
   transitionPrete,
   pionsBloques,
   horaires,
@@ -23,7 +24,7 @@ import {
   resetTresor,
 } from "./tresor.js";
 import { decodePions, calquePions, calqueCoffres } from "./tresorImage.js";
-import { postTresor, composantsCarte, majBrouillon, lireBrouillon, footerIndice } from "../discord/handlers/tresor.js";
+import { postTresor, composantsCarte, majBrouillon, lireBrouillon, footerIndice, handleIndices, handleLonguevue, boutonLonguevue, texteErreur } from "../discord/handlers/tresor.js";
 
 // Instants fixes (heure de Paris en hiver = UTC+1)
 const A = (heureParis, jour = 20) => Date.UTC(2026, 10, jour, heureParis - 1, 30);
@@ -87,6 +88,38 @@ test("pions : encodés sur 6 caractères, obstacles et cases inconnues refusés"
   for (let c = 0; c < 36; c++) assert.equal(lirePions(ecrirePions([c, null, null, null, null, null]))[0], c);
   assert.equal(decodePions(ecrirePions([indexDe("D6"), null, null, null, null, null]), "tropicale")[0], indexDe("D6"));
   assert.equal(decodePions("zzzzz!"), null);
+});
+
+test("longue-vue : pions contraires aux indices publiés, même ligne ou colonne ; prix déduit au classement", () => {
+  const partie = partieStockable(genererPartie(1));
+  const { solution } = partie;
+  // La solution respecte tout
+  assert.deepEqual(verifierCarte(solution, partie, 14), []);
+  // Indice « colonne » d'un pirate : pion déplacé dans une autre colonne de la même ligne
+  const vrais = indicesVrais(solution);
+  const ind = vrais.find((i) => i.type === "colonne" && i.pirates[0] === 0);
+  const fausse = { ...partie, indices: [{ texte: ind.texte, type: ind.type, pirates: ind.pirates }] };
+  const autre = carteIle().creusables.find((c) => ligne(c) === ligne(solution[0]) && col(c) !== col(solution[0]));
+  const pions = [autre, null, null, null, null, null];
+  assert.deepEqual(verifierCarte(pions, fausse, 1), [{ indice: 1, pirates: [0] }]);
+  assert.deepEqual(verifierCarte(pions, fausse, 0), [], "indice pas encore publié");
+  assert.equal(texteErreur({ indice: 1, pirates: [0] }), "Le pion de Barbe-à-Papa contredit l'indice 1.");
+  // Deux pions sur la même colonne, puis sur la même case
+  const c = indexDe("C2");
+  assert.deepEqual(verifierCarte([c, indexDe("C5"), null, null, null, null], { ...partie, indices: [] }, 0), [{ meme: "colonne", pirates: [0, 1] }]);
+  assert.deepEqual(verifierCarte([c, c, null, null, null, null], { ...partie, indices: [] }, 0), [{ meme: "case", pirates: [0, 1] }]);
+  assert.equal(texteErreur({ meme: "colonne", pirates: [0, 4] }), "Barbe-à-Papa et Rhum-Arrangé sont sur la même colonne.");
+  // Bouton : offert, puis payant, grisé une fois utilisé pour l'indice
+  assert.equal(boutonLonguevue({ utilisations: 0, dernier: null }, 3, 2).label, "Vérifier (offert)");
+  assert.equal(boutonLonguevue({ utilisations: 1, dernier: 2 }, 3, 2).label, "Vérifier (2 🪙)");
+  assert.ok(boutonLonguevue({ utilisations: 2, dernier: 3 }, 3, 2).disabled);
+  // Prix : la première offerte, jamais sous 0 au classement
+  assert.equal(coutLonguevue(1, 2), 0);
+  assert.equal(coutLonguevue(4, 2), 6);
+  assert.equal(buildRanking({ a: 3 }, {}, null, {}, { a: 6 })[0].points, 0);
+  // Le bouton est repris tel quel quand un menu change
+  const avec = composantsCarte(lireBrouillon("xxx"), boutonLonguevue({ utilisations: 0, dernier: null }, 1, 2));
+  assert.equal(majBrouillon({ components: avec }, "tresor_pirate", "0")[3].components[2].custom_id, "tresor_verifier");
 });
 
 test("relevé : 1 pièce par pion bien placé, bonus pour Kévina ; classement pièces puis coffres", () => {
@@ -178,8 +211,17 @@ if (Redis.isFake) {
       // Un chasseur place ses 6 pions juste après l'indice 1
       for (const [p, c] of partie.solution.entries()) assert.equal((await placerPion("pnj-test", p, c, { username: "Testeur", pnj: true })).statut, "ok");
       assert.equal((await placerPion("pnj-test", 0, indexDe("D3"), { ile: partie.ile, pnj: true })).statut, "obstacle");
-      // Indices 2 à 14, puis révélation
-      for (let i = 0; i < 14; i++) await publier();
+      // Longue-vue : offerte à l'indice 1, refusée une 2e fois au même indice, payante à l'indice 2
+      const hook = "https://discord.test/webhook";
+      await handleLonguevue(hook, "pnj-test");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("Longue-vue (offerte) : tes pions respectent tous les indices publiés."));
+      await handleLonguevue(hook, "pnj-test");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("Déjà utilisée pour cet indice"));
+      await publier(); // indice 2
+      await handleLonguevue(hook, "pnj-test");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("Longue-vue (−2 🪙)"));
+      // Indices 3 à 14, puis révélation
+      for (let i = 0; i < 13; i++) await publier();
       const state = await readState();
       assert.ok(state.termine);
       // 13 relevés d'indices + la révélation, 5 pièces + 3 pour Kévina à chaque fois
@@ -196,8 +238,17 @@ if (Redis.isFake) {
       assert.ok(appels.every((a) => !a.url.includes("/roles")), "aucune lecture des rôles");
       const fin = JSON.stringify(posts.at(-1).body);
       assert.ok(fin.includes("fin de partie") && fin.includes("Testeur"));
+      assert.ok(fin.includes("Testeur (110 pièces"), "une longue-vue payante déduite (112 − 2)");
       assert.ok(JSON.stringify(posts[2].body).includes("Indice 2/14") && JSON.stringify(posts[2].body).includes(partie.indices[0].texte));
       assert.ok(JSON.stringify(posts[2].body).includes("ile=tropicale"), "carte de l'île de la partie");
+      // Fin : boutons Indices (de cette partie) et Règles ; rappel des 14 indices
+      const boutonsFin = JSON.stringify(posts.at(-1).body.components);
+      assert.ok(boutonsFin.includes(`tresor_indices:${partie.graine}`) && boutonsFin.includes("tresor_regles"));
+      await handleIndices("https://discord.test/webhook", partie.graine);
+      const rappel = JSON.stringify(appels.at(-1).body);
+      assert.ok(rappel.includes("14\\\\. ") && rappel.includes(partie.indices[13].texte.replace(/'/g, "'")), "les 14 indices");
+      await handleIndices("https://discord.test/webhook", partie.graine + 1);
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("plus disponibles"), "ancienne partie");
       assert.equal((await listManches()).length, 0, "pas d'archive hors salon public");
       assert.deepEqual(await postTresor("salon-test", { force: true }), { termine: true });
 
