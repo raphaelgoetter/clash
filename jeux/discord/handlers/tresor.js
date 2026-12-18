@@ -123,7 +123,7 @@ export function buildIndiceEmbed(config, partie, phase, jour, chasseurs) {
     image: { url: urlCarte(partie.ile) },
     apres: precedents.length
       ? ["**Indices précédents**", ...precedents.map((ind, i) => `${i + 1}\\. ${ind.texte}`)].join("\n")
-      : "Place tes 6 pions avec 🗺️ *Ma carte*, et déplace-les quand tu veux.",
+      : "Place tes 6 pions avec 🗺️ *Ma carte*, même au jugé : un pion pas posé ne rapporte rien, un pion mal placé ne coûte rien. Déplace-les quand tu veux.",
     footer: footerIndice(phase, jour, config, chasseurs),
   };
 }
