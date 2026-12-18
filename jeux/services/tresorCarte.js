@@ -23,6 +23,9 @@ export const PIRATES = [
 ];
 export const K = PIRATES.length - 1;
 export const NB_PIRATES = PIRATES.length;
+// Ordre d'affichage aux joueurs (menus, listes) : alphabétique. L'ordre de
+// PIRATES, lui, ne change jamais : il indexe les pions et les solutions stockés.
+export const ORDRE_AFFICHAGE = PIRATES.map((_, i) => i).sort((a, b) => PIRATES[a].nom.localeCompare(PIRATES[b].nom, "fr"));
 
 // ── Géométrie (case = index 0..35, ligne × 6 + colonne), commune aux îles ──
 export const ligne = (i) => Math.floor(i / TAILLE);

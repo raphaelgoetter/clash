@@ -42,7 +42,7 @@ import {
   listManches,
   resetPartie,
 } from "../../services/tresor.js";
-import { PIRATES, K, COLS, nomCase, carteIle } from "../../services/tresorCarte.js";
+import { PIRATES, K, COLS, ORDRE_AFFICHAGE, nomCase, carteIle } from "../../services/tresorCarte.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -58,7 +58,7 @@ const ILLUSTRATION_VERSION = 1;
 
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const pieces = (n) => pluriel(n, "pièce");
-const EQUIPAGE = PIRATES.map((p) => `${p.emoji} ${p.nom}`).join(" · ");
+const EQUIPAGE = ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom}`).join(" · ");
 // PNJ du salon de test : pseudo stocké, aucun appel Discord
 const nomAffiche = (discordId, fallback) =>
   estPnj(discordId) ? Promise.resolve(fallback ?? "PNJ") : resolveDisplayName(discordId, fallback);
@@ -158,7 +158,7 @@ async function buildFinEmbed(partie, ranking, manches, pionsParJoueur, { partieI
     title: "🏁 Carte au trésor : fin de partie",
     description: [
       "**🪙 Les coffres étaient :**",
-      ...PIRATES.map((p, i) => `${p.emoji} ${p.nom} : ${nomCase(partie.solution[i])}`),
+      ...ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom} : ${nomCase(partie.solution[i])}`),
       "",
       trouveurs
         ? `🏆 Le trésor de Kévina (${nomCase(partie.solution[K])}) a été trouvé par ${pluriel(trouveurs, "chasseur")}.`
@@ -435,7 +435,7 @@ export function composantsCarte(brouillon) {
     menu(
       "tresor_pirate",
       "Pirate",
-      PIRATES.map((pir, i) => ({ label: pir.nom, value: String(i), emoji: { name: pir.emoji }, default: p === i })),
+      ORDRE_AFFICHAGE.map((i) => ({ label: PIRATES[i].nom, value: String(i), emoji: { name: PIRATES[i].emoji }, default: p === i })),
     ),
     // Colonne avant ligne, dans l'ordre où l'on lit une case (D4)
     menu("tresor_colonne", "Colonne", [...COLS].map((x, i) => ({ label: `Colonne ${x}`, value: String(i), default: c === i }))),
@@ -478,7 +478,7 @@ async function vueCarte(state, discordId, { message = null } = {}) {
   const bloque = pionsBloques(state, config);
   const lignes = [];
   if (message) lignes.push(message, "");
-  lignes.push(...PIRATES.map((p, i) => `${p.emoji} ${p.nom} : ${pions[i] === null ? "pas posé" : `**${nomCase(pions[i])}**`}`));
+  lignes.push(...ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom} : ${pions[i] === null ? "pas posé" : `**${nomCase(pions[i])}**`}`));
   lignes.push(
     "",
     bloque

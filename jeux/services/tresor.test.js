@@ -138,6 +138,9 @@ test("carte privée : menus, Placer actif avec pirate, ligne et colonne", () => 
   assert.ok(!complet[3].components[0].disabled);
   assert.equal(complet[3].components[0].label, "Placer Kévina en C4");
   assert.ok(complet[0].components[0].options.find((o) => o.value === "5").default);
+  // Pirates dans l'ordre alphabétique, valeur = index stocké
+  assert.deepEqual(vide[0].components[0].options.map((o) => o.label), ["Barbe-à-Papa", "Gueule-de-Bois", "Kévina", "Mal-de-Mer", "Rhum-Arrangé", "Tête-de-Pioche"]);
+  assert.equal(vide[0].components[0].options[2].value, "5");
   // Valeur hors limites : brouillon inchangé
   assert.equal(majBrouillon({ components: complet }, "tresor_ligne", "9")[3].components[0].custom_id, "tresor_placer:532");
   for (const row of vide.slice(0, 3)) for (const o of row.components[0].options) assert.ok(o.label.length <= 100);
