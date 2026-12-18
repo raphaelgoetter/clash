@@ -76,15 +76,18 @@ const cy = (r) => Y0 + r * C;
 
 // ── Icônes (centrées sur 0,0, taille ~100) ─────────────────────
 const ICONES = {
+  // Feuilles claires cernées de sombre : lisibles sur la jungle comme sur le sable
   palmier: `
-    <path d="M6 48 C 2 20, -4 0, 2 -18" stroke="#7a4b24" stroke-width="12" fill="none" stroke-linecap="round"/>
-    <path d="M2 -18 C -20 -40, -44 -34, -54 -16 C -36 -30, -18 -26, 2 -18Z" fill="#2f7d2a"/>
-    <path d="M2 -18 C 22 -42, 46 -36, 56 -14 C 36 -30, 20 -26, 2 -18Z" fill="#3c9a33"/>
-    <path d="M2 -18 C -6 -48, 10 -60, 26 -58 C 12 -50, 6 -36, 2 -18Z" fill="#46a83a"/>
-    <path d="M2 -18 C -14 -14, -32 2, -34 20 C -22 4, -10 -6, 2 -18Z" fill="#2f7d2a"/>
-    <path d="M2 -18 C 18 -14, 34 0, 38 18 C 24 4, 14 -6, 2 -18Z" fill="#3c9a33"/>
-    <circle cx="-4" cy="-14" r="6" fill="#6b3d1c"/><circle cx="8" cy="-12" r="6" fill="#6b3d1c"/>
-    <ellipse cx="6" cy="52" rx="26" ry="7" fill="#000" opacity=".18"/>`,
+    <ellipse cx="4" cy="50" rx="34" ry="10" fill="#ead59a" stroke="#8a6a32" stroke-width="3"/>
+    <path d="M6 48 C 2 20, -4 0, 2 -18" stroke="#3a2210" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M6 48 C 2 20, -4 0, 2 -18" stroke="#9a6430" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <g stroke="#173d10" stroke-width="5" stroke-linejoin="round">
+    <path d="M2 -18 C -20 -40, -44 -34, -54 -16 C -36 -30, -18 -26, 2 -18Z" fill="#6cc443"/>
+    <path d="M2 -18 C 22 -42, 46 -36, 56 -14 C 36 -30, 20 -26, 2 -18Z" fill="#86d957"/>
+    <path d="M2 -18 C -6 -48, 10 -60, 26 -58 C 12 -50, 6 -36, 2 -18Z" fill="#9be56a"/>
+    <path d="M2 -18 C -14 -14, -32 2, -34 20 C -22 4, -10 -6, 2 -18Z" fill="#6cc443"/>
+    <path d="M2 -18 C 18 -14, 34 0, 38 18 C 24 4, 14 -6, 2 -18Z" fill="#86d957"/></g>
+    <circle cx="-4" cy="-14" r="7" fill="#6b3d1c" stroke="#2a1606" stroke-width="3"/><circle cx="9" cy="-12" r="7" fill="#6b3d1c" stroke="#2a1606" stroke-width="3"/>`,
   rocher: `
     <ellipse cx="0" cy="48" rx="62" ry="12" fill="#000" opacity=".22"/>
     <path d="M-62 44 L-50 -6 L-22 -40 L12 -48 L44 -20 L62 40 Z" fill="#6f6a66" stroke="#3d3936" stroke-width="5" stroke-linejoin="round"/>
@@ -162,9 +165,11 @@ const ICONES = {
     <circle cx="28" cy="-32" r="4.5" fill="#f4e66a"/>`,
   saule: `
     <ellipse cx="0" cy="52" rx="44" ry="9" fill="#000" opacity=".22"/>
-    <path d="M0 52 C 2 20, -4 0, 0 -20" stroke="#4a3322" stroke-width="12" fill="none" stroke-linecap="round"/>
-    <ellipse cx="0" cy="-30" rx="48" ry="30" fill="#557544"/>
-    <path d="M-42 -22 q -6 30 -2 54 M-26 -12 q -4 28 0 50 M26 -12 q 4 28 0 50 M42 -22 q 6 30 2 54 M-12 -10 q -2 24 0 40 M12 -10 q 2 24 0 40" stroke="#6f9156" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+    <path d="M0 52 C 2 20, -4 0, 0 -20" stroke="#1e140c" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M0 52 C 2 20, -4 0, 0 -20" stroke="#6a4a30" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-30" rx="48" ry="30" fill="#9cc272" stroke="#1f3318" stroke-width="5"/>
+    <path d="M-42 -22 q -6 30 -2 54 M-26 -12 q -4 28 0 50 M26 -12 q 4 28 0 50 M42 -22 q 6 30 2 54 M-12 -10 q -2 24 0 40 M12 -10 q 2 24 0 40" stroke="#1f3318" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M-42 -22 q -6 30 -2 54 M-26 -12 q -4 28 0 50 M26 -12 q 4 28 0 50 M42 -22 q 6 30 2 54 M-12 -10 q -2 24 0 40 M12 -10 q 2 24 0 40" stroke="#b6d68c" stroke-width="6" fill="none" stroke-linecap="round"/>`,
   epouvantail: `
     <ellipse cx="0" cy="52" rx="34" ry="8" fill="#000" opacity=".22"/>
     <path d="M0 52 V-20 M-50 -4 H50" stroke="#6b4a2c" stroke-width="9" stroke-linecap="round"/>

@@ -52,7 +52,7 @@ import { heureCron } from "../../services/horairesCrons.js";
 
 const TRESOR_COLOR = 0xd9a441;
 // À incrémenter après remplacement du fond de la carte (cache Discord)
-const FOND_VERSION = 1;
+const FOND_VERSION = 2;
 // À incrémenter après remplacement de l'illustration d'annonce (cache Discord)
 const ILLUSTRATION_VERSION = 1;
 
