@@ -6,7 +6,7 @@
 //
 // Usage :
 //   node jeux/scripts/resetTresor.js            — garde l'archive des parties
-//   node jeux/scripts/resetTresor.js --manches  — efface aussi l'archive
+//   node jeux/scripts/resetTresor.js --manches  — efface aussi l'archive et la rotation des îles
 
 import "../env.js";
 

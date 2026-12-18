@@ -26,8 +26,8 @@ import {
   memeRang,
   writePartie,
   readPartie,
-  readDerniereKevina,
-  writeDerniereKevina,
+  prochaineIle,
+  writeDerniereIle,
   readPions,
   listPions,
   compterChasseurs,
@@ -42,7 +42,7 @@ import {
   listManches,
   resetPartie,
 } from "../../services/tresor.js";
-import { PIRATES, K, COLS, nomCase, obstacleDe, NOMS_OBSTACLES } from "../../services/tresorCarte.js";
+import { PIRATES, K, COLS, nomCase, carteIle } from "../../services/tresorCarte.js";
 import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -66,18 +66,20 @@ const valeurKevina = (bonus) => (bonus === 2 ? "double" : bonus === 3 ? "triple"
 
 // ── URLs d'images ─────────────────────────────────────────────────
 
-const urlIllustration = () => `${URL_JEUX}/api/tresor/illustration?v=${ILLUSTRATION_VERSION}`;
-const urlCarte = () => `${URL_JEUX}/api/tresor/carte?v=${FOND_VERSION}`;
-const urlPions = (pions) => `${URL_JEUX}/api/tresor/pions?d=${ecrirePions(pions)}&v=${FOND_VERSION}`;
+// `ile` : île de la partie (tresorCarte.js), absente = île par défaut
+const urlIllustration = (ile) => `${URL_JEUX}/api/tresor/illustration?ile=${carteIle(ile).id}&v=${ILLUSTRATION_VERSION}`;
+const urlCarte = (ile) => `${URL_JEUX}/api/tresor/carte?ile=${carteIle(ile).id}&v=${FOND_VERSION}`;
+const urlPions = (pions, ile) => `${URL_JEUX}/api/tresor/pions?d=${ecrirePions(pions)}&ile=${carteIle(ile).id}&v=${FOND_VERSION}`;
 const urlRevelation = (partieId, v) => `${URL_JEUX}/api/tresor/revelation?partie=${encodeURIComponent(partieId)}&v=${v}`;
 
 // ── Embeds publics ────────────────────────────────────────────────
 
-function buildAnnonceEmbed(config) {
+function buildAnnonceEmbed(config, ile) {
+  const carte = carteIle(ile);
   return {
     title: "🗺️ Carte au trésor : la chasse commence demain",
     description: [
-      `Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur l'île. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
+      `Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur ${carte.nom} ${carte.emoji}. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
       "",
       `Pendant ${config.duree_jours} jours, un indice chaque matin et chaque soir pour retrouver les coffres.`,
       "",
@@ -86,7 +88,7 @@ function buildAnnonceEmbed(config) {
       "Plus d'infos ? Clique sur *Règles* ci-dessous.",
     ].join("\n"),
     color: TRESOR_COLOR,
-    image: { url: urlIllustration() },
+    image: { url: urlIllustration(carte.id) },
     footer: { text: `La partie commence demain à ${heureCron("tresor")}.` },
   };
 }
@@ -113,7 +115,7 @@ export function buildIndiceEmbed(config, partie, phase, jour, chasseurs) {
     title: `🗺️ Carte au trésor (Jour ${jour}/${config.duree_jours})`,
     description: [`**📜 Indice ${n}/${nombreIndices(config)}**`, `> ### ${partie.indices[n - 1].texte}`].join("\n"),
     color: TRESOR_COLOR,
-    image: { url: urlCarte() },
+    image: { url: urlCarte(partie.ile) },
     apres: precedents.length
       ? ["**Indices précédents**", ...precedents.map((ind, i) => `${i + 1}\\. ${ind.texte}`)].join("\n")
       : "Place tes 6 pions avec 🗺️ *Ma carte*, et déplace-les quand tu veux.",
@@ -193,7 +195,7 @@ async function discordFetch(chemin, options = {}) {
 // Messages en Components V2 (galerie plus grande qu'une image d'embed)
 export const versV2 = (embeds, components = [], roleId = null) => versV2Commun(embeds, components, roleId, TRESOR_COLOR);
 
-async function publishAndWriteState(channelId, previousState, { phase, jour, partieId, embeds, components, ping, termine = false }) {
+async function publishAndWriteState(channelId, previousState, { phase, jour, partieId, ile, embeds, components, ping, termine = false }) {
   if (previousState?.messageId && previousState?.channelId) {
     try {
       const del = await discordFetch(`/channels/${previousState.channelId}/messages/${previousState.messageId}`, { method: "DELETE" });
@@ -213,6 +215,7 @@ async function publishAndWriteState(channelId, previousState, { phase, jour, par
     phase,
     jour,
     partieId,
+    ile,
     channelId,
     messageId: message.id,
     publishedAt: new Date().toISOString(),
@@ -223,14 +226,12 @@ async function publishAndWriteState(channelId, previousState, { phase, jour, par
   return { phase, jour, embeds, message, termine };
 }
 
-// Nouvelle partie : générée au passage au Jour 1 (~1 s de calcul, jamais sur
-// un clic), en évitant la case de Kévina de la partie précédente
-async function genererNouvellePartie(config) {
+// Nouvelle partie sur l'île annoncée : générée au passage au Jour 1 (~1 s de
+// calcul, jamais sur un clic)
+async function genererNouvellePartie(config, ile) {
   const { genererPartie, partieStockable } = await import("../../services/tresorGenerateur.js");
   const graine = Math.floor(Math.random() * 2 ** 31);
-  return partieStockable(
-    genererPartie(graine, { cible: config.indice_cible, total: nombreIndices(config), eviterKevina: await readDerniereKevina() }),
-  );
+  return partieStockable(genererPartie(graine, { ile, cible: config.indice_cible, total: nombreIndices(config) }));
 }
 
 // Publie le jour d'annonce, puis l'indice de chaque matin et de chaque soir,
@@ -259,26 +260,29 @@ export async function postTresor(
 
   const v = Date.now();
 
-  // 1) Aucun état : jour d'annonce (jamais le Jour 1 directement), avec ping
+  // 1) Aucun état : jour d'annonce (jamais le Jour 1 directement), avec ping.
+  // L'île de la partie est choisie ici (rotation) et gardée dans l'état.
   if (!state) {
-    const embeds = [buildAnnonceEmbed(config)];
+    const ile = await prochaineIle();
+    const embeds = [buildAnnonceEmbed(config, ile)];
     const components = [{ type: 1, components: [boutonRegles] }];
-    if (dryRun) return { dryRun: true, phase: "annonce", embeds, components };
-    return publishAndWriteState(channelId, null, { phase: "annonce", jour: null, partieId: v.toString(36), embeds, components, ping });
+    if (dryRun) return { dryRun: true, phase: "annonce", ile, embeds, components };
+    return publishAndWriteState(channelId, null, { phase: "annonce", jour: null, partieId: v.toString(36), ile, embeds, components, ping });
   }
 
   // 2) Annonce -> Jour 1 matin : nouvelle partie, premier indice
   if (state.phase === "annonce") {
-    const partie = await genererNouvellePartie(config);
+    const partie = await genererNouvellePartie(config, state.ile ?? (await prochaineIle()));
     const embeds = [buildIndiceEmbed(config, partie, MATIN, 1, 0)];
-    if (dryRun) return { dryRun: true, phase: MATIN, jour: 1, embeds, components: COMPOSANTS_INDICE };
+    if (dryRun) return { dryRun: true, phase: MATIN, jour: 1, ile: partie.ile, embeds, components: COMPOSANTS_INDICE };
     await resetPartie();
     await writePartie(partie);
-    await writeDerniereKevina(partie.solution[K]);
+    await writeDerniereIle(partie.ile);
     const out = await publishAndWriteState(channelId, state, {
       phase: MATIN,
       jour: 1,
       partieId: state.partieId,
+      ile: partie.ile,
       embeds,
       components: COMPOSANTS_INDICE,
       ping,
@@ -316,6 +320,7 @@ export async function postTresor(
         ranking: resolu,
         winners: max > 0 ? resolu.filter((r) => memeRang(r, ranking[0])).map((r) => r.username) : [],
         maxPoints: max,
+        ile: partie.ile,
         solution: partie.solution,
       });
     }
@@ -323,6 +328,7 @@ export async function postTresor(
       phase: SOIR,
       jour: state.jour,
       partieId: state.partieId,
+      ile: partie.ile,
       embeds,
       components: [],
       ping,
@@ -338,6 +344,7 @@ export async function postTresor(
   const out = await publishAndWriteState(channelId, state, {
     ...suite,
     partieId: state.partieId,
+    ile: partie.ile,
     embeds,
     components: COMPOSANTS_INDICE,
     ping: ping && suite.phase === MATIN,
@@ -348,7 +355,7 @@ export async function postTresor(
 
 // PNJ du salon de test : pions replacés après l'indice, puis compteur public
 async function faireJouerPnj(config, partie, phase, jour) {
-  await jouerPnj(numeroIndice(phase, jour), nombreIndices(config), partie.solution);
+  await jouerPnj(numeroIndice(phase, jour), nombreIndices(config), partie.solution, partie.ile);
   await majCompteur(await readState(), { force: true });
 }
 
@@ -479,7 +486,7 @@ async function vueCarte(state, discordId, { message = null } = {}) {
   );
   return {
     content: "",
-    embeds: [{ title: "🗺️ Ma carte", description: lignes.join("\n"), color: TRESOR_COLOR, image: { url: urlPions(pions) } }],
+    embeds: [{ title: "🗺️ Ma carte", description: lignes.join("\n"), color: TRESOR_COLOR, image: { url: urlPions(pions, state.ile) } }],
     components: bloque ? [] : composantsCarte(lireBrouillon(BROUILLON_VIDE)),
   };
 }
@@ -510,10 +517,13 @@ export async function handlePion(webhookUrl, brouillonTexte, discordId, username
       return;
     }
     const cell = retirer ? null : l * 6 + c;
-    const r = await placerPion(discordId, p, cell, { username });
+    const r = await placerPion(discordId, p, cell, { ile: state.ile, username });
     const pir = PIRATES[p];
     let message;
-    if (r.statut === "obstacle") message = `On ne creuse pas sous un obstacle : en ${nomCase(cell)}, il y a ${NOMS_OBSTACLES[obstacleDe(cell)]}.`;
+    if (r.statut === "obstacle") {
+      const carte = carteIle(state.ile);
+      message = `On ne creuse pas sous un obstacle : en ${nomCase(cell)}, il y a ${carte.nomsObstacles[carte.obstacleDe(cell)]}.`;
+    }
     else if (r.statut !== "ok") message = "Placement impossible.";
     else message = retirer ? `🗑️ Pion de ${pir.nom} retiré.` : `📍 ${pir.emoji} ${pir.nom} placé en **${nomCase(cell)}**.`;
     await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message }));
@@ -526,14 +536,14 @@ export async function handlePion(webhookUrl, brouillonTexte, discordId, username
 
 // ── Règles ────────────────────────────────────────────────────────
 
-function buildReglesEmbed(config) {
+function buildReglesEmbed(config, ile) {
   const h = horaires();
   return {
     title: "📖 Règles de la Carte au trésor",
     description: [
       `Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur l'île. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
       "",
-      "- Un coffre par ligne et par colonne, jamais sous un obstacle (rocher, cascade, puits, sables mouvants).",
+      `- Un coffre par ligne et par colonne, jamais sous un obstacle (${carteIle(ile).obstaclesRegles}).`,
       `- Un indice chaque jour à ${h.matin} et à ${h.soir}, pendant ${config.duree_jours} jours.`,
       "- Place tes 6 pions avec 🗺️ *Ma carte* et déplace-les quand tu veux.",
       `- À chaque nouvel indice et à la révélation, chaque pion bien placé rapporte 1 🪙 (${config.bonus_kevina} pour Kévina).`,
@@ -547,7 +557,8 @@ function buildReglesEmbed(config) {
 
 export async function handleRegles(webhookUrl) {
   try {
-    await patchOriginal(webhookUrl, { embeds: [buildReglesEmbed(await loadTresorConfig())], components: [] });
+    const [config, state] = await Promise.all([loadTresorConfig(), readState()]);
+    await patchOriginal(webhookUrl, { embeds: [buildReglesEmbed(config, state?.ile)], components: [] });
   } catch (err) {
     console.error("[Trésor] Échec Règles:", err.message);
   }

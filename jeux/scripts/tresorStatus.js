@@ -23,7 +23,7 @@ import {
   pionsBloques,
   estPnj,
 } from "../services/tresor.js";
-import { PIRATES, nomCase } from "../services/tresorCarte.js";
+import { PIRATES, nomCase, carteIle } from "../services/tresorCarte.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 
@@ -35,7 +35,7 @@ import { rangExAequo } from "@clash/commun/classement.js";
       console.log("Aucune partie en cours.");
       return;
     }
-    console.log(`Salon ${state.channelId} · message ${state.messageId} · publié le ${state.publishedAt}`);
+    console.log(`Salon ${state.channelId} · message ${state.messageId} · publié le ${state.publishedAt} · ${carteIle(state.ile).nom}`);
     if (state.phase === "annonce") {
       console.log("Jour d'annonce.");
       return;

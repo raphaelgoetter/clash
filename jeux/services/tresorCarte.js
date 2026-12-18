@@ -1,30 +1,15 @@
 // ============================================================
-// tresorCarte.js — Carte de la Carte au trésor (jeu spécial de 7 jours) :
-// île de 6 × 6 cases (colonnes A à F d'ouest en est, lignes 1 à 6 du nord au
-// sud), zones, obstacles, repères et équipage. Données pures, sans Redis :
-// lues par le générateur de parties, les images et les handlers.
+// tresorCarte.js — Îles de la Carte au trésor (jeu spécial de 7 jours) :
+// 6 × 6 cases (colonnes A à F d'ouest en est, lignes 1 à 6 du nord au sud),
+// zones, obstacles, repères et équipage. Deux îles en rotation d'une partie
+// à l'autre (`ILES`, `ileSuivante`), mêmes règles et mêmes nombres (6 zones,
+// 5 obstacles, 8 repères). Données pures, sans Redis : lues par le
+// générateur de parties, les images et les handlers.
 // Règles : jeux/docs/jeux-speciaux.md, section « Carte au trésor ».
 // ============================================================
 
 export const COLS = "ABCDEF";
 export const TAILLE = 6;
-
-// Zones, ligne 1 (nord) en premier
-export const ZONES_GRILLE = ["FFFJJJ", "FFJJJM", "RRVVMM", "RRVVMM", "PRVPPM", "PPPPPP"];
-export const ZONES = {
-  F: { nom: "Falaises", dans: "dans les falaises" },
-  J: { nom: "Jungle", dans: "dans la jungle" },
-  V: { nom: "Village", dans: "dans le village" },
-  M: { nom: "Marais", dans: "dans le marais" },
-  R: { nom: "Ruines", dans: "dans les ruines" },
-  P: { nom: "Plage", dans: "sur la plage" },
-};
-
-// Obstacles : on n'y creuse pas (ils servent aussi de repères « à côté de »)
-export const OBSTACLES = { B1: "rocher", E1: "cascade", D3: "puits", F4: "sables", A6: "rocher" };
-export const NOMS_OBSTACLES = { rocher: "un rocher", cascade: "la cascade", puits: "le puits", sables: "les sables mouvants" };
-// Repères sur des cases où l'on peut creuser
-export const REPERES = { C1: "canon", C2: "palmier", A3: "crane", C4: "tonneaux", B5: "statue", E5: "palmier", B6: "palmier", F6: "epave" };
 
 // Équipage : un coffre chacun ; celui de Kévina (dernier) contient le trésor.
 // Couleur du pion et de son coffre, émoji rond de la même couleur.
@@ -39,12 +24,122 @@ export const PIRATES = [
 export const K = PIRATES.length - 1;
 export const NB_PIRATES = PIRATES.length;
 
-// ── Géométrie (case = index 0..35, ligne × 6 + colonne) ───────────
+// ── Géométrie (case = index 0..35, ligne × 6 + colonne), commune aux îles ──
 export const ligne = (i) => Math.floor(i / TAILLE);
 export const col = (i) => i % TAILLE;
 export const nomCase = (i) => COLS[col(i)] + (ligne(i) + 1);
 export const indexDe = (nom) => (Number(nom[1]) - 1) * TAILLE + COLS.indexOf(nom[0]);
-export const zoneDe = (i) => ZONES_GRILLE[ligne(i)][col(i)];
-export const obstacleDe = (i) => OBSTACLES[nomCase(i)] ?? null;
-export const estCreusable = (i) => Number.isInteger(i) && i >= 0 && i < TAILLE * TAILLE && !obstacleDe(i);
-export const CREUSABLES = [...Array(TAILLE * TAILLE).keys()].filter(estCreusable);
+export const estCase = (i) => Number.isInteger(i) && i >= 0 && i < TAILLE * TAILLE;
+
+// ── Îles ──────────────────────────────────────────────────────────
+// zonesGrille : ligne 1 (nord) en premier, une lettre par zone (propre à
+// l'île). obstacles : on n'y creuse pas (ils servent aussi de repères « à
+// côté de »). reperes : sur des cases où l'on peut creuser. sur / aCote :
+// tournures des indices ; nomsObstacles : refus d'un placement.
+const DONNEES_ILES = {
+  tropicale: {
+    nom: "l'île tropicale",
+    emoji: "🌴",
+    zonesGrille: ["FFFJJJ", "FFJJJM", "RRVVMM", "RRVVMM", "PRVPPM", "PPPPPP"],
+    zones: {
+      F: { nom: "Falaises", dans: "dans les falaises" },
+      J: { nom: "Jungle", dans: "dans la jungle" },
+      V: { nom: "Village", dans: "dans le village" },
+      M: { nom: "Marais", dans: "dans le marais" },
+      R: { nom: "Ruines", dans: "dans les ruines" },
+      P: { nom: "Plage", dans: "sur la plage" },
+    },
+    obstacles: { B1: "rocher", E1: "cascade", D3: "puits", F4: "sables", A6: "rocher" },
+    nomsObstacles: { rocher: "un rocher", cascade: "la cascade", puits: "le puits", sables: "les sables mouvants" },
+    // Liste des obstacles dans les Règles
+    obstaclesRegles: "rocher, cascade, puits, sables mouvants",
+    reperes: { C1: "canon", C2: "palmier", A3: "crane", C4: "tonneaux", B5: "statue", E5: "palmier", B6: "palmier", F6: "epave" },
+    sur: {
+      canon: "au pied du canon",
+      palmier: "au pied d'un palmier",
+      crane: "sous le crâne",
+      tonneaux: "au milieu des tonneaux",
+      statue: "au pied de la statue",
+      epave: "sous l'épave",
+    },
+    aCote: {
+      canon: "à côté du canon",
+      palmier: "à côté d'un palmier",
+      crane: "à côté du crâne",
+      tonneaux: "à côté des tonneaux",
+      statue: "à côté de la statue",
+      epave: "à côté de l'épave",
+      rocher: "à côté d'un rocher",
+      cascade: "à côté de la cascade",
+      puits: "à côté du puits",
+      sables: "à côté des sables mouvants",
+    },
+  },
+  hantee: {
+    nom: "l'île hantée",
+    emoji: "👻",
+    zonesGrille: ["OOOHCC", "OOHHCC", "GHHBBC", "GGBBBC", "GGQBQQ", "GQQQQQ"],
+    zones: {
+      O: { nom: "Grotte", dans: "dans la grotte" },
+      H: { nom: "Manoir", dans: "dans le manoir" },
+      C: { nom: "Cimetière", dans: "dans le cimetière" },
+      G: { nom: "Mangrove", dans: "dans la mangrove" },
+      B: { nom: "Bayou", dans: "dans le bayou" },
+      Q: { nom: "Crique", dans: "dans la crique" },
+    },
+    obstacles: { F1: "tombe", B2: "brume", A4: "arbre", D4: "sables", E5: "brume" },
+    nomsObstacles: { tombe: "une tombe ouverte", brume: "une nappe de brume", arbre: "un arbre mort", sables: "les sables mouvants" },
+    obstaclesRegles: "tombe ouverte, nappe de brume, arbre mort, sables mouvants",
+    reperes: { B1: "chaudron", D1: "cloche", F3: "cercueil", C3: "corbeau", E3: "saule", B5: "epouvantail", A6: "saule", D6: "lanterne" },
+    sur: {
+      chaudron: "sous le chaudron",
+      cloche: "sous la cloche",
+      cercueil: "sous le cercueil",
+      corbeau: "sous le corbeau",
+      saule: "au pied d'un saule",
+      epouvantail: "au pied de l'épouvantail",
+      lanterne: "au pied de la lanterne",
+    },
+    aCote: {
+      chaudron: "à côté du chaudron",
+      cloche: "à côté de la cloche",
+      cercueil: "à côté du cercueil",
+      corbeau: "à côté du corbeau",
+      saule: "à côté d'un saule",
+      epouvantail: "à côté de l'épouvantail",
+      lanterne: "à côté de la lanterne",
+      tombe: "à côté de la tombe ouverte",
+      brume: "à côté d'une nappe de brume",
+      arbre: "à côté d'un arbre mort",
+      sables: "à côté des sables mouvants",
+    },
+  },
+};
+
+// Ordre de rotation : une partie sur chaque île à tour de rôle
+export const ILES = Object.keys(DONNEES_ILES);
+export const ILE_DEFAUT = ILES[0];
+export const estIle = (id) => Object.hasOwn(DONNEES_ILES, String(id));
+export const ileSuivante = (derniere) => (estIle(derniere) ? ILES[(ILES.indexOf(derniere) + 1) % ILES.length] : ILE_DEFAUT);
+
+// Carte d'une île avec ses fonctions (id inconnu ou absent : île par défaut)
+const cache = new Map();
+export function carteIle(id) {
+  const cle = estIle(id) ? id : ILE_DEFAUT;
+  if (cache.has(cle)) return cache.get(cle);
+  const d = DONNEES_ILES[cle];
+  const zoneDe = (i) => d.zonesGrille[ligne(i)][col(i)];
+  const obstacleDe = (i) => d.obstacles[nomCase(i)] ?? null;
+  const estCreusable = (i) => estCase(i) && !obstacleDe(i);
+  const carte = Object.freeze({
+    id: cle,
+    ...d,
+    zoneDe,
+    obstacleDe,
+    estCreusable,
+    repereDe: (i) => d.reperes[nomCase(i)] ?? null,
+    creusables: [...Array(TAILLE * TAILLE).keys()].filter(estCreusable),
+  });
+  cache.set(cle, carte);
+  return carte;
+}

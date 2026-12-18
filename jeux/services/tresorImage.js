@@ -4,10 +4,10 @@
 // elle s'affiche donc aussi grande qu'un paysage sur ordinateur et plus
 // grande sur mobile), rastérisée par @resvg/resvg-js en 600 px de large puis
 // encodée en JPEG.
-// - fond : `tresor/images/tresor-fond.png` (Vercel Blob), décor complet sans
-//   pion (zones, obstacles, repères, coordonnées), produit par
-//   `terrainSvg()` avec jeux/outils/tresor/genererFond.mjs, ou remplacé par
-//   une illustration de même cadrage ;
+// - fond de chaque île (`FONDS`, Vercel Blob), décor complet sans pion
+//   (zones, obstacles, repères, coordonnées), produit par `terrainSvg(ile)`
+//   avec jeux/outils/tresor/genererFond.mjs, ou remplacé par une illustration
+//   de même cadrage ;
 // - carte du jour (message public) : le fond seul, rien de secret ;
 // - pions d'un joueur (éphémère) : rendus sans état depuis `d` (encodePions,
 //   aucun secret dans l'URL) ;
@@ -18,11 +18,12 @@
 import { Resvg } from "@resvg/resvg-js";
 import jpeg from "jpeg-js";
 import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
-import { COLS, TAILLE, ZONES, ZONES_GRILLE, OBSTACLES, REPERES, PIRATES, K, NB_PIRATES, ligne, col, indexDe, estCreusable } from "./tresorCarte.js";
+import { COLS, TAILLE, PIRATES, K, NB_PIRATES, ligne, col, indexDe, estCase, carteIle } from "./tresorCarte.js";
 
-export const FOND_PATH = "tresor/images/tresor-fond.png";
-// Illustration d'annonce (900 × 507), servie telle quelle
-const ILLUSTRATION_PATH = "tresor/images/tresor-start.webp";
+// Fond de chaque île (Blob)
+export const FONDS = { tropicale: "tresor/images/tresor-fond.png", hantee: "tresor/images/tresor-fond-hantee.png" };
+// Illustration d'annonce de chaque île (900 × 507), servie telle quelle
+const ILLUSTRATIONS = { tropicale: "tresor/images/tresor-start.webp", hantee: "tresor/images/tresor-hantee-start.webp" };
 const FONT_FAMILY = "Inter";
 const S = 1200;
 const X0 = 110;
@@ -31,19 +32,45 @@ const C = 165; // côté d'une case
 const LARGEUR_RENDU = 600;
 const QUALITE_JPEG = 85;
 
-// Teinte et motif de chaque zone
-const STYLE_ZONES = {
-  F: { fond: "#a8977c", motif: "roche" },
-  J: { fond: "#3f8a3c", motif: "feuilles" },
-  M: { fond: "#6e8a5c", motif: "flaques" },
-  R: { fond: "#a99aae", motif: "briques" },
-  V: { fond: "#d49a55", motif: "paves" },
-  P: { fond: "#efd496", motif: "sable" },
+// Décor de chaque île : mer, côte, coordonnées, teinte et motif de chaque
+// zone, étiquettes de zone (centre du texte en cases, 0 = bord ouest/nord).
+// ⚠️ Ligne de base d'une étiquette posée sous une frontière : au moins 0.31
+// case sous le haut de sa case (0.36 sur l'île hantée), sinon le texte
+// couvre le trait de la frontière.
+const STYLES = {
+  tropicale: {
+    mer: "#2273a8",
+    vagues: "#3d8fc0",
+    ecume: "#cfeefc",
+    cote: "#efd496",
+    coord: "#123c5a",
+    zones: {
+      F: { fond: "#a8977c", motif: "roche" },
+      J: { fond: "#3f8a3c", motif: "feuilles" },
+      M: { fond: "#6e8a5c", motif: "flaques" },
+      R: { fond: "#a99aae", motif: "briques" },
+      V: { fond: "#d49a55", motif: "paves" },
+      P: { fond: "#efd496", motif: "sable" },
+    },
+    etiquettes: { F: [1.0, 1.22], J: [4.0, 1.22], M: [5.0, 2.31], R: [1.0, 3.22], V: [3.0, 2.31], P: [3.5, 5.31] },
+  },
+  hantee: {
+    mer: "#1d2742",
+    vagues: "#33456c",
+    ecume: "#8fa3c2",
+    cote: "#b9ae8e",
+    coord: "#0b1222",
+    zones: {
+      O: { fond: "#5f5852", motif: "rocheSombre" },
+      H: { fond: "#6c5180", motif: "planches" },
+      C: { fond: "#7b8573", motif: "croix" },
+      G: { fond: "#3f5f42", motif: "racines" },
+      B: { fond: "#526e5c", motif: "flaques" },
+      Q: { fond: "#c4b995", motif: "galets" },
+    },
+    etiquettes: { O: [1.0, 1.36], H: [3.0, 1.36], C: [5.0, 1.36], G: [1.0, 3.36], B: [3.5, 2.36], Q: [2.5, 5.36] },
+  },
 };
-// Étiquettes de zone : centre (en cases, 0 = bord ouest/nord)
-const ETIQUETTES = { F: [1.0, 1.22], J: [4.0, 1.22], M: [5.0, 2.31], R: [1.0, 3.22], V: [3.0, 2.31], P: [3.5, 5.31] };
-
-const zoneDe = (c, r) => ZONES_GRILLE[r][c];
 const cx = (c) => X0 + c * C;
 const cy = (r) => Y0 + r * C;
 
@@ -106,6 +133,65 @@ const ICONES = {
     <path d="M-6 12 L-18 -52" stroke="#3f2410" stroke-width="7" stroke-linecap="round"/>
     <path d="M-18 -52 L18 -34 L-12 -24 Z" fill="#e9e2cf" stroke="#6b6355" stroke-width="3"/>
     <path d="M-70 44 q 20 -10 40 0 t 40 0 t 40 0 t 30 0" stroke="#e8f7ff" stroke-width="5" fill="none"/>`,
+  // Île hantée
+  chaudron: `
+    <ellipse cx="0" cy="48" rx="54" ry="10" fill="#000" opacity=".25"/>
+    <path d="M-30 30 l-10 18 M30 30 l10 18" stroke="#0e0e12" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-50 -10 C -54 44, 54 44, 50 -10 Z" fill="#2a2a32" stroke="#0e0e12" stroke-width="5"/>
+    <ellipse cx="0" cy="-10" rx="54" ry="14" fill="#5fd35a" stroke="#0e0e12" stroke-width="5"/>
+    <circle cx="-16" cy="-24" r="9" fill="#8bf07f"/><circle cx="10" cy="-36" r="7" fill="#8bf07f"/><circle cx="26" cy="-22" r="5" fill="#8bf07f"/>`,
+  cloche: `
+    <ellipse cx="0" cy="50" rx="50" ry="9" fill="#000" opacity=".22"/>
+    <path d="M-46 50 V-48 H46 V50" stroke="#5a3a1c" stroke-width="10" fill="none" stroke-linejoin="round"/>
+    <path d="M0 -48 v12" stroke="#2e2e34" stroke-width="5"/>
+    <path d="M-28 20 C -28 -22, -18 -36, 0 -36 C 18 -36, 28 -22, 28 20 L36 28 H-36 Z" fill="#c9a03a" stroke="#5c4310" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="0" cy="36" r="8" fill="#5c4310"/>`,
+  cercueil: `
+    <ellipse cx="0" cy="52" rx="36" ry="8" fill="#000" opacity=".25"/>
+    <path d="M-18 -58 L18 -58 L34 -26 L22 50 L-22 50 L-34 -26 Z" fill="#6b4226" stroke="#2e1a0c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M0 -38 V12 M-15 -20 H15" stroke="#e2d4b2" stroke-width="7" stroke-linecap="round"/>`,
+  corbeau: `
+    <ellipse cx="0" cy="52" rx="34" ry="7" fill="#000" opacity=".22"/>
+    <rect x="-24" y="18" width="48" height="34" rx="4" fill="#6b4a2c" stroke="#2e1a0c" stroke-width="4"/>
+    <path d="M-6 8 v12 M8 8 v12" stroke="#e3a72f" stroke-width="5"/>
+    <path d="M-28 -6 L-56 8 L-30 12 Z" fill="#1d1d26"/>
+    <ellipse cx="-2" cy="-6" rx="32" ry="20" fill="#1d1d26"/>
+    <path d="M-20 -10 C -6 -20, 10 -18, 18 -8" stroke="#3a3a4a" stroke-width="4" fill="none"/>
+    <circle cx="24" cy="-28" r="17" fill="#1d1d26"/>
+    <path d="M38 -32 L58 -25 L38 -19 Z" fill="#e3a72f"/>
+    <circle cx="28" cy="-32" r="4.5" fill="#f4e66a"/>`,
+  saule: `
+    <ellipse cx="0" cy="52" rx="44" ry="9" fill="#000" opacity=".22"/>
+    <path d="M0 52 C 2 20, -4 0, 0 -20" stroke="#4a3322" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-30" rx="48" ry="30" fill="#557544"/>
+    <path d="M-42 -22 q -6 30 -2 54 M-26 -12 q -4 28 0 50 M26 -12 q 4 28 0 50 M42 -22 q 6 30 2 54 M-12 -10 q -2 24 0 40 M12 -10 q 2 24 0 40" stroke="#6f9156" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+  epouvantail: `
+    <ellipse cx="0" cy="52" rx="34" ry="8" fill="#000" opacity=".22"/>
+    <path d="M0 52 V-20 M-50 -4 H50" stroke="#6b4a2c" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-30 -8 H30 L22 32 H-22 Z" fill="#8a5a8a" stroke="#3d2340" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-50 -4 l-6 10 M-50 -4 l-8 2 M50 -4 l6 10 M50 -4 l8 2" stroke="#e0c068" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="0" cy="-26" r="18" fill="#d9c18a" stroke="#6b5530" stroke-width="4"/>
+    <path d="M-9 -32 l6 6 M-3 -32 l-6 6 M3 -32 l6 6 M9 -32 l-6 6 M-8 -18 h16" stroke="#3a2a1a" stroke-width="3"/>
+    <path d="M-30 -40 H30 M-14 -40 L-10 -62 H10 L14 -40 Z" fill="#3a2a1a" stroke="#3a2a1a" stroke-width="6" stroke-linejoin="round"/>`,
+  lanterne: `
+    <ellipse cx="0" cy="52" rx="30" ry="7" fill="#000" opacity=".22"/>
+    <circle cx="0" cy="-14" r="44" fill="#ffd36b" opacity=".3"/>
+    <path d="M0 52 V10" stroke="#2e2e34" stroke-width="8"/>
+    <path d="M-18 -36 H18 L22 10 H-22 Z" fill="#ffcf4a" stroke="#2e2e34" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-26 -36 H26 L0 -56 Z" fill="#2e2e34"/>
+    <path d="M0 -26 C -9 -14, -7 -2, 0 2 C 7 -2, 9 -14, 0 -26Z" fill="#ff8a1e"/>`,
+  tombe: `
+    <path d="M-30 8 V-34 C -30 -60, 30 -60, 30 -34 V8 Z" fill="#9c9ca2" stroke="#4a4a50" stroke-width="5"/>
+    <path d="M0 -44 V-14 M-11 -32 H11" stroke="#4a4a50" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="0" cy="34" rx="52" ry="24" fill="#5a4330" stroke="#3a2a1c" stroke-width="5"/>
+    <ellipse cx="0" cy="36" rx="38" ry="15" fill="#120c08"/>`,
+  brume: `
+    <path d="M-62 -18 q 16 -14 32 0 t 32 0 t 32 0 t 30 0" stroke="#e4eaf4" stroke-width="13" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M-54 8 q 16 -14 32 0 t 32 0 t 32 0 t 26 0" stroke="#e4eaf4" stroke-width="13" fill="none" stroke-linecap="round" opacity=".75"/>
+    <path d="M-62 34 q 16 -14 32 0 t 32 0 t 32 0 t 30 0" stroke="#e4eaf4" stroke-width="13" fill="none" stroke-linecap="round" opacity=".6"/>`,
+  arbre: `
+    <ellipse cx="0" cy="52" rx="40" ry="8" fill="#000" opacity=".25"/>
+    <path d="M-6 52 C -2 20, -10 0, -2 -20 M-2 -20 L-30 -50 M-2 -20 L22 -56 M-16 -36 L-42 -32 M10 -40 L38 -38 M-5 6 L-32 -8 M-3 -6 L26 -18" stroke="#3b2c22" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   drapeau: `
     <path d="M-20 54 V-54" stroke="#3a2412" stroke-width="9" stroke-linecap="round"/>
     <path d="M-20 -54 L46 -34 L-20 -12 Z" fill="#e8413c" stroke="#7d1512" stroke-width="5" stroke-linejoin="round"/>
@@ -127,7 +213,7 @@ function coffre(couleur, lettre, tresor) {
 }
 
 // ── Motifs de terrain ───────────────────────────────────────────
-const DEFS = `
+const defs = (style) => `
   <pattern id="roche" width="60" height="60" patternUnits="userSpaceOnUse">
     <path d="M6 18 l14 -8 l12 6 M34 44 l12 -6 l10 8 M40 14 l8 4" stroke="#7d6f58" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>
   <pattern id="feuilles" width="56" height="56" patternUnits="userSpaceOnUse">
@@ -142,8 +228,18 @@ const DEFS = `
     <circle cx="10" cy="10" r="3" fill="#b77f40"/><circle cx="30" cy="30" r="3" fill="#b77f40"/></pattern>
   <pattern id="sable" width="36" height="36" patternUnits="userSpaceOnUse">
     <circle cx="8" cy="8" r="2.4" fill="#d6b675"/><circle cx="26" cy="22" r="2.4" fill="#d6b675"/></pattern>
+  <pattern id="rocheSombre" width="60" height="60" patternUnits="userSpaceOnUse">
+    <path d="M6 18 l14 -8 l12 6 M34 44 l12 -6 l10 8 M40 14 l8 4" stroke="#47413c" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>
+  <pattern id="planches" width="80" height="34" patternUnits="userSpaceOnUse">
+    <path d="M0 33 h80 M30 0 v34" stroke="#56406a" stroke-width="3"/></pattern>
+  <pattern id="croix" width="70" height="70" patternUnits="userSpaceOnUse">
+    <path d="M18 10 v20 M11 17 h14 M52 42 v20 M45 49 h14" stroke="#626b5b" stroke-width="4" stroke-linecap="round"/></pattern>
+  <pattern id="racines" width="70" height="60" patternUnits="userSpaceOnUse">
+    <path d="M6 44 q 10 -16 22 -4 t 22 -2 M38 18 q 8 -10 18 -2" stroke="#2f4a33" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>
+  <pattern id="galets" width="48" height="48" patternUnits="userSpaceOnUse">
+    <ellipse cx="12" cy="12" rx="5" ry="3.5" fill="#a89c78"/><ellipse cx="34" cy="32" rx="4" ry="3" fill="#a89c78"/></pattern>
   <pattern id="vagues" width="120" height="60" patternUnits="userSpaceOnUse">
-    <path d="M10 30 q 15 -12 30 0 t 30 0" stroke="#3d8fc0" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>`;
+    <path d="M10 30 q 15 -12 30 0 t 30 0" stroke="${style.vagues}" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>`;
 
 
 // ── Terrain (décor du fond) ─────────────────────────────────────
@@ -151,21 +247,24 @@ const DEFS = `
 // Décor complet sans pion : mer, île, zones, obstacles, repères, étiquettes,
 // coordonnées et boussole. Sert à produire le fond PNG
 // (jeux/outils/tresor/genererFond.mjs).
-export function terrainSvg() {
+export function terrainSvg(ile) {
+  const carte = carteIle(ile);
+  const style = STYLES[carte.id];
+  const zoneDe = (c, r) => carte.zonesGrille[r][c];
   const p = [];
-  p.push(`<rect width="${S}" height="${S}" fill="#2273a8"/><rect width="${S}" height="${S}" fill="url(#vagues)"/>`);
+  p.push(`<rect width="${S}" height="${S}" fill="${style.mer}"/><rect width="${S}" height="${S}" fill="url(#vagues)"/>`);
   // Côte : écume puis sable
-  p.push(`<rect x="${X0 - 22}" y="${Y0 - 22}" width="${6 * C + 44}" height="${6 * C + 44}" rx="54" fill="#cfeefc" opacity=".7"/>`);
-  p.push(`<rect x="${X0 - 12}" y="${Y0 - 12}" width="${6 * C + 24}" height="${6 * C + 24}" rx="40" fill="#efd496"/>`);
+  p.push(`<rect x="${X0 - 22}" y="${Y0 - 22}" width="${6 * C + 44}" height="${6 * C + 44}" rx="54" fill="${style.ecume}" opacity=".7"/>`);
+  p.push(`<rect x="${X0 - 12}" y="${Y0 - 12}" width="${6 * C + 24}" height="${6 * C + 24}" rx="40" fill="${style.cote}"/>`);
   p.push(`<clipPath id="ile"><rect x="${X0}" y="${Y0}" width="${6 * C}" height="${6 * C}" rx="30"/></clipPath><g clip-path="url(#ile)">`);
   for (let r = 0; r < TAILLE; r++)
     for (let c = 0; c < TAILLE; c++) {
-      const z = STYLE_ZONES[zoneDe(c, r)];
+      const z = style.zones[zoneDe(c, r)];
       p.push(`<rect x="${cx(c)}" y="${cy(r)}" width="${C}" height="${C}" fill="${z.fond}"/>`);
       p.push(`<rect x="${cx(c)}" y="${cy(r)}" width="${C}" height="${C}" fill="url(#${z.motif})"/>`);
     }
   // Obstacles : case assombrie
-  for (const n of Object.keys(OBSTACLES)) {
+  for (const n of Object.keys(carte.obstacles)) {
     const i = indexDe(n);
     p.push(`<rect x="${cx(col(i))}" y="${cy(ligne(i))}" width="${C}" height="${C}" fill="#1a1208" opacity=".28"/>`);
   }
@@ -188,36 +287,38 @@ export function terrainSvg() {
     const i = indexDe(n);
     p.push(`<g transform="translate(${cx(col(i)) + C / 2} ${cy(ligne(i)) + C / 2 + 18}) scale(.95)">${ICONES[nom]}</g>`);
   };
-  for (const [n, nom] of Object.entries(OBSTACLES)) icone(n, nom);
-  for (const [n, nom] of Object.entries(REPERES)) icone(n, nom);
+  for (const [n, nom] of Object.entries(carte.obstacles)) icone(n, nom);
+  for (const [n, nom] of Object.entries(carte.reperes)) icone(n, nom);
 
-  for (const [k, [ex, ey]] of Object.entries(ETIQUETTES)) {
+  for (const [k, [ex, ey]] of Object.entries(style.etiquettes)) {
     p.push(
-      `<text x="${X0 + ex * C}" y="${Y0 + ey * C}" text-anchor="middle" font-size="48" fill="#fff" stroke="#2a1606" stroke-width="10" paint-order="stroke" stroke-linejoin="round" letter-spacing="2">${ZONES[k].nom.toUpperCase()}</text>`,
+      `<text x="${X0 + ex * C}" y="${Y0 + ey * C}" text-anchor="middle" font-size="48" fill="#fff" stroke="#2a1606" stroke-width="10" paint-order="stroke" stroke-linejoin="round" letter-spacing="2">${carte.zones[k].nom.toUpperCase()}</text>`,
     );
   }
   for (let i = 0; i < TAILLE; i++) {
     const txt = (x, y, t) =>
-      `<text x="${x}" y="${y}" text-anchor="middle" font-size="56" fill="#fff" stroke="#123c5a" stroke-width="10" paint-order="stroke">${t}</text>`;
+      `<text x="${x}" y="${y}" text-anchor="middle" font-size="56" fill="#fff" stroke="${style.coord}" stroke-width="10" paint-order="stroke">${t}</text>`;
     p.push(txt(X0 + i * C + C / 2, 76, COLS[i]));
     p.push(txt(52, Y0 + i * C + C / 2 + 20, i + 1));
   }
-  p.push(`<g transform="translate(1150 52)"><path d="M0 -34 L12 4 L0 -4 L-12 4 Z" fill="#fff" stroke="#123c5a" stroke-width="4" stroke-linejoin="round"/>
-    <text x="0" y="48" text-anchor="middle" font-size="48" fill="#fff" stroke="#123c5a" stroke-width="10" paint-order="stroke">N</text></g>`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" font-family="${FONT_FAMILY}" font-weight="700"><defs>${DEFS}</defs>${p.join("")}</svg>`;
+  p.push(`<g transform="translate(1150 52)"><path d="M0 -34 L12 4 L0 -4 L-12 4 Z" fill="#fff" stroke="${style.coord}" stroke-width="4" stroke-linejoin="round"/>
+    <text x="0" y="48" text-anchor="middle" font-size="48" fill="#fff" stroke="${style.coord}" stroke-width="10" paint-order="stroke">N</text></g>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" font-family="${FONT_FAMILY}" font-weight="700"><defs>${defs(style)}</defs>${p.join("")}</svg>`;
 }
 
 // ── Pions dans l'URL (sans état) ────────────────────────────────
 
 // `pions` : case de chaque pirate (index 0..35) ou null, dans l'ordre de
-// PIRATES. 6 caractères : case en base 36, « x » sans pion.
-export const encodePions = (pions) => PIRATES.map((_, p) => (estCreusable(pions?.[p]) ? pions[p].toString(36) : "x")).join("");
+// PIRATES. 6 caractères : case en base 36, « - » sans pion (jamais une
+// lettre : la base 36 les prend toutes, « x » est la case 33, D6).
+export const encodePions = (pions) => PIRATES.map((_, p) => (estCase(pions?.[p]) ? pions[p].toString(36) : "-")).join("");
 
-// Décode et valide (null si invalide : longueur, case inconnue ou obstacle)
-export function decodePions(param) {
+// Décode et valide pour l'île (null si invalide : longueur, case inconnue ou obstacle)
+export function decodePions(param, ile) {
+  const { estCreusable } = carteIle(ile);
   const s = String(param ?? "");
-  if (!/^[0-9a-zx]+$/.test(s) || s.length !== NB_PIRATES) return null;
-  const pions = [...s].map((ch) => (ch === "x" ? null : parseInt(ch, 36)));
+  if (!/^[0-9a-z-]+$/.test(s) || s.length !== NB_PIRATES) return null;
+  const pions = [...s].map((ch) => (ch === "-" ? null : parseInt(ch, 36)));
   return pions.every((c) => c === null || estCreusable(c)) ? pions : null;
 }
 
@@ -243,7 +344,7 @@ export function calquePions(pions) {
   const parCase = new Map();
   PIRATES.forEach((_, p) => {
     const c = pions?.[p];
-    if (estCreusable(c)) parCase.set(c, [...(parCase.get(c) ?? []), p]);
+    if (estCase(c)) parCase.set(c, [...(parCase.get(c) ?? []), p]);
   });
   let out = "";
   for (const [c, liste] of parCase) {
@@ -269,10 +370,11 @@ export const cadre = (fond, calque = "") =>
 
 // ── Rendu ─────────────────────────────────────────────────────────
 
-let fondCache = null;
-async function fondBase64() {
-  if (!fondCache) fondCache = (await readBlobAsset(FOND_PATH)).toString("base64");
-  return fondCache;
+const fondsCache = new Map();
+async function fondBase64(ile) {
+  const id = carteIle(ile).id;
+  if (!fondsCache.has(id)) fondsCache.set(id, (await readBlobAsset(FONDS[id])).toString("base64"));
+  return fondsCache.get(id);
 }
 
 export async function rendreSvg(svg, { largeur = LARGEUR_RENDU, fontFiles = null } = {}) {
@@ -289,18 +391,26 @@ async function rendreJpeg(svg) {
   return { buffer, mimeType: "image/jpeg" };
 }
 
-export async function getCarteImage() {
-  return rendreJpeg(cadre(await fondBase64()));
+export async function getCarteImage(ile) {
+  return rendreJpeg(cadre(await fondBase64(ile)));
 }
 
-export async function getPionsImage(pions) {
-  return rendreJpeg(cadre(await fondBase64(), calquePions(pions)));
+export async function getPionsImage(pions, ile) {
+  return rendreJpeg(cadre(await fondBase64(ile), calquePions(pions)));
 }
 
-export async function getRevelationImage(solution) {
-  return rendreJpeg(cadre(await fondBase64(), calqueCoffres(solution)));
+export async function getRevelationImage(solution, ile) {
+  return rendreJpeg(cadre(await fondBase64(ile), calqueCoffres(solution)));
 }
 
-export async function getIllustrationImage() {
-  return { buffer: await readBlobAsset(ILLUSTRATION_PATH), mimeType: "image/webp" };
+// Illustration de l'île, repli sur celle de l'île par défaut si elle manque
+// sur Blob (annonce jamais sans image)
+export async function getIllustrationImage(ile) {
+  const id = carteIle(ile).id;
+  const buffer = await readBlobAsset(ILLUSTRATIONS[id]).catch((err) => {
+    if (id === carteIle().id) throw err;
+    console.warn(`[Trésor] Illustration de ${id} absente, repli : ${err.message}`);
+    return readBlobAsset(ILLUSTRATIONS[carteIle().id]);
+  });
+  return { buffer, mimeType: "image/webp" };
 }

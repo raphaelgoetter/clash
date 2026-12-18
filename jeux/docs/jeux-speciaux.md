@@ -508,11 +508,11 @@ Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--
 
 ## Carte au trésor (déduction façon Murdoku)
 
-Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur une île de 6 × 6 cases, **un par ligne et par colonne**, jamais sous un obstacle. Un indice chaque matin et chaque soir (14 au total), **les mêmes pour tous**. Chaque joueur place 6 pions (un par coffre) sur sa carte privée et les déplace quand il veut ; à chaque nouvel indice et à la révélation, chaque pion bien placé rapporte des pièces. Scores secrets jusqu'à la révélation. Pas de commande slash. Pas d'inscription : tout membre peut jouer à partir de n'importe quel indice.
+Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur une île de 6 × 6 cases, **un par ligne et par colonne**, jamais sous un obstacle. Deux îles en rotation, une par partie. Un indice chaque matin et chaque soir (14 au total), **les mêmes pour tous**. Chaque joueur place 6 pions (un par coffre) sur sa carte privée et les déplace quand il veut ; à chaque nouvel indice et à la révélation, chaque pion bien placé rapporte des pièces. Scores secrets jusqu'à la révélation. Pas de commande slash. Pas d'inscription : tout membre peut jouer à partir de n'importe quel indice.
 
 | Rôle                                             | Fichier                                                                                       |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Carte (zones, obstacles, repères, équipage)      | `jeux/services/tresorCarte.js` (données pures)                                                |
+| Îles (zones, obstacles, repères), équipage       | `jeux/services/tresorCarte.js` (données pures)                                                |
 | Générateur de parties et solveurs                | `jeux/services/tresorGenerateur.js`                                                           |
 | Règles, Redis, PNJ                               | `jeux/services/tresor.js`                                                                     |
 | Images (fond, pions, révélation)                 | `jeux/services/tresorImage.js`                                                                |
@@ -522,7 +522,7 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 | Config                                           | `jeux/data/tresor/tresor.json` : `duree_jours` (7), `bonus_kevina` (3), `indice_cible` (11)   |
 | Simulation, fond vectoriel                       | `jeux/outils/tresor/simuler.mjs`, `jeux/outils/tresor/genererFond.mjs`                        |
 | Tests                                            | `jeux/services/tresor.test.js`                                                                |
-| Fond de la carte, illustration d'annonce         | `jeux/data/tresor/images/` (Vercel Blob, voir « Images »)                                     |
+| Fonds des îles, illustrations d'annonce          | `jeux/data/tresor/images/` (Vercel Blob, voir « Images »)                                     |
 
 ### Déroulement (Carte au trésor)
 
@@ -535,61 +535,65 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 
 ### Règles (Carte au trésor)
 
-- **Carte** (`tresorCarte.js`) : colonnes A à F d'ouest en est, lignes 1 à 6 du nord au sud. Zones : Falaises, Jungle, Village, Marais, Ruines, Plage. Obstacles (pas de coffre) : rochers B1 et A6, cascade E1, puits D3, sables mouvants F4. Repères (cases creusables) : canon C1, palmiers C2, E5 et B6, crâne A3, tonneaux C4, statue B5, épave F6. Carte fixe : chaque partie change la répartition des coffres et les indices, jamais le décor.
+- **Îles** (`tresorCarte.js`, `carteIle(ile)`) : colonnes A à F d'ouest en est, lignes 1 à 6 du nord au sud. Chaque île : 6 zones, 5 obstacles (pas de coffre), 8 repères (cases creusables), tournures d'indice (`sur`, `aCote`), noms d'obstacle (refus d'un placement) et liste d'obstacles des Règles (`obstaclesRegles`). Mêmes nombres sur chaque île : même équilibrage (vérifié au simulateur, `--ile`).
+  - **Île tropicale** (`tropicale`, 🌴) : Falaises, Jungle, Village, Marais, Ruines, Plage. Obstacles : rochers B1 et A6, cascade E1, puits D3, sables mouvants F4. Repères : canon C1, palmiers C2, E5 et B6, crâne A3, tonneaux C4, statue B5, épave F6.
+  - **Île hantée** (`hantee`, 👻) : Grotte, Manoir, Cimetière, Mangrove, Bayou, Crique. Obstacles : tombe ouverte F1, nappes de brume B2 et E5, arbre mort A4, sables mouvants D4. Repères : chaudron B1, cloche D1, cercueil F3, corbeau C3, saules E3 et A6, épouvantail B5, lanterne D6.
+  - **Rotation** (`ILES`, `ileSuivante()`) : île choisie à l'annonce (`prochaineIle()`, celle qui suit `tresor:derniere_ile`, l'île tropicale à la première partie), gardée dans `state.ile` puis `partie.ile` ; `tresor:derniere_ile` écrite au passage au Jour 1. Chaque partie change aussi la répartition des coffres et les indices. Une 3e île : une entrée de plus dans `tresorCarte.js` (mêmes nombres), son style et ses icônes dans `tresorImage.js`, son fond et son illustration.
 - **Équipage** (`PIRATES`, couleur et émoji rond assortis) : 🔵 Barbe-à-Papa (B), 🟣 Gueule-de-Bois (G), 🟢 Tête-de-Pioche (T), 🟠 Mal-de-Mer (M), 🔴 Rhum-Arrangé (R), 🟡 Kévina (K, le trésor). Chaque coffre contient de l'or : ⚠️ aucun texte ne doit laisser croire que les coffres des pirates sont vides.
 - **Indices** : toujours vrais, formulés sans humour (l'humour est dans les noms). Types (`indicesVrais()`) : zone (« X a creusé dans la jungle »), hors d'une zone, aucun coffre dans une zone, sur un repère (« au pied d'un palmier »), à côté d'un repère ou d'un obstacle (case voisine par un côté), ligne, colonne, au bord de l'île ou non (ligne 1 ou 6, colonne A ou F), plus au nord/sud/est/ouest qu'un autre, coffres qui se touchent par un coin, même zone ou non. Les Règles définissent « à côté » et « au bord ».
-- **Génération** (`genererPartie()`, une fois au passage au Jour 1, ~1 s, jamais sur un clic) : répartition tirée au hasard parmi les 214 560 possibles, en évitant la case de Kévina de la partie précédente (`tresor:derniere_kevina`). Deux solveurs vérifient la progression : exhaustif (solutions restantes) et par propagation (`deduire()`, niveaux « logicien » et « moyen », imitation d'un joueur sans essai-erreur).
+- **Génération** (`genererPartie(graine, { ile })`, une fois au passage au Jour 1, ~1 s, jamais sur un clic) : répartition tirée au hasard parmi toutes les possibles sur l'île (214 560 sur chacune ; solutions et obstacles calculés une fois par île). Deux solveurs vérifient la progression : exhaustif (solutions restantes) et par propagation (`deduire()`, niveaux « logicien » et « moyen », imitation d'un joueur sans essai-erreur).
   - Indices 1 à `indice_cible` (11) : chacun élimine des solutions (aucun indice inutile), le nombre de solutions suit une courbe logarithmique, plafond par type d'indice (`MAX_TYPE`), chaque pirate cité ; Kévina garde au moins 4 cases possibles jusqu'à l'indice 8, 3 au 9, 2 au 10 (`MIN_K`), et le logicien la trouve **pile à l'indice 11** (Jour 6 matin).
   - Indices 12 à 14 (rattrapage) : un pirate différent chacun, ceux que le joueur moyen n'a pas encore placés d'abord, Kévina au dernier ; solution unique et Kévina trouvable par le joueur moyen à l'indice 14.
-- Stockage de la partie (`partieStockable()`) : solution et textes des indices, jamais les tests.
+- Stockage de la partie (`partieStockable()`) : île, solution et textes des indices, jamais les tests.
 
 ### Barème et classement (Carte au trésor)
 
 - **Relevé** (`piecesReleve()`) à chaque nouvel indice (2 à 14) et à la révélation : 1 pièce par pion bien placé, `bonus_kevina` (3) pour Kévina. Un pion posé (pour la dernière fois) juste après l'indice k et bien placé rapporte donc `15 - k` relevés ; aucun pion avant l'indice 1. Tout chasseur présent à un relevé entre au classement, même à 0 pièce.
 - `buildRanking()` : pièces décroissantes, puis coffres trouvés à la révélation ; ex aequo au-delà (`rangExAequo()`). Affichage : « 3. Gérard (42 pièces, 5/6 coffres) ».
 - ⚠️ **Scores secrets** jusqu'à la révélation : ni classement dans les messages, ni position dans la carte privée, ni score dans `/mini-jeux` (seulement « Pions posés : n/6 »). Sinon un joueur verrait quels pions sont justes.
-- Simulation (100 parties, `simuler.mjs`, bonus ×3, sur 120 pièces au maximum) : pions toujours posés et corrigés à chaque indice 44 pièces, logicien qui attend d'être sûr 35, joueur moyen 28, joueur qui passe un jour sur deux 24 ; Kévina pèse environ un tiers des points. Le joueur moyen trouve Kévina à l'indice 11 (42 %), 12 (45 %) ou 13 (13 %).
+- Simulation (100 parties par île, `simuler.mjs`, bonus ×3, sur 120 pièces au maximum, écarts d'une île à l'autre inférieurs à 1 pièce) : pions toujours posés et corrigés à chaque indice 45 pièces, logicien qui attend d'être sûr 35, joueur moyen 29, joueur qui passe un jour sur deux 24 ; Kévina pèse environ un tiers des points. Le joueur moyen trouve Kévina à l'indice 11 (environ 42 %), 12 (45 à 50 %) ou plus tard.
 - Score de manche (champ `points` de l'archive) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`). `/mini-jeux` : « a joué » = au moins un pion posé, nombre de chasseurs, pions posés.
 
 ### Interface (Carte au trésor)
 
 - **Message public en Components V2** (`versV2()`, `jeux/discord/composantsV2.js`), un seul bloc et une seule image (la carte vierge). Boutons `[🗺️ Ma carte]` (`tresor_carte`) et `[📖 Règles]` (`tresor_regles`).
-  - Annonce : principe, équipage, illustration d'annonce, seul bouton Règles ; pied « La partie commence demain à 8h14. ».
+  - Annonce : principe et île de la partie (« … sur l'île hantée 👻 »), équipage, illustration d'annonce de l'île, seul bouton Règles ; pied « La partie commence demain à 8h14. ».
   - Indice : titre `🗺️ Carte au trésor (Jour N/7)`, « 📜 Indice n/14 » et le texte en citation et en titre `###`, la carte, puis « Indices précédents » numérotés sous l'image (Jour 1 matin : « Place tes 6 pions avec 🗺️ Ma carte, et déplace-les quand tu veux. »).
   - Pied (`footerIndice()`) : « 🏴‍☠️ N chasseurs · Prochain indice à 18h04 » (le soir : « demain à 8h14 » ; dernier soir : « Pions bloqués à minuit · Révélation demain à 8h14 »). Chasseurs : `HLEN tresor:pions`, mis à jour au premier pion d'un joueur (`majCompteur()`), un PATCH au plus toutes les 30 s (`SET tresor:maj_compteur NX EX 30`) ; les PNJ du salon de test (`force`) ignorent le limiteur.
   - Révélation : titre « 🏁 Carte au trésor : fin de partie », case de chaque coffre, nombre de chasseurs qui ont trouvé Kévina, image des coffres, puis classement complet (20 premiers), vainqueurs et vainqueurs des parties précédentes.
 - **Carte privée** (éphémère, embed comme le plateau du Coffre : les menus y répondent sans Redis) : image des pions du joueur, liste « 🔵 Barbe-à-Papa : D1 » ou « pas posé », 3 menus (`tresor_pirate`, `tresor_ligne`, `tresor_colonne`) et `[📍 Placer]` (`tresor_placer:<brouillon>`), `[🗑️ Retirer]` (`tresor_retirer:<brouillon>`).
   - Le **brouillon** (3 caractères : pirate, ligne, colonne, chiffre 0 à 5 ou `x`) est porté par le `custom_id` des boutons : un choix dans un menu répond tout de suite (type 7, `majBrouillon()`, pur). Placer actif quand les trois sont choisis (libellé « Placer Kévina en C4 »), Retirer quand un pirate l'est.
-  - Placement (`placerPion()`) : case d'obstacle refusée (« On ne creuse pas sous un obstacle : en D3, il y a le puits. ») ; plusieurs pions sur une même case ou une même ligne acceptés (c'est la carte du joueur). Passeport noté à chaque placement (`noterJeuSpecial(…, "tresor")`).
+  - Placement (`placerPion(…, { ile })`, île lue dans `state.ile`) : case d'obstacle refusée (« On ne creuse pas sous un obstacle : en D3, il y a le puits. ») ; plusieurs pions sur une même case ou une même ligne acceptés (c'est la carte du joueur). Passeport noté à chaque placement (`noterJeuSpecial(…, "tresor")`).
   - Pions bloqués : liste sans menus, « 🔒 Pions bloqués depuis minuit. Révélation vers 8h14. ».
 - Vocabulaire joueur : « chasseur(s) », « pion(s) », « coffre(s) », « pièce(s) » (🪙).
 
 ### Images (Carte au trésor)
 
 - `jeux/services/tresorImage.js` : SVG **1200 × 1200** rastérisé par `@resvg/resvg-js` en **600 px de large** (police `readGameFontPaths()`), JPEG qualité 85. Écart justifié au format paysage : Discord plafonne la hauteur des images, une carte carrée s'affiche donc aussi grande qu'un paysage sur ordinateur et plus grande sur mobile. Lisibilité mobile : aucun texte de moins de 48 px sur 1200 px de large. Routes (`jeux/server/imageRoutes.js`) :
-  - `/api/tresor/illustration?v=<version>` : illustration d'annonce `tresor/images/tresor-start.webp` (900 × 507) servie telle quelle, `ILLUSTRATION_VERSION` (`jeux/discord/handlers/tresor.js`) à incrémenter après remplacement ;
-  - `/api/tresor/carte?v=<version>` : le fond seul (messages des indices), rien de secret ;
-  - `/api/tresor/pions?d=<pions>&v=<version>` : pions d'un joueur rendus sans état depuis `d` (6 caractères : case en base 36 ou `x`, `decodePions()` refuse obstacles et cases inconnues), aucun secret ;
+  - paramètre `ile` sur chaque route (île par défaut si absent ou inconnu), sauf la révélation qui lit `partie.ile` ;
+  - `/api/tresor/illustration?ile=&v=<version>` : illustration d'annonce de l'île (900 × 507 : `tresor/images/tresor-start.webp`, `tresor/images/tresor-hantee-start.webp`) servie telle quelle, repli sur celle de l'île tropicale si elle manque sur Blob ; `ILLUSTRATION_VERSION` (`jeux/discord/handlers/tresor.js`) à incrémenter après remplacement ;
+  - `/api/tresor/carte?ile=&v=<version>` : le fond seul (messages des indices), rien de secret ;
+  - `/api/tresor/pions?d=<pions>&ile=&v=<version>` : pions d'un joueur rendus sans état depuis `d` (6 caractères : case en base 36 ou `-` sans pion, jamais une lettre car `x` est la case 33 (D6) ; `decodePions()` refuse obstacles et cases inconnues), aucun secret ;
   - `/api/tresor/revelation?partie=<partieId>&v=<horodatage>` : les 6 coffres (Kévina auréolé), 404 tant que la partie `partie` n'est pas terminée.
-- **Fond** : `tresor/images/tresor-fond.png` (1200 × 1200) lu par `readBlobAsset()` : mer, île, zones (teinte, motif, frontières épaisses), obstacles assombris, repères, noms de zone, coordonnées et boussole. Produit depuis le décor vectoriel `terrainSvg()` par `node jeux/outils/tresor/genererFond.mjs` ; une illustration peut le remplacer à cadrage identique (grille à x = y = 110, cases de 165 px). Après remplacement : `npm run assets:upload-blob -- tresor/images` et incrémenter `FOND_VERSION` (`jeux/discord/handlers/tresor.js`, cache Discord).
+- **Fonds** (`FONDS`) : `tresor/images/tresor-fond.png` (île tropicale) et `tresor/images/tresor-fond-hantee.png` (île hantée), 1200 × 1200, lus par `readBlobAsset()` : mer, île, zones (teinte, motif, frontières épaisses), obstacles assombris, repères, noms de zone, coordonnées et boussole. Style de chaque île (`STYLES` : mer, côte, zones, étiquettes) et icônes (`ICONES`) dans `tresorImage.js`. ⚠️ Étiquette de zone sous une frontière : ligne de base à 0.31 case au moins sous le haut de sa case (0.36 sur l'île hantée), jamais sur le trait. Produits depuis le décor vectoriel `terrainSvg(ile)` par `node jeux/outils/tresor/genererFond.mjs [--ile hantee]` ; une illustration peut le remplacer à cadrage identique (grille à x = y = 110, cases de 165 px). Après remplacement : `npm run assets:upload-blob -- tresor/images` et incrémenter `FOND_VERSION` (`jeux/discord/handlers/tresor.js`, cache Discord).
 - Pions : rond de la couleur du pirate avec son initiale ; plusieurs pions d'une même case sont décalés. Coffres de la révélation : couleur et initiale du pirate.
 
 ### Manches (Carte au trésor)
 
-`archiveManche({ ranking, winners, maxPoints, resolvedAt, solution })` archive chaque partie terminée dans `tresor:manches` (numéro via `INCR tresor:manche_seq`), **uniquement en publication publique**.
+`archiveManche({ ranking, winners, maxPoints, resolvedAt, ile, solution })` archive chaque partie terminée dans `tresor:manches` (numéro via `INCR tresor:manche_seq`), **uniquement en publication publique**.
 
 ### Stockage Redis (`tresor:*`)
 
 | Clé                      | Type   | Contenu                                                                                                              |
 | ------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------- |
-| `tresor:state`           | STRING | `{ phase: "annonce" \| "matin" \| "soir", jour, partieId, channelId, messageId, publishedAt, termine, embeds, components }` |
-| `tresor:partie`          | STRING | `{ graine, solution: [6 cases], indices: [{ texte, type, pirates }] }` (secret jusqu'à la révélation)                 |
-| `tresor:pions`           | HASH   | `discordId → 6 caractères` (case de chaque pion en base 36, `x` sans pion)                                           |
+| `tresor:state`           | STRING | `{ phase: "annonce" \| "matin" \| "soir", jour, partieId, ile, channelId, messageId, publishedAt, termine, embeds, components }` |
+| `tresor:partie`          | STRING | `{ graine, ile, solution: [6 cases], indices: [{ texte, type, pirates }] }` (secret jusqu'à la révélation)            |
+| `tresor:pions`           | HASH   | `discordId → 6 caractères` (case de chaque pion en base 36, `-` sans pion)                                           |
 | `tresor:points`          | HASH   | `discordId → pièces` des relevés                                                                                     |
 | `tresor:usernames`       | HASH   | `discordId → pseudo`                                                                                                 |
 | `tresor:maj_compteur`    | STRING | limiteur du PATCH du compteur public (`SET NX EX 30`)                                                                |
-| `tresor:derniere_kevina` | STRING | case de Kévina à la partie précédente (jamais remise à zéro)                                                         |
-| `tresor:manches`         | HASH   | `manche → { manche, ranking: [{ discordId, username, points, coffres }], winners, maxPoints, solution, resolvedAt }`, jamais nettoyé sauf `--manches` |
+| `tresor:derniere_ile`    | STRING | île de la partie précédente (rotation), effacée seulement par `tresor:reset:manches`                                 |
+| `tresor:manches`         | HASH   | `manche → { manche, ranking: [{ discordId, username, points, coffres }], winners, maxPoints, ile, solution, resolvedAt }`, jamais nettoyé sauf `--manches` |
 | `tresor:manche_seq`      | STRING | compteur de manches                                                                                                  |
 
 `tresor:pions`, `tresor:points` et `tresor:usernames` expirent 30 jours après le dernier relevé ; elles sont effacées, avec `tresor:partie`, au passage au Jour 1 (`resetPartie()`).
@@ -601,8 +605,8 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 | `npm run tresor:test` / `:test:dry`     | Salon de test (jamais de ping, 5 PNJ) / aperçu console                                              |
 | `npm run tresor:public` / `:public:dry` | Salon public (cron)                                                                                 |
 | `npm run tresor:reset`                  | **Destructif** : partie en cours effacée, `tresor:manches` préservé                                 |
-| `npm run tresor:reset:manches`          | **Destructif** : efface aussi l'archive des manches                                                 |
-| `npm run tresor:status`                 | Étape, solution **secrète**, indices publiés, pions et justes de chaque chasseur, classement provisoire. Sans Discord |
+| `npm run tresor:reset:manches`          | **Destructif** : efface aussi l'archive des manches et la rotation des îles (prochaine : tropicale) |
+| `npm run tresor:status`                 | Étape, île, solution **secrète**, indices publiés, pions et justes de chaque chasseur, classement provisoire. Sans Discord |
 
 Options du script : `--dry-run`, `--no-ping`, `--require-active`, `--force`, `--sans-pnj` (salon de test). Cron `.github/workflows/tresor.yml` : `14 7 * * *` (8h14 à Paris en hiver : indice du matin, ou révélation) et `4 17 * * *` (18h04 : indice du soir), même commande, le script fait la transition prête. Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`).
 

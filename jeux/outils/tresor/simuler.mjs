@@ -3,6 +3,7 @@
 // (jeux/services/tresorGenerateur.js).
 //   node jeux/outils/tresor/simuler.mjs --exemple 7     → une partie détaillée
 //   node jeux/outils/tresor/simuler.mjs --parties 100   → statistiques et points par profil
+//   --ile hantee : île simulée (île par défaut sinon, voir ILES de tresorCarte.js)
 // Points : un pion posé (pour la dernière fois) après l'indice k et bien placé
 // rapporte 15 − k points (1 point par indice suivant + la révélation),
 // multipliés par le bonus pour Kévina.
@@ -13,20 +14,21 @@ import { nomCase, PIRATES, K } from "../../services/tresorCarte.js";
 
 const args = process.argv.slice(2);
 const arg = (n, d) => (args.includes(n) ? Number(args[args.indexOf(n) + 1]) : d);
+const ILE = args.includes("--ile") ? args[args.indexOf("--ile") + 1] : undefined;
 const TOTAL = 14;
 const NP = PIRATES.length;
 const domaine = (D, p) => [...D[p].keys()].filter((i) => D[p][i]);
 
 function exemple(graine) {
   const t0 = Date.now();
-  const partie = genererPartie(graine);
+  const partie = genererPartie(graine, { ile: ILE });
   console.log(`Graine ${graine} (${partie.essais} essai(s), ${Date.now() - t0} ms)`);
   console.log("Solution :", PIRATES.map((p, i) => `${p.nom} ${nomCase(partie.solution[i])}`).join(", "));
-  const restes = solutionsApres(partie.indices);
+  const restes = solutionsApres(partie.indices, ILE);
   partie.indices.forEach((ind, k) => {
-    const l = tailles(deduire(partie.indices.slice(0, k + 1)));
-    const m = tailles(deduire(partie.indices.slice(0, k + 1), "moyen"));
-    const kCases = casesPossibles(restes[k], K).map(nomCase).join(" ");
+    const l = tailles(deduire(partie.indices.slice(0, k + 1), "logicien", ILE));
+    const m = tailles(deduire(partie.indices.slice(0, k + 1), "moyen", ILE));
+    const kCases = casesPossibles(restes[k], K, ILE).map(nomCase).join(" ");
     console.log(`\n#${k + 1} [${ind.type}] ${ind.texte}`);
     console.log(`   solutions ${restes[k].length} · Kévina possible : ${kCases}`);
     console.log(`   pions sûrs : logicien ${l.filter((t) => t === 1).length}/6, moyen ${m.filter((t) => t === 1).length}/6`);
@@ -36,7 +38,7 @@ function exemple(graine) {
 // Moment (0..14) où chaque pion est posé pour la dernière fois, et case choisie
 function profil(partie, nom, rng) {
   const D = [];
-  for (let k = 0; k <= TOTAL; k++) D.push(deduire(partie.indices.slice(0, k), nom === "moyen" || nom === "occasionnel" ? "moyen" : "logicien"));
+  for (let k = 0; k <= TOTAL; k++) D.push(deduire(partie.indices.slice(0, k), nom === "moyen" || nom === "occasionnel" ? "moyen" : "logicien", ILE));
   const poses = Array.from({ length: NP }, () => ({ k: null, c: null }));
   for (let k = 0; k <= TOTAL; k++) {
     const lu = nom !== "occasionnel" || [4, 8, 12, 14].includes(k); // l'occasionnel passe tous les deux jours
@@ -77,12 +79,12 @@ function stats(n) {
   const types = {};
   let essais = 0;
   for (let g = 1; g <= n; g++) {
-    const partie = genererPartie(g);
+    const partie = genererPartie(g, { ile: ILE });
     essais += partie.essais;
     partie.indices.slice(0, 11).forEach((i) => (types[i.type] = (types[i.type] ?? 0) + 1));
     for (const niv of ["logicien", "moyen"]) {
       let k = 0;
-      while (k < TOTAL && tailles(deduire(partie.indices.slice(0, k), niv))[K] !== 1) k++;
+      while (k < TOTAL && tailles(deduire(partie.indices.slice(0, k), niv, ILE))[K] !== 1) k++;
       kTrouve[niv].push(k);
     }
     for (const pr of PROFILS) {

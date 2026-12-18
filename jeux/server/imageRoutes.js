@@ -444,23 +444,23 @@ router.get("/api/coffre/illustration", async (req, res) => {
   envoyerImage(res, await getCoffreIllustrationImage().catch(() => null));
 });
 
-// Carte au trésor : carte du jour (fond seul, rien de secret), illustration
-// d'annonce, pions d'un joueur rendus sans état depuis `d` (aucun secret dans
+// Carte au trésor (paramètre `ile`, île par défaut si absent ou inconnu) :
+// carte du jour (fond seul, rien de secret), illustration d'annonce, pions d'un joueur rendus sans état depuis `d` (aucun secret dans
 // l'URL), révélation des coffres seulement une fois la partie `partie` terminée.
 router.get("/api/tresor/carte", async (req, res) => {
   const { getCarteImage: getTresorCarteImage } = await tresorImage();
-  envoyerImage(res, await getTresorCarteImage().catch(() => null), CACHE_JOUR);
+  envoyerImage(res, await getTresorCarteImage(req.query.ile).catch(() => null), CACHE_JOUR);
 });
 
 router.get("/api/tresor/illustration", async (req, res) => {
   const { getIllustrationImage: getTresorIllustrationImage } = await tresorImage();
-  envoyerImage(res, await getTresorIllustrationImage().catch(() => null));
+  envoyerImage(res, await getTresorIllustrationImage(req.query.ile).catch(() => null));
 });
 
 router.get("/api/tresor/pions", async (req, res) => {
   const { decodePions: decodeTresorPions, getPionsImage: getTresorPionsImage } = await tresorImage();
-  const pions = decodeTresorPions(req.query.d);
-  envoyerImage(res, pions ? await getTresorPionsImage(pions).catch(() => null) : null, CACHE_JOUR);
+  const pions = decodeTresorPions(req.query.d, req.query.ile);
+  envoyerImage(res, pions ? await getTresorPionsImage(pions, req.query.ile).catch(() => null) : null, CACHE_JOUR);
 });
 
 router.get("/api/tresor/revelation", async (req, res) => {
@@ -468,7 +468,7 @@ router.get("/api/tresor/revelation", async (req, res) => {
   const state = await readTresorState().catch(() => null);
   if (!state?.termine || state.partieId !== String(req.query.partie ?? "")) return res.status(404).end();
   const partie = await readTresorPartie().catch(() => null);
-  envoyerImage(res, partie ? await getTresorRevelationImage(partie.solution).catch(() => null) : null, CACHE_JOUR);
+  envoyerImage(res, partie ? await getTresorRevelationImage(partie.solution, partie.ile).catch(() => null) : null, CACHE_JOUR);
 });
 
 // Pokédex : cartes (capture, Transformer, échange, marché) et collection,

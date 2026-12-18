@@ -19,7 +19,7 @@ import { Redis } from "@upstash/redis";
 import { noterJeuSpecial } from "./passeport.js";
 import { heureCron, heureRondeCron, jourDeJeu } from "./horairesCrons.js";
 import { parisParts } from "./meowRules.js";
-import { PIRATES, K, NB_PIRATES, CREUSABLES, estCreusable } from "./tresorCarte.js";
+import { PIRATES, K, NB_PIRATES, estCase, carteIle, ileSuivante } from "./tresorCarte.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_JSON_PATH = path.resolve(__dirname, "..", "data", "tresor", "tresor.json");
@@ -68,7 +68,7 @@ const PIONS_KEY = "tresor:pions";
 const POINTS_KEY = "tresor:points";
 const USERNAMES_KEY = "tresor:usernames";
 const MAJ_COMPTEUR_KEY = "tresor:maj_compteur";
-const DERNIERE_KEVINA_KEY = "tresor:derniere_kevina";
+const DERNIERE_ILE_KEY = "tresor:derniere_ile";
 const MANCHES_KEY = "tresor:manches";
 const MANCHE_SEQ_KEY = "tresor:manche_seq";
 export const MAJ_COMPTEUR_SECONDES = 30;
@@ -141,17 +141,19 @@ export function pionsBloques(state, config, now = Date.now()) {
 
 const pionsVides = () => Array(NB_PIRATES).fill(null);
 
-// Pions stockés : 6 caractères, case en base 36 ou « x » (même format que
-// l'URL de l'image, encodePions de tresorImage.js)
+// Pions stockés : 6 caractères, case en base 36 ou « - » sans pion (jamais
+// une lettre : « x » est la case 33, D6 ; même format que
+// l'URL de l'image, encodePions de tresorImage.js). Les obstacles sont
+// refusés au placement (placerPion), selon l'île.
 export function lirePions(texte) {
   const s = String(texte ?? "");
   if (s.length !== NB_PIRATES) return pionsVides();
   return [...s].map((ch) => {
-    const c = ch === "x" ? null : parseInt(ch, 36);
-    return estCreusable(c) ? c : null;
+    const c = ch === "-" ? null : parseInt(ch, 36);
+    return estCase(c) ? c : null;
   });
 }
-export const ecrirePions = (pions) => pions.map((c) => (estCreusable(c) ? c.toString(36) : "x")).join("");
+export const ecrirePions = (pions) => pions.map((c) => (estCase(c) ? c.toString(36) : "-")).join("");
 
 export const nbPionsPoses = (pions) => pions.filter((c) => c !== null).length;
 export const coffresTrouves = (pions, solution) => solution.filter((c, p) => pions[p] === c).length;
@@ -186,16 +188,17 @@ export async function readPartie() {
   return fromJson(await getRedis().get(PARTIE_KEY));
 }
 
-// Case du coffre de Kévina à la partie précédente (jamais remise à zéro) :
-// le générateur l'évite, deux parties de suite ne se ressemblent pas
-export async function readDerniereKevina() {
-  const v = await getRedis().get(DERNIERE_KEVINA_KEY);
-  return v == null ? null : Number(v);
+// Île de la partie précédente (jamais remise à zéro) : les îles tournent
+// d'une partie à l'autre (ileSuivante, tresorCarte.js)
+export async function readDerniereIle() {
+  return getRedis().get(DERNIERE_ILE_KEY);
 }
 
-export async function writeDerniereKevina(c) {
-  await getRedis().set(DERNIERE_KEVINA_KEY, String(c));
+export async function writeDerniereIle(ile) {
+  await getRedis().set(DERNIERE_ILE_KEY, ile);
 }
+
+export const prochaineIle = async () => ileSuivante(await readDerniereIle());
 
 // ── Pions des joueurs ─────────────────────────────────────────────
 
@@ -210,14 +213,14 @@ export async function compterChasseurs() {
   return Number(await getRedis().hlen(PIONS_KEY)) || 0;
 }
 
-// Place (ou retire, `cell` null) le pion d'un pirate. Renvoie { statut,
-// pions, premier } ; statut : "ok", "obstacle" (case où l'on ne creuse pas)
-// ou "invalide". `premier` : premier pion du joueur dans la partie
-// (compteur public).
-export async function placerPion(discordId, pirate, cell, { username = null, pnj = false } = {}) {
+// Place (ou retire, `cell` null) le pion d'un pirate sur l'île `ile`.
+// Renvoie { statut, pions, premier } ; statut : "ok", "obstacle" (case où
+// l'on ne creuse pas) ou "invalide". `premier` : premier pion du joueur dans
+// la partie (compteur public).
+export async function placerPion(discordId, pirate, cell, { ile = null, username = null, pnj = false } = {}) {
   if (!Number.isInteger(pirate) || pirate < 0 || pirate >= NB_PIRATES) return { statut: "invalide", pions: await readPions(discordId) };
-  if (cell !== null && !estCreusable(cell)) {
-    return { statut: Number.isInteger(cell) && cell >= 0 && cell < 36 ? "obstacle" : "invalide", pions: await readPions(discordId) };
+  if (cell !== null && !carteIle(ile).estCreusable(cell)) {
+    return { statut: estCase(cell) ? "obstacle" : "invalide", pions: await readPions(discordId) };
   }
   const brut = await getRedis().hget(PIONS_KEY, discordId);
   const pions = lirePions(brut);
@@ -266,10 +269,11 @@ export const estPnj = (discordId) => String(discordId).startsWith("pnj-");
 // Après chaque indice, chaque PNJ replace ses pions : juste avec une
 // probabilité qui grandit au fil des indices (selon son niveau), sinon au
 // hasard. Jamais sur le salon public.
-export async function jouerPnj(numero, total, solution, rng = Math.random) {
+export async function jouerPnj(numero, total, solution, ile, rng = Math.random) {
+  const { creusables } = carteIle(ile);
   for (const [i, nom] of PNJ.entries()) {
     const niveau = 0.6 + 0.2 * (i % 3);
-    const pions = solution.map((c) => (rng() < (numero / total) * niveau * 1.2 ? c : CREUSABLES[Math.floor(rng() * CREUSABLES.length)]));
+    const pions = solution.map((c) => (rng() < (numero / total) * niveau * 1.2 ? c : creusables[Math.floor(rng() * creusables.length)]));
     await getRedis()
       .pipeline()
       .hset(PIONS_KEY, { [`pnj-${i + 1}`]: ecrirePions(pions) })
@@ -303,7 +307,8 @@ export async function resetPartie() {
 export async function resetTresor({ clearManches = false } = {}) {
   await getRedis().del(STATE_KEY);
   await resetPartie();
-  if (clearManches) await getRedis().del(MANCHES_KEY, MANCHE_SEQ_KEY);
+  // Remise à zéro complète : archive des manches et rotation des îles
+  if (clearManches) await getRedis().del(MANCHES_KEY, MANCHE_SEQ_KEY, DERNIERE_ILE_KEY);
 }
 
 export { PIRATES };

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
 import { genererPartie, partieStockable, solutionsApres, deduire, tailles, indicesVrais } from "./tresorGenerateur.js";
-import { PIRATES, K, CREUSABLES, indexDe, estCreusable, ligne, col } from "./tresorCarte.js";
+import { PIRATES, K, ILES, indexDe, ligne, col, carteIle, ileSuivante } from "./tresorCarte.js";
 import {
   MATIN,
   SOIR,
@@ -29,46 +29,69 @@ import { postTresor, composantsCarte, majBrouillon, lireBrouillon, footerIndice 
 const A = (heureParis, jour = 20) => Date.UTC(2026, 10, jour, heureParis - 1, 30);
 const CONFIG = { duree_jours: 7, bonus_kevina: 3, indice_cible: 11 };
 
-test("générateur : 14 indices vrais, solution unique, Kévina trouvable pile à l'indice 11", () => {
-  for (const graine of [1, 2]) {
-    const partie = genererPartie(graine);
-    const { solution, indices } = partie;
-    assert.equal(indices.length, 14);
-    // Un coffre par ligne et par colonne, jamais sous un obstacle
-    assert.equal(new Set(solution.map(ligne)).size, 6);
-    assert.equal(new Set(solution.map(col)).size, 6);
-    assert.ok(solution.every(estCreusable));
-    // Tous les indices sont vrais pour la solution
-    const vrais = new Set(indicesVrais(solution).map((i) => i.texte));
-    for (const ind of indices) assert.ok(vrais.has(ind.texte), ind.texte);
-    // Solution unique à la fin
-    assert.equal(solutionsApres(indices).at(-1).length, 1);
-    // Logicien : Kévina à l'indice 11, pas avant ; joueur moyen : au plus tard à l'indice 14
-    assert.ok(tailles(deduire(indices.slice(0, 10)))[K] > 1);
-    assert.equal(tailles(deduire(indices.slice(0, 11)))[K], 1);
-    assert.equal(tailles(deduire(indices, "moyen"))[K], 1);
-    // Stockable en JSON : textes, sans les tests
-    const stockable = partieStockable(partie);
-    assert.deepEqual(JSON.parse(JSON.stringify(stockable)).indices[0], { texte: indices[0].texte, type: indices[0].type, pirates: indices[0].pirates });
+test("générateur, sur chaque île : 14 indices vrais, solution unique, Kévina trouvable pile à l'indice 11", () => {
+  for (const ile of ILES)
+    for (const graine of [1, 2]) {
+      const partie = genererPartie(graine, { ile });
+      const { solution, indices } = partie;
+      assert.equal(partie.ile, ile);
+      assert.equal(indices.length, 14);
+      // Un coffre par ligne et par colonne, jamais sous un obstacle
+      assert.equal(new Set(solution.map(ligne)).size, 6);
+      assert.equal(new Set(solution.map(col)).size, 6);
+      assert.ok(solution.every(carteIle(ile).estCreusable));
+      // Tous les indices sont vrais pour la solution
+      const vrais = new Set(indicesVrais(solution, ile).map((i) => i.texte));
+      for (const ind of indices) assert.ok(vrais.has(ind.texte), ind.texte);
+      // Solution unique à la fin
+      assert.equal(solutionsApres(indices, ile).at(-1).length, 1);
+      // Logicien : Kévina à l'indice 11, pas avant ; joueur moyen : au plus tard à l'indice 14
+      assert.ok(tailles(deduire(indices.slice(0, 10), "logicien", ile))[K] > 1);
+      assert.equal(tailles(deduire(indices.slice(0, 11), "logicien", ile))[K], 1);
+      assert.equal(tailles(deduire(indices, "moyen", ile))[K], 1);
+      // Stockable en JSON : île et textes, sans les tests
+      const stockable = JSON.parse(JSON.stringify(partieStockable(partie)));
+      assert.equal(stockable.ile, ile);
+      assert.deepEqual(stockable.indices[0], { texte: indices[0].texte, type: indices[0].type, pirates: indices[0].pirates });
+    }
+});
+
+test("îles : rotation de l'une à l'autre, tropicale par défaut", () => {
+  assert.equal(ileSuivante(null), "tropicale");
+  assert.equal(ileSuivante("tropicale"), "hantee");
+  assert.equal(ileSuivante("hantee"), "tropicale");
+  assert.equal(carteIle("inconnue").id, "tropicale");
+  for (const ile of ILES) {
+    const carte = carteIle(ile);
+    assert.equal(Object.keys(carte.zones).length, 6);
+    assert.equal(Object.keys(carte.obstacles).length, 5);
+    assert.equal(Object.keys(carte.reperes).length, 8);
+    assert.equal(new Set(carte.zonesGrille.join("")).size, 6);
+    // Chaque repère et chaque obstacle a ses tournures d'indice
+    for (const r of Object.values(carte.reperes)) assert.ok(carte.sur[r] && carte.aCote[r], r);
+    for (const o of Object.values(carte.obstacles)) assert.ok(carte.aCote[o] && carte.nomsObstacles[o], o);
   }
-  // La case de Kévina de la partie précédente est évitée
-  const avant = genererPartie(3).solution[K];
-  assert.notEqual(genererPartie(3, { eviterKevina: avant }).solution[K], avant);
 });
 
 test("pions : encodés sur 6 caractères, obstacles et cases inconnues refusés", () => {
   const pions = [indexDe("D1"), null, indexDe("C4"), indexDe("F6"), indexDe("A1"), indexDe("E3")];
   assert.equal(ecrirePions(pions).length, 6);
   assert.deepEqual(lirePions(ecrirePions(pions)), pions);
-  assert.deepEqual(decodePions(ecrirePions(pions)), pions);
+  assert.deepEqual(decodePions(ecrirePions(pions), "tropicale"), pions);
   assert.deepEqual(lirePions(null), [null, null, null, null, null, null]);
-  assert.equal(decodePions(`${indexDe("D3").toString(36)}xxxxx`), null, "le puits est un obstacle");
-  assert.equal(decodePions("xxxx"), null);
+  assert.equal(decodePions(`${indexDe("D3").toString(36)}-----`, "tropicale"), null, "le puits est un obstacle");
+  assert.ok(decodePions(`${indexDe("D3").toString(36)}-----`, "hantee"), "pas d'obstacle en D3 sur l'île hantée");
+  assert.equal(decodePions(`${indexDe("D4").toString(36)}-----`, "hantee"), null, "sables mouvants");
+  assert.equal(decodePions("----"), null);
+  // Toute case se relit, D6 (33, « x » en base 36) comprise
+  for (let c = 0; c < 36; c++) assert.equal(lirePions(ecrirePions([c, null, null, null, null, null]))[0], c);
+  assert.equal(decodePions(ecrirePions([indexDe("D6"), null, null, null, null, null]), "tropicale")[0], indexDe("D6"));
   assert.equal(decodePions("zzzzz!"), null);
 });
 
 test("relevé : 1 pièce par pion bien placé, bonus pour Kévina ; classement pièces puis coffres", () => {
-  const solution = [0, 7, 14, 21, 28, 35].map((c) => (estCreusable(c) ? c : CREUSABLES[0]));
+  const { estCreusable, creusables } = carteIle();
+  const solution = [0, 7, 14, 21, 28, 35].map((c) => (estCreusable(c) ? c : creusables[0]));
   assert.equal(piecesReleve(solution, solution, 3), 5 + 3);
   const sansKevina = [...solution];
   sansKevina[K] = null;
@@ -146,10 +169,12 @@ if (Redis.isFake) {
       await publier(); // Jour 1 matin, indice 1
       const partie = await readPartie();
       assert.equal(partie.indices.length, 14);
+      assert.equal(partie.ile, "tropicale", "première partie sur l'île par défaut");
+      assert.equal((await readState()).ile, "tropicale");
       assert.equal(Object.keys(await listPions()).filter((id) => id.startsWith("pnj-")).length, 5);
       // Un chasseur place ses 6 pions juste après l'indice 1
       for (const [p, c] of partie.solution.entries()) assert.equal((await placerPion("pnj-test", p, c, { username: "Testeur", pnj: true })).statut, "ok");
-      assert.equal((await placerPion("pnj-test", 0, indexDe("D3"), { pnj: true })).statut, "obstacle");
+      assert.equal((await placerPion("pnj-test", 0, indexDe("D3"), { ile: partie.ile, pnj: true })).statut, "obstacle");
       // Indices 2 à 14, puis révélation
       for (let i = 0; i < 14; i++) await publier();
       const state = await readState();
@@ -169,13 +194,17 @@ if (Redis.isFake) {
       const fin = JSON.stringify(posts.at(-1).body);
       assert.ok(fin.includes("fin de partie") && fin.includes("Testeur"));
       assert.ok(JSON.stringify(posts[2].body).includes("Indice 2/14") && JSON.stringify(posts[2].body).includes(partie.indices[0].texte));
+      assert.ok(JSON.stringify(posts[2].body).includes("ile=tropicale"), "carte de l'île de la partie");
       assert.equal((await listManches()).length, 0, "pas d'archive hors salon public");
       assert.deepEqual(await postTresor("salon-test", { force: true }), { termine: true });
 
-      // Salon public : jamais de PNJ, même demandés
-      await resetTresor({ clearManches: true });
+      // Partie suivante sur l'autre île ; salon public : jamais de PNJ, même demandés
+      await resetTresor();
       await postTresor("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });
+      assert.equal((await readState()).ile, "hantee", "rotation dès l'annonce");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("l'île hantée"));
       await postTresor("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });
+      assert.equal((await readPartie()).ile, "hantee");
       assert.equal(Object.keys(await listPions()).length, 0);
     } finally {
       globalThis.fetch = vraiFetch;
