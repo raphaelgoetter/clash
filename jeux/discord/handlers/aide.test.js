@@ -1,4 +1,4 @@
-// /help de Kévina : chaque commande du bot des jeux y figure, message
+// /aide de Kévina : chaque commande du bot des jeux y figure, message
 // éphémère sous la limite de Discord.
 
 import { test } from "node:test";
@@ -18,16 +18,16 @@ function jeuxCommands() {
   return [...bloc[1].matchAll(/"([a-z0-9-]+)"/g)].map(([, c]) => c);
 }
 
-test("/help liste chaque commande de Kévina", () => {
+test("/aide liste chaque commande de Kévina", () => {
   const { content } = buildAideMessage();
   const commandes = jeuxCommands();
   assert.ok(commandes.length >= 10);
-  for (const commande of commandes) {
-    assert.ok(content.includes(`\`/${commande}\``) || content.includes(`\`/${commande} `), `/${commande} absente de /help`);
+  for (const commande of commandes.filter((c) => c !== "aide")) {
+    assert.ok(content.includes(`\`/${commande}\``) || content.includes(`\`/${commande} `), `/${commande} absente de /aide`);
   }
 });
 
-test("/help : éphémère, sous 2000 caractères, sans tiret cadratin", () => {
+test("/aide : éphémère, sous 2000 caractères, sans tiret cadratin", () => {
   const message = buildAideMessage();
   assert.equal(message.flags, 64);
   assert.ok(message.content.length <= 2000, `${message.content.length} caractères`);

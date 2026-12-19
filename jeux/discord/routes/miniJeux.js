@@ -1,7 +1,7 @@
 // Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle,
 // Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon,
 // Cache-cache),
-// sondage d'idées, /mini-jeux, /mini-jeux-champions et /help (commandes,
+// sondage d'idées, /mini-jeux, /mini-jeux-champions et /aide (commandes,
 // boutons, modals de réponse).
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
@@ -516,8 +516,8 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── /help : liste des commandes de Kévina (statique, éphémère) ──
-  if (body.type === 2 && body.data?.name === "help") {
+  // ── /aide : liste des commandes de Kévina (statique, éphémère) ──
+  if (body.type === 2 && body.data?.name === "aide") {
     return res.status(200).json({ type: 4, data: buildAideMessage() });
   }
 

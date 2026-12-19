@@ -51,13 +51,7 @@ function jeuxCommands() {
   const source = lire(join(racine, "scripts/registerCommands.js"));
   const bloc = source.match(/const JEUX_COMMANDS = new Set\(\[([\s\S]*?)\]\)/);
   assert.ok(bloc, "JEUX_COMMANDS introuvable dans scripts/registerCommands.js");
-  // Homonymes d'une commande TrustRoyale (ex. help), servis aussi par Kévina
-  const homonymes = source.match(/const JEUX_COMMANDS_HOMONYMES = \[([\s\S]*?)\n\];/);
-  assert.ok(homonymes, "JEUX_COMMANDS_HOMONYMES introuvable dans scripts/registerCommands.js");
-  return [
-    ...[...bloc[1].matchAll(/"([a-z0-9-]+)"/g)].map(([, c]) => c),
-    ...[...homonymes[1].matchAll(/name: "([a-z0-9-]+)"/g)].map(([, c]) => c),
-  ];
+  return [...bloc[1].matchAll(/"([a-z0-9-]+)"/g)].map(([, c]) => c);
 }
 
 // Familles de custom_id émises par les handlers (lignes `custom_id:` à

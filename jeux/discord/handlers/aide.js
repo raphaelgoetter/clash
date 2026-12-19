@@ -1,4 +1,4 @@
-// /help de Kévina : liste de ses commandes slash. Contenu statique (aucune
+// /aide de Kévina : liste de ses commandes slash. Contenu statique (aucune
 // lecture Redis) : réponse directe (type 4, éphémère), sans différé.
 // Toute commande de JEUX_COMMANDS (scripts/registerCommands.js) y figure
 // (test : aide.test.js).

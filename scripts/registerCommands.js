@@ -2,9 +2,8 @@
 // Enregistre les commandes slash auprès de Discord (globales, propagation
 // jusqu'à 1 h). Bot TrustRoyale : DISCORD_APP_ID/DISCORD_TOKEN. Si le bot des
 // jeux est configuré (DISCORD_JEUX_APP_ID/DISCORD_JEUX_TOKEN), les commandes
-// des jeux (JEUX_COMMANDS) lui sont enregistrées et retirées de TrustRoyale,
-// avec ses homonymes (JEUX_COMMANDS_HOMONYMES, ex. son /help) ; sinon tout
-// reste sur TrustRoyale (sans les homonymes).
+// des jeux (JEUX_COMMANDS) lui sont enregistrées et retirées de TrustRoyale ;
+// sinon tout reste sur TrustRoyale.
 
 import fetch from "node-fetch";
 import dotenv from "dotenv";
@@ -27,6 +26,7 @@ const botJeuxConfigure = Boolean(jeuxAppId && jeuxToken);
 const JEUX_COMMANDS = new Set([
   "mini-jeux",
   "mini-jeux-champions",
+  "aide",
   "bang",
   "quatre",
   "punto",
@@ -39,17 +39,6 @@ const JEUX_COMMANDS = new Set([
   "blackjack",
   "gobelet",
 ]);
-
-// Commandes du bot des jeux homonymes d'une commande TrustRoyale (chaque bot
-// a la sienne, servie par jeux/discord/routes/) : enregistrées sur le bot des
-// jeux seulement, jamais sur TrustRoyale.
-const JEUX_COMMANDS_HOMONYMES = [
-  {
-    name: "help",
-    description: "Liste les commandes de Kévina.",
-    options: [],
-  },
-];
 
 const commandsUrl = (id) => `https://discord.com/api/v10/applications/${id}/commands`;
 
@@ -447,6 +436,11 @@ const commands = [
     options: [],
   },
   {
+    name: "aide",
+    description: "Liste les commandes de Kévina.",
+    options: [],
+  },
+  {
     name: "clan",
     description: "Affiche la fiche récapitulative d'un clan.",
     options: [
@@ -788,7 +782,7 @@ async function registerAtUrl(url, botToken, list) {
   try {
     if (botJeuxConfigure) {
       const trust = commands.filter((c) => !JEUX_COMMANDS.has(c.name));
-      const jeux = [...commands.filter((c) => JEUX_COMMANDS.has(c.name)), ...JEUX_COMMANDS_HOMONYMES];
+      const jeux = commands.filter((c) => JEUX_COMMANDS.has(c.name));
       console.log("Bot TrustRoyale :");
       await registerAtUrl(commandsUrl(appId), token, trust);
       console.log("Bot des jeux :");

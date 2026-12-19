@@ -26,7 +26,7 @@ const CHARGEURS = {
 export const ROUTE_PAR_COMMANDE = {
   "mini-jeux": "miniJeux",
   "mini-jeux-champions": "miniJeux",
-  help: "miniJeux",
+  aide: "miniJeux",
   blackjack: "duels",
   gobelet: "duels",
   bang: "duels",

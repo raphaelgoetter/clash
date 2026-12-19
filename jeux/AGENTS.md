@@ -57,7 +57,7 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 | --- | --- |
 | `/mini-jeux` | Jeux en cours, « 🛂 Mon passeport », « 📊 Stats » |
 | `/mini-jeux-champions` | Champions et finalistes du Boss de chaque mois |
-| `/help` | Liste des commandes de Kévina (éphémère) ; homonyme du `/help` de TrustRoyale, chaque bot a le sien |
+| `/aide` | Liste des commandes de Kévina (éphémère) |
 | `/pokemon vitrine [favori:Pokémon]` / `/pokemon classement` / `/pokemon skins` | Pokédex (sous-commandes, réponses publiques) : `vitrine` du joueur (titre, 5 plus rares, badges, rang, série, doubles), `favori` choisit son Pokémon favori (autocomplétion) ; `classement` complet du dernier jour complet ; `skins` : galerie permanente des skins (premier détenteur de chaque skin) |
 | `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, rôle MINI-JEUX |
 | `/gobelet adversaire:bot\|1v1` | Gobelet Duel en solo ou à 2 joueurs, rôle MINI-JEUX |
@@ -70,4 +70,4 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 | `/pendu mode:solo\|1v1` | Pendu seul ou en 1v1 sur le même mot, rôle MINI-JEUX |
 | `/pendu-generator mot resultat:gagne\|perdu\|temps` | Image de fin du Pendu avec le mot choisi, rôle MINI-JEUX |
 
-Définitions : `JEUX_COMMANDS` dans `scripts/registerCommands.js` (homonymes d'une commande TrustRoyale : `JEUX_COMMANDS_HOMONYMES`). Toute commande ajoutée ou retirée se reporte dans `/help` (`jeux/discord/handlers/aide.js`, test `aide.test.js`).
+Définitions : `JEUX_COMMANDS` dans `scripts/registerCommands.js`. Toute commande ajoutée ou retirée se reporte dans `/aide` (`jeux/discord/handlers/aide.js`, test `aide.test.js`).
