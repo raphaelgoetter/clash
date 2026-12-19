@@ -388,7 +388,7 @@ Les deux endpoints (`api/discord/interactions.js` et `jeux/api/discord.js`) limi
 - **1 par joueur et par jour** : `/matchup-gdc`, `/pokemon vitrine` (ou `/pokemon` seul), `/pendu-generator`.
 - **1 par jour pour tout le serveur** (le premier qui la lance la bloque pour les autres) : `/pokemon classement`, `/pokemon skins`, `/mini-jeux`, `/mini-jeux-champions`.
 - **10 par joueur et par jour, par commande** : chaque duel (`/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`), le bouton 🔁 Rejouer comptant comme sa commande ; toutes les autres commandes de TrustRoyale (analyses de clan et fiches joueur).
-- **Sans limite** : `/help`, `/late`, `/late-ping`, `/blacklist`, `/discord-link`, autocomplétions, boutons (hors 🔁 Rejouer).
+- **Sans limite** : `/help` (des deux bots), `/late`, `/late-ping`, `/blacklist`, `/discord-link`, autocomplétions, boutons (hors 🔁 Rejouer).
 - Jour calendaire à Paris : compteur Redis `quota:<commande>[:<sous-commande>]:<AAAA-MM-JJ>[:<discordId>]`, gardé 2 jours.
 - Le staff suit les mêmes limites. Seul le salon de test de Kévina (`DISCORD_CHANNEL_JEUX_TEST`) n'est pas limité.
 - Toute utilisation compte, y compris celle qui échoue ensuite (tag invalide, rôle manquant) ou qui est refusée.

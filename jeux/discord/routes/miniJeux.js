@@ -1,8 +1,8 @@
 // Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle,
 // Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon,
 // Cache-cache),
-// sondage d'idées, /mini-jeux et /mini-jeux-champions (commandes, boutons,
-// modals de réponse).
+// sondage d'idées, /mini-jeux, /mini-jeux-champions et /help (commandes,
+// boutons, modals de réponse).
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
 // Discord via `res` s'il reconnaît l'interaction, sinon la fonction rend
@@ -33,6 +33,7 @@ import {
 // Publication via les orchestrateurs jeux/scripts/postJeux*.js, jamais
 // depuis ce fichier de routing.
 import { handleAnswerButton as handleTriviaAnswer } from "../handlers/trivia.js";
+import { buildAideMessage } from "../handlers/aide.js";
 import { handleAnswerButton as handleTriviaGeekAnswer } from "../handlers/triviageek.js";
 import { handleAnswerButton as handleIntrusAnswer } from "../handlers/intrus.js";
 import { handleAnswerButton as handleSekoidonAnswer } from "../handlers/sekoidon.js";
@@ -513,6 +514,11 @@ export async function routeMiniJeux(body, res) {
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleMiniJeuxStats(webhookUrl));
     return;
+  }
+
+  // ── /help : liste des commandes de Kévina (statique, éphémère) ──
+  if (body.type === 2 && body.data?.name === "help") {
+    return res.status(200).json({ type: 4, data: buildAideMessage() });
   }
 
   // ── /mini-jeux-champions : palmarès des Boss de fin de saison ──
