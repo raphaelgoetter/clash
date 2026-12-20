@@ -678,6 +678,10 @@ if (Redis.isFake) {
     await writeState("test", { jour: 16, channelId: "c", messageId: "m", marche: [c4], termine: null });
     assert.ok(!(await panneauOndine()).includes("a échangé ton double"));
     assert.equal((await readJoueur("test", "u2")).e, undefined);
+    // Ancien format sans jour : affiché une fois, puis effacé
+    await redis.set("pokedex:test:joueur:u2", JSON.stringify({ ...(await readJoueur("test", "u2")), e: [{ n: "Sacha", d: c2, r: c1 }] }));
+    assert.ok((await panneauOndine()).includes("Sacha a échangé ton double"));
+    assert.equal((await readJoueur("test", "u2")).e, undefined);
     await resetPokedex("test");
   });
 

@@ -635,8 +635,8 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
     j = nouveauJoueur();
   }
   const b = bilan(j, index);
-  // Échanges subis du jour
-  for (const e of (j.e ?? []).filter((e) => e.j === state.jour)) texte.push(`🤝 ${e.n} a échangé ton double de ${index.nom(e.d)} contre ${nomRarete(index, e.r)} (nouveau !)`);
+  // Échanges subis du jour (sans jour noté : ancien format, affiché une fois)
+  for (const e of (j.e ?? []).filter((e) => e.j == null || e.j === state.jour)) texte.push(`🤝 ${e.n} a échangé ton double de ${index.nom(e.d)} contre ${nomRarete(index, e.r)} (nouveau !)`);
   if (texte.length) texte.push("");
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
   const serie = ligneSerie(j, state.jour);
