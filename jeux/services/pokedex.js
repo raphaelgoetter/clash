@@ -477,8 +477,9 @@ export async function lireOffresEchange(espace, discordId, joueur, state) {
 
 // Échange avec un autre joueur : `id` est pris à `prefere` (joueur choisi au
 // menu) s'il le propose encore, sinon à un autre joueur qui le propose.
-// L'autre reçoit un double qui lui manque, une notification pour son prochain
-// panneau et garde son expiration (un échange subi n'est pas une action).
+// L'autre reçoit un double qui lui manque, une notification affichée sur son
+// panneau jusqu'à la fin du jour et garde son expiration (un échange subi
+// n'est pas une action).
 // { statut: "ok" | "deja" | "possede" | "indisponible" | "occupe", donne, id,
 //   partenaire: { discordId, username }, victoirePartenaire: joueur | null }
 export function actionEchangerJoueur(espace, discordId, username, jour, id, prefere = null) {
@@ -517,7 +518,7 @@ async function echangerSousVerrou(espace, joueur, username, autreId, jour, id, {
       ajouter(autre, ID_SPECIAL);
       victoirePartenaire = autre;
     }
-    autre.e = [...(autre.e ?? []), { n: username || joueur.n, d: id, r: res.donne }].slice(-5);
+    autre.e = [...(autre.e ?? []), { n: username || joueur.n, d: id, r: res.donne, j: jour }].slice(-5);
     await ecrireJoueur(espace, autreId, autre, config, { garderExpiration: true });
     await ajouterEvenements(espace, jour, [
       ...moments.evenements.map((e) => ({ ...e, discordId: autreId, username: autre.n })),
@@ -529,16 +530,22 @@ async function echangerSousVerrou(espace, joueur, username, autreId, jour, id, {
   }
 }
 
-// Efface les échanges subis une fois affichés (sans toucher à l'expiration) ;
+// Échanges subis d'un jour passé (ceux du jour restent affichés jusqu'à la
+// fin du jour)
+export const echangesPasses = (joueur, jour) => (joueur?.e ?? []).filter((e) => e.j !== jour);
+
+// Efface les échanges subis des jours passés (sans toucher à l'expiration) ;
 // sans effet si une action est en cours (ils seront réaffichés)
-export async function effacerEchangesVus(espace, discordId) {
+export async function effacerEchangesVus(espace, discordId, jour) {
   const { config } = await loadPokedex();
   const verrou = await getRedis().set(cle.verrou(espace, discordId), "1", { nx: true, ex: 10 });
   if (!verrou) return false;
   try {
     const joueur = await readJoueur(espace, discordId);
-    if (!joueur?.e?.length) return false;
-    delete joueur.e;
+    if (!echangesPasses(joueur, jour).length) return false;
+    const restants = joueur.e.filter((e) => e.j === jour);
+    if (restants.length) joueur.e = restants;
+    else delete joueur.e;
     await ecrireJoueur(espace, discordId, joueur, config, { garderExpiration: true });
     return true;
   } finally {

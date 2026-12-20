@@ -32,6 +32,7 @@ import {
   actionCadeau,
   lireOffresEchange,
   effacerEchangesVus,
+  echangesPasses,
   jouerPnj,
   codeEspace,
   lireGalerie,
@@ -634,8 +635,8 @@ async function vuePanneau(espace, state, discordId, { joueur = null, lignes = []
     j = nouveauJoueur();
   }
   const b = bilan(j, index);
-  // Échanges subis depuis la dernière visite
-  for (const e of j.e ?? []) texte.push(`🤝 ${e.n} a échangé ton double de ${index.nom(e.d)} contre ${nomRarete(index, e.r)} (nouveau !)`);
+  // Échanges subis du jour
+  for (const e of (j.e ?? []).filter((e) => e.j === state.jour)) texte.push(`🤝 ${e.n} a échangé ton double de ${index.nom(e.d)} contre ${nomRarete(index, e.r)} (nouveau !)`);
   if (texte.length) texte.push("");
   texte.push(ligneRaretes(b), `Doubles : ${ligneDoubles(b)}`);
   const serie = ligneSerie(j, state.jour);
@@ -691,7 +692,8 @@ export async function handleJouer(webhookUrl, espace, discordId) {
     // Élu du tirage au sort : le Pokémon bonus est donné à l'ouverture du panneau
     const tirage = tirageDisponible(joueur, state, discordId) ? await recevoirTirage(espace, state, discordId) : null;
     await patchOriginal(webhookUrl, await vuePanneau(espace, state, discordId, tirage ?? { joueur }));
-    if ((tirage?.joueur ?? joueur)?.e?.length) await effacerEchangesVus(espace, discordId);
+    // Échanges subis : ceux du jour restent affichés, ceux des jours passés sont effacés
+    if (echangesPasses(tirage?.joueur ?? joueur, state.jour).length) await effacerEchangesVus(espace, discordId, state.jour);
     if (tirage?.victoire) await annoncerVictoire(espace, discordId, tirage.joueur);
     else await majCompteur(espace, state, { limiter: !tirage });
   } catch (err) {

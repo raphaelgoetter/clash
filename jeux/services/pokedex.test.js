@@ -659,17 +659,24 @@ if (Redis.isFake) {
     const ondine = await readJoueur("test", "u2");
     assert.deepEqual([sacha.c[c1 - 1], sacha.c[c2 - 1], sacha.m], [2, 1, 15]);
     assert.deepEqual([ondine.c[c1 - 1], ondine.c[c2 - 1], ondine.r], [1, 1, 15]);
-    assert.deepEqual(ondine.e, [{ n: "Sacha", d: c2, r: c1 }]);
+    assert.deepEqual(ondine.e, [{ n: "Sacha", d: c2, r: c1, j: 15 }]);
     // Ondine a déjà subi un échange aujourd'hui : Pierre ne peut pas prendre son c3
     assert.equal((await actionEchangerJoueur("test", "u3", "Pierre", 15, c3, "u2")).statut, "indisponible");
     const evenements = await lireEvenements("test", 15);
     assert.ok(lignesRecap(evenements, index).includes("🤝 Échanges : Sacha ⇄ Ondine"));
-    // Ondine voit l'échange à sa prochaine visite, puis il est effacé
-    await avecDiscord(async (appels) => {
-      await handleJouer("https://w", "test", "u2");
-      const panneau = appels.map((a) => JSON.stringify(a.body)).find((t) => t.includes("Mon Pokédex"));
-      assert.ok(panneau.includes(`Sacha a échangé ton double de ${index.nom(c2)}`));
-    });
+    // Ondine voit l'échange à chaque visite du jour, puis il est effacé le lendemain
+    const panneauOndine = async () => {
+      let panneau = null;
+      await avecDiscord(async (appels) => {
+        await handleJouer("https://w", "test", "u2");
+        panneau = appels.map((a) => JSON.stringify(a.body)).find((t) => t.includes("Mon Pokédex"));
+      });
+      return panneau;
+    };
+    for (let visite = 0; visite < 2; visite++) assert.ok((await panneauOndine()).includes(`Sacha a échangé ton double de ${index.nom(c2)}`));
+    assert.equal((await readJoueur("test", "u2")).e.length, 1);
+    await writeState("test", { jour: 16, channelId: "c", messageId: "m", marche: [c4], termine: null });
+    assert.ok(!(await panneauOndine()).includes("a échangé ton double"));
     assert.equal((await readJoueur("test", "u2")).e, undefined);
     await resetPokedex("test");
   });
