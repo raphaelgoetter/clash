@@ -68,8 +68,47 @@ import {
 } from "../handlers/minijeux.js";
 import { handleMiniJeuxChampions } from "../handlers/miniJeuxChampions.js";
 import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInteractions.js";
+import { handleManchePrecedente as frameManchePrecedente } from "../handlers/frames.js";
+import { handleManchePrecedente as synopsisManchePrecedente } from "../handlers/synopsis.js";
+import { handleManchePrecedente as conceptManchePrecedente } from "../handlers/concept.js";
+import { handleManchePrecedente as peleMeleManchePrecedente } from "../handlers/pelemele.js";
+import { handleManchePrecedente as zoomManchePrecedente } from "../handlers/zoom.js";
+import { handleManchePrecedente as zoom2ManchePrecedente } from "../handlers/zoom2.js";
+import { handleManchePrecedente as platPaysManchePrecedente } from "../handlers/platpays.js";
+import { handleManchePrecedente as triviaManchePrecedente } from "../handlers/trivia.js";
+import { handleManchePrecedente as triviaGeekManchePrecedente } from "../handlers/triviageek.js";
+import { handleManchePrecedente as intrusManchePrecedente } from "../handlers/intrus.js";
+import { handleManchePrecedente as sekoidonManchePrecedente } from "../handlers/sekoidon.js";
+
+// Bouton « ⏮️ Manche précédente » de chaque mini-jeu hebdomadaire
+// (custom_id `<jeu>_precedente`, voir handlers/manchePrecedente.js).
+const MANCHE_PRECEDENTE = {
+  frame_precedente: frameManchePrecedente,
+  synopsis_precedente: synopsisManchePrecedente,
+  concept_precedente: conceptManchePrecedente,
+  pelemele_precedente: peleMeleManchePrecedente,
+  zoom_precedente: zoomManchePrecedente,
+  zoom2_precedente: zoom2ManchePrecedente,
+  platpays_precedente: platPaysManchePrecedente,
+  trivia_precedente: triviaManchePrecedente,
+  triviageek_precedente: triviaGeekManchePrecedente,
+  intrus_precedente: intrusManchePrecedente,
+  sekoidon_precedente: sekoidonManchePrecedente,
+};
 
 export async function routeMiniJeux(body, res) {
+  // ── Mini-jeux hebdomadaires : bouton « Manche précédente » ──
+  const manchePrecedente = body.type === 3 && Object.hasOwn(MANCHE_PRECEDENTE, body.data?.custom_id ?? "")
+    ? MANCHE_PRECEDENTE[body.data.custom_id]
+    : null;
+  if (manchePrecedente) {
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => manchePrecedente(webhookUrl, discordId));
+    return;
+  }
+
   // ── Jeu Frame : boutons indices ──
   if (
     body.type === 3 &&

@@ -19,6 +19,7 @@ const svc = createTriviaService({
 });
 
 export const {
+  prefix,
   LETTERS,
   loadTriviaCatalog,
   resolveTriviaEntry,

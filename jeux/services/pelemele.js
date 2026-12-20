@@ -127,6 +127,10 @@ async function hgetallJson(key) {
 
 const STATE_KEY = "pelemele:state";
 const ROUND_SEQ_KEY = "pelemele:round_seq";
+// Tirage de la dernière manche remplacée, pour le bouton « Manche précédente »
+// (state.letters disparaît au remplacement ; les archives n'ont que les
+// manches avec au moins un nom trouvé).
+const PREVIOUS_ROUND_KEY = "pelemele:manche_precedente";
 
 function orderKey(theme) {
   return `pelemele:order:${theme}`;
@@ -486,7 +490,7 @@ async function cleanupGameScratchData(gameId) {
 }
 
 export async function resetGame() {
-  await getRedis().del(STATE_KEY, ROUND_SEQ_KEY);
+  await getRedis().del(STATE_KEY, ROUND_SEQ_KEY, PREVIOUS_ROUND_KEY);
   await scanDelete("pelemele:order*");
   await scanDelete("pelemele:draws*");
   await scanDelete("pelemele:participants:*");
@@ -670,6 +674,11 @@ export async function startNewGame(channelId) {
   // Aucun événement de fin de manche : on fige les résultats de la
   // manche précédente au moment où elle est remplacée par la nouvelle.
   if (previousState?.gameId && previousState.gameId !== newState.gameId) {
+    const { gameId: prevGameId, seasonId: prevSeasonId, theme: prevTheme, listVersion, letters: prevLetters } = previousState;
+    await getRedis().set(
+      PREVIOUS_ROUND_KEY,
+      toJson({ gameId: prevGameId, seasonId: prevSeasonId, theme: prevTheme, listVersion, letters: prevLetters }),
+    );
     await finalizeRound(previousState);
     await cleanupGameScratchData(previousState.gameId);
   }
@@ -805,6 +814,19 @@ async function roundResults(state) {
         solvedAt: participant.lastFoundAt,
       },
     ]);
+}
+
+// Tirage d'une manche passée (`{ gameId, seasonId, theme, listVersion,
+// letters }`) : la dernière manche remplacée, sinon les archives des joueurs
+// (version des listes inconnue : la courante), sinon null.
+export async function readPastRound(seasonId, gameId) {
+  const derniere = fromJson(await getRedis().get(PREVIOUS_ROUND_KEY));
+  if (derniere?.gameId === gameId) return derniere;
+  const archive = Object.values(await hgetallJson(archivedKey(seasonId))).find(
+    (r) => r?.gameId === gameId && r.letters,
+  );
+  if (!archive) return null;
+  return { gameId, seasonId, theme: archive.theme, listVersion: LIST_VERSION, letters: [...archive.letters] };
 }
 
 export async function getPlayerSeasonResults(seasonId, discordId) {

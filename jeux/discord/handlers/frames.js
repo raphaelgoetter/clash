@@ -36,6 +36,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { boutonManchePrecedente, creerHandlerManchePrecedente, decrireParReponse } from "./manchePrecedente.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const FRAME_COLOR = 0x2ecc71;
@@ -118,6 +119,7 @@ function buildFrameComponents(gameId) {
           label: "📝 Répondre",
           custom_id: `frame_answer:${gameId}`,
         },
+        boutonManchePrecedente("frame"),
       ],
     },
   ];
@@ -613,5 +615,18 @@ async function handleModalSubmitInterne(
 
 // Pied du post public : nombre de participants (participantsManche.js)
 const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Frame" };
+
+// Bouton « ⏮️ Manche précédente » (voir manchePrecedente.js).
+export const handleManchePrecedente = creerHandlerManchePrecedente({
+  prefixe: "frame",
+  nom: "Trouve le film",
+  couleur: FRAME_COLOR,
+  readState,
+  decrire: decrireParReponse({
+    prefixe: "frame",
+    reponse: getFrameTitle,
+    image: (gameId) => `${URL_JEUX}/api/frames/image?gameId=${gameId}`,
+  }),
+});
 export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
 export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

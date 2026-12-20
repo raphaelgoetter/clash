@@ -21,4 +21,4 @@ const handlers = createTriviaHandlers(svc, {
   imageUrl: (gameId) => `${URL_JEUX}/api/sekoidon/image?gameId=${encodeURIComponent(gameId)}`,
 });
 
-export const { post: postSekoidon, postSeasonRecap, handleAnswerButton } = handlers;
+export const { post: postSekoidon, postSeasonRecap, handleAnswerButton, handleManchePrecedente } = handlers;

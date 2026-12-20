@@ -438,6 +438,7 @@ export function createTriviaService({ prefix, catalogPath, weekday, loadCatalog 
   }
 
   return {
+    prefix,
     LETTERS,
     loadTriviaCatalog,
     resolveTriviaEntry,

@@ -47,6 +47,8 @@ import {
   themeOf,
   nextTheme,
   isPlayableTheme,
+  readPastRound,
+  computeValidWordsForDraw,
 } from "../../services/pelemele.js";
 import { nomSaison } from "../../services/saison.js";
 import {
@@ -58,6 +60,8 @@ import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { boutonManchePrecedente, creerHandlerManchePrecedente } from "./manchePrecedente.js";
+import { lireResultatArchive } from "../../services/manchePrecedente.js";
 
 const PELEMELE_COLOR = 0x9b59b6;
 
@@ -320,6 +324,7 @@ function buildAnswerComponents(gameId) {
           label: "📖 Journal",
           custom_id: "pelemele_journal",
         },
+        boutonManchePrecedente("pelemele"),
       ],
     },
   ];
@@ -633,3 +638,39 @@ async function handleModalSubmitInterne(
     await postEphemeral(webhookUrl, `⚠️ ${err.message}`);
   }
 }
+
+// ── Bouton « ⏮️ Manche précédente » (voir manchePrecedente.js) ──────────
+// Lettres du tirage, tous les noms possibles (✅ ceux que le joueur avait
+// trouvés) et son résultat.
+async function decrireManchePrecedente({ seasonId, gameId }, discordId) {
+  const manche = await readPastRound(seasonId, gameId);
+  if (!manche) return null;
+  const [{ pool }, resultat] = await Promise.all([
+    loadRoundLists(manche),
+    lireResultatArchive("pelemele", seasonId, gameId, discordId),
+  ]);
+  const trouves = new Set((resultat?.reponse ?? "").split(", ").filter(Boolean));
+  const noms = computeValidWordsForDraw(pool, manche.letters).map((w) =>
+    trouves.has(canonicalWordForm(w.fr)) ? `✅ **${w.fr}**` : w.fr,
+  );
+  const t = THEME_TEXTES[themeOf(manche)];
+  const n = trouves.size;
+  const score = Number(resultat?.score) || 0;
+  return {
+    lignes: [
+      `Lettres : **${manche.letters.join(" ")}**`,
+      `Solutions : ${noms.join(", ")}`,
+      n > 0
+        ? `✅ ${n}/${noms.length} ${n > 1 ? t.trouves : t.unTrouve} (${score} pt${score > 1 ? "s" : ""}).`
+        : "Tu n'avais rien trouvé.",
+    ],
+  };
+}
+
+export const handleManchePrecedente = creerHandlerManchePrecedente({
+  prefixe: "pelemele",
+  nom: "Pêle-mêle",
+  couleur: PELEMELE_COLOR,
+  readState,
+  decrire: decrireManchePrecedente,
+});

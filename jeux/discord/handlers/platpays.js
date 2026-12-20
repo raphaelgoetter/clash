@@ -45,6 +45,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { boutonManchePrecedente, creerHandlerManchePrecedente, decrireParReponse } from "./manchePrecedente.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const PLATPAYS_COLOR = 0x27ae60;
@@ -100,6 +101,7 @@ function buildPlatComponents(gameId) {
         { type: 2, style: 2, label: "💡 Indice 1 (ingrédients)", custom_id: `platpays_hint1:${gameId}` },
         { type: 2, style: 2, label: "🌍 Indice 2 (continent)", custom_id: `platpays_hint2:${gameId}` },
         { type: 2, style: 1, label: "📝 Répondre", custom_id: `platpays_answer:${gameId}` },
+        boutonManchePrecedente("platpays"),
       ],
     },
   ];
@@ -395,5 +397,18 @@ async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username,
 
 // Pied du post public : nombre de participants (participantsManche.js)
 const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Plat Pays" };
+
+// Bouton « ⏮️ Manche précédente » (voir manchePrecedente.js).
+export const handleManchePrecedente = creerHandlerManchePrecedente({
+  prefixe: "platpays",
+  nom: "Plat Pays",
+  couleur: PLATPAYS_COLOR,
+  readState,
+  decrire: decrireParReponse({
+    prefixe: "platpays",
+    reponse: getPlatLabel,
+    image: (gameId) => `${URL_JEUX}/api/platpays/image?gameId=${gameId}`,
+  }),
+});
 export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
 export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

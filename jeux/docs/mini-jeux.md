@@ -97,6 +97,7 @@ Clés communes (`<p>` = préfixe du jeu) :
 - Normalisation des réponses : `normalizeAnswer()` (`packages/commun/textNormalize.js` : minuscules, accents et ponctuation retirés).
 - Scores personnels d'un joueur : bouton « 🛂 Mon passeport » de `/mini-jeux`, aucune commande par jeu.
 - Textes communs : le post se termine par « **Merci de ne pas spoiler, sinon c'est pas drôle !** » (Pêle-mêle : « ni tricher ») ; barèmes en « pt »/« pts » ; pied « 👥 12 participants · 📆 Nouvelle manche : <jour> prochain. » (`piedProchaineManche`, compteur absent tant qu'il n'y a aucun participant ; Plat Pays : crédit photo juste avant 📆). MP de fin de manche : « **<réponse>**, bien trouvé ! », score de la manche et total de la saison, sans rang d'arrivée.
+- Bouton « ⏮️ Manche précédente » sur le post de chaque jeu (`<jeu>_precedente`, sans gameId, routé par `MANCHE_PRECEDENTE` dans `routes/miniJeux.js`) : réponse éphémère avec la solution de la manche précédente **du même jeu** et le résultat du joueur, rien dans le post public. Manche retrouvée sans clé dédiée par `trouverManchePrecedente()` (`jeux/services/manchePrecedente.js`) dans `<p>:season:<id>:manche_numbers` : plus grand numéro sous la manche en cours dans sa saison, sinon dernière manche des 6 saisons d'avant (le jeu ne tourne qu'un mois sur deux). Résultat lu dans `<p>:archived:<id>` (« ✅ Tu avais trouvé (8 pts). », sinon « Tu n'avais pas trouvé. »). Rendu commun `jeux/discord/handlers/manchePrecedente.js` (`creerHandlerManchePrecedente`, `decrireParReponse`) : réponse (libellé du récap de saison) et, pour Frame, Zoom truc (`stage=reveal`), Zoom logo (`stage=reveal`) et Plat Pays, l'image entière. QCM : question, bonne réponse avec sa lettre (`<p>:order:<gameId>`), explication éventuelle et image de la manche (Intrus, Sékoidon), bouton sur une seconde ligne. Pêle-mêle : voir sa section. Manche introuvable : « Pas encore de manche précédente. »
 - Nombre de participants (`participantsManche.js`) : l'embed publié est gardé dans l'état (`state.embed`, aussi au repost) ; `suivreParticipants` enveloppe les handlers de réponse, d'indice et de bouton QCM, compte les joueurs de la manche (`countPlayers` : clé `<jeu>:usernames:<gameId>`, toute tentative ou tout indice ; QCM : `<jeu>:participants:<gameId>` ; Pêle-mêle : `countParticipants`, au moins un nom trouvé) avant et après l'interaction, et ne réécrit que le pied du post quand le nombre augmente (`editRoundMessage`, best-effort). Même URL d'image : la pièce jointe déjà envoyée est gardée, sans nouveau rendu. Une manche publiée avant ce compteur (sans `state.embed`) n'en affiche pas.
 
 ### Images servies et anti-spoiler
@@ -310,6 +311,7 @@ Textes joueurs propres à chaque thème : `THEME_TEXTES` du handler (annonce, pr
 
 ### Spécificités d'affichage
 
+- Bouton « ⏮️ Manche précédente » : lettres du tirage, tous les noms possibles (`computeValidWordsForDraw` sur les listes de la manche, `loadRoundLists`), ✅ sur ceux que le joueur avait trouvés, puis « ✅ 2/7 fruits et légumes trouvés (6 pts). » ou « Tu n'avais rien trouvé. ». Tirage lu par `readPastRound()` : `pelemele:manche_precedente` (écrite par `startNewGame()` au remplacement), sinon les archives des joueurs (version des listes : la courante) ; une manche sans participant n'est retrouvable que par la clé.
 - Bouton « Journal » (`pelemele_journal`) : noms trouvés sur la manche en cours (`X/totalValidWords`) et les `JOURNAL_HISTORY_LIMIT` (10) dernières manches de la saison. Pas de DM de fin de manche.
 - Récap : chaque manche est libellée par son tirage (lettres).
 
@@ -323,6 +325,7 @@ Schéma commun, plus :
 | `pelemele:attempts:<gameId>:<discordId>` | LIST          | Propositions valides (forme canonique), pour le Journal |
 | `pelemele:order:<thème>`                 | STRING (JSON) | Rotation des noms principaux du thème                   |
 | `pelemele:draws:<thème>`                 | LIST          | Tirages préparés du thème, dans l'ordre                 |
+| `pelemele:manche_precedente`             | STRING (JSON) | `{ gameId, seasonId, theme, listVersion, letters }` de la dernière manche remplacée (bouton « Manche précédente »), effacée par le reset |
 
 Les résultats de **tous** les participants sont archivés d'un coup (`finalizeRound`) quand `startNewGame()` remplace la manche.
 

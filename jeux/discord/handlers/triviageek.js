@@ -17,4 +17,4 @@ const handlers = createTriviaHandlers(svc, {
   bannerPath: "/images/triviageek/trivia-geek-game.webp",
 });
 
-export const { post: postTriviaGeek, postSeasonRecap, handleAnswerButton } = handlers;
+export const { post: postTriviaGeek, postSeasonRecap, handleAnswerButton, handleManchePrecedente } = handlers;

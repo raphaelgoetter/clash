@@ -26,4 +26,4 @@ const handlers = createTriviaHandlers(svc, {
     "Trois Pokémon ont un point commun, le quatrième non. Critères possibles : Énergie (JCC), type, évolution (base ou évolué), légendaire, génération.",
 });
 
-export const { post: postIntrus, postSeasonRecap, handleAnswerButton } = handlers;
+export const { post: postIntrus, postSeasonRecap, handleAnswerButton, handleManchePrecedente } = handlers;

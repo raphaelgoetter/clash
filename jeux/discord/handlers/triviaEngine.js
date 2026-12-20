@@ -33,6 +33,8 @@ import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
+import { boutonManchePrecedente, creerHandlerManchePrecedente, ligneResultat } from "./manchePrecedente.js";
+import { lireResultatArchive } from "../../services/manchePrecedente.js";
 
 const SEASON_RECAP_MAX_PLAYERS = 20;
 const SEASON_RECAP_MEDALS = ["🥇", "🥈", "🥉"];
@@ -94,6 +96,7 @@ export function createTriviaHandlers(
           custom_id: `${answerPrefix}:${gameId}:${letter}`,
         })),
       },
+      { type: 1, components: [boutonManchePrecedente(svc.prefix)] },
     ];
   }
 
@@ -411,9 +414,33 @@ export function createTriviaHandlers(
     }
   }
 
+  // ── Bouton « ⏮️ Manche précédente » (voir manchePrecedente.js) ────────
+  // Question, bonne réponse (avec sa lettre si l'ordre de la manche est
+  // encore connu), explication éventuelle et résultat du joueur.
+  async function decrireManchePrecedente({ seasonId, gameId }, discordId) {
+    const entry = svc.resolveTriviaEntry(await svc.loadTriviaCatalog(), gameId);
+    if (!entry) return null;
+    const [order, resultat] = await Promise.all([
+      svc.readRoundOrder(gameId),
+      lireResultatArchive(svc.prefix, seasonId, gameId, discordId),
+    ]);
+    const lettre = order ? `${svc.getCorrectLetter(order)}. ` : "";
+    const lignes = [`**${entry.question}**`, `Réponse : **${lettre}${entry.options[0]}**`];
+    if (entry.explication) lignes.push(`💡 ${entry.explication}`);
+    lignes.push(ligneResultat(resultat));
+    return { lignes, image: imageUrl ? imageUrl(gameId) : null };
+  }
+
   return {
     post,
     postSeasonRecap,
+    handleManchePrecedente: creerHandlerManchePrecedente({
+      prefixe: svc.prefix,
+      nom: name,
+      couleur: color,
+      readState: svc.readState,
+      decrire: decrireManchePrecedente,
+    }),
     handleAnswerButton: suivreParticipants(
       { readState: svc.readState, compter: svc.countPlayers, label: name },
       handleAnswerButton,

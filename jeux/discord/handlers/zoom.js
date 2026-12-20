@@ -40,6 +40,7 @@ import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clas
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
+import { boutonManchePrecedente, creerHandlerManchePrecedente, decrireParReponse } from "./manchePrecedente.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
 
 const ZOOM_COLOR = 0xe67e22;
@@ -89,6 +90,7 @@ function buildZoomComponents(gameId) {
       components: [
         { type: 2, style: 2, label: "🔍 Indice", custom_id: `zoom_hint:${gameId}` },
         { type: 2, style: 1, label: "📝 Répondre", custom_id: `zoom_answer:${gameId}` },
+        boutonManchePrecedente("zoom"),
       ],
     },
   ];
@@ -476,5 +478,18 @@ async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username,
 
 // Pied du post public : nombre de participants (participantsManche.js)
 const SUIVI_PARTICIPANTS = { readState, compter: countPlayers, label: "Zoom" };
+
+// Bouton « ⏮️ Manche précédente » (voir manchePrecedente.js).
+export const handleManchePrecedente = creerHandlerManchePrecedente({
+  prefixe: "zoom",
+  nom: "Zoom truc",
+  couleur: ZOOM_COLOR,
+  readState,
+  decrire: decrireParReponse({
+    prefixe: "zoom",
+    reponse: getZoomRoundLabel,
+    image: (gameId) => `${URL_JEUX}/api/zoom/image?gameId=${gameId}&stage=reveal`,
+  }),
+});
 export const handleHintButton = suivreParticipants(SUIVI_PARTICIPANTS, handleHintButtonInterne);
 export const handleModalSubmit = suivreParticipants(SUIVI_PARTICIPANTS, handleModalSubmitInterne);

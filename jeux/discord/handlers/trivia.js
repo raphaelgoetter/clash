@@ -20,4 +20,4 @@ const handlers = createTriviaHandlers(svc, {
   bannerPath: "/images/trivia/images/trivia-game.webp",
 });
 
-export const { post: postTrivia, postSeasonRecap, handleAnswerButton } = handlers;
+export const { post: postTrivia, postSeasonRecap, handleAnswerButton, handleManchePrecedente } = handlers;
