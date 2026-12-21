@@ -200,6 +200,17 @@ export async function lireJoueursActifs(espace) {
   return actifs;
 }
 
+// Inactivité de chaque joueur d'après le TTL de sa clé : { depuis, reste }
+// en jours (dernière action, perte de la collection) ; null sans TTL lisible
+export async function lireInactivites(espace, ids, config) {
+  const ttls = await Promise.all(ids.map((id) => getRedis().ttl(cle.joueur(espace, id))));
+  return ttls.map((ttl) => {
+    const reste = Number(ttl);
+    if (!(reste >= 0)) return null;
+    return { depuis: config.inactivite_jours - reste / 86400, reste: reste / 86400 };
+  });
+}
+
 // ── Galerie des skins ─────────────────────────────────────────────
 
 // Inscrit les skins gagnés dont personne n'est encore le détenteur (HSETNX :

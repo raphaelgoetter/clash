@@ -39,6 +39,7 @@ import {
   handleJouer,
   heurePublication,
   lignesRecap,
+  ligneCollectionsPerdues,
   lignesTop,
   buildVitrine,
   buildClassement,
@@ -171,6 +172,14 @@ test("top : emoji du titre et favori ; ligne de série", () => {
 test("heure de publication : 8h10 en hiver, 9h10 en été (cron à 7h10 UTC)", () => {
   assert.equal(heurePublication(new Date(Date.UTC(2026, 11, 3))), "8h10");
   assert.equal(heurePublication(new Date(Date.UTC(2026, 6, 3))), "9h10");
+});
+
+test("récap : collections perdues depuis la veille (classement figé absent des actifs)", () => {
+  const veille = [{ discordId: "1", username: "Sacha" }, { discordId: "2", username: "Ondine" }, { discordId: "3", username: "Pierre" }];
+  assert.equal(ligneCollectionsPerdues(veille, [{ discordId: "1" }, { discordId: 2 }]), "💨 Collection perdue : Pierre");
+  assert.equal(ligneCollectionsPerdues(veille, [{ discordId: "1" }]), "💨 Collections perdues : Ondine, Pierre");
+  assert.equal(ligneCollectionsPerdues(veille, veille), null);
+  assert.equal(ligneCollectionsPerdues(undefined, []), null, "sans classement de la veille");
 });
 
 test("récap et top : pseudos sans mention, rang au point échappé", () => {
@@ -765,6 +774,23 @@ if (Redis.isFake) {
     assert.ok(r.perdu);
     assert.equal(r.prises.length, 3, "nouveau départ sans bonus");
     assert.deepEqual((await lireJoueursActifs("test")).map((a) => a.discordId).sort(), ["u1", "u2"]);
+    await resetPokedex("test");
+  });
+
+  test("récap du lendemain : collection expirée annoncée une fois (faux Redis)", async () => {
+    await resetPokedex("test");
+    await avecDiscord(async (appels) => {
+      await postPokedex("salon-test", { force: true, isPublic: false, pnj: true });
+      await postPokedex("salon-test", { force: true, isPublic: false, pnj: true });
+      const { Redis: R } = await import("@upstash/redis");
+      await new R({ url: "x", token: "x" }).del("pokedex:test:joueur:pnj-1"); // TTL écoulé
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      await postPokedex("salon-test", { force: true, isPublic: false });
+      const posts = appels.filter((a) => a.method === "POST").map((p) => JSON.stringify(p.body));
+      assert.ok(!posts[1].includes("Collection perdue"));
+      assert.ok(posts[2].includes("💨 Collection perdue : Josette"));
+      assert.ok(!posts[3].includes("Collection perdue"), "annoncée une seule fois");
+    });
     await resetPokedex("test");
   });
 

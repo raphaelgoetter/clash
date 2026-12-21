@@ -10,7 +10,7 @@
 
 import "../env.js";
 
-import { loadPokedex, readState, lireJoueursActifs, lireJoueursDuJour, estPnj } from "../services/pokedex.js";
+import { loadPokedex, readState, lireJoueursActifs, lireJoueursDuJour, lireInactivites, estPnj } from "../services/pokedex.js";
 import { nomsEvenementsDuJour } from "../discord/handlers/pokedex.js";
 
 const espace = process.argv.includes("--test") ? "test" : "public";
@@ -52,17 +52,25 @@ const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
     // sans aucun joueur (clé expirée) n'est pas compté.
     const parJour = [];
     for (let d = 1; d < jour; d++) parJour.push(new Set(await lireJoueursDuJour(espace, d)));
+    // Inactivité d'après le TTL de la clé : toute action la relance, la
+    // collection est perdue après `inactivite_jours` d'affilée
+    const inactivites = await lireInactivites(espace, joueurs.map((j) => j.discordId), config);
     const retards = joueurs
-      .map(({ discordId, nom, joueur }) => {
-        if (!joueur.j) return { nom, manques: Infinity };
+      .map(({ discordId, nom, joueur }, i) => {
+        const inactivite = inactivites[i];
+        if (!joueur.j) return { nom, manques: Infinity, inactivite };
         const premier = parJour.findIndex((s) => s.has(discordId));
         const debut = premier === -1 ? joueur.j - 1 : premier;
         const manques = parJour.slice(debut).filter((s) => s.size && !s.has(discordId)).length;
-        return { nom, manques };
+        return { nom, manques, inactivite };
       })
       .filter(({ manques }) => manques > 0)
       .sort((a, b) => a.manques - b.manques || a.nom.localeCompare(b.nom, "fr"));
-    const libelle = ({ nom, manques }) => `${nom} (${manques === Infinity ? "jamais capturé" : `${manques} jour${manques > 1 ? "s" : ""}`})`;
+    // Moins d'un jour : en heures (« perte dans 0 j » ne dit rien)
+    const jours = (n) => (n < 1 ? `${Math.round(n * 24)} h` : `${n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} j`);
+    const libelleInactivite = (inactivite) => (inactivite ? `, inactif depuis ${jours(inactivite.depuis)}, perte dans ${jours(inactivite.reste)}` : "");
+    const libelle = ({ nom, manques, inactivite }) =>
+      `${nom} (${manques === Infinity ? "jamais capturé" : `${manques} jour${manques > 1 ? "s" : ""} manqué${manques > 1 ? "s" : ""}`}${libelleInactivite(inactivite)})`;
     console.log(`\nRetardataires (${retards.length}) : ${liste(retards.map(libelle))}`);
   } catch (err) {
     console.error("Échec :", err.message);

@@ -176,6 +176,17 @@ export function lignesRecap(evenements, index, top = null) {
   return lignes;
 }
 
+// Collections perdues depuis la veille : joueurs du classement figé du jour
+// d'avant (`veille`) absents des actifs (`actifs` : [{ discordId }]) ; null
+// sans perte ou sans classement enregistré
+export function ligneCollectionsPerdues(veille, actifs) {
+  if (!veille?.length) return null;
+  const ids = new Set(actifs.map((a) => String(a.discordId)));
+  const noms = veille.filter((e) => !ids.has(String(e.discordId))).map((e) => e.username);
+  if (!noms.length) return null;
+  return `💨 ${noms.length > 1 ? "Collections perdues" : "Collection perdue"} : ${listeNoms(noms)}`;
+}
+
 // Classement des joueurs actifs
 async function classementActifs(espace) {
   const { index } = await loadPokedex();
@@ -448,7 +459,8 @@ export async function postPokedex(
   } else {
     ranking = await classementActifs(espace);
     const pseudosTop = new Set(ranking.slice(0, config.top_recap).map((r) => r.username));
-    const recap = [ligneCollectif(collectif), ...lignesRecap(await lireEvenements(espace, state.jour), index, pseudosTop)].filter(Boolean);
+    const perdues = ligneCollectionsPerdues((await lireClassement(espace, state.jour - 1))?.classement, ranking);
+    const recap = [ligneCollectif(collectif), ...lignesRecap(await lireEvenements(espace, state.jour), index, pseudosTop), perdues].filter(Boolean);
     if (recap.length) description.push("**📊 Hier**", ...recap, "");
     const top = lignesTop(ranking, config.top_recap);
     if (top.length) description.push("**🏆 Classement général**", ...top, "");

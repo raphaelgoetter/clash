@@ -37,6 +37,8 @@ export class Redis {
   async hkeys(k) { const h = store.get(k); return h instanceof Map ? [...h.keys()] : []; }
   async hgetall(k) { const h = store.get(k); return h instanceof Map ? [...h].flat() : []; }
   async expire() { return 1; }
+  // Pas d'expiration simulée : -1 (sans TTL) ou -2 (absente), comme Redis
+  async ttl(k) { return present(k) ? -1 : -2; }
   async sadd(k, ...ms) { if (!store.has(k)) store.set(k, new Set()); const s = store.get(k); const n = s.size; ms.forEach((m) => s.add(String(m))); return s.size - n; }
   async scard(k) { const s = store.get(k); return s instanceof Set ? s.size : 0; }
   async smembers(k) { const s = store.get(k); return s instanceof Set ? [...s] : []; }
