@@ -35,6 +35,7 @@ import * as concept from "../../services/concept.js";
 import * as synopsis from "../../services/synopsis.js";
 import * as zoom from "../../services/zoom.js";
 import * as zoom2 from "../../services/zoom2.js";
+import * as yeux from "../../services/yeux.js";
 import * as platpays from "../../services/platpays.js";
 import { readPartie as readMeow } from "../../services/meow.js";
 
@@ -48,7 +49,7 @@ const { start, end } = getSeasonBoundsById(seasonId);
 const dateCourante = now < end ? now : new Date(end.getTime() - 1000);
 
 // Clé de jeu (préfixe Redis) → service
-const SERVICES = { frame: frames, trivia, triviageek, intrus, sekoidon, pelemele, concept, synopsis, zoom, zoom2, platpays };
+const SERVICES = { frame: frames, trivia, triviageek, intrus, sekoidon, pelemele, concept, synopsis, zoom, zoom2, platpays, yeux };
 
 const redis = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN, automaticDeserialization: false });
 const dansSaison = (date) => date && seasonIdForDate(new Date(date)) === seasonId;

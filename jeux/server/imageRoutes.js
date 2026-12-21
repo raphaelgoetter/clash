@@ -13,6 +13,7 @@ const platpays = () => import("../services/platpaysImage.js");
 const cachecache = () => import("../services/cachecacheImage.js");
 const intrus = () => import("../services/intrusImage.js");
 const sekoidon = () => import("../services/sekoidonImage.js");
+const yeux = () => import("../services/yeuxImage.js");
 const pelemele = () => import("../services/pelemeleImage.js");
 const marioclash = () => import("../services/marioclashImage.js");
 const meow = () => import("../services/meowImage.js");
@@ -77,6 +78,21 @@ router.get("/api/zoom/image", async (req, res) => {
   const { gameId, stage } = req.query;
   if (!gameId) return res.status(400).end();
   const getImage = stage === "hint" ? getZoomHintImage : stage === "reveal" ? getZoomRevealImage : getZoomCardImage;
+  const image = await getImage(String(gameId)).catch(() => null);
+  if (!image) return res.status(404).end();
+  res.setHeader("Content-Type", "image/png");
+  res.setHeader("Cache-Control", CACHE_IMMUABLE);
+  res.send(image.buffer);
+});
+
+// Jeu Dans les yeux : bandeau serré (manche), bandeau normal (indice), photo
+// entière (révélation), même garde-fou anti-spoiler (isGamePosted dans
+// services/yeux.js).
+router.get("/api/yeux/image", async (req, res) => {
+  const { getYeuxCardImage, getYeuxHintImage, getYeuxRevealImage } = await yeux();
+  const { gameId, stage } = req.query;
+  if (!gameId) return res.status(400).end();
+  const getImage = stage === "hint" ? getYeuxHintImage : stage === "reveal" ? getYeuxRevealImage : getYeuxCardImage;
   const image = await getImage(String(gameId)).catch(() => null);
   if (!image) return res.status(404).end();
   res.setHeader("Content-Type", "image/png");

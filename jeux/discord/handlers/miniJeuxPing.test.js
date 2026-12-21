@@ -1,6 +1,6 @@
 // Verrou de ping des mini-jeux hebdomadaires : hors salon public (`isPublic`
 // absent ou faux), jamais de ping du rôle MINI-JEUX, même avec noPing: false.
-// Couvre un jeu à modal (Concept) et le moteur Trivia (Trivia), manche et
+// Couvre deux jeux à modal (Concept, Dans les yeux) et le moteur Trivia (Trivia), manche et
 // récap de fin de saison, et Cache-cache (hors paires, sans récap). Aucun appel Discord réel : fetch est remplacé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,6 +10,8 @@ import { postTrivia, postSeasonRecap as recapTrivia } from "./trivia.js";
 import * as conceptSvc from "../../services/concept.js";
 import * as triviaSvc from "../../services/trivia.js";
 import { postCacheCache } from "./cachecache.js";
+import { postYeux, postSeasonRecap as recapYeux } from "./yeux.js";
+import * as yeuxSvc from "../../services/yeux.js";
 
 if (!Redis.isFake) {
   throw new Error("miniJeuxPing.test.js doit être lancé via `npm test` (Redis en mémoire), jamais directement");
@@ -56,6 +58,7 @@ function assertSansPing(post) {
 const JEUX = [
   { nom: "Concept", post: postConcept, recap: recapConcept, svc: conceptSvc, prefixe: "concept" },
   { nom: "Trivia (moteur QCM)", post: postTrivia, recap: recapTrivia, svc: triviaSvc, prefixe: "trivia" },
+  { nom: "Dans les yeux", post: postYeux, recap: recapYeux, svc: yeuxSvc, prefixe: "yeux" },
 ];
 
 for (const jeu of JEUX) {

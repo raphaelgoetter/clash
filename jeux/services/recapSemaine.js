@@ -51,6 +51,7 @@ export const NOMS_MINI_JEUX = {
   triviageek: "Trivia Geek",
   intrus: "L'Intrus du Pokédex",
   sekoidon: "Sékoidon",
+  yeux: "Dans les yeux",
   pelemele: "Pêle-mêle",
 };
 

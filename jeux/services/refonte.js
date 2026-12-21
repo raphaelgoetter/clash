@@ -38,9 +38,11 @@ export const REFONTE_PAIRS = {
 
 // Remplacement d'un jeu de paire à partir d'une saison : le jeu remplacé
 // garde ses saisons passées (récap, historique), le nouveau prend sa place
-// ensuite. Sékoidon remplace le Trivia Clash Royale en janvier 2027 (140).
+// ensuite. Sékoidon remplace le Trivia Clash Royale en janvier 2027 (140),
+// Dans les yeux remplace L'Intrus du Pokédex en février 2027 (141).
 export const REMPLACEMENTS = {
   clash: [{ ancien: "trivia", nouveau: "sekoidon", saison: 140 }],
+  aveugle: [{ ancien: "intrus", nouveau: "yeux", saison: 141 }],
 };
 
 function jeuRemplace(group, seasonId, game) {
@@ -51,7 +53,7 @@ function jeuRemplace(group, seasonId, game) {
 // Jeux des paires réellement prêts. Un jeu absent de cette liste n'est jamais
 // lancé, même si son identifiant est déjà branché. Un jeu n'est prêt que dans
 // sa propre paire : Zoom truc ne revient jamais dans le groupe visuels.
-export const REFONTE_PRETS = new Set(["frame", "triviageek", "intrus", "concept", "synopsis", "zoom2", "platpays", "pelemele", "trivia", "zoom", "sekoidon"]);
+export const REFONTE_PRETS = new Set(["frame", "triviageek", "intrus", "concept", "synopsis", "zoom2", "platpays", "pelemele", "trivia", "zoom", "sekoidon", "yeux"]);
 
 const LABELS = {
   culture: { avant: "🎬 Jeux de culture", apres: "🎬 Ciné-club" },

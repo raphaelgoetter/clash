@@ -20,6 +20,7 @@ import * as triviaSvc from "../../services/trivia.js";
 import * as triviaGeekSvc from "../../services/triviageek.js";
 import * as intrusSvc from "../../services/intrus.js";
 import * as sekoidonSvc from "../../services/sekoidon.js";
+import * as yeuxSvc from "../../services/yeux.js";
 import * as conceptSvc from "../../services/concept.js";
 import * as synopsisSvc from "../../services/synopsis.js";
 import { lireRecordsDuels } from "../../services/recordsDuels.js";
@@ -133,6 +134,7 @@ function channelLink() {
 const AVEUGLE_GAMES = {
   triviageek: { title: "🎮 Trivia Geek", svc: triviaGeekSvc },
   intrus: { title: "📕 L'Intrus du Pokédex", svc: intrusSvc },
+  yeux: { title: "👀 Dans les yeux", svc: yeuxSvc },
 };
 
 // 📸 Coup d'œil (vendredi).

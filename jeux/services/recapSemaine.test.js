@@ -130,6 +130,10 @@ assert.deepStrictEqual(nouveautesAAnnoncer(liste, new Set(["pokedex"]), now), []
 const sekoidon = nouveautesMiniJeux().find((n) => n.cle === "minijeu:sekoidon");
 assert.strictEqual(sekoidon.date, "2026-12-31T23:00:00.000Z");
 assert.match(sekoidon.texte, /Curiosités.*Sékoidon/);
+// Dans les yeux (février 2027) : nouveau mini-jeu de Culture geek
+const yeux = nouveautesMiniJeux().find((n) => n.cle === "minijeu:yeux");
+assert.strictEqual(yeux.date, "2027-01-31T23:00:00.000Z");
+assert.match(yeux.texte, /Culture geek.*Dans les yeux/);
 
 // ── construireRecap ──
 assert.strictEqual(construireRecap({ joueurs: MIN_JOUEURS - 1, manches: 5, duels: 1 }), null, "semaine trop calme");

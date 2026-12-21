@@ -70,6 +70,16 @@ assert.strictEqual(getWiredGame("clash", 138, "trivia"), "trivia");
 assert.strictEqual(getWiredGame("clash", 140, "trivia"), null);
 assert.strictEqual(getWiredGame("clash", 140, "sekoidon"), "sekoidon");
 assert.strictEqual(getWiredGame("clash", 138, "sekoidon"), null);
+// Dans les yeux remplace L'Intrus du Pokédex à partir de février 2027 (141) ;
+// L'Intrus garde décembre 2026 (récap et historique).
+assert.strictEqual(getActiveBlindGame(139), "intrus");
+assert.strictEqual(getActiveBlindGame(140), "triviageek");
+assert.strictEqual(getActiveBlindGame(141), "yeux");
+assert.strictEqual(getActiveBlindGame(143), "yeux");
+assert.strictEqual(getWiredGame("aveugle", 139, "intrus"), "intrus");
+assert.strictEqual(getWiredGame("aveugle", 141, "intrus"), null);
+assert.strictEqual(getWiredGame("aveugle", 141, "yeux"), "yeux");
+assert.strictEqual(getWiredGame("aveugle", 139, "yeux"), null);
 for (let s = 138; s < 150; s++) {
   assert.ok(!(getActiveClashGame(s) === "zoom" && getActiveVisualGame(s) === "zoom2"), `saison ${s}`);
 }

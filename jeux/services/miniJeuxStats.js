@@ -22,6 +22,7 @@ import { getAllArchivedResults as getTriviaResults } from "./trivia.js";
 import { getAllArchivedResults as getTriviaGeekResults } from "./triviageek.js";
 import { getAllArchivedResults as getIntrusResults } from "./intrus.js";
 import { getAllArchivedResults as getSekoidonResults } from "./sekoidon.js";
+import { getAllArchivedResults as getYeuxResults } from "./yeux.js";
 import { getAllArchivedResults as getPeleMeleResults } from "./pelemele.js";
 import { getAllArchivedResults as getConceptResults } from "./concept.js";
 import { getAllArchivedResults as getSynopsisResults } from "./synopsis.js";
@@ -57,6 +58,7 @@ export const WEEKLY_GAMES = [
     fetch: getIntrusResults,
   },
   { key: "sekoidon", title: "🤔 Sékoidon", fetch: getSekoidonResults },
+  { key: "yeux", title: "👀 Dans les yeux", fetch: getYeuxResults },
 ];
 
 export const SPECIAL_GAMES = [

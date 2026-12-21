@@ -25,6 +25,13 @@ import {
   handleModalSubmit as handleZoom2ModalSubmit,
 } from "../handlers/zoom2.js";
 import {
+  buildAnswerModal as buildYeuxAnswerModal,
+  handleHintButton as handleYeuxHintButton,
+  handleDomaineButton as handleYeuxDomaineButton,
+  handleModalSubmit as handleYeuxModalSubmit,
+  handleManchePrecedente as yeuxManchePrecedente,
+} from "../handlers/yeux.js";
+import {
   buildAnswerModal as buildPeleMeleAnswerModal,
   handleModalSubmit as handlePeleMeleModalSubmit,
   buildRulesEmbed as buildPeleMeleRulesEmbed,
@@ -93,6 +100,7 @@ const MANCHE_PRECEDENTE = {
   trivia_precedente: triviaManchePrecedente,
   triviageek_precedente: triviaGeekManchePrecedente,
   intrus_precedente: intrusManchePrecedente,
+  yeux_precedente: yeuxManchePrecedente,
   sekoidon_precedente: sekoidonManchePrecedente,
 };
 
@@ -510,6 +518,74 @@ export async function routeMiniJeux(body, res) {
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleZoom2ModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer));
+    return;
+  }
+
+  // ── Jeu Dans les yeux : bouton indice ──
+  if (
+    body.type === 3 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("yeux_hint:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    const discordId = body.member?.user?.id;
+    const username =
+      body.member?.nick ||
+      body.member?.user?.global_name ||
+      body.member?.user?.username ||
+      "Inconnu";
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleYeuxHintButton(webhookUrl, gameId, discordId, username));
+    return;
+  }
+
+  // ── Jeu Dans les yeux : bouton indice « domaine » ──
+  if (
+    body.type === 3 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("yeux_domaine:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    const discordId = body.member?.user?.id;
+    const username =
+      body.member?.nick ||
+      body.member?.user?.global_name ||
+      body.member?.user?.username ||
+      "Inconnu";
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleYeuxDomaineButton(webhookUrl, gameId, discordId, username));
+    return;
+  }
+
+  // ── Jeu Dans les yeux : bouton "Répondre" → ouverture de la Modal (synchrone) ──
+  if (
+    body.type === 3 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("yeux_answer:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    return res.status(200).json({ type: 9, data: buildYeuxAnswerModal(gameId) });
+  }
+
+  // ── Jeu Dans les yeux : soumission de la Modal (body.type 5 = MODAL_SUBMIT) ──
+  if (
+    body.type === 5 &&
+    typeof body.data?.custom_id === "string" &&
+    body.data.custom_id.startsWith("yeux_answer_modal:")
+  ) {
+    const gameId = body.data.custom_id.split(":")[1];
+    const rawAnswer = body.data.components?.[0]?.components?.[0]?.value || "";
+    const discordId = body.member?.user?.id;
+    const username =
+      body.member?.nick ||
+      body.member?.user?.global_name ||
+      body.member?.user?.username ||
+      "Inconnu";
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleYeuxModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer));
     return;
   }
 

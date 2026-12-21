@@ -57,6 +57,7 @@ export const ROUTE_PAR_FAMILLE = {
   trivia: "miniJeux",
   triviageek: "miniJeux",
   intrus: "miniJeux",
+  yeux: "miniJeux",
   sekoidon: "miniJeux",
   minijeux: "miniJeux",
   poll: "miniJeux",

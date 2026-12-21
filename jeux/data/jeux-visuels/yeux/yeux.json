@@ -1,0 +1,734 @@
+[
+  {
+    "numero": 1,
+    "nom": "Aya Nakamura",
+    "categorie": "musique",
+    "domaine": "Chanteuse",
+    "accepte": [
+      "nakamura"
+    ],
+    "image": "y001.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.578,
+      "y": 0.316,
+      "largeur": 0.21
+    }
+  },
+  {
+    "numero": 2,
+    "nom": "Timothée Chalamet",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "chalamet"
+    ],
+    "image": "y002.jpg",
+    "width": 1200,
+    "height": 1151,
+    "yeux": {
+      "x": 0.4,
+      "y": 0.41,
+      "largeur": 0.27
+    }
+  },
+  {
+    "numero": 3,
+    "nom": "Marine Le Pen",
+    "categorie": "personnalite",
+    "domaine": "Femme politique",
+    "accepte": [
+      "le pen",
+      "lepen"
+    ],
+    "image": "y003.jpg",
+    "width": 864,
+    "height": 1200,
+    "yeux": {
+      "x": 0.415,
+      "y": 0.335,
+      "largeur": 0.52
+    }
+  },
+  {
+    "numero": 4,
+    "nom": "Salma Hayek",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "hayek"
+    ],
+    "image": "y004.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.647,
+      "y": 0.32,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 5,
+    "nom": "Bob Marley",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "marley"
+    ],
+    "image": "y005.jpg",
+    "width": 879,
+    "height": 1200,
+    "yeux": {
+      "x": 0.41,
+      "y": 0.375,
+      "largeur": 0.26
+    }
+  },
+  {
+    "numero": 6,
+    "nom": "Isabelle Nanty",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "nanty"
+    ],
+    "image": "y006.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.513,
+      "y": 0.307,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 7,
+    "nom": "Franck Ribéry",
+    "categorie": "sport",
+    "domaine": "Footballeur",
+    "accepte": [
+      "ribery"
+    ],
+    "image": "y007.jpg",
+    "width": 865,
+    "height": 1200,
+    "yeux": {
+      "x": 0.406,
+      "y": 0.325,
+      "largeur": 0.425
+    }
+  },
+  {
+    "numero": 8,
+    "nom": "Jean-Luc Mélenchon",
+    "categorie": "personnalite",
+    "domaine": "Homme politique",
+    "accepte": [
+      "melenchon"
+    ],
+    "image": "y008.jpg",
+    "width": 800,
+    "height": 1200,
+    "yeux": {
+      "x": 0.51,
+      "y": 0.248,
+      "largeur": 0.3
+    }
+  },
+  {
+    "numero": 9,
+    "nom": "Ed Sheeran",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "sheeran"
+    ],
+    "image": "y009.jpg",
+    "width": 1000,
+    "height": 1200,
+    "yeux": {
+      "x": 0.52,
+      "y": 0.37,
+      "largeur": 0.42
+    }
+  },
+  {
+    "numero": 10,
+    "nom": "Keanu Reeves",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "reeves"
+    ],
+    "image": "y010.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.486,
+      "y": 0.358,
+      "largeur": 0.392
+    }
+  },
+  {
+    "numero": 11,
+    "nom": "Mylène Farmer",
+    "categorie": "musique",
+    "domaine": "Chanteuse",
+    "accepte": [
+      "farmer"
+    ],
+    "image": "y011.jpg",
+    "width": 800,
+    "height": 1200,
+    "yeux": {
+      "x": 0.46,
+      "y": 0.42,
+      "largeur": 0.32
+    }
+  },
+  {
+    "numero": 12,
+    "nom": "Nelson Mandela",
+    "categorie": "personnalite",
+    "domaine": "Homme d'État",
+    "accepte": [
+      "mandela"
+    ],
+    "image": "y012.jpg",
+    "width": 840,
+    "height": 1200,
+    "yeux": {
+      "x": 0.44,
+      "y": 0.43,
+      "largeur": 0.58
+    }
+  },
+  {
+    "numero": 13,
+    "nom": "Jean Dujardin",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "dujardin"
+    ],
+    "image": "y013.jpg",
+    "width": 780,
+    "height": 1200,
+    "yeux": {
+      "x": 0.5,
+      "y": 0.375,
+      "largeur": 0.42
+    }
+  },
+  {
+    "numero": 14,
+    "nom": "Shakira",
+    "categorie": "musique",
+    "domaine": "Chanteuse",
+    "accepte": [
+      "shakira"
+    ],
+    "image": "y014.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.57,
+      "y": 0.4,
+      "largeur": 0.49
+    }
+  },
+  {
+    "numero": 15,
+    "nom": "Marion Cotillard",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "cotillard"
+    ],
+    "image": "y015.jpg",
+    "width": 796,
+    "height": 1200,
+    "yeux": {
+      "x": 0.51,
+      "y": 0.33,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 16,
+    "nom": "Cristiano Ronaldo",
+    "categorie": "sport",
+    "domaine": "Footballeur",
+    "accepte": [
+      "ronaldo"
+    ],
+    "image": "y016.jpg",
+    "width": 960,
+    "height": 1200,
+    "yeux": {
+      "x": 0.507,
+      "y": 0.342,
+      "largeur": 0.305
+    }
+  },
+  {
+    "numero": 17,
+    "nom": "Jeff Bezos",
+    "categorie": "personnalite",
+    "domaine": "Chef d'entreprise",
+    "accepte": [
+      "bezos"
+    ],
+    "image": "y017.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.49,
+      "y": 0.31,
+      "largeur": 0.41
+    }
+  },
+  {
+    "numero": 18,
+    "nom": "Scarlett Johansson",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "johansson"
+    ],
+    "image": "y018.jpg",
+    "width": 989,
+    "height": 1200,
+    "yeux": {
+      "x": 0.49,
+      "y": 0.36,
+      "largeur": 0.47
+    }
+  },
+  {
+    "numero": 19,
+    "nom": "Angèle",
+    "categorie": "musique",
+    "domaine": "Chanteuse",
+    "accepte": [
+      "angele"
+    ],
+    "image": "y019.jpg",
+    "width": 1200,
+    "height": 780,
+    "yeux": {
+      "x": 0.495,
+      "y": 0.5,
+      "largeur": 0.29
+    }
+  },
+  {
+    "numero": 20,
+    "nom": "Jim Carrey",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "carrey"
+    ],
+    "image": "y020.jpg",
+    "width": 882,
+    "height": 1200,
+    "yeux": {
+      "x": 0.548,
+      "y": 0.41,
+      "largeur": 0.47
+    }
+  },
+  {
+    "numero": 21,
+    "nom": "Barack Obama",
+    "categorie": "personnalite",
+    "domaine": "Homme politique",
+    "accepte": [
+      "obama"
+    ],
+    "image": "y021.jpg",
+    "width": 822,
+    "height": 1200,
+    "yeux": {
+      "x": 0.517,
+      "y": 0.38,
+      "largeur": 0.46
+    }
+  },
+  {
+    "numero": 22,
+    "nom": "Orelsan",
+    "categorie": "musique",
+    "domaine": "Rappeur",
+    "accepte": [
+      "orelsan"
+    ],
+    "image": "y022.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.535,
+      "y": 0.335,
+      "largeur": 0.46
+    }
+  },
+  {
+    "numero": 23,
+    "nom": "Louis de Funès",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "funes"
+    ],
+    "image": "y023.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.5,
+      "y": 0.415,
+      "largeur": 0.37
+    }
+  },
+  {
+    "numero": 24,
+    "nom": "Stromae",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "stromae"
+    ],
+    "image": "y024.jpg",
+    "width": 1200,
+    "height": 799,
+    "yeux": {
+      "x": 0.46,
+      "y": 0.48,
+      "largeur": 0.33
+    }
+  },
+  {
+    "numero": 25,
+    "nom": "Erling Haaland",
+    "categorie": "sport",
+    "domaine": "Footballeur",
+    "accepte": [
+      "haaland"
+    ],
+    "image": "y025.jpg",
+    "width": 858,
+    "height": 1200,
+    "yeux": {
+      "x": 0.502,
+      "y": 0.312,
+      "largeur": 0.415
+    }
+  },
+  {
+    "numero": 26,
+    "nom": "Christian Clavier",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "clavier"
+    ],
+    "image": "y026.jpg",
+    "width": 986,
+    "height": 1200,
+    "yeux": {
+      "x": 0.518,
+      "y": 0.355,
+      "largeur": 0.33
+    }
+  },
+  {
+    "numero": 27,
+    "nom": "Salvador Dalí",
+    "categorie": "personnalite",
+    "domaine": "Artiste peintre",
+    "accepte": [
+      "dali"
+    ],
+    "image": "y027.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.48,
+      "y": 0.36,
+      "largeur": 0.41
+    }
+  },
+  {
+    "numero": 28,
+    "nom": "M. Pokora",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "pokora"
+    ],
+    "image": "y028.jpg",
+    "width": 801,
+    "height": 1200,
+    "yeux": {
+      "x": 0.5,
+      "y": 0.311,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 29,
+    "nom": "Laurence Fishburne",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "fishburne"
+    ],
+    "image": "y029.jpg",
+    "width": 797,
+    "height": 1200,
+    "yeux": {
+      "x": 0.45,
+      "y": 0.48,
+      "largeur": 0.82
+    }
+  },
+  {
+    "numero": 30,
+    "nom": "Frida Kahlo",
+    "categorie": "personnalite",
+    "domaine": "Artiste peintre",
+    "accepte": [
+      "kahlo"
+    ],
+    "image": "y030.jpg",
+    "width": 800,
+    "height": 1200,
+    "yeux": {
+      "x": 0.49,
+      "y": 0.29,
+      "largeur": 0.35
+    }
+  },
+  {
+    "numero": 31,
+    "nom": "Thierry Lhermitte",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "lhermitte"
+    ],
+    "image": "y031.jpg",
+    "width": 799,
+    "height": 1200,
+    "yeux": {
+      "x": 0.487,
+      "y": 0.4,
+      "largeur": 0.45
+    }
+  },
+  {
+    "numero": 32,
+    "nom": "Adele",
+    "categorie": "musique",
+    "domaine": "Chanteuse",
+    "accepte": [
+      "adele"
+    ],
+    "image": "y032.jpg",
+    "width": 984,
+    "height": 1200,
+    "yeux": {
+      "x": 0.495,
+      "y": 0.36,
+      "largeur": 0.35
+    }
+  },
+  {
+    "numero": 33,
+    "nom": "Sébastien Loeb",
+    "categorie": "sport",
+    "domaine": "Pilote de rallye",
+    "accepte": [
+      "loeb"
+    ],
+    "image": "y033.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.5,
+      "y": 0.31,
+      "largeur": 0.62
+    }
+  },
+  {
+    "numero": 34,
+    "nom": "Alain Chabat",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "chabat"
+    ],
+    "image": "y034.jpg",
+    "width": 899,
+    "height": 1200,
+    "yeux": {
+      "x": 0.5,
+      "y": 0.31,
+      "largeur": 0.38
+    }
+  },
+  {
+    "numero": 35,
+    "nom": "Beyoncé",
+    "categorie": "musique",
+    "domaine": "Chanteuse",
+    "accepte": [
+      "beyonce"
+    ],
+    "image": "y035.jpg",
+    "width": 934,
+    "height": 1200,
+    "yeux": {
+      "x": 0.45,
+      "y": 0.34,
+      "largeur": 0.28
+    }
+  },
+  {
+    "numero": 36,
+    "nom": "Sophie Marceau",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "marceau"
+    ],
+    "image": "y036.jpg",
+    "width": 963,
+    "height": 1200,
+    "yeux": {
+      "x": 0.475,
+      "y": 0.35,
+      "largeur": 0.45
+    }
+  },
+  {
+    "numero": 37,
+    "nom": "Elon Musk",
+    "categorie": "personnalite",
+    "domaine": "Chef d'entreprise",
+    "accepte": [
+      "musk"
+    ],
+    "image": "y037.jpg",
+    "width": 781,
+    "height": 1200,
+    "yeux": {
+      "x": 0.5,
+      "y": 0.55,
+      "largeur": 0.62
+    }
+  },
+  {
+    "numero": 38,
+    "nom": "Eminem",
+    "categorie": "musique",
+    "domaine": "Rappeur",
+    "accepte": [
+      "eminem"
+    ],
+    "image": "y038.jpg",
+    "width": 848,
+    "height": 1200,
+    "yeux": {
+      "x": 0.47,
+      "y": 0.46,
+      "largeur": 0.76
+    }
+  },
+  {
+    "numero": 39,
+    "nom": "Emma Watson",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "watson"
+    ],
+    "image": "y039.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.546,
+      "y": 0.418,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 40,
+    "nom": "Mick Jagger",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "jagger"
+    ],
+    "image": "y040.jpg",
+    "width": 933,
+    "height": 1200,
+    "yeux": {
+      "x": 0.43,
+      "y": 0.375,
+      "largeur": 0.56
+    }
+  },
+  {
+    "numero": 41,
+    "nom": "Pablo Picasso",
+    "categorie": "personnalite",
+    "domaine": "Artiste peintre",
+    "accepte": [
+      "picasso"
+    ],
+    "image": "y041.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.49,
+      "y": 0.41,
+      "largeur": 0.52
+    }
+  },
+  {
+    "numero": 42,
+    "nom": "Antoine Griezmann",
+    "categorie": "sport",
+    "domaine": "Footballeur",
+    "accepte": [
+      "griezmann"
+    ],
+    "image": "y042.jpg",
+    "width": 864,
+    "height": 1200,
+    "yeux": {
+      "x": 0.622,
+      "y": 0.397,
+      "largeur": 0.48
+    }
+  },
+  {
+    "numero": 43,
+    "nom": "Chris Evans",
+    "categorie": "cinema",
+    "domaine": "Acteur",
+    "accepte": [
+      "evans"
+    ],
+    "image": "y043.jpg",
+    "width": 799,
+    "height": 1200,
+    "yeux": {
+      "x": 0.49,
+      "y": 0.38,
+      "largeur": 0.5
+    }
+  }
+]

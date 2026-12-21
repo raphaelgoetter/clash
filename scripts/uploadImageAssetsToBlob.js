@@ -85,6 +85,7 @@ const TARGETS = [
   { dir: "jeux-visuels/platpays/images" },
   { dir: "jeux-visuels/intrus/images" },
   { dir: "jeux-visuels/sekoidon/images" },
+  { dir: "jeux-visuels/yeux/images" },
   { file: "pokedex/planche.png" },
   { file: "pokedex/planche-silhouettes.png" },
   { file: "pokedex/artworks-shiny.bin" },

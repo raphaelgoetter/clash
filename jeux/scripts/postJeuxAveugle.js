@@ -38,6 +38,8 @@ import { alreadyPostedThisWeek as triviaGeekAlreadyPostedThisWeek } from "../ser
 import { postTriviaGeek, postSeasonRecap as postTriviaGeekSeasonRecap } from "../discord/handlers/triviageek.js";
 import { alreadyPostedThisWeek as intrusAlreadyPostedThisWeek } from "../services/intrus.js";
 import { postIntrus, postSeasonRecap as postIntrusSeasonRecap } from "../discord/handlers/intrus.js";
+import { alreadyPostedThisWeek as yeuxAlreadyPostedThisWeek } from "../services/yeux.js";
+import { postYeux, postSeasonRecap as postYeuxSeasonRecap } from "../discord/handlers/yeux.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
@@ -53,18 +55,22 @@ if (!channelId) {
 const ALREADY_POSTED_BY_GAME = {
   triviageek: triviaGeekAlreadyPostedThisWeek,
   intrus: intrusAlreadyPostedThisWeek,
+  yeux: yeuxAlreadyPostedThisWeek,
 };
 const POST_BY_GAME = {
   triviageek: postTriviaGeek,
   intrus: postIntrus,
+  yeux: postYeux,
 };
 const RECAP_BY_GAME = {
   triviageek: postTriviaGeekSeasonRecap,
   intrus: postIntrusSeasonRecap,
+  yeux: postYeuxSeasonRecap,
 };
 const LABEL_BY_GAME = {
   triviageek: "Trivia Geek",
   intrus: "L'Intrus du Pokédex",
+  yeux: "Dans les yeux",
 };
 
 (async () => {
