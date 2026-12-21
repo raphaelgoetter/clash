@@ -391,6 +391,47 @@ code {
   transform: none;
 }
 
+/* Pokédex : grille de collection, puis les cartes à skin à côté sur grand
+   écran, dessous sur mobile. */
+
+.pokedex {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.pokedex figure {
+  margin: 0;
+}
+
+.pokedex img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+}
+
+.pokedex-skins img {
+  transition: transform 0.25s ease;
+}
+
+.pokedex-skins:hover img {
+  transform: rotate(-2deg) scale(1.03);
+}
+
+.pokedex figcaption {
+  margin-top: 1rem;
+  padding-left: 0.25rem;
+  color: var(--doux);
+}
+
+.pokedex figcaption strong {
+  display: block;
+  color: var(--texte);
+  font-size: 1.25em;
+}
+
 /* Passeport */
 
 .tampons {
@@ -444,7 +485,8 @@ code {
   .hero-verbe,
   .bouton,
   .duel-emoji,
-  .aventure-emoji { transition: none; }
+  .aventure-emoji,
+  .pokedex-skins img { transition: none; }
 }
 
 /* ── Mobile ──────────────────────────────────────────────── */
@@ -463,7 +505,8 @@ code {
   .jour-emoji { grid-area: emoji; font-size: 2.2rem; }
   .jour-texte { grid-area: texte; }
 
-  .aventures {
+  .aventures,
+  .pokedex {
     grid-template-columns: 1fr;
   }
 
