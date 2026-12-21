@@ -142,8 +142,19 @@ function listeNoms(noms) {
   return reste > 0 ? `${vus.join(", ")} et ${pluriel(reste, "autre")}` : vus.join(", ");
 }
 
-// Récap public de la veille (pseudos en texte, jamais de mention)
-export function lignesRecap(evenements, index) {
+// Échanges du récap : ceux qui concernent le top (pseudos de `top`) seulement,
+// les autres comptés ; tous sans `top`
+function ligneEchanges(echanges, top) {
+  const vus = top ? echanges.filter((e) => top.has(e.username) || top.has(e.avec)) : echanges;
+  const reste = echanges.length - vus.length;
+  if (!vus.length) return `🤝 ${pluriel(reste, "échange")}`;
+  const noms = vus.map((e) => `${e.username} ⇄ ${e.avec}`);
+  return `🤝 Échanges : ${reste > 0 ? `${noms.join(", ")} et ${pluriel(reste, "autre")}` : listeNoms(noms)}`;
+}
+
+// Récap public de la veille (pseudos en texte, jamais de mention) ; `top` :
+// pseudos du top du classement, seuls échanges détaillés
+export function lignesRecap(evenements, index, top = null) {
   const lignes = [];
   // Skins : les Dorés d'abord
   const skins = evenements.filter((e) => e.type === "skin" && INFO_SKIN[e.skin]).sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin));
@@ -161,7 +172,7 @@ export function lignesRecap(evenements, index) {
   const presque = evenements.filter((e) => e.type === "presque");
   if (presque.length) lignes.push(`⏳ Plus qu'un Pokémon : ${listeNoms(presque.map((e) => e.username))}`);
   const echanges = evenements.filter((e) => e.type === "echange");
-  if (echanges.length) lignes.push(`🤝 Échanges : ${listeNoms(echanges.map((e) => `${e.username} ⇄ ${e.avec}`))}`);
+  if (echanges.length) lignes.push(ligneEchanges(echanges, top));
   return lignes;
 }
 
@@ -435,9 +446,10 @@ export async function postPokedex(
       "Le premier à compléter son Pokédex reçoit Mew et gagne la partie.",
     );
   } else {
-    const recap = [ligneCollectif(collectif), ...lignesRecap(await lireEvenements(espace, state.jour), index)].filter(Boolean);
-    if (recap.length) description.push("**📊 Hier**", ...recap, "");
     ranking = await classementActifs(espace);
+    const pseudosTop = new Set(ranking.slice(0, config.top_recap).map((r) => r.username));
+    const recap = [ligneCollectif(collectif), ...lignesRecap(await lireEvenements(espace, state.jour), index, pseudosTop)].filter(Boolean);
+    if (recap.length) description.push("**📊 Hier**", ...recap, "");
     const top = lignesTop(ranking, config.top_recap);
     if (top.length) description.push("**🏆 Classement général**", ...top, "");
     const elu = tirerElu(await lireJoueursDuJour(espace, state.jour), rng);

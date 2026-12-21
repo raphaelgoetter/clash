@@ -664,6 +664,9 @@ if (Redis.isFake) {
     assert.equal((await actionEchangerJoueur("test", "u3", "Pierre", 15, c3, "u2")).statut, "indisponible");
     const evenements = await lireEvenements("test", 15);
     assert.ok(lignesRecap(evenements, index).includes("🤝 Échanges : Sacha ⇄ Ondine"));
+    // Récap avec top : seuls les échanges du top sont détaillés
+    assert.ok(lignesRecap(evenements, index, new Set(["Ondine"])).includes("🤝 Échanges : Sacha ⇄ Ondine"));
+    assert.ok(lignesRecap(evenements, index, new Set(["Pierre"])).includes("🤝 1 échange"));
     // Ondine voit l'échange à chaque visite du jour, puis il est effacé le lendemain
     const panneauOndine = async () => {
       let panneau = null;
