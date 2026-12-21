@@ -138,7 +138,7 @@ async function finSeries(partie, now) {
   if (partie.mode === "pvp" && vainqueur && vainqueur !== "nul") {
     await noterVictoireDuel(partie.sieges[vainqueur], "pendu", "pvp", now);
   }
-  if (partie.mode === "pvp") await noterDuelJoue(Object.values(partie.sieges), now);
+  if (partie.mode === "pvp") await noterDuelJoue(Object.values(partie.sieges), now, "pendu");
   const series = {};
   for (const [siege, id] of Object.entries(partie.sieges)) {
     const { serie: avant } = await lireSerie(partie.mode, id, now);

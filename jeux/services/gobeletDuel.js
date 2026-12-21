@@ -669,7 +669,7 @@ async function resolveManche(gid, state, hands, now = new Date()) {
       await noterVictoireDuel(premier.discordId, "gobelet", "pvp", now);
     }
     // Duel joué (solo compris, contre le Croupier ou Kévina), quel que soit le résultat.
-    await noterDuelJoue(state.players, now);
+    await noterDuelJoue(state.players, now, "gobelet");
     return {
       final: true,
       highScore,

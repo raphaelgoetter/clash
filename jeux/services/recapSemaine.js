@@ -5,7 +5,7 @@
 //
 // Semaine : du lundi minuit (heure de Paris) jusqu'à la publication.
 // Message court, destiné aux membres qui ne jouent pas encore : chiffres de
-// la semaine, nouveautés, faits marquants (une ligne par catégorie, au plus
+// la semaine (écart avec la semaine précédente), nouveautés, faits marquants (une ligne par catégorie, au plus
 // MAX_NOMS noms puis « et X autres »). Pseudos en texte, jamais de mention.
 //
 // collecterRecap() lit les données (lecture seule) ; construireRecap() est
@@ -22,6 +22,7 @@ import { REFONTE_PRETS, REMPLACEMENTS, groupLabel } from "./refonte.js";
 import { readState as lireCacheCache } from "./cachecache.js";
 import { readState as lirePeleMele } from "./pelemele.js";
 import { loadPokedex, readState as lirePokedex, lireEvenements, lireJoueursDuJour } from "./pokedex.js";
+import { INFO_SKIN } from "./pokedexRules.js";
 
 // En dessous, pas de récap : un salon général qui affiche une semaine vide
 // donnerait l'image de jeux abandonnés.
@@ -51,6 +52,19 @@ export const NOMS_MINI_JEUX = {
   intrus: "L'Intrus du Pokédex",
   sekoidon: "Sékoidon",
   pelemele: "Pêle-mêle",
+};
+
+// Duels, par clé du registre de la semaine (noterDuelJoue()) : nom affiché.
+export const NOMS_DUELS = {
+  blackjack: "Blackjack",
+  gobelet: "Gobelet",
+  grille: "Bang!",
+  quatre: "Quatre à la suite",
+  punto: "Punto",
+  frise: "Frise",
+  potato: "Potato",
+  bac: "Petit Bac",
+  pendu: "Pendu",
 };
 
 // Nouveautés hors alternance des mini-jeux (jeu quotidien, duel, jeu
@@ -155,34 +169,53 @@ export function completsPeleMele(resultats, state) {
 }
 
 /** Records du mois des duels établis dans la semaine (et toujours en
- * place), séries de moins de SEUIL_SERIE victoires exclues, regroupés par
- * joueur : « Pseudo (Blackjack 5 manches, 13 pts ; Punto, 4 d'affilée) »,
- * du plus de records au moins. */
+ * place), séries de moins de SEUIL_SERIE victoires exclues, comptés par
+ * joueur : « Pseudo (3 records) », du plus de records au moins. */
 export function recordsDeLaSemaine(records, semaine) {
   const parJoueur = new Map();
-  for (const { nom, precision, record: r } of records) {
+  for (const { record: r } of records) {
     if (!r || !dansLaSemaine(r.at, semaine) || (r.points == null && !(r.serie >= SEUIL_SERIE))) continue;
     const cle = r.discordId ?? r.username;
-    if (!parJoueur.has(cle)) parJoueur.set(cle, { pseudo: r.username || "Inconnu", records: [] });
-    const valeur = r.points != null ? pluriel(r.points, "pt") : `${r.serie} d'affilée`;
-    parJoueur.get(cle).records.push(`${[nom, precision].filter(Boolean).join(" ")}, ${valeur}`);
+    if (!parJoueur.has(cle)) parJoueur.set(cle, { pseudo: r.username || "Inconnu", n: 0 });
+    parJoueur.get(cle).n++;
   }
   // Tri stable : à égalité, ordre de RECORDS_DUELS.
-  return [...parJoueur.values()].sort((a, b) => b.records.length - a.records.length).map((j) => `${j.pseudo} (${j.records.join(" ; ")})`);
+  return [...parJoueur.values()].sort((a, b) => b.n - a.n).map((j) => `${j.pseudo} (${pluriel(j.n, "record")})`);
 }
 
-/** Légendaires attrapés, regroupés par joueur : « Pseudo (Mewtwo, Électhor) »,
- * du plus de légendaires au moins. */
-export function legendairesParJoueur(evenements, nomPokemon) {
+/** Duels le plus et le moins joués de la semaine, parmi ceux joués au moins
+ * une fois : { plus: { nom, parties }, moins: { nom, parties } | null } (moins
+ * null s'il n'y a qu'un duel joué), null sans duel. À égalité, ordre de
+ * NOMS_DUELS. */
+export function duelsExtremes(duelsParJeu = {}) {
+  const joues = Object.entries(NOMS_DUELS)
+    .map(([cle, nom]) => ({ nom, parties: Number(duelsParJeu[cle]) || 0 }))
+    .filter((d) => d.parties > 0);
+  if (!joues.length) return null;
+  const tries = [...joues].sort((a, b) => b.parties - a.parties);
+  return { plus: tries[0], moins: tries.length > 1 ? tries.at(-1) : null };
+}
+
+/** Skins du Pokédex gagnés, regroupés par joueur : « Pseudo (🌈 Mewtwo,
+ * 👑 Pikachu) », du plus de skins au moins. */
+export function skinsParJoueur(evenements, nomPokemon) {
   const parJoueur = new Map();
   for (const e of evenements) {
-    if (e.type !== "legendaire") continue;
-    if (!parJoueur.has(e.discordId)) parJoueur.set(e.discordId, { pseudo: e.username || "Inconnu", noms: [] });
-    const noms = parJoueur.get(e.discordId).noms;
-    const nom = nomPokemon(e.id);
-    if (!noms.includes(nom)) noms.push(nom);
+    if (e.type !== "skin" || !INFO_SKIN[e.skin]) continue;
+    if (!parJoueur.has(e.discordId)) parJoueur.set(e.discordId, { pseudo: e.username || "Inconnu", skins: [] });
+    const skins = parJoueur.get(e.discordId).skins;
+    const texte = `${INFO_SKIN[e.skin].emoji} ${nomPokemon(e.id)}`;
+    if (!skins.includes(texte)) skins.push(texte);
   }
-  return [...parJoueur.values()].sort((a, b) => b.noms.length - a.noms.length).map((j) => `${j.pseudo} (${j.noms.join(", ")})`);
+  return [...parJoueur.values()].sort((a, b) => b.skins.length - a.skins.length).map((j) => `${j.pseudo} (${j.skins.join(", ")})`);
+}
+
+/** Écart avec la semaine précédente : « (+3) », « (-5) », « (=) » ; vide
+ * sans semaine précédente. */
+export function ecart(n, avant) {
+  if (avant == null) return "";
+  const d = n - avant;
+  return ` (${d > 0 ? "+" : ""}${d === 0 ? "=" : d})`;
 }
 
 const JOURS = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
@@ -197,21 +230,29 @@ export function ligneCacheCache(state, semaine) {
 }
 
 /** Texte du récap (description d'embed), null si la semaine compte moins de
- * MIN_JOUEURS joueurs. */
-export function construireRecap({ joueurs, manches, duels, nouveautes = [], rapides = [], cachecache = null, records = [], legendaires = [], passeports = [], salonJeux = null }) {
+ * MIN_JOUEURS joueurs. `precedente` : { joueurs, manches, duels } de la
+ * semaine d'avant (écarts entre parenthèses), null si inconnue. */
+export function construireRecap({ joueurs, manches, duels, precedente = null, duelsParJeu = {}, nouveautes = [], rapides = [], cachecache = null, records = [], skins = [], passeports = [], salonJeux = null }) {
   if (joueurs < MIN_JOUEURS) return null;
-  const chiffres = [manches > 0 && pluriel(manches, "participation") + " aux mini-jeux", duels > 0 && `${pluriel(duels, "duel")} ${duels > 1 ? "joués" : "joué"}`].filter(Boolean);
+  const chiffres = [
+    manches > 0 && `${pluriel(manches, "participation")} aux mini-jeux${ecart(manches, precedente?.manches)}`,
+    duels > 0 && `${pluriel(duels, "duel")} ${duels > 1 ? "joués" : "joué"}${ecart(duels, precedente?.duels)}`,
+  ].filter(Boolean);
   const blocs = [
-    `# 🎲 La semaine des jeux\n**${joueurs} joueurs** cette semaine${chiffres.length ? ` : ${chiffres.join(" et ")}` : ""}.`,
+    `# 🎲 La semaine des jeux\n**${joueurs} joueurs** cette semaine${ecart(joueurs, precedente?.joueurs)}${chiffres.length ? ` : ${chiffres.join(" et ")}` : ""}.`,
   ];
   if (nouveautes.length) {
     blocs.push(`## 🆕 ${nouveautes.length > 1 ? "Nouveautés" : "Nouveauté"}\n${nouveautes.map((n) => `- ${n.texte}`).join("\n")}`);
   }
+  const extremes = duelsExtremes(duelsParJeu);
+  const partiesDe = (d) => `${d.nom} (${pluriel(d.parties, "partie")})`;
   const faits = [
+    extremes && `⚔️ Duel le plus joué : ${partiesDe(extremes.plus)}${extremes.moins ? `, le moins joué : ${partiesDe(extremes.moins)}` : ""}`,
     rapides.length && `⚡ Les plus rapides : ${listeNoms(rapides.map((r) => `${r.pseudo} (${r.jeux.join(", ")})`))}`,
     cachecache,
-    records.length && `🔥 Records du mois : ${listeNoms(records)}`,
-    legendaires.length && `🐉 Légendaires : ${listeNoms(legendaires)}`,
+    // Entrées courtes et au plus une par record (RECORDS_DUELS) : toutes citées.
+    records.length && `🔥 Records du mois : ${listeNoms(records, Infinity)}`,
+    skins.length && `🎨 Skins : ${listeNoms(skins)}`,
     passeports.length && `🛂 Passeports complets : ${listeNoms(passeports)}`,
   ].filter(Boolean);
   if (faits.length) blocs.push(`## ✨ Faits marquants\n${faits.map((f) => `- ${f}`).join("\n")}`);
@@ -224,18 +265,21 @@ export function construireRecap({ joueurs, manches, duels, nouveautes = [], rapi
 // ── Lecture des données ───────────────────────────────────────────
 
 // Jours de jeu du Pokédex de la semaine : celui de la publication du jour et
-// les 6 précédents, si le Pokédex a publié cette semaine.
+// les 6 précédents, si le Pokédex a publié cette semaine ; joueurs de la
+// semaine précédente : les 7 jours d'avant.
 async function donneesPokedex(semaine) {
   const state = await lirePokedex("public");
-  if (!state?.jour || !dansLaSemaine(state.publishedAt, semaine)) return { joueurs: [], evenements: [], nomPokemon: String };
-  const jours = [];
-  for (let j = Math.max(1, state.jour - 6); j <= state.jour; j++) jours.push(j);
-  const [joueursParJour, evenementsParJour, { index }] = await Promise.all([
-    Promise.all(jours.map((j) => lireJoueursDuJour("public", j))),
-    Promise.all(jours.map((j) => lireEvenements("public", j))),
+  if (!state?.jour || !dansLaSemaine(state.publishedAt, semaine)) return { joueurs: [], joueursPrecedents: [], evenements: [], nomPokemon: String };
+  const jours = (de, a) => Array.from({ length: Math.max(0, a - Math.max(1, de) + 1) }, (_, i) => Math.max(1, de) + i);
+  const semaineJours = jours(state.jour - 6, state.jour);
+  const precedents = jours(state.jour - 13, state.jour - 7);
+  const [joueursParJour, joueursPrecedents, evenementsParJour, { index }] = await Promise.all([
+    Promise.all(semaineJours.map((j) => lireJoueursDuJour("public", j))),
+    Promise.all(precedents.map((j) => lireJoueursDuJour("public", j))),
+    Promise.all(semaineJours.map((j) => lireEvenements("public", j))),
     loadPokedex(),
   ]);
-  return { joueurs: joueursParJour.flat(), evenements: evenementsParJour.flat(), nomPokemon: (id) => index.nom(id) };
+  return { joueurs: joueursParJour.flat(), joueursPrecedents: joueursPrecedents.flat(), evenements: evenementsParJour.flat(), nomPokemon: (id) => index.nom(id) };
 }
 
 // Réponses archivées des mini-jeux où « le premier à trouver » a un sens.
@@ -260,14 +304,19 @@ async function pseudosPasseports(ids) {
  * marquer comme annoncées après publication. */
 export async function collecterRecap(now = new Date()) {
   const semaine = { debut: debutSemaine(now), fin: now };
-  const [hebdo, pokedex, resultats, cachecache, records, annoncees] = await Promise.all([
+  const semainePrecedente = semaineDe(new Date(semaine.debut.getTime() - 1));
+  const [hebdo, hebdoPrecedent, pokedex, resultats, cachecache, records, annoncees] = await Promise.all([
     lireHebdo(semaineDe(now)),
+    lireHebdo(semainePrecedente),
     donneesPokedex(semaine),
     resultatsMiniJeux(),
     lireCacheCache(),
     lireRecordsDuels(now),
     getRedis().smembers(CLE_NOUVEAUTES_ANNONCEES),
   ]);
+  // Registre de la semaine précédente vide (expiré ou absent) : pas d'écart.
+  const joueursPrecedents = new Set([...hebdoPrecedent.joueurs, ...pokedex.joueursPrecedents]).size;
+  const precedente = joueursPrecedents > 0 ? { joueurs: joueursPrecedents, manches: hebdoPrecedent.manches, duels: hebdoPrecedent.duels } : null;
   const nouveautes = nouveautesAAnnoncer([...nouveautesMiniJeux(), ...NOUVEAUTES], new Set(annoncees ?? []), now);
   return {
     semaine: semaineDe(now),
@@ -276,11 +325,13 @@ export async function collecterRecap(now = new Date()) {
       joueurs: new Set([...hebdo.joueurs, ...pokedex.joueurs]).size,
       manches: hebdo.manches,
       duels: hebdo.duels,
+      precedente,
+      duelsParJeu: hebdo.duelsParJeu,
       nouveautes,
       rapides: plusRapides(resultats, semaine),
       cachecache: ligneCacheCache(cachecache, semaine),
       records: recordsDeLaSemaine(records, semaine),
-      legendaires: legendairesParJoueur(pokedex.evenements, pokedex.nomPokemon),
+      skins: skinsParJoueur(pokedex.evenements, pokedex.nomPokemon),
       passeports: await pseudosPasseports(hebdo.passeports),
     },
   };

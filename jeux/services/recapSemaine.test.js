@@ -2,7 +2,9 @@ import assert from "assert";
 import {
   MIN_JOUEURS,
   construireRecap,
-  legendairesParJoueur,
+  duelsExtremes,
+  ecart,
+  skinsParJoueur,
   completsPeleMele,
   ligneCacheCache,
   listeNoms,
@@ -64,7 +66,7 @@ const records = recordsDeLaSemaine(
   ],
   semaine,
 );
-assert.deepStrictEqual(records, ["Bob (Quatre à la suite, 7 d'affilée)", "Alice (Gobelet 10 manches, 112 pts)"]);
+assert.deepStrictEqual(records, ["Bob (1 record)", "Alice (1 record)"]);
 // Plusieurs records d'un même joueur : une seule entrée
 assert.deepStrictEqual(
   recordsDeLaSemaine(
@@ -75,21 +77,36 @@ assert.deepStrictEqual(
     ],
     semaine,
   ),
-  ["libertade (Blackjack 5 manches, 13 pts ; Blackjack 10 manches, 7 pts)", "displaynone (Gobelet 5 manches, 163 pts)"],
+  ["libertade (2 records)", "displaynone (1 record)"],
 );
 
-// ── legendairesParJoueur : regroupés par joueur, sans doublon ──
-const noms = { 144: "Artikodin", 145: "Électhor", 150: "Mewtwo" };
-const legendaires = legendairesParJoueur(
+// ── skinsParJoueur : regroupés par joueur, sans doublon ──
+const noms = { 25: "Pikachu", 144: "Artikodin", 150: "Mewtwo" };
+const skins = skinsParJoueur(
   [
-    { type: "legendaire", discordId: "1", username: "Alice", id: 144 },
-    { type: "legendaire", discordId: "3", username: "Chloé", id: 150 },
-    { type: "legendaire", discordId: "3", username: "Chloé", id: 145 },
-    { type: "palier", discordId: "1", username: "Alice", valeur: 50 },
+    { type: "skin", discordId: "1", username: "Alice", id: 144, skin: "dore" },
+    { type: "skin", discordId: "3", username: "Chloé", id: 150, skin: "shiny" },
+    { type: "skin", discordId: "3", username: "Chloé", id: 25, skin: "dore" },
+    { type: "skin", discordId: "3", username: "Chloé", id: 25, skin: "dore" }, // doublon
+    { type: "legendaire", discordId: "1", username: "Alice", id: 150 },
   ],
   (id) => noms[id],
 );
-assert.deepStrictEqual(legendaires, ["Chloé (Mewtwo, Électhor)", "Alice (Artikodin)"]);
+assert.deepStrictEqual(skins, ["Chloé (🌈 Mewtwo, 👑 Pikachu)", "Alice (👑 Artikodin)"]);
+
+// ── duelsExtremes : parmi les duels joués, égalité dans l'ordre de NOMS_DUELS ──
+assert.strictEqual(duelsExtremes({}), null);
+assert.deepStrictEqual(duelsExtremes({ punto: 4 }), { plus: { nom: "Punto", parties: 4 }, moins: null });
+assert.deepStrictEqual(duelsExtremes({ punto: 23, pendu: 2, grille: 23, frise: 0 }), {
+  plus: { nom: "Bang!", parties: 23 },
+  moins: { nom: "Pendu", parties: 2 },
+});
+
+// ── ecart : avec la semaine précédente ──
+assert.strictEqual(ecart(22, null), "");
+assert.strictEqual(ecart(22, 19), " (+3)");
+assert.strictEqual(ecart(77, 82), " (-5)");
+assert.strictEqual(ecart(5, 5), " (=)");
 
 // ── ligneCacheCache ──
 assert.strictEqual(ligneCacheCache(null, semaine), null);
@@ -120,25 +137,28 @@ const texte = construireRecap({
   joueurs: 14,
   manches: 38,
   duels: 21,
+  precedente: { joueurs: 11, manches: 40, duels: 21 },
+  duelsParJeu: { punto: 12, pendu: 1, bac: 8 },
   nouveautes: [{ texte: "📕 Le **Pokédex** est arrivé !" }],
   rapides,
   cachecache: "🫣 Cache-cache : Kévina trouvée jeudi en 23 essais",
-  records,
-  legendaires,
+  records: ["libertade (4 records)", "displaynone (1 record)", "Noalety (1 record)", "Bob (1 record)"],
+  skins,
   passeports: ["Alice", "Bob", "Chloé", "Dan"],
   salonJeux: "123",
 });
 assert.strictEqual(
   texte,
   [
-    "# 🎲 La semaine des jeux\n**14 joueurs** cette semaine : 38 participations aux mini-jeux et 21 duels joués.",
+    "# 🎲 La semaine des jeux\n**14 joueurs** cette semaine (+3) : 38 participations aux mini-jeux (-2) et 21 duels joués (=).",
     "## 🆕 Nouveauté\n- 📕 Le **Pokédex** est arrivé !",
     [
       "## ✨ Faits marquants",
+      "- ⚔️ Duel le plus joué : Punto (12 parties), le moins joué : Pendu (1 partie)",
       "- ⚡ Les plus rapides : Alice (Trivia Geek, Concept), Bob (Plat Pays) et Chloé (Pêle-mêle)",
       "- 🫣 Cache-cache : Kévina trouvée jeudi en 23 essais",
-      "- 🔥 Records du mois : Bob (Quatre à la suite, 7 d'affilée) et Alice (Gobelet 10 manches, 112 pts)",
-      "- 🐉 Légendaires : Chloé (Mewtwo, Électhor) et Alice (Artikodin)",
+      "- 🔥 Records du mois : libertade (4 records), displaynone (1 record), Noalety (1 record) et Bob (1 record)",
+      "- 🎨 Skins : Chloé (🌈 Mewtwo, 👑 Pikachu) et Alice (👑 Artikodin)",
       "- 🛂 Passeports complets : Alice, Bob, Chloé et 1 autre",
     ].join("\n"),
     "Viens jouer dans <#123> (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).",

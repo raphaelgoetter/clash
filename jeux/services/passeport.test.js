@@ -145,8 +145,8 @@ if (Redis.isFake) {
   await noterManche("51", "concept", "h002", lundiSuivant); // semaine suivante
   // Victoire seule : ne compte pas comme duel joué (noterDuelJoue() à part)
   await noterVictoireDuel("52", "quatre", "bot", mardi);
-  await noterDuelJoue(["52"], mardi); // défaite contre Kévina
-  await noterDuelJoue(["52", "54"], samedi); // 1v1
+  await noterDuelJoue(["52"], mardi, "quatre"); // défaite contre Kévina
+  await noterDuelJoue(["52", "54"], samedi, "quatre"); // 1v1
   // Jeu spécial joué toute la semaine suivante : compté aussi cette semaine-là
   await noterJeuSpecial("53", "coffre", mardi);
   await noterJeuSpecial("53", "coffre", lundiSuivant);
@@ -155,11 +155,13 @@ if (Redis.isFake) {
   assert.deepStrictEqual(semaine.joueurs.sort(), ["50", "51", "52", "53", "54"]);
   assert.strictEqual(semaine.manches, 2);
   assert.strictEqual(semaine.duels, 2);
+  assert.deepStrictEqual(semaine.duelsParJeu, { quatre: 2 });
   assert.deepStrictEqual(semaine.passeports, []);
   const suivante = await lireHebdo("2027-04-12");
   assert.deepStrictEqual(suivante.joueurs.sort(), ["51", "53"]);
   assert.strictEqual(suivante.manches, 1);
   assert.strictEqual(suivante.duels, 0);
+  assert.deepStrictEqual(suivante.duelsParJeu, {});
 }
 
 console.log("passeport.test.js OK");

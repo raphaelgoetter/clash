@@ -185,7 +185,7 @@ async function majRecord(mode, difficulte, discordId, username, serie, now) {
 // Fin d'une partie contre Kévina : { avant, serie, record }.
 async function finSerieSolo(discordId, nom, duel, now) {
   if (duel.gagnant === "joueur") await noterVictoireDuel(discordId, "bac", "bot", now);
-  await noterDuelJoue([discordId], now);
+  await noterDuelJoue([discordId], now, "bac");
   const { serie: avant } = await lireSerie("bot", discordId, duel.difficulte, now);
   const serie = serieApres(avant, issueDe(duel.gagnant, "joueur"));
   await ecrireSerie("bot", discordId, duel.difficulte, { serie, enCours: false, mois: seasonIdForDate(now) });
@@ -197,7 +197,7 @@ async function finSerieSolo(discordId, nom, duel, now) {
 async function finSeriesPvp(partie, now) {
   const vainqueur = partie.duel.gagnant;
   if (vainqueur !== "nul") await noterVictoireDuel(partie.sieges[vainqueur], "bac", "pvp", now);
-  await noterDuelJoue(Object.values(partie.sieges), now);
+  await noterDuelJoue(Object.values(partie.sieges), now, "bac");
   const series = {};
   const { difficulte } = partie.duel;
   for (const [siege, id] of Object.entries(partie.sieges)) {
