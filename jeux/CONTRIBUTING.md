@@ -1,10 +1,10 @@
 # 🎲 Jeux Discord : documentation développeurs
 
-Point d'entrée de la documentation des jeux de Kévina : périmètre, routes Discord, conventions transverses, sondage, exceptions Clash Royale, jeux supprimés. Les règles, barèmes, données, clés Redis, scripts et crons de chaque jeu sont dans `jeux/docs/` (un fichier par type, voir « Documentation par type de jeu »). **Avant de modifier une règle de jeu, consulter le document de son type** et le mettre à jour dans le même changement. Consignes de travail : [`jeux/AGENTS.md`](AGENTS.md).
+Point d'entrée de la documentation des jeux de Kévina : périmètre, routes Discord, conventions transverses, exceptions Clash Royale, jeux supprimés. Les règles, barèmes, données, clés Redis, scripts et crons de chaque jeu sont dans `jeux/docs/` (un fichier par type, voir « Documentation par type de jeu »). **Avant de modifier une règle de jeu, consulter le document de son type** et le mettre à jour dans le même changement. Consignes de travail : [`jeux/AGENTS.md`](AGENTS.md).
 
 Pour l'architecture commune (organisation du monorepo, endpoint Discord, `runBackground()`, règles critiques du bot, variables d'environnement), voir le [`CONTRIBUTING.md` racine](../CONTRIBUTING.md). Rappel : `jeux/` n'importe jamais `backend/`, `api/` ni `scripts/` ; uniquement ses fichiers et `@clash/commun` (jamais `@clash/clash-royale`).
 
-Sommaire : périmètre stabilisé · routes Discord · documentation par type de jeu · sondage public · exceptions Clash Royale · jeux supprimés.
+Sommaire : périmètre stabilisé · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés.
 
 ---
 
@@ -44,7 +44,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 
 | Module                                | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon, Dans les yeux, Cache-cache), sondage d'idées, `/mini-jeux` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/mini-jeux-champions` (champions et finalistes du Boss de chaque mois : voir « Boss de fin de saison »), `/aide` (liste des commandes de Kévina) |
+| `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon, Dans les yeux, Cache-cache), `/mini-jeux` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/mini-jeux-champions` (champions et finalistes du Boss de chaque mois : voir « Boss de fin de saison »), `/aide` (liste des commandes de Kévina) |
 | `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor) et le Pokédex (jeu quotidien, `/pokemon`) |
 | `jeux/discord/routes/duels.js`        | `/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`, `/pendu-generator` et leurs boutons de duel |
 
@@ -57,7 +57,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 `jeux/api/discord.js` n'importe statiquement aucune route : après la signature, le contrôle de serveur (`AUTHORIZED_GUILD_IDS`, exception `estBoutonBoss()` hors serveur) et celui des quotas par jour des commandes (`@clash/commun/quotasCommandes.js`, voir « Quotas des commandes » dans `CONTRIBUTING.md` à la racine), il lit `jeux/discord/routes/aiguillage.js` (sans dépendance) et ne charge, par `import()` mis en cache dans l'instance, que la route de l'interaction : une instance froide évite ainsi les ~165 modules des 4 routes (dont `@resvg/resvg-js`). Chaque route envoie elle-même sa réponse (`type: 5`, `6`, `7` ou `9`) dès qu'elle reconnaît l'interaction ; l'import d'une seule route reste plus court que l'ancien import statique des 4.
 
 - **Commandes slash** (`ROUTE_PAR_COMMANDE`, sur `data.name`) : `mini-jeux`, `mini-jeux-champions`, `aide` → `miniJeux` ; `blackjack`, `gobelet`, `bang`, `grille`, `quatre`, `punto`, `frise`, `potato`, `bac`, `pendu`, `pendu-generator` → `duels` ; `pokemon` → `jeuxSpeciaux`.
-- **Familles de `custom_id`** (`ROUTE_PAR_FAMILLE`, texte avant le premier `_` ou `:`, boutons, selects et modales) : `boss` → `boss` ; `frame`, `synopsis`, `platpays`, `cachecache`, `concept`, `zoom`, `zoom2`, `pelemele`, `trivia`, `triviageek`, `intrus`, `sekoidon`, `yeux`, `minijeux`, `poll` → `miniJeux` ; `pokedex`, `coffre`, `pont`, `marioclash`, `meow` → `jeuxSpeciaux` ; `blackjackduel`, `gobeletduel`, `grilleduel`, `quatreduel`, `puntoduel`, `friseduel`, `potatoduel`, `bacduel`, `penduduel` → `duels`.
+- **Familles de `custom_id`** (`ROUTE_PAR_FAMILLE`, texte avant le premier `_` ou `:`, boutons, selects et modales) : `boss` → `boss` ; `frame`, `synopsis`, `platpays`, `cachecache`, `concept`, `zoom`, `zoom2`, `pelemele`, `trivia`, `triviageek`, `intrus`, `sekoidon`, `yeux`, `minijeux` → `miniJeux` ; `pokedex`, `coffre`, `pont`, `marioclash`, `meow` → `jeuxSpeciaux` ; `blackjackduel`, `gobeletduel`, `grilleduel`, `quatreduel`, `puntoduel`, `friseduel`, `potatoduel`, `bacduel`, `penduduel` → `duels`.
 - **Règle** : tout nouveau nom de commande ou nouvelle famille de `custom_id` s'ajoute à la table dans le même changement. `aiguillage.test.js` le vérifie (commandes de `JEUX_COMMANDS`, familles reconnues par chaque route, familles émises par les handlers).
 - **Repli** : une interaction absente de la table charge et essaie les routes dans l'ordre `boss`, `miniJeux`, `jeuxSpeciaux`, `duels` (ancien comportement) ; une interaction connue que sa route ne traite pas (bouton périmé) essaie ensuite les autres, puis reçoit 400. Un oubli dans la table ne coûte donc que le chargement des 4 routes.
 
@@ -76,52 +76,6 @@ Une section citée ailleurs (« voir « Jeux spéciaux : fonctionnement commun �
 
 ---
 
-
-## Sondage public (sondages natifs Discord)
-
-Sondage ponctuel : chaque question devient un message séparé avec un **sondage natif Discord** (objet `poll`, API v10), qui gère seul vote et décompte (une seule question par poll).
-
-### Format (`jeux/data/poll/poll.json`)
-
-```json
-{
-  "questions": [
-    {
-      "id": "...",
-      "type": "choice",
-      "question": "...",
-      "answers": ["...", "..."],
-      "allowMultiselect": false,
-      "durationHours": 168
-    },
-    { "id": "...", "type": "note", "question": "...", "durationHours": 168 }
-  ]
-}
-```
-
-- `choice` : réponses de `answers` (10 max).
-- `note` : réponses `"1"` à `"5"` générées automatiquement.
-- `freetext` : pas de poll possible ; message avec bouton « 💡 Proposer une idée » qui ouvre une Modal (`poll_idea`/`poll_idea_modal`, `jeux/discord/handlers/poll.js`).
-- Défauts : `durationHours` 168, `allowMultiselect` false.
-
-### Redis
-
-- `poll:state` : `{ channelId, startedAt, messages: [{ questionId, question, type, channelId, messageId }] }`, sert uniquement à retrouver les messages pour `poll:reset`.
-- `poll:ideas` : liste des idées `freetext` (`{ discordId, username, text, submittedAt }`).
-
-### Scripts npm
-
-| Commande                      | Effet                                                                             |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| `poll:test` / `:test:dry`     | Salon `DISCORD_CHANNEL_JEUX_TEST`, sans ping / aperçu console                    |
-| `poll:test:force`             | Supprime les messages d'un sondage actif puis reposte                             |
-| `poll:public` / `:public:dry` | Salon « Annonces » `DISCORD_CHANNEL_ANNONCES`, `@everyone` sur le premier message |
-| `poll:status`                 | Idées soumises uniquement (les votes sont visibles dans Discord)                  |
-| `poll:reset`                  | Supprime les messages postés (best-effort) et l'état. **Destructif**              |
-
-Variables : `DISCORD_CHANNEL_JEUX_TEST`, `DISCORD_CHANNEL_ANNONCES`, `DISCORD_TOKEN`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`.
-
----
 
 ## Exceptions Clash Royale
 

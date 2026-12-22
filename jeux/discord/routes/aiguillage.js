@@ -45,7 +45,7 @@ export const ROUTE_PAR_COMMANDE = {
 // « _ » ou « : ») → route. `zoom` et `zoom2` sont des familles distinctes.
 export const ROUTE_PAR_FAMILLE = {
   boss: "boss",
-  // Mini-jeux hebdomadaires, /mini-jeux, sondage d'idées
+  // Mini-jeux hebdomadaires, /mini-jeux
   frame: "miniJeux",
   synopsis: "miniJeux",
   platpays: "miniJeux",
@@ -60,7 +60,6 @@ export const ROUTE_PAR_FAMILLE = {
   yeux: "miniJeux",
   sekoidon: "miniJeux",
   minijeux: "miniJeux",
-  poll: "miniJeux",
   // Jeux spéciaux et Pokédex
   pokedex: "jeuxSpeciaux",
   coffre: "jeuxSpeciaux",
