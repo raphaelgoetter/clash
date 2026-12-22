@@ -283,9 +283,11 @@ export async function lireJoueursDuJour(espace, jour) {
   return ((await getRedis().smembers(cle.joueursDuJour(espace, jour))) ?? []).map(String);
 }
 
-// Nouveaux légendaires du jour (événements du récap, toutes sources)
-export async function legendairesDuJour(espace, jour) {
-  return (await lireEvenements(espace, jour)).filter((e) => e.type === "legendaire").length;
+// Nouveaux légendaires et skins gagnés du jour (événements du récap, toutes sources)
+export async function trouvaillesDuJour(espace, jour) {
+  const evenements = await lireEvenements(espace, jour);
+  const compter = (type) => evenements.filter((e) => e.type === type).length;
+  return { legendaires: compter("legendaire"), skins: compter("skin") };
 }
 
 // Texte affiché dans le pied (null si jamais noté)

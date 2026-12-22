@@ -19,7 +19,7 @@ import {
   enregistrerClassement,
   lireClassement,
   compteurJour,
-  legendairesDuJour,
+  trouvaillesDuJour,
   reserverMajCompteur,
   lireCompteurAffiche,
   noterCompteurAffiche,
@@ -358,11 +358,15 @@ export const heureReset = (now = Date.now()) => {
   return m === 60 ? formatHeure((h + 1) % 24) : formatHeure(h, m);
 };
 
-export const footerJour = (joueurs, legendaires = 0, config = {}, now = Date.now()) => {
+// `trouvailles` : { legendaires, skins } du jour (trouvaillesDuJour())
+export const footerJour = (joueurs, { legendaires = 0, skins = 0 } = {}, config = {}, now = Date.now()) => {
   const prochain = prochainPalierCollectif(joueurs, config);
   const compte = prochain ? `${joueurs}/${prochain.seuil} collectionneur${joueurs > 1 ? "s" : ""}` : pluriel(joueurs, "collectionneur");
-  const leg = legendaires ? ` et ${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""}` : "";
-  return { text: `🎒 ${compte}${leg} aujourd'hui${objectifCollectif(joueurs, config)}. Reset journalier vers ${heureReset(now)}` };
+  const parties = [compte];
+  if (legendaires) parties.push(`${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""}`);
+  if (skins) parties.push(`${pluriel(skins, "skin")} trouvé${skins > 1 ? "s" : ""}`);
+  const liste = parties.length > 1 ? `${parties.slice(0, -1).join(", ")} et ${parties.at(-1)}` : compte;
+  return { text: `🎒 ${liste} aujourd'hui${objectifCollectif(joueurs, config)}. Reset journalier vers ${heureReset(now)}` };
 };
 
 // Ligne du récap quand le bonus collectif du jour est acquis
@@ -484,7 +488,7 @@ export async function postPokedex(
       description: description.join("\n"),
       color: POKEDEX_COLOR,
       image: { url: urlCartes(marche.map((id) => ({ id, etat: "neutre" }))) },
-      footer: footerJour(0, 0, config),
+      footer: footerJour(0, {}, config),
     },
   ];
   const components = buildJourComponents(espace);
@@ -594,9 +598,9 @@ async function etatJouable(webhookUrl, espace) {
 // d'un joueur. `force` (PNJ du cron) réédite même un pied à jour.
 export async function majCompteur(espace, state, { force = false, limiter = true } = {}) {
   if (!state?.embeds?.length || !state.messageId || state.termine) return false;
-  const [joueurs, legendaires, { config }] = await Promise.all([compteurJour(espace, state.jour), legendairesDuJour(espace, state.jour), loadPokedex()]);
-  const footer = footerJour(joueurs, legendaires, config);
-  if (!force && footer.text === ((await lireCompteurAffiche(espace, state.jour)) ?? footerJour(0, 0, config).text)) return false;
+  const [joueurs, trouvailles, { config }] = await Promise.all([compteurJour(espace, state.jour), trouvaillesDuJour(espace, state.jour), loadPokedex()]);
+  const footer = footerJour(joueurs, trouvailles, config);
+  if (!force && footer.text === ((await lireCompteurAffiche(espace, state.jour)) ?? footerJour(0, {}, config).text)) return false;
   if (!force && limiter && !(await reserverMajCompteur(espace, state.jour))) return false;
   const embeds = state.embeds.map((e, i) => (i === state.embeds.length - 1 ? { ...e, footer } : e));
   try {

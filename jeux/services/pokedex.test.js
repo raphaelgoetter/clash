@@ -68,14 +68,16 @@ import { nouveauJoueur, indexer, trierGalerie, lireChampGalerie } from "./pokede
 test("pied du jour : légendaires seulement s'il y en a, objectif collectif, heure du reset", () => {
   const hiver = Date.UTC(2026, 11, 3);
   const r = ". Reset journalier vers 8h10";
-  assert.equal(footerJour(19, 0, {}, hiver).text, `🎒 19 collectionneurs aujourd'hui${r}`);
-  assert.equal(footerJour(19, 1, {}, hiver).text, `🎒 19 collectionneurs et 1 légendaire attrapé aujourd'hui${r}`);
-  assert.equal(footerJour(19, 3, {}, hiver).text, `🎒 19 collectionneurs et 3 légendaires attrapés aujourd'hui${r}`);
+  assert.equal(footerJour(19, {}, {}, hiver).text, `🎒 19 collectionneurs aujourd'hui${r}`);
+  assert.equal(footerJour(19, { legendaires: 1 }, {}, hiver).text, `🎒 19 collectionneurs et 1 légendaire attrapé aujourd'hui${r}`);
+  assert.equal(footerJour(19, { legendaires: 3 }, {}, hiver).text, `🎒 19 collectionneurs et 3 légendaires attrapés aujourd'hui${r}`);
+  assert.equal(footerJour(19, { skins: 1 }, {}, hiver).text, `🎒 19 collectionneurs et 1 skin trouvé aujourd'hui${r}`);
+  assert.equal(footerJour(19, { legendaires: 1, skins: 2 }, {}, hiver).text, `🎒 19 collectionneurs, 1 légendaire attrapé et 2 skins trouvés aujourd'hui${r}`);
   const config = { bonus_collectif: [{ seuil: 20, captures: 1 }, { seuil: 30, captures: 2 }] };
-  assert.equal(footerJour(17, 0, config, hiver).text, `🎒 17/20 collectionneurs aujourd'hui (+1 capture demain à 20)${r}`);
-  assert.equal(footerJour(17, 2, config, hiver).text, `🎒 17/20 collectionneurs et 2 légendaires attrapés aujourd'hui (+1 capture demain à 20)${r}`);
-  assert.equal(footerJour(23, 0, config, hiver).text, `🎒 23/30 collectionneurs aujourd'hui (+1 capture demain, +2 à 30)${r}`);
-  assert.equal(footerJour(31, 0, config, hiver).text, `🎒 31 collectionneurs aujourd'hui (+2 captures demain)${r}`);
+  assert.equal(footerJour(17, {}, config, hiver).text, `🎒 17/20 collectionneurs aujourd'hui (+1 capture demain à 20)${r}`);
+  assert.equal(footerJour(17, { legendaires: 2 }, config, hiver).text, `🎒 17/20 collectionneurs et 2 légendaires attrapés aujourd'hui (+1 capture demain à 20)${r}`);
+  assert.equal(footerJour(23, {}, config, hiver).text, `🎒 23/30 collectionneurs aujourd'hui (+1 capture demain, +2 à 30)${r}`);
+  assert.equal(footerJour(31, {}, config, hiver).text, `🎒 31 collectionneurs aujourd'hui (+2 captures demain)${r}`);
   assert.equal(heureReset(hiver), "8h10");
   assert.equal(heureReset(Date.UTC(2026, 6, 3)), "9h10");
   assert.equal(ligneCollectif({ joueurs: 23, captures: 1 }), "🤝 23 collectionneurs : +1 capture pour tous aujourd'hui !");
