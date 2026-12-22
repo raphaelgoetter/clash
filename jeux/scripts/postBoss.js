@@ -19,6 +19,7 @@
 //   node jeux/scripts/postBoss.js --dry-run          — affiche seulement, sans écrire ni poster
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 
 import {
@@ -40,6 +41,8 @@ import { Redis } from "@upstash/redis";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("minijeux", { estPublic: PUBLIC });
 const MP_TEST = process.argv.flatMap((a, i, all) => (a === "--mp" && all[i + 1] ? [all[i + 1]] : []));
 
 const BOSS_COLOR = 0x8e44ad;

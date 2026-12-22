@@ -21,11 +21,14 @@
 //                                               20h) au lieu du lendemain à l'heure du cron (par défaut, un jour par lancement)
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { postMeow } from "../discord/handlers/meow.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("speciaux", { estPublic: PUBLIC });
 const REQUIRE_ACTIVE = process.argv.includes("--require-active");
 // Salon de test : clôture des inscriptions forcée et PNJ pour atteindre
 // l'effectif minimum (voir tirerPnj).

@@ -99,6 +99,37 @@ export function routePour(body) {
   return null;
 }
 
+// Bloc de jeux (jeux/phase.js) d'une commande slash : `/aide` n'est d'aucun
+// bloc (toujours servie), `/pokemon` est le Pokédex, le reste suit sa route.
+export function blocDeCommande(nom) {
+  if (nom === "aide") return null;
+  if (nom === "pokemon") return "pokedex";
+  const route = ROUTE_PAR_COMMANDE[nom];
+  return route === "duels" ? "duels" : route === "miniJeux" ? "minijeux" : null;
+}
+
+// Bloc de jeux d'une famille de custom_id : Boss et mini-jeux → minijeux,
+// Pokédex → pokedex, autres jeux spéciaux → speciaux, duels → duels.
+export function blocDeFamille(famille) {
+  if (famille === "pokedex") return "pokedex";
+  const route = ROUTE_PAR_FAMILLE[famille];
+  if (route === "boss" || route === "miniJeux") return "minijeux";
+  return route === "jeuxSpeciaux" ? "speciaux" : route === "duels" ? "duels" : null;
+}
+
+// Bloc de jeux d'une interaction, ou null (toujours servie : /aide,
+// interaction inconnue de la table).
+export function blocPour(body) {
+  const nom = body?.data?.name;
+  if ((body?.type === 2 || body?.type === 4) && typeof nom === "string" && Object.hasOwn(ROUTE_PAR_COMMANDE, nom)) return blocDeCommande(nom);
+  const customId = body?.data?.custom_id;
+  if ((body?.type === 3 || body?.type === 5) && typeof customId === "string") {
+    const famille = familleCustomId(customId);
+    if (Object.hasOwn(ROUTE_PAR_FAMILLE, famille)) return blocDeFamille(famille);
+  }
+  return null;
+}
+
 // Charge une route une seule fois par instance (promesse mise en cache).
 const cache = new Map();
 export function chargerRoute(nom) {

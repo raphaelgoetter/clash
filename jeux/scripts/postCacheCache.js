@@ -12,11 +12,14 @@
 //   node jeux/scripts/postCacheCache.js --no-ping      — poste sans pinger @MINI-JEUX
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { postCacheCache } from "../discord/handlers/cachecache.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("minijeux", { estPublic: PUBLIC });
 const FORCE = process.argv.includes("--force");
 // Jamais de ping sur le salon de test, même sans --no-ping explicite.
 const NO_PING = process.argv.includes("--no-ping") || !PUBLIC;

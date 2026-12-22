@@ -14,7 +14,8 @@ import { memoriserMessage, reponseRefus, verifierQuota } from "@clash/commun/quo
 import { Redis } from "@upstash/redis";
 // Routes chargées à la demande (table d'aiguillage) : une instance froide
 // n'importe que la route de l'interaction reçue, pas les 4 et leurs handlers.
-import { chargerRoute, estBoutonBoss, routesAEssayer } from "../discord/routes/aiguillage.js";
+import { blocPour, chargerRoute, estBoutonBoss, routesAEssayer } from "../discord/routes/aiguillage.js";
+import { blocOuvert } from "../phase.js";
 import { commandeRejouer } from "../discord/rejouerDuel.js";
 
 let _redis = null;
@@ -65,6 +66,14 @@ export default async function handler(req, res) {
       type: 4,
       data: { content: "🚫 Ce serveur n'est pas autorisé à utiliser ce bot.", flags: 64 },
     });
+  }
+
+  // Phase d'ouverture (jeux/phase.js) : bloc fermé refusé, sauf dans le
+  // salon de test (les maîtres du jeu préparent les phases suivantes).
+  const bloc = blocPour(body);
+  if (bloc && !blocOuvert(bloc) && body.channel_id !== process.env.DISCORD_CHANNEL_JEUX_TEST) {
+    if (body.type === 4) return res.status(200).json({ type: 8, data: { choices: [] } });
+    return res.status(200).json({ type: 4, data: { content: "🔒 Ce jeu n'est pas encore ouvert.", flags: 64 } });
   }
 
   // Quotas d'utilisation par jour (@clash/commun/quotasCommandes.js), seul

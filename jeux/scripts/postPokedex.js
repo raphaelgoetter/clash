@@ -17,11 +17,14 @@
 //   node jeux/scripts/postPokedex.js --public --pause — met le jeu public en pause
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { postPokedex, mettreEnPause } from "../discord/handlers/pokedex.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("pokedex", { estPublic: PUBLIC });
 const PAUSE = process.argv.includes("--pause");
 const REQUIRE_ACTIVE = process.argv.includes("--require-active");
 // Garde-fou utile seulement sur le salon public (seule cible du cron)

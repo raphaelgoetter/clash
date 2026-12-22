@@ -15,11 +15,14 @@
 //   node jeux/scripts/postMarioClash.js --force          — ignore le garde-fou anti-double-avancée
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { postMarioClash } from "../discord/handlers/marioclash.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("speciaux", { estPublic: PUBLIC });
 const REQUIRE_ACTIVE = process.argv.includes("--require-active");
 const FORCE = process.argv.includes("--force") || !PUBLIC;
 const NO_PING = process.argv.includes("--no-ping") || !PUBLIC;

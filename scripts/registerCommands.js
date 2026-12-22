@@ -3,10 +3,13 @@
 // jusqu'à 1 h). Bot TrustRoyale : DISCORD_APP_ID/DISCORD_TOKEN. Si le bot des
 // jeux est configuré (DISCORD_JEUX_APP_ID/DISCORD_JEUX_TOKEN), les commandes
 // des jeux (JEUX_COMMANDS) lui sont enregistrées et retirées de TrustRoyale ;
-// sinon tout reste sur TrustRoyale.
+// sinon tout reste sur TrustRoyale. Une commande des jeux dont le bloc est
+// fermé à la phase en cours (jeux/phase.js) n'est enregistrée nulle part.
 
 import fetch from "node-fetch";
 import dotenv from "dotenv";
+import { blocDeCommande } from "../jeux/discord/routes/aiguillage.js";
+import { blocOuvert, PHASE } from "../jeux/phase.js";
 
 dotenv.config({ path: "./.env" });
 
@@ -39,6 +42,12 @@ const JEUX_COMMANDS = new Set([
   "blackjack",
   "gobelet",
 ]);
+
+// Commande des jeux ouverte à la phase en cours (/aide : toujours).
+function commandeOuverte(nom) {
+  const bloc = blocDeCommande(nom);
+  return !bloc || blocOuvert(bloc);
+}
 
 const commandsUrl = (id) => `https://discord.com/api/v10/applications/${id}/commands`;
 
@@ -780,15 +789,17 @@ async function registerAtUrl(url, botToken, list) {
 
 (async () => {
   try {
+    const fermees = commands.filter((c) => JEUX_COMMANDS.has(c.name) && !commandeOuverte(c.name));
+    if (fermees.length) console.log(`Phase ${PHASE} : non enregistrées (bloc fermé) : ${fermees.map((c) => c.name).join(", ")}`);
     if (botJeuxConfigure) {
       const trust = commands.filter((c) => !JEUX_COMMANDS.has(c.name));
-      const jeux = commands.filter((c) => JEUX_COMMANDS.has(c.name));
+      const jeux = commands.filter((c) => JEUX_COMMANDS.has(c.name) && commandeOuverte(c.name));
       console.log("Bot TrustRoyale :");
       await registerAtUrl(commandsUrl(appId), token, trust);
       console.log("Bot des jeux :");
       await registerAtUrl(commandsUrl(jeuxAppId), jeuxToken, jeux);
     } else {
-      await registerAtUrl(commandsUrl(appId), token, commands);
+      await registerAtUrl(commandsUrl(appId), token, commands.filter((c) => !JEUX_COMMANDS.has(c.name) || commandeOuverte(c.name)));
     }
     console.log("Enregistrement global terminé (propagation jusqu'à 1 h).");
   } catch (err) {

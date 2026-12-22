@@ -18,8 +18,8 @@ function jeuxCommands() {
   return [...bloc[1].matchAll(/"([a-z0-9-]+)"/g)].map(([, c]) => c);
 }
 
-test("/aide liste chaque commande de Kévina", () => {
-  const { content } = buildAideMessage();
+test("/aide liste chaque commande de Kévina (phase 3 : tout ouvert)", () => {
+  const { content } = buildAideMessage(3);
   const commandes = jeuxCommands();
   assert.ok(commandes.length >= 10);
   for (const commande of commandes.filter((c) => c !== "aide")) {
@@ -28,7 +28,7 @@ test("/aide liste chaque commande de Kévina", () => {
 });
 
 test("/aide : éphémère, sous 2000 caractères, sans tiret cadratin", () => {
-  const message = buildAideMessage();
+  const message = buildAideMessage(3);
   assert.equal(message.flags, 64);
   assert.ok(message.content.length <= 2000, `${message.content.length} caractères`);
   assert.ok(!message.content.includes("—"));

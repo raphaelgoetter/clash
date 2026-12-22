@@ -1,10 +1,10 @@
 # 🎲 Jeux Discord : documentation développeurs
 
-Point d'entrée de la documentation des jeux de Kévina : périmètre, routes Discord, conventions transverses, exceptions Clash Royale, jeux supprimés. Les règles, barèmes, données, clés Redis, scripts et crons de chaque jeu sont dans `jeux/docs/` (un fichier par type, voir « Documentation par type de jeu »). **Avant de modifier une règle de jeu, consulter le document de son type** et le mettre à jour dans le même changement. Consignes de travail : [`jeux/AGENTS.md`](AGENTS.md).
+Point d'entrée de la documentation des jeux de Kévina : périmètre, phase d'ouverture, routes Discord, conventions transverses, exceptions Clash Royale, jeux supprimés. Les règles, barèmes, données, clés Redis, scripts et crons de chaque jeu sont dans `jeux/docs/` (un fichier par type, voir « Documentation par type de jeu »). **Avant de modifier une règle de jeu, consulter le document de son type** et le mettre à jour dans le même changement. Consignes de travail : [`jeux/AGENTS.md`](AGENTS.md).
 
 Pour l'architecture commune (organisation du monorepo, endpoint Discord, `runBackground()`, règles critiques du bot, variables d'environnement), voir le [`CONTRIBUTING.md` racine](../CONTRIBUTING.md). Rappel : `jeux/` n'importe jamais `backend/`, `api/` ni `scripts/` ; uniquement ses fichiers et `@clash/commun` (jamais `@clash/clash-royale`).
 
-Sommaire : périmètre stabilisé · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés.
+Sommaire : périmètre stabilisé · phase d'ouverture · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés.
 
 ---
 
@@ -22,6 +22,24 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 
 - **Un nouveau jeu en remplace un existant du même type** (sauf exception décidée explicitement) : le remplacé passe dans « Jeux supprimés », ses résultats restent dans l'historique. Pour un mini-jeu hebdomadaire : `REMPLACEMENTS` de `jeux/services/refonte.js` (modèle : Sékoidon remplace le Trivia en janvier 2027).
 - Tout jeu d'un type suit le fonctionnement commun de ce type (sections « fonctionnement commun » ci-dessous) : mêmes verrous de ping, même structure de messages, même convention de scripts et de crons ; une section de jeu ne décrit que ses écarts justifiés.
+
+---
+
+## Phase d'ouverture
+
+Kévina ouvre ses jeux par blocs, selon la constante `PHASE` de `jeux/phase.js` (sans dépendance, tests `jeux/phase.test.js`) :
+
+- **Phase 1** : duels seuls (`duels`).
+- **Phase 2** : duels et Pokédex (`pokedex`).
+- **Phase 3** : tout ouvert, avec les mini-jeux (`minijeux` : mini-jeux hebdomadaires, Cache-cache, `/mini-jeux` avec passeport, stats et records des duels, `/mini-jeux-champions`, Boss, récap de la semaine) et les jeux spéciaux (`speciaux` : Mario Clash, Pont du Troll, Coffre, Carte au trésor, Meow).
+
+Un bloc fermé :
+
+- **Crons** : chaque script lancé par un workflow appelle `arreterSiFerme(<bloc>, { estPublic })` avant toute publication ; en public, le script s'arrête sans erreur (cron vert). Le salon de test reste ouvert. Tout nouveau script de cron reprend cette garde (testé).
+- **Commandes** : `scripts/registerCommands.js` n'enregistre pas les commandes du bloc (`blocDeCommande()` de `aiguillage.js`) ; `/aide` est toujours enregistrée et ne liste que les blocs ouverts (`buildAideMessage(phase)`). Changer de phase demande de relancer l'enregistrement des commandes.
+- **Interactions** : `jeux/api/discord.js` refuse (message éphémère « 🔒 Ce jeu n'est pas encore ouvert. », autocomplétion vide) toute commande ou tout bouton du bloc (`blocPour()`), avant le contrôle des quotas, sauf dans le salon de test. Une interaction inconnue de la table d'aiguillage n'est pas filtrée.
+
+Tout nouveau nom de commande ou famille de `custom_id` reçoit un bloc par sa route (`blocDeCommande()`, `blocDeFamille()`) : le Pokédex est le seul jeu de la route `jeuxSpeciaux` hors du bloc `speciaux`, le Boss est dans `minijeux`.
 
 ---
 

@@ -11,11 +11,14 @@
 //   node jeux/scripts/majCacheCache.js --dry-run  — aperçu console, sans rien modifier
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { readState, jourDeManche } from "../services/cachecache.js";
 import { majMessagePublic } from "../discord/handlers/cachecache.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
+// Phase d'ouverture (jeux/phase.js) : rien à mettre à jour si le bloc est fermé
+arreterSiFerme("minijeux");
 
 (async () => {
   try {

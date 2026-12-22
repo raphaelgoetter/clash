@@ -16,11 +16,14 @@
 //   node jeux/scripts/postPont.js --sans-pnj       — salon de test sans les 5 joueurs fictifs (PNJ)
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { postPont } from "../discord/handlers/pont.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("speciaux", { estPublic: PUBLIC });
 const REQUIRE_ACTIVE = process.argv.includes("--require-active");
 // Garde-fou utile seulement sur le salon public (seule cible du cron)
 const FORCE = process.argv.includes("--force") || !PUBLIC;

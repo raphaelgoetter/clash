@@ -11,11 +11,14 @@
 //   node jeux/scripts/postRecapSemaine.js --force       — ignore le jour et l'anti-doublon de la semaine
 
 import "../env.js";
+import { arreterSiFerme } from "../phase.js";
 
 import { postRecapSemaine } from "../discord/handlers/recapSemaine.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
+// Phase d'ouverture (jeux/phase.js) : bloc fermé → arrêt sans erreur en public
+arreterSiFerme("minijeux", { estPublic: PUBLIC });
 const FORCE = process.argv.includes("--force");
 // Jour de publication : dimanche (UTC, comme le cron)
 const DIMANCHE = 0;
