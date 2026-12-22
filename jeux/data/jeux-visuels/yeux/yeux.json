@@ -798,5 +798,260 @@
       "y": 0.43,
       "largeur": 0.5
     }
+  },
+  {
+    "numero": 48,
+    "nom": "Harry Styles",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "styles"
+    ],
+    "image": "y048.jpg",
+    "width": 1042,
+    "height": 1200,
+    "yeux": {
+      "x": 0.487,
+      "y": 0.304,
+      "largeur": 0.3
+    }
+  },
+  {
+    "numero": 49,
+    "nom": "Mark Zuckerberg",
+    "categorie": "personnalite",
+    "domaine": "Chef d'entreprise",
+    "accepte": [
+      "zuckerberg"
+    ],
+    "image": "y049.jpg",
+    "width": 899,
+    "height": 1200,
+    "yeux": {
+      "x": 0.504,
+      "y": 0.315,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 50,
+    "nom": "Natalie Portman",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "portman"
+    ],
+    "image": "y050.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.57,
+      "y": 0.394,
+      "largeur": 0.5
+    }
+  },
+  {
+    "numero": 51,
+    "nom": "Greta Thunberg",
+    "categorie": "personnalite",
+    "domaine": "Militante",
+    "accepte": [
+      "thunberg"
+    ],
+    "image": "y051.jpg",
+    "width": 1200,
+    "height": 902,
+    "yeux": {
+      "x": 0.29,
+      "y": 0.34,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 52,
+    "nom": "Léon Marchand",
+    "categorie": "sport",
+    "domaine": "Nageur",
+    "accepte": [
+      "marchand"
+    ],
+    "image": "y052.jpg",
+    "width": 1200,
+    "height": 800,
+    "yeux": {
+      "x": 0.6,
+      "y": 0.25,
+      "largeur": 0.37
+    }
+  },
+  {
+    "numero": 53,
+    "nom": "Cyril Hanouna",
+    "categorie": "personnalite",
+    "domaine": "Animateur",
+    "accepte": [
+      "hanouna"
+    ],
+    "image": "y053.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.513,
+      "y": 0.448,
+      "largeur": 0.6
+    }
+  },
+  {
+    "numero": 54,
+    "nom": "Léa Seydoux",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "seydoux"
+    ],
+    "image": "y054.jpg",
+    "width": 1200,
+    "height": 840,
+    "yeux": {
+      "x": 0.574,
+      "y": 0.44,
+      "largeur": 0.38
+    }
+  },
+  {
+    "numero": 55,
+    "nom": "Kim Kardashian",
+    "categorie": "personnalite",
+    "domaine": "Femme d'affaires",
+    "accepte": [
+      "kardashian"
+    ],
+    "image": "y055.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.487,
+      "y": 0.28,
+      "largeur": 0.37
+    }
+  },
+  {
+    "numero": 56,
+    "nom": "Jennifer Lawrence",
+    "categorie": "cinema",
+    "domaine": "Actrice",
+    "accepte": [
+      "lawrence"
+    ],
+    "image": "y056.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.55,
+      "y": 0.355,
+      "largeur": 0.36
+    }
+  },
+  {
+    "numero": 57,
+    "nom": "Roger Federer",
+    "categorie": "sport",
+    "domaine": "Tennisman",
+    "accepte": [
+      "federer"
+    ],
+    "image": "y057.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.51,
+      "y": 0.364,
+      "largeur": 0.4
+    }
+  },
+  {
+    "numero": 58,
+    "nom": "Squeezie",
+    "categorie": "personnalite",
+    "domaine": "Vidéaste",
+    "accepte": [
+      "squeezie"
+    ],
+    "image": "y058.jpg",
+    "width": 800,
+    "height": 1200,
+    "yeux": {
+      "x": 0.497,
+      "y": 0.3,
+      "largeur": 0.5
+    }
+  },
+  {
+    "numero": 59,
+    "nom": "Freddie Mercury",
+    "categorie": "musique",
+    "domaine": "Chanteur",
+    "accepte": [
+      "mercury"
+    ],
+    "image": "y059.jpg",
+    "width": 1200,
+    "height": 1194,
+    "yeux": {
+      "x": 0.458,
+      "y": 0.46,
+      "largeur": 0.44
+    }
+  },
+  {
+    "numero": 60,
+    "nom": "Angela Merkel",
+    "categorie": "personnalite",
+    "domaine": "Femme politique",
+    "accepte": [
+      "merkel"
+    ],
+    "image": "y060.jpg",
+    "width": 900,
+    "height": 1200,
+    "yeux": {
+      "x": 0.43,
+      "y": 0.411,
+      "largeur": 0.46
+    }
+  },
+  {
+    "numero": 61,
+    "nom": "Teddy Riner",
+    "categorie": "sport",
+    "domaine": "Sportif",
+    "accepte": [
+      "riner"
+    ],
+    "image": "y061.jpg",
+    "width": 744,
+    "height": 1200,
+    "yeux": {
+      "x": 0.487,
+      "y": 0.34,
+      "largeur": 0.5
+    }
+  },
+  {
+    "numero": 62,
+    "nom": "Jul",
+    "categorie": "musique",
+    "domaine": "Rappeur",
+    "accepte": [
+      "jul"
+    ],
+    "image": "y062.jpg",
+    "width": 1200,
+    "height": 1200,
+    "yeux": {
+      "x": 0.475,
+      "y": 0.294,
+      "largeur": 0.4
+    }
   }
 ]
