@@ -1,5 +1,6 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
+import { avecSalon } from "../salonInteraction.js";
 import { semaineDe } from "./saison.js";
 import { OBJECTIFS, QUETES_DU_MOIS, calculerTampons, objectifsDe, lireHebdo, lirePasseport, lirePasseportsComplets, memoriserPseudosComplets, noterJeuSpecial, noterDuelJoue, noterManche, noterVictoireDuel, queteDuMois } from "./passeport.js";
 
@@ -162,6 +163,26 @@ if (Redis.isFake) {
   assert.strictEqual(suivante.manches, 1);
   assert.strictEqual(suivante.duels, 0);
   assert.deepStrictEqual(suivante.duelsParJeu, {});
+
+  // Salon de test : aucune écriture (passeport ni récap hebdomadaire), y
+  // compris depuis une tâche de fond lancée par l'interaction.
+  process.env.DISCORD_CHANNEL_JEUX_TEST = "salon-test";
+  const mai = new Date("2027-05-12T20:00:00Z");
+  await avecSalon("salon-test", async () => {
+    await noterManche("60", "frame", "f060", mai);
+    await noterVictoireDuel("60", "quatre", "bot", mai);
+    await noterDuelJoue(["60"], mai, "quatre");
+    await new Promise((resolve) => setTimeout(() => noterJeuSpecial("60", "tresor", mai).then(resolve), 0));
+  });
+  const enTest = await lirePasseport("60", { now: mai });
+  assert.deepStrictEqual(enTest.tampons.map((t) => t.valide), [false, false, false, false, false]);
+  assert.deepStrictEqual((await lireHebdo(semaineDe(mai))).joueurs, []);
+  // Salon public, ou hors interaction (script) : compté
+  await avecSalon("salon-public", () => noterJeuSpecial("60", "tresor", mai));
+  await noterManche("60", "frame", "f060", mai);
+  const enPublic = Object.fromEntries((await lirePasseport("60", { now: mai })).tampons.map((t) => [t.cle, t]));
+  assert.strictEqual(enPublic.special.valide, true);
+  assert.strictEqual(enPublic.manches.valeur, 1);
 }
 
 console.log("passeport.test.js OK");

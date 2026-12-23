@@ -11,10 +11,12 @@
 // hebdomadaire du salon général (recapSemaine.js).
 //
 // Les écritures ne lèvent jamais : un incident Redis ne doit pas casser le
-// jeu qui les appelle.
+// jeu qui les appelle. Rien de ce qui se joue dans le salon de test n'est
+// écrit (passeport comme récap hebdomadaire) : voir salonInteraction.js.
 // ============================================================
 
 import { Redis } from "@upstash/redis";
+import { estSalonTest } from "../salonInteraction.js";
 import { seasonIdForDate, semaineDe } from "./saison.js";
 
 // Conservation des registres : la saison, le Boss du mois suivant, et une
@@ -117,6 +119,8 @@ async function verifierComplet(seasonId, discordId, now) {
 }
 
 async function sansErreur(libelle, fn) {
+  // Interaction du salon de test : jamais comptée.
+  if (estSalonTest()) return;
   try {
     await fn();
   } catch (err) {

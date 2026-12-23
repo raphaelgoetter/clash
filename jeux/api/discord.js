@@ -17,6 +17,7 @@ import { Redis } from "@upstash/redis";
 import { blocPour, chargerRoute, estBoutonBoss, routesAEssayer } from "../discord/routes/aiguillage.js";
 import { blocOuvert } from "../phase.js";
 import { commandeRejouer } from "../discord/rejouerDuel.js";
+import { avecSalon } from "../salonInteraction.js";
 
 let _redis = null;
 function getRedis() {
@@ -89,15 +90,19 @@ export default async function handler(req, res) {
   }
 
   // Signature et serveur vérifiés avant tout import : la route visée par la
-  // table d'abord, puis les autres dans l'ordre historique (repli).
-  for (const nom of routesAEssayer(body)) {
-    const route = await chargerRoute(nom);
-    await route(body, res);
-    if (res.headersSent) {
-      if (cleMessage) runBackground(() => memoriserMessage(body, cleMessage, { redis: getRedis() }));
-      return;
+  // table d'abord, puis les autres dans l'ordre historique (repli). Salon
+  // de l'interaction noté pour tout le traitement : rien de ce qui se joue
+  // dans le salon de test ne compte au passeport (salonInteraction.js).
+  return avecSalon(body.channel_id, async () => {
+    for (const nom of routesAEssayer(body)) {
+      const route = await chargerRoute(nom);
+      await route(body, res);
+      if (res.headersSent) {
+        if (cleMessage) runBackground(() => memoriserMessage(body, cleMessage, { redis: getRedis() }));
+        return;
+      }
     }
-  }
 
-  return res.status(400).json({ error: "Unsupported interaction type" });
+    return res.status(400).json({ error: "Unsupported interaction type" });
+  });
 }
