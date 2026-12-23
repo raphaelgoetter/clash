@@ -1,12 +1,12 @@
 // ============================================================
-// minijeux.js — Handler Discord pour /mini-jeux : état des lieux des 5
+// minijeux.js — Handler Discord pour /kevina : état des lieux des 5
 // groupes de mini-jeux hebdomadaires (deux jeux en alternance chacun, voir
 // refonte.js) et de Cache-cache (jeudi, hors paires), du jeu spécial
 // actuellement actif (Pont du Troll, Le Coffre, Mario Clash ou Meow) et des
 // duels. Lecture seule, aucune écriture Redis.
 // ============================================================
 
-// Imports en namespace : /mini-jeux n'a besoin que de readState(), mais le
+// Imports en namespace : /kevina n'a besoin que de readState(), mais le
 // bouton "Mon passeport" lit aussi la progression du joueur
 // (readParticipant, computeSeasonRanking...) — même interface sur les 8 jeux.
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
@@ -95,7 +95,7 @@ import { boutonLancer } from "./boss.js";
 const MINIJEUX_COLOR = 0x5865f2;
 
 // Duels à la demande (voir « Duels à la demande » dans jeux/docs/duels.md),
-// affichés par /mini-jeux avec le record du mois contre Kévina (ou solo) et
+// affichés par /kevina avec le record du mois contre Kévina (ou solo) et
 // son détenteur, une ligne par format ou difficulté (liste :
 // services/recordsDuels.js).
 
@@ -129,7 +129,7 @@ function channelLink() {
 
 // Groupes hebdomadaires : deux jeux alternent une saison sur deux (voir
 // refonte.js et jeux<groupe>.js, mêmes fonctions que les orchestrateurs
-// jeux/scripts/postJeux*.js) ; /mini-jeux résout le jeu réellement actif.
+// jeux/scripts/postJeux*.js) ; /kevina résout le jeu réellement actif.
 // 🎮 Culture geek (lundi).
 const AVEUGLE_GAMES = {
   triviageek: { title: "🎮 Trivia Geek", svc: triviaGeekSvc },
@@ -160,7 +160,7 @@ const CLASH_GAMES = {
 };
 
 // Filet de sécurité si getCurrentSeasonId() renvoyait null : on retombe sur
-// le premier jeu de la paire plutôt que de planter l'embed /mini-jeux.
+// le premier jeu de la paire plutôt que de planter l'embed /kevina.
 //
 // ⚠️ L'alternance saisonnière désigne le jeu de la saison EN COURS, pas
 // forcément celui dont une manche tourne : au changement de saison, la
@@ -484,7 +484,7 @@ function buildCountdownBar(daysUntil) {
 }
 
 // Les jeux réguliers actifs (4, puis 5 avec le groupe Clash), triés par fin
-// la plus proche — même ordre pour /mini-jeux et pour le bouton "Ma
+// la plus proche — même ordre pour /kevina et pour le bouton "Ma
 // participation".
 async function resolveRegularGames(now) {
   const [aveugleGame, visuelsGame, lettresGame, cultureGame, clashGame, cacheCacheGame] = await Promise.all([
@@ -849,7 +849,7 @@ export async function handleMiniJeuxCommand(webhookUrl) {
       components: buildMiniJeuxComponents(),
     });
   } catch (err) {
-    console.error("[MiniJeux] Erreur /mini-jeux:", err);
+    console.error("[MiniJeux] Erreur /kevina:", err);
     await patchOriginal(webhookUrl, {
       content: "⚠️ Erreur lors de la récupération de l'état des mini-jeux.",
     });

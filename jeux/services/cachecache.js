@@ -193,7 +193,7 @@ export async function donneesPlateau(gameId) {
   };
 }
 
-/** Le joueur a-t-il proposé un nombre dans cette manche ? (/mini-jeux) */
+/** Le joueur a-t-il proposé un nombre dans cette manche ? (/kevina) */
 export async function hasPlayerInteracted(gameId, discordId) {
   return (await getRedis().hget(essaisKey(gameId), discordId)) != null;
 }

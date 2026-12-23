@@ -1,5 +1,5 @@
 // ============================================================
-// miniJeuxChampions.js — Handler Discord pour /mini-jeux-champions :
+// miniJeuxChampions.js — Handler Discord pour /kevina-champions :
 // palmarès des Boss de fin de saison (champions et finalistes de chaque
 // mois), précédé du Boss en cours s'il y en a un.
 // ============================================================

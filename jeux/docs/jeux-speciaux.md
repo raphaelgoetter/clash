@@ -4,12 +4,12 @@ Partie de la documentation des jeux ; architecture, périmètre, routes et conve
 
 ## Jeux spéciaux : fonctionnement commun
 
-Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scripts/post<Jeu>.js`, boutons routés par `jeux/discord/routes/jeuxSpeciaux.js`) : Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor. Un seul jeu spécial actif à la fois sur le salon public, affiché dans `/mini-jeux` (`SPECIAL_GAMES`, `jeux/discord/handlers/minijeux.js`, premier état non terminé sur le salon public).
+Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scripts/post<Jeu>.js`, boutons routés par `jeux/discord/routes/jeuxSpeciaux.js`) : Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor. Un seul jeu spécial actif à la fois sur le salon public, affiché dans `/kevina` (`SPECIAL_GAMES`, `jeux/discord/handlers/minijeux.js`, premier état non terminé sur le salon public).
 
 ### Lancement : jour d'annonce obligatoire
 
 - ⚠️ Tout jeu spécial publie d'abord un **jour d'annonce** (ou d'inscription) au lancement manuel ; le Jour 1 n'arrive qu'au passage suivant du cron. Jamais de lancement direct au Jour 1.
-- État : `phase: "annonce"`, `jour: null`. `/mini-jeux` affiche alors « Phase de présentation du jeu ». Un état sans `phase` est traité comme un jour normal.
+- État : `phase: "annonce"`, `jour: null`. `/kevina` affiche alors « Phase de présentation du jeu ». Un état sans `phase` est traité comme un jour normal.
 - Modèle : `postMarioClash()` (`jeux/discord/handlers/marioclash.js`).
 
 ### Textes communs : annonce, fin de partie, Journal
@@ -120,7 +120,7 @@ Effectif `effectif_min` (14) à `effectif_max` (22), fenêtre `fenetre_inscripti
 - **Points au temps de détention** (`accumuler()`, `points_par_heure` = 1, `heures_points` = [8.5, 24]) : chaque coin rapporte 1 point par heure tenue à sa bande, de 8h30 à minuit ; la nuit ne compte pas, donc un bilan à minuit ou à 8h donne le même total. Crédité au prorata (à la minute près) par `rattraper()` avant chaque événement et chaque action, `partie.detentionT` = instant jusqu'où c'est compté ; points exacts en flottant, affichés arrondis (`pointsAffiches()`), classement sur la valeur exacte. ⚠️ Un décompte instantané (ancien barème, encore actif si `points_par_heure` est absent : `points_territoire` par coin tenu à minuit) faisait squatter tout le monde juste avant minuit, sans riposte possible avant 8h : avantage décisif aux joueurs disponibles tard.
 - **Bilan du jour** (`decompter()`, 8h le lendemain) : points gagnés dans la journée (`partie.pointsBilan` = points au bilan précédent), coins tenus, ligne « 📊 Décompte du jour N » du Journal.
 - **Fin** : après le décompte du jour `duree_jours` (7). Classement des bandes aux points, puis aux coins tenus (`classementBandes()`).
-- **🏅 Caïd des coussins** (classement individuel, la victoire reste collective) : `caid.coin` (3) par coin pris + `caid.chat` (1) par chat adverse délogé (`scoreCaid()`). Secret jusqu'au message de fin (ni vue Jouer ni `/mini-jeux`).
+- **🏅 Caïd des coussins** (classement individuel, la victoire reste collective) : `caid.coin` (3) par coin pris + `caid.chat` (1) par chat adverse délogé (`scoreCaid()`). Secret jusqu'au message de fin (ni vue Jouer ni `/kevina`).
 - Meow n'est **pas** compté dans l'historique de saison des mini-jeux (jeu d'équipe).
 
 **Équilibrage** (`simulate.mjs`, bots malins/naïfs, profils assidu/régulier/occasionnel/abandon) : chaque bande gagne entre 32 et 36 % de 12 à 20 joueurs (bandes inégales comprises), une bande naïve nettement moins, une bande entièrement assidue pas plus que les autres. Scénarios `actifs` (réserve et fréquence de jeu), `deblocage` (mercenaires) et `deux` (2 distributions par jour, profil `travailleur` qui joue à 8-9 h et 18-23 h). ⚠️ 2 distributions demandent 3 chats et une réserve de 4 : à 2 chats la maison se fige (−20 % de territoires pris), réserve 3 = chats perdus, réserve 5 ou plus = l'absent rattrape tout d'un coup (bande d'occasionnels 40-50 %). 2 squats par distribution : +40 % de territoires pris et défenses deux fois plus minces. Croquettes à 2 : rien de mieux. Scénario `minuit` (une visite par distribution pour tous, seule l'heure change) : avec le décompte de minuit, une bande de couche-tard (visite à 23h) gagne 79 % des parties et une bande qui ne joue jamais à 23h face à des couche-tard 9 % ; au temps de détention 8h-minuit, 49 % et 28 % (matinaux 32 %). Écartés : 3 décomptes (12h, 18h, minuit : 67 %), détention 24h/24 (57 %, la nuit protège le dernier squat), détention 8h-20h (61 %), couvre-feu des squats à 22h (61 %). ⚠️ Les bots doivent trancher leurs égalités au hasard (`bruit: true` dans `BASE`) : trancher par l'ordre des coins biaise les comparaisons de départs. Écartés : 3 dés en défense, plafond de chats par coin, bonus de départ par bande.
@@ -246,7 +246,7 @@ Ordre : 1) Étoiles actives → immunisés ; 2) **sorts** (bloqués si immunisé
 | `joueurs`                | HASH          | `discordId → { username, avatar, vehicule, position, points, objet, dernierAchatJour, colorIndex, concentration, gel, rage, deImpose, arriveJour }`            |
 | `actions:<jour>`         | HASH          | `discordId → { dice, diceValue, diceAvance, deId, positionDe, caseSpeciale, item: { target }, spell: { target, sortId, concentration } }`, purgée à la clôture |
 | `historique`             | HASH          | `jour → { lignes, immunises, positions, resolvedAt }`                                                                                                          |
-| `manches` / `manche_seq` | HASH / STRING | `{ manche, vainqueur, positionFinale, nbJoueurs, resolvedAt }` (compté par 📊 Stats de `/mini-jeux`)                                                           |
+| `manches` / `manche_seq` | HASH / STRING | `{ manche, vainqueur, positionFinale, nbJoueurs, resolvedAt }` (compté par 📊 Stats de `/kevina`)                                                           |
 
 ### Scripts et cron
 
@@ -303,7 +303,7 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, chaque membre traverse le
 ### Règles
 
 - **Choix du pont** : un clic sur 🪨 Pont de pierre ou 🪢 Pont de cordes, **définitif**, confirmé en éphémère (« Tu traverses par la pierre »), avec la position du joueur au classement des jours déjà résolus (`maPosition()` : « 📊 Tu es 12e : 6,4 pièces, 3 passages. », absente tant qu'il n'est pas classé). Un second clic rappelle le choix fait et la position, sans rien modifier. Le message public ne montre que le top 5.
-- ⚠️ **Vote secret** : aucune répartition n'est visible avant le résultat (ni dans l'embed, ni dans l'URL de l'image, ni dans `/mini-jeux`). Seul le nombre total de passants du jour est public. Sinon chaque joueur choisit le pont le moins chargé et le jour finit à X contre X-1.
+- ⚠️ **Vote secret** : aucune répartition n'est visible avant le résultat (ni dans l'embed, ni dans l'URL de l'image, ni dans `/kevina`). Seul le nombre total de passants du jour est public. Sinon chaque joueur choisit le pont le moins chargé et le jour finit à X contre X-1.
 - **Le troll attrape le pont qui compte le plus de passants.** Pont vide en face du pont attrapé : personne ne gagne (pas de partage possible).
 - **Personne d'attrapé** (égalité, ou Troll repu qui vise un pont vide) : tout le monde passe et gagne le **multiplicateur de son pont** (la formule du butin avec attrapés / passés = 1), doublé par la Fête du village ; compte comme un jour passé pour le départage.
 - **Butin** : chaque passant attrapé lâche 1 pièce, plus sa pièce du matin s'il la porte, partagées entre les passants de l'autre pont, multipliées par le multiplicateur de leur pont : `gain = multiplicateur × (attrapés + pièces du matin des attrapés) / passés`. Les attrapés ne perdent rien d'autre (0 pièce ce jour-là). Les porteurs qui passent ajoutent +1 à ce gain.
@@ -337,8 +337,8 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, chaque membre traverse le
 - Pièces stockées en **centièmes entiers** (`HINCRBY`, jamais de flottant). Le gain par joueur est en **pièces entières, arrondi à l'entier supérieur** dès `resoudreJour()` (`Math.ceil`, multiple de 100 centièmes) : « 3 × 12 ÷ 16 = 2,25 » rapporte 3 pièces ; un passage réussi rapporte toujours au moins 1 pièce. Choix validé par simulation (5 000 parties, 15 à 20 joueurs) : même vainqueur qu'au dixième dans 98 % des parties, mais 1re place encore ex aequo après départage dans 14 % des parties (7 % au dixième) ; un barème ×10 sans décimale a été écarté (moins lisible).
 - Tout passant entre au classement, même à 0 pièce.
 - `buildRanking()` : pièces décroissantes, puis **nombre de jours passés** (sans être attrapé) décroissant ; ex aequo au-delà (`rangExAequo()`). Le classement affiché donne les deux critères pour chaque joueur : « 3. Gérard (9 pièces, 3 passages) ».
-- Score de manche (champ `points` de l'archive, en pièces arrondies à l'unité) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`).
-- `/mini-jeux` : participation du jour (le matin : a répondu au Vrai/Faux ; l'après-midi : a traversé, jamais le pont choisi), nombre de participants de la phase et score de la partie.
+- Score de manche (champ `points` de l'archive, en pièces arrondies à l'unité) compté dans les stats de `/kevina` (`miniJeuxStats.js`).
+- `/kevina` : participation du jour (le matin : a répondu au Vrai/Faux ; l'après-midi : a traversé, jamais le pont choisi), nombre de participants de la phase et score de la partie.
 
 ### Interface (Pont du Troll)
 
@@ -446,7 +446,7 @@ Jeu spécial de 7 jours (`duree_jours`) : chaque jour, un nouveau coffre fermé 
 - Coffre ouvert au N-ième essai : `6 - N` points (`pointsOuverture()` : 5, 4, 3, 2, 1), ajoutés dès l'ouverture. Pas de bonus de rapidité : l'heure de jeu ne change rien.
 - Tout joueur entre au classement dès son premier essai, même à 0 point. `buildRanking()` : points décroissants, puis **le moins d'essais utilisés** sur la partie (`coffre:essais_total`) ; ex aequo au-delà (`rangExAequo()`).
 - Simulation (300 parties, 12 à 20 joueurs, bots de trois niveaux) : 76 % de coffres ouverts, 3,8 essais en moyenne, environ 25 % de 1re place ex aequo aux points seuls (d'où le départage aux essais).
-- Score de manche (champ `points`) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`). `/mini-jeux` : « a joué » = au moins un essai du jour, nombre de joueurs du jour, score de la partie.
+- Score de manche (champ `points`) compté dans les stats de `/kevina` (`miniJeuxStats.js`). `/kevina` : « a joué » = au moins un essai du jour, nombre de joueurs du jour, score de la partie.
 
 ### Interface (Le Coffre)
 
@@ -549,11 +549,11 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 ### Barème et classement (Carte au trésor)
 
 - **Relevé** (`piecesReleve()`) à chaque nouvel indice (2 à 14) et à la révélation : 1 pièce par pion bien placé, `bonus_kevina` (3) pour Kévina. Un pion posé (pour la dernière fois) juste après l'indice k et bien placé rapporte donc `15 - k` relevés ; aucun pion avant l'indice 1. Tout chasseur présent à un relevé entre au classement, même à 0 pièce.
-- **Longue-vue** : son prix (`coutLonguevue()` : `longuevue_prix` × utilisations au-delà de la première) est déduit des pièces au classement (`buildRanking(…, couts)`, `readCoutsLonguevue()`), jamais sous 0 ; le classement final, l'archive et `/mini-jeux` montrent les pièces déjà déduites, sans autre mention.
+- **Longue-vue** : son prix (`coutLonguevue()` : `longuevue_prix` × utilisations au-delà de la première) est déduit des pièces au classement (`buildRanking(…, couts)`, `readCoutsLonguevue()`), jamais sous 0 ; le classement final, l'archive et `/kevina` montrent les pièces déjà déduites, sans autre mention.
 - `buildRanking()` : pièces décroissantes, puis coffres trouvés à la révélation ; ex aequo au-delà (`rangExAequo()`). Affichage : « 3. Gérard (42 pièces, 5/6 coffres) ».
-- ⚠️ **Scores secrets** jusqu'à la révélation (les Règles le disent : « dévoilé à la révélation ») : ni classement dans les messages, ni position dans la carte privée, ni score dans `/mini-jeux` (seulement « Pions posés : n/6 »). Sinon un joueur verrait quels pions sont justes.
+- ⚠️ **Scores secrets** jusqu'à la révélation (les Règles le disent : « dévoilé à la révélation ») : ni classement dans les messages, ni position dans la carte privée, ni score dans `/kevina` (seulement « Pions posés : n/6 »). Sinon un joueur verrait quels pions sont justes.
 - Simulation (100 parties par île, `simuler.mjs`, bonus ×3, sur 120 pièces au maximum, écarts d'une île à l'autre inférieurs à 1 pièce) : pions toujours posés et corrigés à chaque indice 45 pièces, logicien qui attend d'être sûr 35, joueur moyen 29, joueur qui passe un jour sur deux 24 ; Kévina pèse environ un tiers des points. Le joueur moyen trouve Kévina à l'indice 11 (environ 42 %), 12 (45 à 50 %) ou plus tard.
-- Score de manche (champ `points` de l'archive) compté dans les stats de `/mini-jeux` (`miniJeuxStats.js`). `/mini-jeux` : « a joué » = au moins un pion posé, nombre de chasseurs, pions posés.
+- Score de manche (champ `points` de l'archive) compté dans les stats de `/kevina` (`miniJeuxStats.js`). `/kevina` : « a joué » = au moins un pion posé, nombre de chasseurs, pions posés.
 
 ### Interface (Carte au trésor)
 

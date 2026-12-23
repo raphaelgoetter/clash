@@ -3,7 +3,7 @@
 // du mois » dans jeux/docs/duels.md) : record contre Kévina (ou solo), une
 // entrée par format (5 et 10 manches) ou difficulté (Petit Bac).
 //
-// Lu par /mini-jeux (bloc des duels) et par le récap hebdomadaire
+// Lu par /kevina (bloc des duels) et par le récap hebdomadaire
 // (recapSemaine.js). À tenir à jour à chaque ajout ou archivage de duel.
 // ============================================================
 

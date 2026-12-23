@@ -457,7 +457,7 @@ export async function archiveSolve(state, frameEntry, discordId, username, score
 // Tous les résultats archivés, toutes saisons CR confondues — les clés
 // `frame:archived:<seasonId>` ne sont jamais nettoyées automatiquement (voir
 // resetGame()), donc un SCAN suffit à retrouver l'historique complet.
-// Utilisé par miniJeuxStats.js (bouton « 📊 Stats » de /mini-jeux).
+// Utilisé par miniJeuxStats.js (bouton « 📊 Stats » de /kevina).
 export async function getAllArchivedResults() {
   const keys = await clesArchives(getRedis(), "frame");
   if (keys.length === 0) return [];

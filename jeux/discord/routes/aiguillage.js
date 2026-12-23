@@ -24,8 +24,8 @@ const CHARGEURS = {
 
 // Commandes slash (body.type 2, data.name) → route.
 export const ROUTE_PAR_COMMANDE = {
-  "mini-jeux": "miniJeux",
-  "mini-jeux-champions": "miniJeux",
+  "kevina": "miniJeux",
+  "kevina-champions": "miniJeux",
   aide: "miniJeux",
   blackjack: "duels",
   gobelet: "duels",
@@ -45,7 +45,7 @@ export const ROUTE_PAR_COMMANDE = {
 // « _ » ou « : ») → route. `zoom` et `zoom2` sont des familles distinctes.
 export const ROUTE_PAR_FAMILLE = {
   boss: "boss",
-  // Mini-jeux hebdomadaires, /mini-jeux
+  // Mini-jeux hebdomadaires, /kevina
   frame: "miniJeux",
   synopsis: "miniJeux",
   platpays: "miniJeux",

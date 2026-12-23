@@ -4,7 +4,7 @@ Partie de la documentation des jeux ; architecture, périmètre, routes et conve
 
 ## Passeport mensuel (« 🛂 Mon passeport »)
 
-Bouton « 🛂 Mon passeport » de `/mini-jeux` (`custom_id: minijeux_participation`, `buildParticipationEmbed()` de `jeux/discord/handlers/minijeux.js`), éphémère :
+Bouton « 🛂 Mon passeport » de `/kevina` (`custom_id: minijeux_participation`, `buildParticipationEmbed()` de `jeux/discord/handlers/minijeux.js`), éphémère :
 
 - **Cette semaine** : une ligne par mini-jeu hebdomadaire actif : ✅ (interaction avec la manche en cours : tentative, indice ou réponse, trouvée ou non) / ❌, puis score et rang de saison (« 0 pt » sans rang tant qu'aucune manche n'est trouvée) ; ➖ sans manche. Pas de jeu spécial.
 - **Tampons de la saison** (saison = mois calendaire, heure de Paris) :
@@ -86,4 +86,4 @@ Toutes ces clés expirent après 120 jours, sauf `boss:palmares` (permanent).
 
 **Palmarès** : à chaque passage de `cloturerBoss()` (hors du marqueur, pour compléter une clôture interrompue), le Boss clos avec au moins un qualifié est inscrit dans `boss:palmares` (`entreePalmares()`) : champions = premiers du classement s'ils ont vaincu Kévina (ex aequo tous champions), finalistes = les autres qualifiés, dans l'ordre du classement puis ceux sans tentative.
 
-`/mini-jeux-champions` (`jeux/discord/handlers/miniJeuxChampions.js`, réponse publique) liste, du plus récent au plus ancien, un bloc par mois : `### Novembre 2026 (Quatre à la suite)`, `👑 **Pseudo**` (ex aequo séparés par « / ») ou « 🐉 Kévina invaincue », puis `Finalistes : …`. Le Boss en cours (`bossEnCours()`) vient en tête : « ⏳ En cours jusqu'au <date> » et ses qualifiés en finalistes. Pseudos actuels (`resolveDisplayName`, repli sur le pseudo stocké) ; les mois les plus anciens sont coupés au-delà de 4096 caractères.
+`/kevina-champions` (`jeux/discord/handlers/miniJeuxChampions.js`, réponse publique) liste, du plus récent au plus ancien, un bloc par mois : `### Novembre 2026 (Quatre à la suite)`, `👑 **Pseudo**` (ex aequo séparés par « / ») ou « 🐉 Kévina invaincue », puis `Finalistes : …`. Le Boss en cours (`bossEnCours()`) vient en tête : « ⏳ En cours jusqu'au <date> » et ses qualifiés en finalistes. Pseudos actuels (`resolveDisplayName`, repli sur le pseudo stocké) ; les mois les plus anciens sont coupés au-delà de 4096 caractères.

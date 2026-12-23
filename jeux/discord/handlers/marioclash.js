@@ -935,7 +935,7 @@ export async function postMarioClash(
       currentManche = await archiveManche({
         vainqueur: ranking[0]?.username || "Personne",
         positionFinale: ranking[0]?.position || 0,
-        // Compté par le bouton "📊 Stats" de /mini-jeux.
+        // Compté par le bouton "📊 Stats" de /kevina.
         nbJoueurs: ranking.length,
         resolvedAt: new Date().toISOString(),
       });

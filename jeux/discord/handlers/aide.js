@@ -11,8 +11,8 @@ const SECTIONS = [
     "minijeux",
     [
       "## Mini-jeux",
-      "- `/mini-jeux` : jeux en cours, ton passeport et les stats",
-      "- `/mini-jeux-champions` : champions du Boss de chaque mois",
+      "- `/kevina` : jeux en cours, ton passeport et les stats",
+      "- `/kevina-champions` : champions du Boss de chaque mois",
     ],
   ],
   [

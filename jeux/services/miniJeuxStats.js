@@ -1,6 +1,6 @@
 // ============================================================
 // miniJeuxStats.js — Statistiques de participation aux mini-jeux (bouton
-// "📊 Stats" de /mini-jeux), recalculées à la demande à partir des archives
+// "📊 Stats" de /kevina), recalculées à la demande à partir des archives
 // déjà tenues par chaque jeu : aucun
 // registre dédié, lecture seule.
 //
@@ -194,7 +194,7 @@ async function collectSpecial(players, dates) {
 }
 
 // live : partie spéciale en cours ({ key, playerIds }) fournie par le
-// handler /mini-jeux (seul à savoir quel jeu tourne sur le salon public).
+// handler /kevina (seul à savoir quel jeu tourne sur le salon public).
 export async function computeMiniJeuxStats({
   now = new Date(),
   live = null,

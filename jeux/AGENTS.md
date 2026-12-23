@@ -55,8 +55,8 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 
 | Commande | Description |
 | --- | --- |
-| `/mini-jeux` | Jeux en cours, « 🛂 Mon passeport », « 📊 Stats » |
-| `/mini-jeux-champions` | Champions et finalistes du Boss de chaque mois |
+| `/kevina` | Jeux en cours, « 🛂 Mon passeport », « 📊 Stats » |
+| `/kevina-champions` | Champions et finalistes du Boss de chaque mois |
 | `/aide` | Liste des commandes de Kévina (éphémère) |
 | `/pokemon vitrine [favori:Pokémon]` / `/pokemon classement` / `/pokemon skins` | Pokédex (sous-commandes, réponses publiques) : `vitrine` du joueur (titre, 5 plus rares, badges, rang, série, doubles), `favori` choisit son Pokémon favori (autocomplétion) ; `classement` complet du dernier jour complet ; `skins` : galerie permanente des skins (premier détenteur de chaque skin) |
 | `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, rôle MINI-JEUX |

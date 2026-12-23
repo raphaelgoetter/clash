@@ -1,6 +1,6 @@
 // Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle,
 // Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon,
-// Cache-cache), /mini-jeux, /mini-jeux-champions et /aide (commandes,
+// Cache-cache), /kevina, /kevina-champions et /aide (commandes,
 // boutons, modals de réponse).
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
@@ -584,18 +584,18 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── /mini-jeux : état des lieux des mini-jeux réguliers + jeu spécial
+  // ── /kevina : état des lieux des mini-jeux réguliers + jeu spécial
   // du moment — réponse publique (pas de flags: 64), c'est un tableau de
   // bord partagé, pas une info personnelle.
-  if (body.type === 2 && body.data?.name === "mini-jeux") {
+  if (body.type === 2 && body.data?.name === "kevina") {
     res.status(200).json({ type: 5 });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleMiniJeuxCommand(webhookUrl));
     return;
   }
 
-  // ── /mini-jeux : bouton "Mon passeport" ──
-  // Les anciens messages /mini-jeux portent encore "minijeux_refresh" :
+  // ── /kevina : bouton "Mon passeport" ──
+  // Les anciens messages /kevina portent encore "minijeux_refresh" :
   // même traitement, le bouton ouvrant de toute façon un message à part.
   if (
     body.type === 3 &&
@@ -618,7 +618,7 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── /mini-jeux : bouton "📊 Stats" (message éphémère, stats globales) ──
+  // ── /kevina : bouton "📊 Stats" (message éphémère, stats globales) ──
   if (body.type === 3 && body.data?.custom_id === "minijeux_stats") {
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
@@ -631,8 +631,8 @@ export async function routeMiniJeux(body, res) {
     return res.status(200).json({ type: 4, data: buildAideMessage() });
   }
 
-  // ── /mini-jeux-champions : palmarès des Boss de fin de saison ──
-  if (body.type === 2 && body.data?.name === "mini-jeux-champions") {
+  // ── /kevina-champions : palmarès des Boss de fin de saison ──
+  if (body.type === 2 && body.data?.name === "kevina-champions") {
     res.status(200).json({ type: 5 });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleMiniJeuxChampions(webhookUrl));

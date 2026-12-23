@@ -81,7 +81,7 @@ function embedAnnonce(boss, noms) {
   const fin = Math.floor(new Date(boss.clotureAt).getTime() / 1000);
   const lignes = noms.length
     ? [
-        `Kévina vous attend à **${BOSS_JEUX[boss.jeu].nom}** ! Une seule tentative, jusqu'au <t:${fin}:f> : invitation en MP, ou bouton 🐉 dans 🛂 Mon passeport (\`/mini-jeux\`).`,
+        `Kévina vous attend à **${BOSS_JEUX[boss.jeu].nom}** ! Une seule tentative, jusqu'au <t:${fin}:f> : invitation en MP, ou bouton 🐉 dans 🛂 Mon passeport (\`/kevina\`).`,
         "",
         `**Qualifiés (${noms.length})** : ${noms.join(", ")}`,
       ]

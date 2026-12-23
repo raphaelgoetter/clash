@@ -386,7 +386,7 @@ Vérification de signature, lecture du corps brut et liste blanche des serveurs 
 Les deux endpoints (`api/discord/interactions.js` et `jeux/api/discord.js`) limitent le nombre d'utilisations par jour des commandes slash, pour tenir le quota CPU Vercel (offre Hobby, partagé par les deux projets) et éviter d'encombrer les salons. Table et logique : `@clash/commun/quotasCommandes.js` (test : `quotasCommandes.test.js`).
 
 - **1 par joueur et par jour** : `/matchup-gdc`, `/pokemon vitrine` (ou `/pokemon` seul), `/pendu-generator`.
-- **1 par jour pour tout le serveur** (le premier qui la lance la bloque pour les autres) : `/pokemon classement`, `/pokemon skins`, `/mini-jeux`, `/mini-jeux-champions`.
+- **1 par jour pour tout le serveur** (le premier qui la lance la bloque pour les autres) : `/pokemon classement`, `/pokemon skins`, `/kevina`, `/kevina-champions`.
 - **10 par joueur et par jour, par commande** : chaque duel (`/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`), le bouton 🔁 Rejouer comptant comme sa commande ; toutes les autres commandes de TrustRoyale (analyses de clan et fiches joueur).
 - **Sans limite** : `/help`, `/aide` (Kévina), `/late`, `/late-ping`, `/blacklist`, `/discord-link`, autocomplétions, boutons (hors 🔁 Rejouer).
 - Jour calendaire à Paris : compteur Redis `quota:<commande>[:<sous-commande>]:<AAAA-MM-JJ>[:<discordId>]`, gardé 2 jours.

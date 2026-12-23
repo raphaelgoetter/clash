@@ -43,8 +43,8 @@ test("chaque commande de Kévina a un bloc, sauf /aide", () => {
       );
   }
   assert.equal(blocDeCommande("pokemon"), "pokedex");
-  assert.equal(blocDeCommande("mini-jeux"), "minijeux");
-  assert.equal(blocDeCommande("mini-jeux-champions"), "minijeux");
+  assert.equal(blocDeCommande("kevina"), "minijeux");
+  assert.equal(blocDeCommande("kevina-champions"), "minijeux");
   assert.equal(blocDeCommande("quatre"), "duels");
 });
 
@@ -80,9 +80,9 @@ test("blocPour : commandes, autocomplétion, boutons et modales ; inconnu ou /ai
 test("/aide : phase 1 = duels seuls, phase 2 = + Pokédex", () => {
   const phase1 = buildAideMessage(1).content;
   assert.ok(phase1.includes("`/quatre`"));
-  assert.ok(!phase1.includes("/pokemon") && !phase1.includes("/mini-jeux"));
+  assert.ok(!phase1.includes("/pokemon") && !phase1.includes("/kevina"));
   const phase2 = buildAideMessage(2).content;
-  assert.ok(phase2.includes("/pokemon") && !phase2.includes("/mini-jeux"));
+  assert.ok(phase2.includes("/pokemon") && !phase2.includes("/kevina"));
 });
 
 test("chaque cron des jeux passe par la garde de phase", () => {

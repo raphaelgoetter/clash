@@ -174,7 +174,7 @@ assert.strictEqual(
   "# 🎲 La semaine des jeux\n**4 joueurs** cette semaine : 6 participations aux mini-jeux.\n\nViens jouer dans <#123> (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).",
 );
 
-// ── Payload : jamais de ping, illustration de /mini-jeux ──
+// ── Payload : jamais de ping, illustration de /kevina ──
 const payload = construirePayload("texte");
 assert.deepStrictEqual(payload.allowed_mentions, { parse: [] });
 assert.strictEqual(payload.content, undefined);

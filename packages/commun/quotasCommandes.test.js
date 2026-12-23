@@ -56,13 +56,13 @@ test("1 par joueur et par jour : /matchup-gdc", async () => {
   assert.equal(await verifierQuota(commande("matchup-gdc", { id: "201" }), { redis, now: LENDEMAIN }), null);
 });
 
-test("1 par jour pour tout le serveur : /pokemon skins et /mini-jeux", async () => {
+test("1 par jour pour tout le serveur : /pokemon skins et /kevina", async () => {
   assert.equal(await verifierQuota(commande("pokemon", { id: "301", sous: "skins" }), { redis, now: SOIR }), null);
   assert.match(await verifierQuota(commande("pokemon", { id: "302", sous: "skins" }), { redis, now: SOIR }), /sur le serveur/);
   // La vitrine garde son propre compteur, par joueur
   assert.equal(await verifierQuota(commande("pokemon", { id: "302", sous: "vitrine" }), { redis, now: SOIR }), null);
-  assert.equal(await verifierQuota(commande("mini-jeux", { id: "303" }), { redis, now: SOIR }), null);
-  assert.match(await verifierQuota(commande("mini-jeux", { id: "304" }), { redis, now: SOIR }), /sur le serveur/);
+  assert.equal(await verifierQuota(commande("kevina", { id: "303" }), { redis, now: SOIR }), null);
+  assert.match(await verifierQuota(commande("kevina", { id: "304" }), { redis, now: SOIR }), /sur le serveur/);
 });
 
 test("10 par joueur et par jour : duels et commandes TrustRoyale", async () => {
@@ -93,10 +93,10 @@ test("chaque commande limitée existe dans scripts/registerCommands.js", () => {
 });
 
 test("limite de serveur : lien du message du jour mémorisé puis donné dans le refus", async () => {
-  const body = { ...commande("mini-jeux-champions", { id: "501" }), token: "jeton", application_id: "app", guild_id: "g1", channel_id: "c1" };
+  const body = { ...commande("kevina-champions", { id: "501" }), token: "jeton", application_id: "app", guild_id: "g1", channel_id: "c1" };
   const premier = await verifier(body, { redis, now: SOIR });
   assert.equal(premier.refus, null);
-  assert.equal(premier.cleMessage, "quota:mini-jeux-champions:2026-12-17:message");
+  assert.equal(premier.cleMessage, "quota:kevina-champions:2026-12-17:message");
   // Discord n'a pas encore créé la réponse différée au premier essai
   const appels = [];
   const fetch = async (url) => {
@@ -106,7 +106,7 @@ test("limite de serveur : lien du message du jour mémorisé puis donné dans le
   await memoriserMessage(body, premier.cleMessage, { redis, fetch, pauseMs: 0 });
   assert.equal(appels[0], "https://discord.com/api/v10/webhooks/app/jeton/messages/@original");
   assert.equal(appels.length, 2);
-  const second = await verifier(commande("mini-jeux-champions", { id: "502" }), { redis, now: SOIR });
+  const second = await verifier(commande("kevina-champions", { id: "502" }), { redis, now: SOIR });
   assert.match(second.refus, /Le message du jour : https:\/\/discord\.com\/channels\/g1\/c1\/m9$/);
   assert.equal(second.cleMessage, null);
   // Limite par joueur : rien à mémoriser

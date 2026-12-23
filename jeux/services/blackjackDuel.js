@@ -600,7 +600,7 @@ export function isNewHighScore(current, points) {
 }
 
 // Record du mois d'un format (5 ou 10 manches), null s'il n'y en a pas ou
-// s'il date d'un mois passé (/mini-jeux).
+// s'il date d'un mois passé (/kevina).
 export async function lireHighScore(totalManches, now = new Date()) {
   return recordDuMois(fromJson(await getRedis().hget(HIGHSCORE_KEY, String(totalManches))), now);
 }

@@ -1,6 +1,6 @@
 // ============================================================
 // passeport.js — Passeport mensuel des mini-jeux (bouton « 🛂 Mon
-// passeport » de /mini-jeux) : registre de ce que chaque joueur a fait dans
+// passeport » de /kevina) : registre de ce que chaque joueur a fait dans
 // le mois et calcul de ses tampons.
 //
 // Le mois est celui de l'action (`seasonIdForDate(now)`, heure de Paris),

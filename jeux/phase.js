@@ -14,8 +14,8 @@ export const PHASE = 3;
 export const OUVERTURE = {
   duels: 1,
   pokedex: 2,
-  // Mini-jeux hebdomadaires, Cache-cache, /mini-jeux (passeport, stats,
-  // records des duels), /mini-jeux-champions, Boss et récap de la semaine
+  // Mini-jeux hebdomadaires, Cache-cache, /kevina (passeport, stats,
+  // records des duels), /kevina-champions, Boss et récap de la semaine
   minijeux: 3,
   // Mario Clash, Pont du Troll, Coffre, Carte au trésor, Meow
   speciaux: 3,

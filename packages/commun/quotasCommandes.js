@@ -26,8 +26,8 @@ export const QUOTAS = {
   // Un seul affichage par jour pour tout le serveur
   "pokemon classement": SERVEUR_1,
   "pokemon skins": SERVEUR_1,
-  "mini-jeux": SERVEUR_1,
-  "mini-jeux-champions": SERVEUR_1,
+  "kevina": SERVEUR_1,
+  "kevina-champions": SERVEUR_1,
   // Duels : 10 parties lancées par joueur et par jour, par duel (commande ou
   // bouton 🔁 Rejouer)
   blackjack: PAR_JOUEUR(10),

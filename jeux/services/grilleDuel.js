@@ -176,7 +176,7 @@ async function ecrireSerie(mode, discordId, serie) {
   await getRedis().hset(CLE_SERIES[mode], { [discordId]: JSON.stringify(serie) });
 }
 
-// Record du mode (/mini-jeux), null s'il n'y en a pas.
+// Record du mode (/kevina), null s'il n'y en a pas.
 // Record du mois en cours (null s'il date d'un mois passé).
 export async function lireRecord(mode, now = new Date()) {
   return recordDuMois(fromJson(await getRedis().hget(CLE_RECORDS, mode)), now);

@@ -307,7 +307,7 @@ export function entreePalmares(boss, classement) {
 }
 
 /** Palmarès des Boss clos avec au moins un qualifié, du plus récent au plus
- * ancien (/mini-jeux-champions). Permanent, contrairement aux clés du Boss. */
+ * ancien (/kevina-champions). Permanent, contrairement aux clés du Boss. */
 export async function lirePalmares() {
   // Sans désérialisation automatique, HGETALL renvoie [champ, valeur, …]
   const brut = (await getRedis().hgetall(CLE_PALMARES)) ?? [];
