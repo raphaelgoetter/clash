@@ -398,7 +398,9 @@ export async function recordHintUsed(gameId, discordId, username, hintKey) {
 // réécrire. Sinon calcule le score à partir des compteurs indices/tentatives
 // (déjà atomiques) et écrit le document final.
 export async function markSolved(gameId, discordId, username) {
-  await noterManche(discordId, "frame", gameId);
+  // Liste des joueurs comprise : celui qui trouve du premier coup sans indice
+  // n'y est pas encore (compteur du pied public, participantsManche.js)
+  await touchUsername(gameId, discordId, username);
   const existing = await readParticipant(gameId, discordId);
   if (existing?.solved) {
     return { participant: existing, score: existing.score };
@@ -491,9 +493,8 @@ export async function previewSeasonManche(seasonId) {
 }
 
 // Un joueur a-t-il interagi avec cette manche (indice pris ou tentative),
-// qu'il ait résolu ou non ? frame:usernames est mis à jour à chaque indice/
-// tentative — mais pas si le joueur trouve du premier coup sans indice, où
-// seul markSolved() écrit directement le document participant.
+// qu'il ait résolu ou non ? frame:usernames est mis à jour à chaque indice,
+// tentative et résolution.
 export async function hasPlayerInteracted(gameId, discordId) {
   const username = await getRedis().hget(usernamesKey(gameId), discordId);
   return username != null;

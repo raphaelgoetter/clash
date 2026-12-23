@@ -327,7 +327,9 @@ export async function recordHintUsed(gameId, discordId, username, hintKey) {
 
 // Idempotent : si déjà résolu, renvoie le résultat existant.
 export async function markSolved(gameId, discordId, username) {
-  await noterManche(discordId, "platpays", gameId);
+  // Liste des joueurs comprise : celui qui trouve du premier coup sans indice
+  // n'y est pas encore (compteur du pied public, participantsManche.js)
+  await touchUsername(gameId, discordId, username);
   const existing = await readParticipant(gameId, discordId);
   if (existing?.solved) return { participant: existing, score: existing.score };
 
