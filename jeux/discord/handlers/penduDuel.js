@@ -53,7 +53,7 @@ import {
   siegesDe,
 } from "../../services/penduRules.js";
 import { encodeFinal, encodeVue, finalGenerateur } from "../../services/penduImage.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const PENDU_COLOR = 0x8d6e63;
@@ -502,12 +502,12 @@ function messagePublic(partie) {
 // ── Diffusion ────────────────────────────────────────────────────────
 
 export async function handlePenduRoleRejected(webhookUrl) {
-  await patchOriginal(webhookUrl, { content: texteRefusDuel("lancer une partie") });
+  await patchOriginal(webhookUrl, { ...refusDuel("lancer une partie"), });
 }
 
 // `/pendu-generator` sans le rôle : message propre au générateur.
 export async function handlePenduGeneratorRoleRejected(webhookUrl) {
-  await patchOriginal(webhookUrl, { content: texteRefusDuel("générer une image") });
+  await patchOriginal(webhookUrl, { ...refusDuel("générer une image"), });
 }
 
 function memoriserWebhook(partie, discordId, webhookUrl) {

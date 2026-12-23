@@ -37,7 +37,7 @@ import {
 } from "../../services/puntoDuel.js";
 import { TAILLE, NB_CASES, EXEMPLAIRES, VALEUR_MAX, TAILLE_PIOCHE, adversaire, casesJouables, choixKevina, poser } from "../../services/puntoRules.js";
 import { carteButtonEmoji, formatCarte } from "../../services/puntoCartes.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 
 // Violet
 const PUNTO_COLOR = 0x8e44c9;
@@ -495,7 +495,7 @@ function actionPoser(d, moi, i, coup) {
 
 export async function handlePuntoRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
   });
 }
 

@@ -10,7 +10,6 @@ import fetch from "node-fetch";
 import dotenv from "dotenv";
 import { blocDeCommande } from "../jeux/discord/routes/aiguillage.js";
 import { blocOuvert, PHASE } from "../jeux/phase.js";
-import { ROLE_JEUX } from "../jeux/serveur.js";
 
 dotenv.config({ path: "./.env" });
 
@@ -535,7 +534,7 @@ const commands = [
   },
   {
     name: "bang",
-    description: `Bang! : pose tes dés et détruis ceux de Kévina ou d'un autre joueur (rôle ${ROLE_JEUX}).`,
+    description: "Bang! : pose tes dés et détruis ceux de Kévina ou d'un autre joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -552,7 +551,7 @@ const commands = [
   {
     name: "quatre",
     description:
-      `Quatre à la suite : aligne 4 pions avant Kévina ou un autre joueur (rôle ${ROLE_JEUX}).`,
+      "Quatre à la suite : aligne 4 pions avant Kévina ou un autre joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -569,7 +568,7 @@ const commands = [
   {
     name: "punto",
     description:
-      `Punto : aligne 4 tuiles d'une couleur avant Kévina ou un autre joueur (rôle ${ROLE_JEUX}).`,
+      "Punto : aligne 4 tuiles d'une couleur avant Kévina ou un autre joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -585,7 +584,7 @@ const commands = [
   },
   {
     name: "frise",
-    description: `Frise : classe des événements par date, contre Kévina ou un joueur (rôle ${ROLE_JEUX}).`,
+    description: "Frise : classe des événements par date, contre Kévina ou un joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -601,7 +600,7 @@ const commands = [
   },
   {
     name: "potato",
-    description: `Potato : patate chaude à température secrète, contre Kévina ou un joueur (rôle ${ROLE_JEUX}).`,
+    description: "Potato : patate chaude à température secrète, contre Kévina ou un joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -618,7 +617,7 @@ const commands = [
   {
     name: "bac",
     description:
-      `Petit Bac : un thème, une lettre, une minute, contre Kévina ou un joueur (rôle ${ROLE_JEUX}).`,
+      "Petit Bac : un thème, une lettre, une minute, contre Kévina ou un joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -644,7 +643,7 @@ const commands = [
   },
   {
     name: "pendu",
-    description: `Pendu : trouve le mot seul ou en 1v1, le même mot pour les deux (rôle ${ROLE_JEUX}).`,
+    description: "Pendu : trouve le mot seul ou en 1v1, le même mot pour les deux (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -691,7 +690,7 @@ const commands = [
   },
   {
     name: "pendu-generator",
-    description: `Pendu : génère l'image de fin d'une partie avec le mot de ton choix (rôle ${ROLE_JEUX}).`,
+    description: "Pendu : génère l'image de fin d'une partie avec le mot de ton choix (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -716,7 +715,7 @@ const commands = [
   {
     name: "blackjack",
     description:
-      `Blackjack : approche-toi de 21 contre le Croupier ou un autre joueur (rôle ${ROLE_JEUX}).`,
+      "Blackjack : approche-toi de 21 contre le Croupier ou un autre joueur (rôle des jeux).",
     options: [
       {
         type: 3, // STRING
@@ -743,7 +742,7 @@ const commands = [
   {
     name: "gobelet",
     description:
-      `Jeu du Gobelet : vise les meilleures combinaisons de dés, seul ou à 2 (rôle ${ROLE_JEUX}).`,
+      "Jeu du Gobelet : vise les meilleures combinaisons de dés, seul ou à 2 (rôle des jeux).",
     options: [
       {
         type: 3, // STRING

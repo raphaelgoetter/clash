@@ -57,7 +57,7 @@ import {
   proposer,
   tempsEcoule,
 } from "../../services/bacRules.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const BAC_COLOR = 0x2e86c1;
@@ -702,8 +702,7 @@ function messageFinal(d, nomDe, series, { pvp = false } = {}) {
 
 export async function handleBacRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content:
-      texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
   });
 }
 

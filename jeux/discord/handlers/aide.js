@@ -5,7 +5,7 @@
 // (jeux/phase.js) sont listés.
 
 import { blocOuvert, PHASE } from "../../phase.js";
-import { ROLE_JEUX } from "../../serveur.js";
+import { texteRoleJeux } from "../../services/notification.js";
 
 const SECTIONS = [
   [
@@ -28,7 +28,7 @@ const SECTIONS = [
   [
     "duels",
     [
-      `## Duels (rôle ${ROLE_JEUX})`,
+      `## Duels (rôle ${texteRoleJeux()})`,
       "Contre Kévina (`adversaire:bot`) ou un autre joueur (`adversaire:1v1`).",
       "- `/blackjack` : approche-toi de 21 (option `manches`)",
       "- `/gobelet` : vise les meilleures combinaisons de dés (option `manches`)",
@@ -48,5 +48,5 @@ export function buildAideMessage(phase = PHASE) {
   const lignes = ["# ❓ Commandes de Kévina"];
   for (const [bloc, section] of SECTIONS)
     if (blocOuvert(bloc, phase)) lignes.push(...section);
-  return { content: lignes.join("\n"), flags: 64 };
+  return { content: lignes.join("\n"), flags: 64, allowed_mentions: { parse: [] } };
 }

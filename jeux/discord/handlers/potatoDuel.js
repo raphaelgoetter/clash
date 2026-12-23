@@ -56,7 +56,7 @@ import {
   reperes,
 } from "../../services/potatoRules.js";
 import { encodePublic, encodeVue } from "../../services/potatoImage.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 // Brun patate
@@ -444,7 +444,7 @@ function etapeFinManche(d, numero) {
 // ── Contre Kévina ────────────────────────────────────────────────────
 
 export async function handlePotatoRoleRejected(webhookUrl) {
-  await patchOriginal(webhookUrl, { content: texteRefusDuel("lancer une partie") });
+  await patchOriginal(webhookUrl, { ...refusDuel("lancer une partie"), });
 }
 
 // Ligne publique de la dernière manche terminée, affichée jusqu'à la

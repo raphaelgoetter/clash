@@ -1,10 +1,12 @@
 // ============================================================
 // serveur.js : réglages propres au serveur Discord de Kévina (sans
-// dépendance, lu aussi par scripts/registerCommands.js).
+// dépendance).
 // ============================================================
 
 // Rôle des joueurs : notifié par les jeux, exigé pour lancer un duel.
-// Nom exact du rôle sur le serveur (casse, espaces et tirets ignorés à la
-// recherche : voir getRoleIdByName). Un nom faux coupe toutes les
-// notifications et bloque les duels, sans erreur visible.
+// Identifiant du rôle (insensible aux renommages) ; null : rôle cherché par
+// son nom exact ROLE_JEUX (casse et espaces ignorés, voir getRoleIdByName).
+// Un rôle introuvable coupe toutes les notifications et bloque les duels,
+// sans erreur visible.
+export const ROLE_JEUX_ID = null;
 export const ROLE_JEUX = "MINI-JEUX";

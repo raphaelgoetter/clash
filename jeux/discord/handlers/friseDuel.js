@@ -38,7 +38,7 @@ import {
 } from "../../services/friseDuel.js";
 import { encodeFrise } from "../../services/friseImage.js";
 import { adversaire, choisir, choixKevina, libelleCreneau, nbCreneaux, placer } from "../../services/friseRules.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 // Brun parchemin
@@ -430,7 +430,7 @@ function actionChoisir(d, moi, index, vue) {
 
 export async function handleFriseRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
   });
 }
 

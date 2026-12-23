@@ -47,7 +47,7 @@ import {
   scoreGrille,
 } from "../../services/grilleRules.js";
 import { formatDie } from "../../services/dices.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 
 const GRILLE_COLOR = 0x2f6fd6;
 // Jeton d'interaction Discord valable 15 min : marge d'une minute
@@ -441,7 +441,7 @@ function actionPoser(d, moi, colonne, A, coup = null) {
 
 export async function handleGrilleRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
   });
 }
 

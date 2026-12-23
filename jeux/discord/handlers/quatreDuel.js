@@ -43,7 +43,7 @@ import {
 } from "../../services/quatreDuel.js";
 import { HAUTEUR, NB_COLONNES, adversaire, choixKevina, poser } from "../../services/quatreRules.js";
 import { encodeGrille } from "../../services/quatreImage.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { boutonRejouer } from "../rejouerDuel.js";
 
@@ -443,7 +443,7 @@ function actionPoser(d, moi, colonne, coup = null) {
 
 export async function handleQuatreRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
   });
 }
 

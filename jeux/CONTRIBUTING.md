@@ -45,13 +45,13 @@ Tout nouveau nom de commande ou famille de `custom_id` reçoit un bloc par sa ro
 
 ## Rôle des jeux
 
-Rôle des joueurs : nom exact dans `ROLE_JEUX` (`jeux/serveur.js`, sans dépendance, lu aussi par `scripts/registerCommands.js`). Un nom faux coupe toutes les notifications et bloque les duels, sans erreur visible. Le rôle doit être mentionnable par tous (Kévina n'a pas le droit de mentionner tous les rôles).
+Rôle des joueurs, réglé dans `jeux/serveur.js` (sans dépendance) : `ROLE_JEUX_ID` (identifiant, insensible aux renommages), sinon, `null`, nom exact `ROLE_JEUX` (`roleJeuxId()`). Un rôle introuvable coupe toutes les notifications et bloque les duels, sans erreur visible. Le rôle doit être mentionnable par tous (Kévina n'a pas le droit de mentionner tous les rôles).
 
 Module `jeux/services/notification.js` (tests `notification.test.js`), seul point d'accès des jeux à ce rôle :
 
 - **Notifications** : `cibleNotification()` rend `{ roles: [id] }` (rôle résolu par son nom), sinon `null` (rien à notifier, jamais d'erreur). `champsNotification(cible)` donne `content` et `allowed_mentions` (`parse: []`) ; `versV2(…, cible)` met la mention en bloc de tête. Un état enregistré avec l'identifiant du rôle seul (Pokédex) reste accepté.
 - **Duels** : `membreAutoriseAuxJeux(body)` au lancement (en arrière-plan, après le defer) ; refus : `texteRefusDuel(action)`. Rejoindre un 1v1 ne demande rien.
-- **Textes** : `/aide`, le récap de la semaine et la description des commandes de duel nomment `ROLE_JEUX`.
+- **Textes** : le refus d'un duel (`refusDuel()`), `/aide` et le récap de la semaine nomment le rôle par `texteRoleJeux()` : sa mention si l'identifiant est réglé (Discord affiche le nom à jour), sinon `ROLE_JEUX` ; ces messages fixent `allowed_mentions: { parse: [] }` et ne notifient personne. Les descriptions des commandes de duel (sans mention possible) disent « (rôle des jeux) ».
 
 ---
 

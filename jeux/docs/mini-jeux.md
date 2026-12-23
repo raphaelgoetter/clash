@@ -137,7 +137,7 @@ Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **g�
      - 🔥 Records du mois des duels établis dans la semaine et toujours en place (liste `jeux/services/recordsDuels.js`, partagée avec `/kevina`), séries de moins de 3 victoires exclues (`SEUIL_SERIE` : les records repartent de zéro le 1er) ; records en points (Blackjack, Gobelet) tous comptés ; nombre de records par joueur : « libertade (4 records) », tous les joueurs cités (pas de limite `MAX_NOMS`, au plus un par record de `RECORDS_DUELS`).
      - 🎨 Skins du Pokédex gagnés dans la semaine (événements `skin`), regroupés par joueur : « Chloé (🌈 Mewtwo, 👑 Pikachu) ».
      - 🛂 Passeports devenus complets dans la semaine (registre `hebdo:<semaine>:passeports`, pseudo demandé à Discord).
-  4. « Viens jouer dans #mini-jeux (rôle <ROLE_JEUX> dans le salon « Rôles-et-notifs »). » : mention du salon `DISCORD_CHANNEL_JEUX_PUBLIC` (`<#id>`) ; salon des rôles nommé en texte, sans lien (pas « Salons et rôles » de Discord).
+  4. « Viens jouer dans #mini-jeux (rôle <rôle des jeux> dans le salon « Rôles-et-notifs »). » : mention du salon `DISCORD_CHANNEL_JEUX_PUBLIC` (`<#id>`) ; salon des rôles nommé en texte, sans lien (pas « Salons et rôles » de Discord) ; rôle par `texteRoleJeux()` (voir « Rôle des jeux » dans `jeux/CONTRIBUTING.md`).
 - **Semaine calme** : moins de 3 joueurs (`MIN_JOUEURS`), rien n'est posté.
 - **Données** :
   - joueurs, manches et duels (au total et par duel) : registre de la semaine du passeport (`lireHebdo()`, voir `jeux/docs/passeport-boss.md`), plus les collectionneurs du Pokédex (`pokedex:joueurs:<jour>`) ;

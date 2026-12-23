@@ -35,7 +35,7 @@ import {
 import { encodeFin, encodeMain, encodeManche, meilleureMain } from "../../services/blackjackImage.js";
 import { emojisCartesDisponibles, formatCarte, formatCartes, formatDos } from "../../services/cartesEmojis.js";
 
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -486,7 +486,7 @@ export async function handleBlackjackCommand(webhookUrl, body, { maxPlayers, tot
 
 export async function handleBlackjackRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
     embeds: [],
     components: [],
   });

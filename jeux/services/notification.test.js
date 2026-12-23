@@ -6,10 +6,12 @@ import assert from "node:assert/strict";
 import {
   champsNotification,
   normaliserCible,
+  refusDuel,
   texteRefusDuel,
+  texteRoleJeux,
 } from "./notification.js";
 import { versV2 } from "../discord/composantsV2.js";
-import { ROLE_JEUX } from "../serveur.js";
+import { ROLE_JEUX, ROLE_JEUX_ID } from "../serveur.js";
 
 test("champsNotification : rôle (états anciens compris), rien sans cible", () => {
   assert.deepEqual(champsNotification({ roles: ["999"] }), {
@@ -44,4 +46,21 @@ test("refus d'un duel : nomme le rôle des jeux", () => {
     texteRefusDuel("générer une image"),
     /pour générer une image\.$/,
   );
+});
+
+test("rôle par identifiant : mention dans les textes, sans notification", () => {
+  assert.equal(texteRoleJeux("1585302576344334356"), "<@&1585302576344334356>");
+  assert.equal(texteRoleJeux(null), ROLE_JEUX);
+  assert.equal(
+    texteRefusDuel("lancer une partie", "42"),
+    "Tu n'as pas le rôle nécessaire (<@&42>) pour lancer une partie.",
+  );
+  assert.deepEqual(refusDuel("lancer une partie").allowed_mentions, {
+    parse: [],
+  });
+});
+
+test("serveur actuel : rôle cherché par son nom tant que l'identifiant n'est pas réglé", () => {
+  assert.equal(ROLE_JEUX_ID, null);
+  assert.equal(ROLE_JEUX, "MINI-JEUX");
 });

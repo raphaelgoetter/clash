@@ -38,7 +38,7 @@ import {
 } from "../../services/gobeletRules.js";
 import { COURTS, encodeFin, encodeMain, encodeManche, meilleureCombinaison } from "../../services/gobeletImage.js";
 import { emojisDesGobeletDisponibles, formatDesGobelet } from "../../services/desGobelet.js";
-import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
+import { membreAutoriseAuxJeux, refusDuel } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -453,8 +453,7 @@ export async function handleGobeletCommand(
 
 export async function handleGobeletRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content:
-      texteRefusDuel("lancer une partie"),
+    ...refusDuel("lancer une partie"),
     embeds: [],
     components: [],
   });
