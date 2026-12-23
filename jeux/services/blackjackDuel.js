@@ -1,6 +1,6 @@
 // ============================================================
 // blackjackDuel.js — Blackjack duel autonome (1 ou 2 joueurs, N manches),
-// lancé à la demande via la commande /blackjack (inscription, à défaut rôle MINI-JEUX, requise).
+// lancé à la demande via la commande /blackjack (rôle des jeux requis).
 //
 // Espace de clés Redis `blackjackduel:*`. Règles pures (dealHand,
 // applyHandAction, dealerPlay, resolveDay, buildRanking, pointsForResult,

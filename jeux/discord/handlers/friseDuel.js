@@ -9,7 +9,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque action du joueur). Une
 //   seule partie à la fois, comme Tourneboule.
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : friseduel_carte:<vue>[:pvp] (menu : carte de sa main à
 // placer), friseduel_placer:<vue>:<k>[:pvp] (menu : créneau, <k> = numéro du

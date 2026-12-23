@@ -5,10 +5,7 @@
 // (jeux/phase.js) sont listés.
 
 import { blocOuvert, PHASE } from "../../phase.js";
-import { inscritsConfigures } from "../../services/notification.js";
-
-// Titre des duels, remplacé selon qui peut les lancer (voir buildAideMessage)
-const TITRE_DUELS = "## Duels";
+import { ROLE_JEUX } from "../../serveur.js";
 
 const SECTIONS = [
   [
@@ -31,7 +28,7 @@ const SECTIONS = [
   [
     "duels",
     [
-      TITRE_DUELS,
+      `## Duels (rôle ${ROLE_JEUX})`,
       "Contre Kévina (`adversaire:bot`) ou un autre joueur (`adversaire:1v1`).",
       "- `/blackjack` : approche-toi de 21 (option `manches`)",
       "- `/gobelet` : vise les meilleures combinaisons de dés (option `manches`)",

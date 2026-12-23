@@ -23,7 +23,7 @@ import { readState as lireCacheCache } from "./cachecache.js";
 import { readState as lirePeleMele } from "./pelemele.js";
 import { loadPokedex, readState as lirePokedex, lireEvenements, lireJoueursDuJour } from "./pokedex.js";
 import { INFO_SKIN } from "./pokedexRules.js";
-import { EMOJI_INSCRIPTION, lienInscription } from "./notification.js";
+import { ROLE_JEUX } from "../serveur.js";
 
 // En dessous, pas de récap : un salon général qui affiche une semaine vide
 // donnerait l'image de jeux abandonnés.
@@ -234,7 +234,7 @@ export function ligneCacheCache(state, semaine) {
 /** Texte du récap (description d'embed), null si la semaine compte moins de
  * MIN_JOUEURS joueurs. `precedente` : { joueurs, manches, duels } de la
  * semaine d'avant (écarts entre parenthèses), null si inconnue. */
-export function construireRecap({ joueurs, manches, duels, precedente = null, duelsParJeu = {}, nouveautes = [], rapides = [], cachecache = null, records = [], skins = [], passeports = [], salonJeux = null, inscription = lienInscription() }) {
+export function construireRecap({ joueurs, manches, duels, precedente = null, duelsParJeu = {}, nouveautes = [], rapides = [], cachecache = null, records = [], skins = [], passeports = [], salonJeux = null }) {
   if (joueurs < MIN_JOUEURS) return null;
   const chiffres = [
     manches > 0 && `${pluriel(manches, "participation")} aux mini-jeux${ecart(manches, precedente?.manches)}`,
@@ -259,13 +259,8 @@ export function construireRecap({ joueurs, manches, duels, precedente = null, du
   ].filter(Boolean);
   if (faits.length) blocs.push(`## ✨ Faits marquants\n${faits.map((f) => `- ${f}`).join("\n")}`);
   const salon = salonJeux ? `<#${salonJeux}>` : "#mini-jeux";
-  // Liste d'inscrits si configurée, sinon rôle MINI-JEUX : salon des rôles du
-  // serveur (pas « Salons et rôles »), sans lien.
-  blocs.push(
-    inscription
-      ? `Viens jouer dans ${salon} (inscription : réaction ${EMOJI_INSCRIPTION} sur [ce message](${inscription})).`
-      : `Viens jouer dans ${salon} (rôle MINI-JEUX dans le salon « Rôles-et-notifs »).`,
-  );
+  // Rôle des jeux : salon des rôles du serveur (pas « Salons et rôles »), sans lien.
+  blocs.push(`Viens jouer dans ${salon} (rôle ${ROLE_JEUX} dans le salon « Rôles-et-notifs »).`);
   return blocs.join("\n\n");
 }
 

@@ -9,7 +9,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque coup du joueur). Une seule
 //   partie à la fois, comme Quatre à la suite.
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : puntoduel_poser:<case>:<coup> (contre Kévina),
 // puntoduel_poser:<case>:<coup>:pvp (1v1 ; <coup> = d.coups à l'affichage,

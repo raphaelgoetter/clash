@@ -1,10 +1,10 @@
 # 🎲 Jeux Discord : documentation développeurs
 
-Point d'entrée de la documentation des jeux de Kévina : périmètre, phase d'ouverture, notifications et inscrits, routes Discord, conventions transverses, exceptions Clash Royale, jeux supprimés. Les règles, barèmes, données, clés Redis, scripts et crons de chaque jeu sont dans `jeux/docs/` (un fichier par type, voir « Documentation par type de jeu »). **Avant de modifier une règle de jeu, consulter le document de son type** et le mettre à jour dans le même changement. Consignes de travail : [`jeux/AGENTS.md`](AGENTS.md).
+Point d'entrée de la documentation des jeux de Kévina : périmètre, phase d'ouverture, rôle des jeux, routes Discord, conventions transverses, exceptions Clash Royale, jeux supprimés. Les règles, barèmes, données, clés Redis, scripts et crons de chaque jeu sont dans `jeux/docs/` (un fichier par type, voir « Documentation par type de jeu »). **Avant de modifier une règle de jeu, consulter le document de son type** et le mettre à jour dans le même changement. Consignes de travail : [`jeux/AGENTS.md`](AGENTS.md).
 
 Pour l'architecture commune (organisation du monorepo, endpoint Discord, `runBackground()`, règles critiques du bot, variables d'environnement), voir le [`CONTRIBUTING.md` racine](../CONTRIBUTING.md). Rappel : `jeux/` n'importe jamais `backend/`, `api/` ni `scripts/` ; uniquement ses fichiers et `@clash/commun` (jamais `@clash/clash-royale`).
 
-Sommaire : périmètre stabilisé · phase d'ouverture · notifications et inscrits · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés.
+Sommaire : périmètre stabilisé · phase d'ouverture · rôle des jeux · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés.
 
 ---
 
@@ -43,15 +43,15 @@ Tout nouveau nom de commande ou famille de `custom_id` reçoit un bloc par sa ro
 
 ---
 
-## Notifications et inscrits
+## Rôle des jeux
 
-Module `jeux/services/notification.js` (tests `notification.test.js`), seul point d'accès des jeux au rôle `MINI-JEUX` :
+Rôle des joueurs : nom exact dans `ROLE_JEUX` (`jeux/serveur.js`, sans dépendance, lu aussi par `scripts/registerCommands.js`). Un nom faux coupe toutes les notifications et bloque les duels, sans erreur visible. Le rôle doit être mentionnable par tous (Kévina n'a pas le droit de mentionner tous les rôles).
 
-- **Liste d'inscrits** (si `DISCORD_CHANNEL_JEUX_INSCRITS` et `DISCORD_MESSAGE_JEUX_INSCRITS` sont renseignées) : membres ayant réagi ✅ au message d'inscription (tenu par un autre bot, qui ajoute lui-même la première réaction), bots exclus, lus au moment du besoin (`lireInscrits()`, pages de 100, cache de 60 s par instance), sans suivi en continu.
-- **Notifications** : `cibleNotification()` rend `{ users }` (inscrits, au plus `MAX_MENTIONS` (90) : 2 000 caractères de contenu), sinon, liste non configurée ou illisible, `{ roles }` (rôle `MINI-JEUX` résolu par son nom), sinon `null`. Liste vide : personne n'est notifié. `champsNotification(cible)` donne `content` et `allowed_mentions` (`parse: []`) ; `versV2(…, cible)` met les mentions en bloc de tête. Un état enregistré avant les inscrits (identifiant de rôle seul, Pokédex) reste accepté.
-- **Duels** : `membreAutoriseAuxJeux(body)` au lancement (en arrière-plan, après le defer) : inscrit, la liste étant relue sans cache avant un refus ; sinon, liste non configurée ou illisible, porteur du rôle. Refus : `texteRefusDuel(action)` (lien vers le message d'inscription, sinon rôle). Rejoindre un 1v1 ne demande rien.
-- **Textes** : `/aide` (« Duels (joueurs inscrits) » ou « (rôle MINI-JEUX) ») et le récap de la semaine (lien d'inscription, sinon salon des rôles) suivent la configuration.
-- Sans ces deux variables (serveur actuel), tout fonctionne avec le rôle, comme avant la liste.
+Module `jeux/services/notification.js` (tests `notification.test.js`), seul point d'accès des jeux à ce rôle :
+
+- **Notifications** : `cibleNotification()` rend `{ roles: [id] }` (rôle résolu par son nom), sinon `null` (rien à notifier, jamais d'erreur). `champsNotification(cible)` donne `content` et `allowed_mentions` (`parse: []`) ; `versV2(…, cible)` met la mention en bloc de tête. Un état enregistré avec l'identifiant du rôle seul (Pokédex) reste accepté.
+- **Duels** : `membreAutoriseAuxJeux(body)` au lancement (en arrière-plan, après le defer) ; refus : `texteRefusDuel(action)`. Rejoindre un 1v1 ne demande rien.
+- **Textes** : `/aide`, le récap de la semaine et la description des commandes de duel nomment `ROLE_JEUX`.
 
 ---
 
@@ -60,7 +60,7 @@ Module `jeux/services/notification.js` (tests `notification.test.js`), seul poin
 Les jeux ont leur propre application Discord (« bot des jeux », Kévina), servie par `jeux/api/discord.js` sur le projet Vercel `kevina` (architecture commune, `runBackground()` et règles critiques : voir `CONTRIBUTING.md` racine). La logique propre à chaque jeu est dans `jeux/discord/handlers/`.
 
 - **Projet Vercel `kevina`** : même dépôt, dossier racine `jeux/` (option « fichiers hors du dossier racine » activée pour `packages/`), configuration `jeux/vercel.json`, adresse `https://kevina-jeux.vercel.app`. Deux fonctions : `jeux/api/discord.js` (Interactions Endpoint URL `https://kevina-jeux.vercel.app/api/discord`, `maxDuration` 180 s) et `jeux/api/images.js` (routes `/api/<jeu>/…` de `jeux/server/imageRoutes.js`, `/api/health`). Région des fonctions : `fra1` (`regions` de `jeux/vercel.json`), au plus près de la base Upstash (Francfort, AWS `eu-central-1`) : chaque commande Redis est un aller-retour, ne jamais déplacer l'une sans l'autre. Images fixes servies depuis `jeux/public/images/`. Page d'accueil publique : `jeux/public/index.html` (+ `accueil.css`, `accueil.js`, avatar `kevina.png`), statique, à tenir à jour quand un jeu est ajouté, archivé ou change de jour ; l'heure des mini-jeux y est calculée en heure de Paris depuis l'heure UTC des crons (18h). Build ignoré si le commit ne touche ni `jeux/`, ni `packages/`, ni les `package*.json` racine.
-- **Variables Vercel `kevina`** : `DISCORD_JEUX_TOKEN`, `DISCORD_JEUX_APP_ID`, `DISCORD_JEUX_PUBLIC_KEY`, `DISCORD_GUILD_ID`, `AUTHORIZED_GUILD_IDS`, `DISCORD_CHANNEL_JEUX_TEST`, `DISCORD_CHANNEL_JEUX_PUBLIC`, `DISCORD_CHANNEL_JEUX_INSCRITS` et `DISCORD_MESSAGE_JEUX_INSCRITS` (liste d'inscrits, voir « Notifications et inscrits » ; aussi en secrets GitHub des crons des jeux), `KV_REST_API_URL`, `KV_REST_API_TOKEN` (même base Upstash que TrustRoyale, clés préfixées par le nom du jeu), `BLOB_READ_WRITE_TOKEN` (stockage Blob propre à Kévina, `kevina-blob`, privé, région `fra1`, relié au projet). Toute nouvelle variable lue par le runtime des jeux s'y ajoute.
+- **Variables Vercel `kevina`** : `DISCORD_JEUX_TOKEN`, `DISCORD_JEUX_APP_ID`, `DISCORD_JEUX_PUBLIC_KEY`, `DISCORD_GUILD_ID`, `AUTHORIZED_GUILD_IDS`, `DISCORD_CHANNEL_JEUX_TEST`, `DISCORD_CHANNEL_JEUX_PUBLIC`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` (même base Upstash que TrustRoyale, clés préfixées par le nom du jeu), `BLOB_READ_WRITE_TOKEN` (stockage Blob propre à Kévina, `kevina-blob`, privé, région `fra1`, relié au projet). Toute nouvelle variable lue par le runtime des jeux s'y ajoute.
 - **Assets Blob** : images et polices lues par `@clash/commun/blobAssets.js`, envoyées par `npm run assets:upload-blob` (`TARGETS` de `scripts/uploadImageAssetsToBlob.js`, champ `stores`) au stockage de Kévina avec `JEUX_BLOB_READ_WRITE_TOKEN` du `.env` local. En local, `jeux/env.js` substitue ce jeton à `BLOB_READ_WRITE_TOKEN` (celui de TrustRoyale) pour les scripts des jeux.
 - **Séparé de TrustRoyale** : le projet `trustroyale` ne charge aucun fichier de `jeux/` ; ses anciennes URL d'images (`/images/<jeu>/…`, `/api/<jeu>/…`) redirigent vers `kevina-jeux.vercel.app` (`vercel.json` racine). Voir « Déploiements Vercel séparés » dans le `CONTRIBUTING.md` racine.
 

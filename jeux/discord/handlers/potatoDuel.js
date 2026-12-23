@@ -9,7 +9,7 @@
 //   Jouer dans le lobby seulement : rejoindre) et une vue éphémère par
 //   joueur, rééditée après chaque coup adverse (webhook mémorisé, valable
 //   15 min, renouvelé à chaque coup du joueur). Une seule partie à la fois.
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : potatoduel_chauffer:<0|1|2>:<vue>[:pvp], potatoduel_ouvrir
 // (bouton Jouer du message public), potatoduel_regles,

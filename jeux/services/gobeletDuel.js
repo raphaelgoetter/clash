@@ -1,6 +1,6 @@
 // ============================================================
 // gobeletDuel.js — Jeu du Gobelet, duel autonome (1 ou 2 joueurs, N manches),
-// lancé à la demande via la commande /gobelet (inscription, à défaut rôle MINI-JEUX, requise).
+// lancé à la demande via la commande /gobelet (rôle des jeux requis).
 //
 // Espace de clés Redis `gobeletduel:*`. Règles pures (rollDice, rerollKept,
 // computeBestCombination, resolveJour, buildRanking…) dans gobeletRules.js.

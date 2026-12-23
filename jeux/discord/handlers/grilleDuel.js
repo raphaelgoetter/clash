@@ -10,7 +10,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque coup du joueur). Une seule partie à la
 //   fois.
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : grilleduel_poser:<colonne>:<coup> (contre Kévina),
 // grilleduel_poser:<colonne>:<coup>:pvp (1v1 ; <coup> = d.coups à

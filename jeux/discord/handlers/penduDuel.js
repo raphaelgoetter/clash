@@ -8,7 +8,7 @@
 //   mot et les deux potences sont dévoilés à la fin.
 // 1 minute par action, sinon pendu : l'invocation de chaque action attend
 // l'échéance du joueur puis l'applique si rien n'a bougé (surveiller()).
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre ne l'exige pas).
 //
 // custom_id (`[:solo]` : partie solo de celui qui clique, sinon le 1v1) :
 // penduduel_lettre:<lettre>[:solo] (voyelles, boutons),

@@ -10,7 +10,7 @@
 // Les deux joueurs répondent en même temps ; chaque manche dure
 // `delai_manche_secondes` : l'invocation qui ouvre la manche attend la fin
 // du temps puis la clôt si personne ne l'a fait (surveillerManche()).
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : bacduel_proposer:<manche>:<thème>:<lettre>[:pvp] (ouvre la
 // fenêtre de saisie, réponse synchrone dans la route), bacduel_mot:<manche>[:pvp]

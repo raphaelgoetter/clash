@@ -9,7 +9,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque coup du joueur). Une seule partie à la
 //   fois, comme Bang!.
-// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé au rôle des jeux pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // Plateau en images (quatreImage.js) : bandeau du pion à jouer au-dessus
 // de la colonne visée, puis grille. ◀️ ▶️ déplacent le pion (seul le

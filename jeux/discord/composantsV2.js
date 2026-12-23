@@ -16,7 +16,7 @@ export const IS_COMPONENTS_V2 = 1 << 15;
 const TEXTE_MAX = 4000;
 
 // `cible` : cible de notification (services/notification.js) ou, état
-// enregistré avant les inscrits, identifiant du rôle notifié.
+// ancien, identifiant du rôle notifié.
 export function versV2(embeds, components = [], cible = null, couleurDefaut = 0x5865f2) {
   const { content: mentions, allowed_mentions } = champsNotification(cible);
   const blocs = [];

@@ -5,15 +5,6 @@
 // évite de dupliquer la logique de fetch/cache dans chaque handler de jeu.
 // ============================================================
 
-// Rôle pingé aux annonces de lancement/récap des mini-jeux et jeux
-// spéciaux — nom unique,
-// pas de variable d'env dédiée nécessaire. Doit correspondre EXACTEMENT au
-// nom du rôle sur le serveur Discord (vérifié le 2026-08-16 : "MINI-JEUX"
-// avec un tiret, pas un espace — un désalignement ici fait échouer le ping
-// silencieusement pour tous les jeux à la fois, sans erreur visible, voir
-// getRoleIdByName ci-dessous).
-export const MINI_JEUX_ROLE_NAME = "MINI-JEUX";
-
 import { fetchDiscord } from "./discordFetch.js";
 
 let rolesCache = null; // Role[] | null
