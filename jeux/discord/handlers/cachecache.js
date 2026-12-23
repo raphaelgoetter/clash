@@ -10,7 +10,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
-import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { piedProchaineManche } from "./participantsManche.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import {
@@ -162,7 +162,7 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
 
   if (dryRun) {
     const embed = buildMancheEmbed({});
-    const pingRoleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+    const pingRoleId = noPing ? null : await cibleNotification();
     return { dryRun: true, bilan: bilanTexte, embed, components: buildMancheComponents("apercu"), pingRoleId };
   }
 
@@ -178,12 +178,12 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
     ...(bilanTexte ? [{ title: "🫣 Cache-cache : le bilan", description: bilanTexte, color: CACHECACHE_COLOR }] : []),
     buildMancheEmbed({ gameId: state.gameId, plage: plageDe(state) }),
   ];
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
   await prechargerImages(embeds);
   const res = await fetchDiscord(`${API}/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ embeds, components: buildMancheComponents(state.gameId), ...buildRolePingFields(roleId) }),
+    body: JSON.stringify({ embeds, components: buildMancheComponents(state.gameId), ...champsNotification(roleId) }),
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => "");

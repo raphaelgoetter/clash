@@ -35,10 +35,7 @@ import {
 import { encodeFin, encodeMain, encodeManche, meilleureMain } from "../../services/blackjackImage.js";
 import { emojisCartesDisponibles, formatCarte, formatCartes, formatDos } from "../../services/cartesEmojis.js";
 
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -62,10 +59,7 @@ function extractMember(body) {
 }
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 // ── Édition en place (réponses aux interactions) ──────────────────
@@ -492,7 +486,7 @@ export async function handleBlackjackCommand(webhookUrl, body, { maxPlayers, tot
 
 export async function handleBlackjackRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+    content: texteRefusDuel("lancer une partie"),
     embeds: [],
     components: [],
   });

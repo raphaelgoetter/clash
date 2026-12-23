@@ -8,7 +8,7 @@
 //   mot et les deux potences sont dévoilés à la fin.
 // 1 minute par action, sinon pendu : l'invocation de chaque action attend
 // l'échéance du joueur puis l'applique si rien n'a bougé (surveiller()).
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre ne l'exige pas).
 //
 // custom_id (`[:solo]` : partie solo de celui qui clique, sinon le 1v1) :
 // penduduel_lettre:<lettre>[:solo] (voyelles, boutons),
@@ -53,10 +53,7 @@ import {
   siegesDe,
 } from "../../services/penduRules.js";
 import { encodeFinal, encodeVue, finalGenerateur } from "../../services/penduImage.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const PENDU_COLOR = 0x8d6e63;
@@ -66,10 +63,7 @@ const WEBHOOK_VALIDITE_MS = 14 * 60_000;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -508,12 +502,12 @@ function messagePublic(partie) {
 // ── Diffusion ────────────────────────────────────────────────────────
 
 export async function handlePenduRoleRejected(webhookUrl) {
-  await patchOriginal(webhookUrl, { content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie." });
+  await patchOriginal(webhookUrl, { content: texteRefusDuel("lancer une partie") });
 }
 
 // `/pendu-generator` sans le rôle : message propre au générateur.
 export async function handlePenduGeneratorRoleRejected(webhookUrl) {
-  await patchOriginal(webhookUrl, { content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour générer une image." });
+  await patchOriginal(webhookUrl, { content: texteRefusDuel("générer une image") });
 }
 
 function memoriserWebhook(partie, discordId, webhookUrl) {

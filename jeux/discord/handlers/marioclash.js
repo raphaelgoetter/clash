@@ -41,11 +41,7 @@ import {
   concentrationMin,
   choisirVehicule,
 } from "../../services/marioclash.js";
-import {
-  getRoleIdByName,
-  buildRolePingFields,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { heureCron } from "../../services/horairesCrons.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
@@ -889,7 +885,7 @@ export async function postMarioClash(
     const components = [buildUtilityRow()];
     if (dryRun) {
       const pingRoleId = !noPing
-        ? await getRoleIdByName(MINI_JEUX_ROLE_NAME)
+        ? await cibleNotification()
         : null;
       return { dryRun: true, phase: "annonce", embed, components, pingRoleId };
     }
@@ -1025,7 +1021,7 @@ async function publishAndWriteState(
   }
 
   // Ping @MINI-JEUX à chaque publication (annonce, chaque jour, fin)
-  const roleId = !noPing ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
+  const roleId = !noPing ? await cibleNotification() : null;
 
   const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
@@ -1038,7 +1034,7 @@ async function publishAndWriteState(
       body: JSON.stringify({
         embeds: [embed],
         components,
-        ...buildRolePingFields(roleId),
+        ...champsNotification(roleId),
       }),
     },
   );

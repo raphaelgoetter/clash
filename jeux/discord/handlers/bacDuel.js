@@ -10,7 +10,7 @@
 // Les deux joueurs répondent en même temps ; chaque manche dure
 // `delai_manche_secondes` : l'invocation qui ouvre la manche attend la fin
 // du temps puis la clôt si personne ne l'a fait (surveillerManche()).
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : bacduel_proposer:<manche>:<thème>:<lettre>[:pvp] (ouvre la
 // fenêtre de saisie, réponse synchrone dans la route), bacduel_mot:<manche>[:pvp]
@@ -57,10 +57,7 @@ import {
   proposer,
   tempsEcoule,
 } from "../../services/bacRules.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 const BAC_COLOR = 0x2e86c1;
@@ -77,10 +74,7 @@ const WEBHOOK_VALIDITE_MS = 14 * 60_000;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -709,7 +703,7 @@ function messageFinal(d, nomDe, series, { pvp = false } = {}) {
 export async function handleBacRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
     content:
-      "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+      texteRefusDuel("lancer une partie"),
   });
 }
 

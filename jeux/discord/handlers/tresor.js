@@ -48,7 +48,7 @@ import {
   resetPartie,
 } from "../../services/tresor.js";
 import { PIRATES, K, COLS, ORDRE_AFFICHAGE, nomCase, carteIle } from "../../services/tresorCarte.js";
-import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { cibleNotification } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
@@ -222,7 +222,7 @@ async function publishAndWriteState(channelId, previousState, { phase, jour, par
       console.warn("[Trésor] Erreur réseau à la suppression du message précédent:", err.message);
     }
   }
-  const roleId = ping ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
+  const roleId = ping ? await cibleNotification() : null;
   const res = await discordFetch(`/channels/${channelId}/messages`, {
     method: "POST",
     body: JSON.stringify(versV2(embeds, components, roleId)),

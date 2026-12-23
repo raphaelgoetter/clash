@@ -24,11 +24,7 @@
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { nomSaison } from "../../services/saison.js";
-import {
-  getRoleIdByName,
-  buildRolePingFields,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -175,14 +171,14 @@ export function createTriviaHandlers(
     );
     const manchesPlayed = await getSeasonManchesPlayed(endedSeasonId);
     const embed = buildSeasonRecapEmbed(resolvedRanking, endedSeasonId, newSeasonId, manchesPlayed);
-    const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+    const roleId = noPing ? null : await cibleNotification();
     const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
       headers: {
         Authorization: `Bot ${process.env.DISCORD_TOKEN}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
+      body: JSON.stringify({ embeds: [embed], ...champsNotification(roleId) }),
     });
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
@@ -214,7 +210,7 @@ export function createTriviaHandlers(
         seasonManche,
         seasonMancheTotal,
       });
-      const pingRoleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+      const pingRoleId = noPing ? null : await cibleNotification();
       return {
         dryRun: true,
         entry: { question: entryQuestion },
@@ -250,7 +246,7 @@ export function createTriviaHandlers(
       seasonManche: newState.seasonManche,
       seasonMancheTotal: newState.seasonMancheTotal,
     });
-    const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+    const roleId = noPing ? null : await cibleNotification();
 
     const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
       method: "POST",
@@ -261,7 +257,7 @@ export function createTriviaHandlers(
       body: JSON.stringify({
         embeds: [embed],
         components: buildTriviaComponents(newState.gameId),
-        ...buildRolePingFields(roleId),
+        ...champsNotification(roleId),
       }),
     });
     if (!res.ok) {

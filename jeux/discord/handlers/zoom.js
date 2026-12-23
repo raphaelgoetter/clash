@@ -36,7 +36,7 @@ import {
 import { nomSaison } from "../../services/saison.js";
 import { isRefonteSeason } from "../../services/refonte.js";
 import { CLASH_JOUR } from "../../services/jeuxclash.js";
-import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -182,11 +182,11 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
   const resolvedRanking = await resolveRankingPseudos(seasonRanking);
   const manchesPlayed = await getSeasonManchesPlayed(endedSeasonId);
   const embed = buildSeasonRecapEmbed(resolvedRanking, endedSeasonId, newSeasonId, manchesPlayed);
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
   const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
+    body: JSON.stringify({ embeds: [embed], ...champsNotification(roleId) }),
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
@@ -212,7 +212,7 @@ export async function postZoom(channelId, { dryRun = false, noPing = false, isPu
     const seasonMancheTotal = computeSeasonMancheTotal(seasonManche);
     const embed = buildZoomEmbed({ seasonId, seasonManche, seasonMancheTotal, gameId, cacheBust: Date.now() });
     const components = buildZoomComponents(gameId);
-    const pingRoleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+    const pingRoleId = noPing ? null : await cibleNotification();
 
     let seasonRecapEmbed = null;
     if (state?.seasonId != null && seasonId != null && state.seasonId !== seasonId) {
@@ -264,12 +264,12 @@ export async function postZoom(channelId, { dryRun = false, noPing = false, isPu
     cacheBust: Date.now(),
   });
   const components = buildZoomComponents(state.gameId);
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
 
   const res = await fetchDiscord(`https://discord.com/api/v10/channels/${channelId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ embeds: [embed], components, ...buildRolePingFields(roleId) }),
+    body: JSON.stringify({ embeds: [embed], components, ...champsNotification(roleId) }),
   });
 
   if (!res.ok) {

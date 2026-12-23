@@ -9,13 +9,18 @@
 // tête, avec `allowed_mentions`.
 // ============================================================
 
+import { champsNotification } from "../services/notification.js";
+
 export const IS_COMPONENTS_V2 = 1 << 15;
 // Limite de texte sur l'ensemble du message (4 000 caractères)
 const TEXTE_MAX = 4000;
 
-export function versV2(embeds, components = [], roleId = null, couleurDefaut = 0x5865f2) {
+// `cible` : cible de notification (services/notification.js) ou, état
+// enregistré avant les inscrits, identifiant du rôle notifié.
+export function versV2(embeds, components = [], cible = null, couleurDefaut = 0x5865f2) {
+  const { content: mentions, allowed_mentions } = champsNotification(cible);
   const blocs = [];
-  if (roleId) blocs.push({ type: 10, content: `<@&${roleId}>` });
+  if (mentions) blocs.push({ type: 10, content: mentions });
   embeds.forEach((embed, i) => {
     const texte = [embed.title ? `### ${embed.title}` : null, embed.description].filter(Boolean).join("\n");
     blocs.push({
@@ -33,6 +38,6 @@ export function versV2(embeds, components = [], roleId = null, couleurDefaut = 0
   return {
     flags: IS_COMPONENTS_V2,
     components: blocs,
-    ...(roleId ? { allowed_mentions: { parse: [], roles: [roleId] } } : {}),
+    ...(allowed_mentions ? { allowed_mentions } : {}),
   };
 }

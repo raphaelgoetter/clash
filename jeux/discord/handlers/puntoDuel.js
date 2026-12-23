@@ -9,7 +9,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque coup du joueur). Une seule
 //   partie à la fois, comme Quatre à la suite.
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : puntoduel_poser:<case>:<coup> (contre Kévina),
 // puntoduel_poser:<case>:<coup>:pvp (1v1 ; <coup> = d.coups à l'affichage,
@@ -37,10 +37,7 @@ import {
 } from "../../services/puntoDuel.js";
 import { TAILLE, NB_CASES, EXEMPLAIRES, VALEUR_MAX, TAILLE_PIOCHE, adversaire, casesJouables, choixKevina, poser } from "../../services/puntoRules.js";
 import { carteButtonEmoji, formatCarte } from "../../services/puntoCartes.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 
 // Violet
 const PUNTO_COLOR = 0x8e44c9;
@@ -63,10 +60,7 @@ const EXPLOSION = "💥";
 const DELAI_EXPLOSION_MS = 900;
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -501,7 +495,7 @@ function actionPoser(d, moi, i, coup) {
 
 export async function handlePuntoRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+    content: texteRefusDuel("lancer une partie"),
   });
 }
 

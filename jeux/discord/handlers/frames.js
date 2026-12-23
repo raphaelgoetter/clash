@@ -32,7 +32,7 @@ import {
   alreadyPostedThisWeek,
 } from "../../services/frames.js";
 import { nomSaison } from "../../services/saison.js";
-import { getRoleIdByName, buildRolePingFields, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -239,7 +239,7 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
     newSeasonId,
     manchesPlayed,
   );
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
   const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
@@ -248,7 +248,7 @@ export async function postSeasonRecap(channelId, endedSeasonId, newSeasonId, { n
         Authorization: `Bot ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
+      body: JSON.stringify({ embeds: [embed], ...champsNotification(roleId) }),
     },
   );
   if (!res.ok) {
@@ -283,7 +283,7 @@ export async function postFrame(channelId, { dryRun = false, noPing = false, isP
       cacheBust: Date.now(),
     });
     const components = buildFrameComponents(gameId);
-    const pingRoleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+    const pingRoleId = noPing ? null : await cibleNotification();
 
     let seasonRecapEmbed = null;
     if (
@@ -344,7 +344,7 @@ export async function postFrame(channelId, { dryRun = false, noPing = false, isP
     cacheBust: Date.now(),
   });
   const components = buildFrameComponents(state.gameId);
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
 
   const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
@@ -354,7 +354,7 @@ export async function postFrame(channelId, { dryRun = false, noPing = false, isP
         Authorization: `Bot ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ embeds: [embed], components, ...buildRolePingFields(roleId) }),
+      body: JSON.stringify({ embeds: [embed], components, ...champsNotification(roleId) }),
     },
   );
 

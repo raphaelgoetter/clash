@@ -79,12 +79,8 @@ import {
   horloge,
 } from "../../services/meowRules.js";
 import { encodeCarte } from "../../services/meowImage.js";
-import {
-  getRoleIdByName,
-  buildRolePingFields,
-  buildUserPingFields,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { buildUserPingFields } from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { dateCloture as dateClotureCron } from "../../services/horairesCrons.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -570,7 +566,7 @@ async function publishAndWriteState(
   const image = await joindreImage(embed);
   await supprimerMessage(previousState);
   const roleId =
-    ping && !noPing ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
+    ping && !noPing ? await cibleNotification() : null;
   const res = await discordFetch(`/channels/${channelId}/messages`, {
     method: "POST",
     body: corpsMessage(
@@ -579,7 +575,7 @@ async function publishAndWriteState(
         components,
         ...(mentions && !noPing
           ? buildUserPingFields(mentions)
-          : buildRolePingFields(roleId)),
+          : champsNotification(roleId)),
       },
       image,
     ),

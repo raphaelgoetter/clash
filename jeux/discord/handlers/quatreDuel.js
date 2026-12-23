@@ -9,7 +9,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque coup du joueur). Une seule partie à la
 //   fois, comme Bang!.
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // Plateau en images (quatreImage.js) : bandeau du pion à jouer au-dessus
 // de la colonne visée, puis grille. ◀️ ▶️ déplacent le pion (seul le
@@ -43,10 +43,7 @@ import {
 } from "../../services/quatreDuel.js";
 import { HAUTEUR, NB_COLONNES, adversaire, choixKevina, poser } from "../../services/quatreRules.js";
 import { encodeGrille } from "../../services/quatreImage.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { boutonRejouer } from "../rejouerDuel.js";
 
@@ -68,10 +65,7 @@ const REFLEXION_MS = { min: 2000, max: 5000 };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -449,7 +443,7 @@ function actionPoser(d, moi, colonne, coup = null) {
 
 export async function handleQuatreRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+    content: texteRefusDuel("lancer une partie"),
   });
 }
 

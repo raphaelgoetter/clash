@@ -34,7 +34,7 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
 
 ### Ping `@MINI-JEUX`
 
-- Rôle résolu par `getRoleIdByName(MINI_JEUX_ROLE_NAME)` (`@clash/commun/discordRoles.js`), injecté via `buildRolePingFields()`.
+- Cible résolue par `cibleNotification()` (inscrits, sinon rôle `MINI-JEUX` : voir « Notifications et inscrits » dans `jeux/CONTRIBUTING.md`), injectée via `champsNotification()` (ou `versV2(…, cible)`).
 - ⚠️ **Jamais de ping pendant les tests d'un jeu** (salon de test, dry-run, outils e2e), ni rôle ni joueurs : double verrou.
   - Script : `NO_PING = --no-ping || !PUBLIC` dans chaque `post*.js`.
   - Fonction de publication : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()`, quel que soit l'appelant, et en tête de `publishAndWriteState()` quand une fin de partie (annulation comprise) peut partir d'un clic avec l'état stocké (Meow).
@@ -642,7 +642,7 @@ Jeu quotidien de collection : chaque joueur attrape, transforme et échange des 
 - **Quotas de `/pokemon`** : `vitrine` 1 fois par joueur et par jour, `classement` et `skins` 1 fois par jour pour tout le serveur, sauf dans le salon de test (voir « Quotas des commandes » dans le `CONTRIBUTING.md` racine).
 - **Salon de test séparé** : hors `--public`, toutes les clés passent sous `pokedex:test:*`. `/pokemon` lancée dans le salon de test (`DISCORD_CHANNEL_JEUX_TEST`) lit l'espace de test.
 - **PNJ du salon de test** : 5 joueurs fictifs (`pnj-1` à `pnj-5`) jouent à chaque publication (capture, Chance, cadeau de Noël les jours du cadeau, cadeaux de skin, Transformer tant qu'ils gardent un double par rareté, échange du Pokémon le plus rare possible, bonus du tirage au sort pour le PNJ élu ; à partir du jour `echanges.premier`, la première offre des Échanges, y compris avec les joueurs du salon de test). Jamais sur le salon public. `--sans-pnj` les désactive.
-- **Ping** : seule la présentation du lancement pingue le rôle `MINI-JEUX`. ⚠️ Toute édition du message (compteur, fin de partie) repasse `state.roleId` à `versV2()` : une édition sans la mention l'efface, et la notification avec. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPokedex()`, en plus de `NO_PING` dans le script, et test qui le vérifie.
+- **Ping** : seule la présentation du lancement notifie (inscrits, sinon rôle `MINI-JEUX`). ⚠️ Toute édition du message (compteur, fin de partie) repasse `state.roleId` (cible de la notification, ou identifiant du rôle pour un état ancien) à `versV2()` : une édition sans la mention l'efface, et la notification avec. ⚠️ Verrou habituel : `if (!isPublic) noPing = true` en tête de `postPokedex()`, en plus de `NO_PING` dans le script, et test qui le vérifie.
 
 ### Règles (Pokédex)
 
@@ -720,7 +720,7 @@ Hors `--public`, mêmes clés sous `pokedex:test:*`.
 
 | Clé                              | Type   | Contenu                                                                                     |
 | -------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `pokedex:state`                  | STRING | `{ jour, channelId, messageId, publishedAt, pause, marche, collectif, debut, tirage, termine, embeds, components, roleId }` (`tirage` : élu du tirage au sort `{ discordId, username }`, null au lancement ou sans joueur la veille) (`collectif` : `{ joueurs, captures }`, collectionneurs de la veille et bonus collectif du jour) (`debut` : copie de `debut_riche` au lancement, null pour une manche lancée sans) (`roleId` : rôle pingé au lancement, repris à chaque édition du message pour ne pas effacer la mention) |
+| `pokedex:state`                  | STRING | `{ jour, channelId, messageId, publishedAt, pause, marche, collectif, debut, tirage, termine, embeds, components, roleId }` (`tirage` : élu du tirage au sort `{ discordId, username }`, null au lancement ou sans joueur la veille) (`collectif` : `{ joueurs, captures }`, collectionneurs de la veille et bonus collectif du jour) (`debut` : copie de `debut_riche` au lancement, null pour une manche lancée sans) (`roleId` : cible notifiée au lancement (inscrits ou rôle), reprise à chaque édition du message pour ne pas effacer la mention) |
 | `pokedex:joueur:<id>`            | STRING | `{ c: [151 compteurs], j: dernier jour de capture, b: bonus de la prochaine capture, m: jour du dernier échange, k: jour de la dernière Chance, ce: essais à la Chance, cg: gains à la Chance, n: pseudo, s: skins { n°: "shiny" \| "dore" }, absent sans skin, r: jour du dernier échange subi, sr: série en cours, sm: meilleure série, f: n° du favori, e: échanges subis affichés au panneau [{ n: pseudo, d: n° cédé, r: n° reçu, j: jour de l'échange }], cn: date d'ouverture du cadeau de Noël, tb: jour du dernier bonus du tirage au sort reçu, ks: cadeaux de skin pas encore ouverts [{ id, skin }] }`, `EX` = `inactivite_jours` renouvelé à chaque action (pas par un échange subi) |
 | `pokedex:inscrits`               | SET    | joueurs ayant une collection (lus par `MGET` pour le top et `/pokemon` ; une clé expirée en sort) |
 | `pokedex:perdus`                 | SET    | joueurs dont la collection a expiré (message au retour)                                     |

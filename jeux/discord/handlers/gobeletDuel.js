@@ -38,10 +38,7 @@ import {
 } from "../../services/gobeletRules.js";
 import { COURTS, encodeFin, encodeMain, encodeManche, meilleureCombinaison } from "../../services/gobeletImage.js";
 import { emojisDesGobeletDisponibles, formatDesGobelet } from "../../services/desGobelet.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -68,10 +65,7 @@ export function extractMember(body) {
 }
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 // ── Édition en place (réponses aux interactions) ──────────────────
@@ -460,7 +454,7 @@ export async function handleGobeletCommand(
 export async function handleGobeletRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
     content:
-      "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+      texteRefusDuel("lancer une partie"),
     embeds: [],
     components: [],
   });

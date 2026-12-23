@@ -10,7 +10,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque coup du joueur). Une seule partie à la
 //   fois.
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : grilleduel_poser:<colonne>:<coup> (contre Kévina),
 // grilleduel_poser:<colonne>:<coup>:pvp (1v1 ; <coup> = d.coups à
@@ -47,10 +47,7 @@ import {
   scoreGrille,
 } from "../../services/grilleRules.js";
 import { formatDie } from "../../services/dices.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 
 const GRILLE_COLOR = 0x2f6fd6;
 // Jeton d'interaction Discord valable 15 min : marge d'une minute
@@ -77,10 +74,7 @@ export const COLONNES = [
 ];
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -447,7 +441,7 @@ function actionPoser(d, moi, colonne, A, coup = null) {
 
 export async function handleGrilleRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+    content: texteRefusDuel("lancer une partie"),
   });
 }
 

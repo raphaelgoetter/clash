@@ -99,7 +99,7 @@ import {
 } from "../../services/pokedexRules.js";
 import { encodeCartes, encodeCollection, encodeVitrine, encodeGalerie, MAX_CARTES } from "../../services/pokedexImage.js";
 import { heureCron, heureCronParis, formatHeure } from "../../services/horairesCrons.js";
-import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { cibleNotification } from "../../services/notification.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun, IS_COMPONENTS_V2 } from "../composantsV2.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
@@ -401,7 +401,7 @@ async function publishAndWriteState(espace, channelId, previousState, { jour, ma
       console.warn("[Pokédex] Erreur réseau à la suppression du message de la veille:", err.message);
     }
   }
-  const roleId = ping ? await getRoleIdByName(MINI_JEUX_ROLE_NAME) : null;
+  const roleId = ping ? await cibleNotification() : null;
   const res = await discordFetch(`/channels/${channelId}/messages`, { method: "POST", body: JSON.stringify(versV2(embeds, components, roleId)) });
   if (!res.ok) throw new Error(`Erreur envoi salon Discord (${res.status}): ${await res.text().catch(() => "")}`);
   const message = await res.json();

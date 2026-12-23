@@ -51,11 +51,7 @@ import {
   computeValidWordsForDraw,
 } from "../../services/pelemele.js";
 import { nomSaison } from "../../services/saison.js";
-import {
-  getRoleIdByName,
-  buildRolePingFields,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
@@ -278,7 +274,7 @@ export async function postSeasonRecap(
     newSeasonId,
     manchesPlayed,
   );
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
   const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
     {
@@ -287,7 +283,7 @@ export async function postSeasonRecap(
         Authorization: `Bot ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ embeds: [embed], ...buildRolePingFields(roleId) }),
+      body: JSON.stringify({ embeds: [embed], ...champsNotification(roleId) }),
     },
   );
   if (!res.ok) {
@@ -382,7 +378,7 @@ export async function postPeleMele(
     });
     const pingRoleId = noPing
       ? null
-      : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+      : await cibleNotification();
     return {
       dryRun: true,
       theme,
@@ -404,7 +400,7 @@ export async function postPeleMele(
   const { state } = await startNewGame(channelId);
   const embed = buildPeleMeleEmbed(state);
   const components = buildAnswerComponents(state.gameId);
-  const roleId = noPing ? null : await getRoleIdByName(MINI_JEUX_ROLE_NAME);
+  const roleId = noPing ? null : await cibleNotification();
 
   const res = await fetchDiscord(
     `https://discord.com/api/v10/channels/${channelId}/messages`,
@@ -417,7 +413,7 @@ export async function postPeleMele(
       body: JSON.stringify({
         embeds: [embed],
         components,
-        ...buildRolePingFields(roleId),
+        ...champsNotification(roleId),
       }),
     },
   );

@@ -9,7 +9,7 @@
 //   Jouer dans le lobby seulement : rejoindre) et une vue éphémère par
 //   joueur, rééditée après chaque coup adverse (webhook mémorisé, valable
 //   15 min, renouvelé à chaque coup du joueur). Une seule partie à la fois.
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : potatoduel_chauffer:<0|1|2>:<vue>[:pvp], potatoduel_ouvrir
 // (bouton Jouer du message public), potatoduel_regles,
@@ -56,7 +56,7 @@ import {
   reperes,
 } from "../../services/potatoRules.js";
 import { encodePublic, encodeVue } from "../../services/potatoImage.js";
-import { getRoleIdByName, MINI_JEUX_ROLE_NAME } from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 // Brun patate
@@ -72,10 +72,7 @@ const REFLEXION_MS = { min: 1200, max: 2800 };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -447,7 +444,7 @@ function etapeFinManche(d, numero) {
 // ── Contre Kévina ────────────────────────────────────────────────────
 
 export async function handlePotatoRoleRejected(webhookUrl) {
-  await patchOriginal(webhookUrl, { content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie." });
+  await patchOriginal(webhookUrl, { content: texteRefusDuel("lancer une partie") });
 }
 
 // Ligne publique de la dernière manche terminée, affichée jusqu'à la

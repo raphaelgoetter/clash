@@ -59,15 +59,15 @@ Complète le `AGENTS.md` racine pour tout travail dans `jeux/`. Source de vérit
 | `/kevina-champions` | Champions et finalistes du Boss de chaque mois |
 | `/aide` | Liste des commandes de Kévina (éphémère) |
 | `/pokemon vitrine [favori:Pokémon]` / `/pokemon classement` / `/pokemon skins` | Pokédex (sous-commandes, réponses publiques) : `vitrine` du joueur (titre, 5 plus rares, badges, rang, série, doubles), `favori` choisit son Pokémon favori (autocomplétion) ; `classement` complet du dernier jour complet ; `skins` : galerie permanente des skins (premier détenteur de chaque skin) |
-| `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, rôle MINI-JEUX |
-| `/gobelet adversaire:bot\|1v1` | Gobelet Duel en solo ou à 2 joueurs, rôle MINI-JEUX |
-| `/bang adversaire:bot\|1v1` | Bang! contre Kévina (plateau suivi dans le salon) ou 1v1, rôle MINI-JEUX |
-| `/quatre adversaire:bot\|1v1` | Quatre à la suite contre Kévina ou 1v1, rôle MINI-JEUX |
-| `/punto adversaire:bot\|1v1` | Punto (aligner 4 tuiles de même couleur) contre Kévina ou 1v1, rôle MINI-JEUX |
-| `/frise adversaire:bot\|1v1` | Frise (classer des événements par année, premier à vider sa main) contre Kévina ou 1v1, rôle MINI-JEUX |
-| `/potato adversaire:bot\|1v1` | Potato (patate chaude à température secrète, premier à 2 manches) contre Kévina ou 1v1, rôle MINI-JEUX |
-| `/bac adversaire:bot\|1v1 [difficulte:normal\|difficile]` | Petit Bac (8 manches, un thème et une lettre, 1 minute) contre Kévina ou 1v1, rôle MINI-JEUX |
-| `/pendu mode:solo\|1v1` | Pendu seul ou en 1v1 sur le même mot, rôle MINI-JEUX |
-| `/pendu-generator mot resultat:gagne\|perdu\|temps` | Image de fin du Pendu avec le mot choisi, rôle MINI-JEUX |
+| `/blackjack adversaire:bot\|1v1` | Blackjack Duel contre le Croupier ou à 2 joueurs, inscrits (à défaut rôle MINI-JEUX) |
+| `/gobelet adversaire:bot\|1v1` | Gobelet Duel en solo ou à 2 joueurs, inscrits (à défaut rôle MINI-JEUX) |
+| `/bang adversaire:bot\|1v1` | Bang! contre Kévina (plateau suivi dans le salon) ou 1v1, inscrits (à défaut rôle MINI-JEUX) |
+| `/quatre adversaire:bot\|1v1` | Quatre à la suite contre Kévina ou 1v1, inscrits (à défaut rôle MINI-JEUX) |
+| `/punto adversaire:bot\|1v1` | Punto (aligner 4 tuiles de même couleur) contre Kévina ou 1v1, inscrits (à défaut rôle MINI-JEUX) |
+| `/frise adversaire:bot\|1v1` | Frise (classer des événements par année, premier à vider sa main) contre Kévina ou 1v1, inscrits (à défaut rôle MINI-JEUX) |
+| `/potato adversaire:bot\|1v1` | Potato (patate chaude à température secrète, premier à 2 manches) contre Kévina ou 1v1, inscrits (à défaut rôle MINI-JEUX) |
+| `/bac adversaire:bot\|1v1 [difficulte:normal\|difficile]` | Petit Bac (8 manches, un thème et une lettre, 1 minute) contre Kévina ou 1v1, inscrits (à défaut rôle MINI-JEUX) |
+| `/pendu mode:solo\|1v1` | Pendu seul ou en 1v1 sur le même mot, inscrits (à défaut rôle MINI-JEUX) |
+| `/pendu-generator mot resultat:gagne\|perdu\|temps` | Image de fin du Pendu avec le mot choisi, inscrits (à défaut rôle MINI-JEUX) |
 
 Définitions : `JEUX_COMMANDS` dans `scripts/registerCommands.js`. Toute commande ajoutée ou retirée se reporte dans `/aide` (`jeux/discord/handlers/aide.js`, test `aide.test.js`).

@@ -142,8 +142,8 @@ export async function routeDuels(body, res) {
   body = commandeRejouer(body) ?? body;
 
   // ── /blackjack : lance un duel Blackjack autonome (contre le Croupier ou à
-  // 2 joueurs, N manches). Réservé au rôle MINI-JEUX : le check se fait ici en arrière-plan
-  // (getRoleIdByName fait un appel réseau, trop risqué dans la fenêtre de
+  // 2 joueurs, N manches). Réservé aux inscrits (à défaut, rôle MINI-JEUX) : le check se fait ici en arrière-plan
+  // (membreAutoriseAuxJeux fait un appel réseau, trop risqué dans la fenêtre de
   // 3s d'accusé de réception) — d'où le defer éphémère systématique, suivi
   // soit du rejet, soit du lancement réel.
   if (body.type === 2 && body.data?.name === "blackjack") {
@@ -223,7 +223,7 @@ export async function routeDuels(body, res) {
   // ── /quatre adversaire:bot : Quatre à la suite contre Kévina (plateau
   // public, boutons dans une vue éphémère) ; adversaire:1v1 : contre un
   // joueur (message public).
-  // Réservé au rôle MINI-JEUX pour lancer, même principe que /blackjack.
+  // Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer, même principe que /blackjack.
   if (body.type === 2 && body.data?.name === "quatre") {
     const pvp = body.data.options?.find((o) => o.name === "adversaire")?.value === "1v1";
     res.status(200).json({ type: 5, data: { flags: 64 } });
@@ -286,7 +286,7 @@ export async function routeDuels(body, res) {
 
   // ── /punto adversaire:bot : Punto contre Kévina (plateau public, plateau
   // en boutons dans une vue éphémère) ; adversaire:1v1 : contre un joueur
-  // (message public). Réservé au rôle MINI-JEUX pour lancer, même principe
+  // (message public). Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer, même principe
   // que /blackjack.
   if (body.type === 2 && body.data?.name === "punto") {
     const pvp = body.data.options?.find((o) => o.name === "adversaire")?.value === "1v1";
@@ -342,7 +342,7 @@ export async function routeDuels(body, res) {
 
   // ── /frise adversaire:bot : Frise contre Kévina (frise publique, menus
   // de jeu dans une vue éphémère) ; adversaire:1v1 : contre un joueur
-  // (message public). Réservé au rôle MINI-JEUX pour lancer.
+  // (message public). Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer.
   if (body.type === 2 && body.data?.name === "frise") {
     const pvp = body.data.options?.find((o) => o.name === "adversaire")?.value === "1v1";
     res.status(200).json({ type: 5, data: { flags: 64 } });
@@ -401,8 +401,8 @@ export async function routeDuels(body, res) {
   }
 
   // ── /potato adversaire:bot : Potato contre Kévina (message public, vue
-  // éphémère du joueur) ; adversaire:1v1 : contre un joueur. Réservé au rôle
-  // MINI-JEUX pour lancer.
+  // éphémère du joueur) ; adversaire:1v1 : contre un joueur. Réservé aux inscrits
+  // (à défaut, rôle MINI-JEUX) pour lancer.
   if (body.type === 2 && body.data?.name === "potato") {
     const pvp = body.data.options?.find((o) => o.name === "adversaire")?.value === "1v1";
     res.status(200).json({ type: 5, data: { flags: 64 } });
@@ -453,7 +453,7 @@ export async function routeDuels(body, res) {
   }
 
   // ── /bac adversaire:bot : Petit Bac contre Kévina (table publique, vue
-  // éphémère) ; adversaire:1v1 : contre un joueur. Réservé au rôle MINI-JEUX
+  // éphémère) ; adversaire:1v1 : contre un joueur. Réservé aux inscrits (à défaut, rôle MINI-JEUX)
   // pour lancer.
   if (body.type === 2 && body.data?.name === "bac") {
     const pvp = body.data.options?.find((o) => o.name === "adversaire")?.value === "1v1";
@@ -516,7 +516,7 @@ export async function routeDuels(body, res) {
   }
 
   // ── /pendu mode:solo|1v1 : Pendu seul, ou en 1v1 (même mot pour les
-  // deux, chacun de son côté). Réservé au rôle MINI-JEUX pour lancer.
+  // deux, chacun de son côté). Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer.
   if (body.type === 2 && body.data?.name === "pendu") {
     const solo = body.data.options?.find((o) => o.name === "mode")?.value !== "1v1";
     res.status(200).json({ type: 5, data: { flags: 64 } });
@@ -533,7 +533,7 @@ export async function routeDuels(body, res) {
   }
 
   // ── /pendu-generator mot resultat [erreurs] [lettres] : image finale
-  // d'une partie fictive, postée par Kévina. Réservé au rôle MINI-JEUX.
+  // d'une partie fictive, postée par Kévina. Réservé aux inscrits (à défaut, rôle MINI-JEUX).
   if (body.type === 2 && body.data?.name === "pendu-generator") {
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
@@ -589,7 +589,7 @@ export async function routeDuels(body, res) {
   }
 
   // ── /gobelet : lance un duel du Jeu du Gobelet autonome (1 ou 2 joueurs, N
-  // manches). Réservé au rôle MINI-JEUX, même principe que /blackjack ci-dessus.
+  // manches). Réservé aux inscrits (à défaut, rôle MINI-JEUX), même principe que /blackjack ci-dessus.
   if (body.type === 2 && body.data?.name === "gobelet") {
     const manchesOpt = body.data.options?.find((o) => o.name === "manches");
     const maxPlayers = nombreDeJoueurs(body);

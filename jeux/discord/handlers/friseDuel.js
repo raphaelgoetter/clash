@@ -9,7 +9,7 @@
 //   une vue éphémère par joueur, rééditée après chaque coup adverse (webhook
 //   mémorisé, valable 15 min, renouvelé à chaque action du joueur). Une
 //   seule partie à la fois, comme Tourneboule.
-// Réservé au rôle MINI-JEUX pour lancer (rejoindre un 1v1 ne l'exige pas).
+// Réservé aux inscrits (à défaut, rôle MINI-JEUX) pour lancer (rejoindre un 1v1 ne l'exige pas).
 //
 // custom_id : friseduel_carte:<vue>[:pvp] (menu : carte de sa main à
 // placer), friseduel_placer:<vue>:<k>[:pvp] (menu : créneau, <k> = numéro du
@@ -38,10 +38,7 @@ import {
 } from "../../services/friseDuel.js";
 import { encodeFrise } from "../../services/friseImage.js";
 import { adversaire, choisir, choixKevina, libelleCreneau, nbCreneaux, placer } from "../../services/friseRules.js";
-import {
-  getRoleIdByName,
-  MINI_JEUX_ROLE_NAME,
-} from "@clash/commun/discordRoles.js";
+import { membreAutoriseAuxJeux, texteRefusDuel } from "../../services/notification.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 
 // Brun parchemin
@@ -58,10 +55,7 @@ const OPTIONS_MAX = 25;
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function memberHasMiniJeuxRole(body) {
-  const roleId = await getRoleIdByName(MINI_JEUX_ROLE_NAME);
-  if (!roleId) return false;
-  const roles = body.member?.roles;
-  return Array.isArray(roles) && roles.includes(roleId);
+  return membreAutoriseAuxJeux(body);
 }
 
 export function extractMember(body) {
@@ -436,7 +430,7 @@ function actionChoisir(d, moi, index, vue) {
 
 export async function handleFriseRoleRejected(webhookUrl) {
   await patchOriginal(webhookUrl, {
-    content: "Tu n'as pas le rôle nécessaire (MINI-JEUX) pour lancer une partie.",
+    content: texteRefusDuel("lancer une partie"),
   });
 }
 
