@@ -48,6 +48,7 @@ import {
   NB_A_COLLECTIONNER,
   ID_SPECIAL,
   rareteSuivante,
+  doublesParRarete,
   nouveauJoueur,
   bilan,
   capturesDuJour,
@@ -920,6 +921,14 @@ export async function handleTransformer(webhookUrl, espace, discordId, username,
   }
 }
 
+// Raison de l'absence d'échange : pas de double, ou aucun Pokémon manquant
+// proposé dans la rareté de ses doubles (marché ou doubles des autres)
+function ligneAucunEchange(joueur, index) {
+  const raretes = Object.entries(doublesParRarete(joueur, index)).filter(([, n]) => n > 0).map(([r]) => INFO_RARETE[r].emoji);
+  if (!raretes.length) return "Aucun échange possible : il te faut un double pour échanger.";
+  return `Aucun échange possible aujourd'hui : aucun Pokémon ${raretes.join(" ")} qui te manque n'est proposé.`;
+}
+
 // Vue des Échanges (à partir du jour `echanges.premier`) : menu sans image,
 // doubles des autres joueurs puis marché du bot. Valeur d'une option :
 // « n°:discordId » (joueur) ou « n°:m » (marché).
@@ -927,7 +936,7 @@ async function vueEchanges(espace, state, discordId, joueur, index) {
   const offres = joueur.m === state.jour ? [] : await lireOffresEchange(espace, discordId, joueur, state);
   const lignes = [];
   if (joueur.m === state.jour) lignes.push("Échange du jour déjà fait.");
-  else if (!offres.length) lignes.push("Aucun échange possible aujourd'hui : il te faut un double de même rareté que le Pokémon à prendre.");
+  else if (!offres.length) lignes.push(ligneAucunEchange(joueur, index));
   else lignes.push("Choisis le Pokémon à prendre : tu donnes un double de même rareté (qui manque à l'autre joueur).");
   const pseudos = new Map((offres.some((o) => o.de) ? await lireJoueursActifs(espace) : []).map((a) => [a.discordId, a.joueur.n || "Collectionneur"]));
   const menu = offres.length
@@ -968,7 +977,7 @@ export async function handleMarche(webhookUrl, espace, discordId) {
     const possibles = echangeables(joueur, index, state.marche);
     const lignes = [ligneMarche(state.marche, index), ""];
     if (joueur.m === state.jour) lignes.push("Échange du jour déjà fait.");
-    else if (!possibles.length) lignes.push("Aucun échange possible : il te faut un Pokémon du marché qui te manque et un double de même rareté.");
+    else if (!possibles.length) lignes.push(ligneAucunEchange(joueur, index));
     else lignes.push("Choisis le Pokémon à prendre : tu donnes un double de même rareté.");
     const retour = { type: 1, components: [{ type: 2, style: 2, label: "Retour", emoji: { name: "⬅️" }, custom_id: cust("retour", espace) }] };
     const menu =
