@@ -84,7 +84,7 @@ function buildAnnonceEmbed(config, ile) {
   return {
     title: "🗺️ Carte au trésor : la chasse commence demain",
     description: [
-      `Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur ${carte.nom} ${carte.emoji}. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
+      `Kévina et 5 pirates ont enterré chacun un coffre plein d'or ${carte.ou} ${carte.emoji}. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
       "",
       `Pendant ${config.duree_jours} jours, un indice chaque matin et chaque soir pour retrouver les coffres.`,
       "",
@@ -637,7 +637,7 @@ function buildReglesEmbed(config, ile) {
   return {
     title: "📖 Règles de la Carte au trésor",
     description: [
-      `Kévina et 5 pirates ont enterré chacun un coffre plein d'or sur l'île. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
+      `Kévina et 5 pirates ont enterré chacun un coffre plein d'or ${carteIle(ile).lieu}. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
       "",
       `- Un coffre par ligne et par colonne, jamais sous un obstacle (${carteIle(ile).obstaclesRegles}).`,
       `- Un indice chaque jour à ${h.matin} et à ${h.soir}, pendant ${config.duree_jours} jours.`,

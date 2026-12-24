@@ -1,8 +1,8 @@
 // ============================================================
 // tresorCarte.js — Îles de la Carte au trésor (jeu spécial de 7 jours) :
 // 6 × 6 cases (colonnes A à F d'ouest en est, lignes 1 à 6 du nord au sud),
-// zones, obstacles, repères et équipage. Deux îles en rotation d'une partie
-// à l'autre (`ILES`, `ileSuivante`), mêmes règles et mêmes nombres (6 zones,
+// zones, obstacles, repères et équipage. Trois lieux en rotation d'une partie
+// à l'autre (deux îles et le village alsacien de Knacksheim) (`ILES`, `ileSuivante`), mêmes règles et mêmes nombres (6 zones,
 // 5 obstacles, 8 repères). Données pures, sans Redis : lues par le
 // générateur de parties, les images et les handlers.
 // Règles : jeux/docs/jeux-speciaux.md, section « Carte au trésor ».
@@ -43,6 +43,9 @@ const DONNEES_ILES = {
   tropicale: {
     nom: "l'île tropicale",
     emoji: "🌴",
+    ou: "sur l'île tropicale",
+    lieu: "sur l'île",
+    bord: "au bord de l'île",
     zonesGrille: ["FFFJJJ", "FFJJJM", "RRVVMM", "RRVVMM", "PRVPPM", "PPPPPP"],
     zones: {
       F: { nom: "Falaises", dans: "dans les falaises" },
@@ -81,6 +84,9 @@ const DONNEES_ILES = {
   hantee: {
     nom: "l'île hantée",
     emoji: "👻",
+    ou: "sur l'île hantée",
+    lieu: "sur l'île",
+    bord: "au bord de l'île",
     zonesGrille: ["OOOHCC", "OOHHCC", "GHHBBC", "GGBBBC", "GGQBQQ", "GQQQQQ"],
     zones: {
       O: { nom: "Grotte", dans: "dans la grotte" },
@@ -117,13 +123,59 @@ const DONNEES_ILES = {
       sables: "à côté des sables mouvants",
     },
   },
+  knacksheim: {
+    nom: "le village de Knacksheim",
+    emoji: "🥨",
+    ou: "dans le village de Knacksheim",
+    lieu: "dans le village",
+    bord: "au bord du village",
+    zonesGrille: ["FFCCVV", "FFCCVV", "FPPPVV", "RPPPHH", "RRPHHH", "RRRHHH"],
+    zones: {
+      F: { nom: "Forêt", dans: "dans la forêt" },
+      C: { nom: "Château", dans: "dans le château" },
+      V: { nom: "Vignoble", dans: "dans le vignoble" },
+      P: { nom: "Place", dans: "sur la place" },
+      R: { nom: "Ried", dans: "dans le Ried" },
+      H: { nom: "Champs", dans: "dans les champs" },
+    },
+    obstacles: { B1: "rocher", D1: "rocher", F2: "pressoir", C4: "fontaine", A5: "lavoir" },
+    nomsObstacles: { rocher: "un rocher de grès", pressoir: "le pressoir", fontaine: "la fontaine", lavoir: "le lavoir" },
+    obstaclesRegles: "rocher de grès, pressoir, fontaine, lavoir",
+    reperes: { A2: "sapin", C1: "sapin", D3: "eglise", B4: "cigogne", E3: "tonneaux", E5: "calvaire", F6: "charrette", B6: "pommier" },
+    sur: {
+      sapin: "au pied d'un sapin",
+      eglise: "au pied de l'église",
+      cigogne: "au pied du mât de la cigogne",
+      tonneaux: "au milieu des tonneaux",
+      calvaire: "au pied du calvaire",
+      charrette: "sous la charrette",
+      pommier: "au pied du pommier",
+    },
+    aCote: {
+      sapin: "à côté d'un sapin",
+      eglise: "à côté de l'église",
+      cigogne: "à côté du mât de la cigogne",
+      tonneaux: "à côté des tonneaux",
+      calvaire: "à côté du calvaire",
+      charrette: "à côté de la charrette",
+      pommier: "à côté du pommier",
+      rocher: "à côté d'un rocher",
+      pressoir: "à côté du pressoir",
+      fontaine: "à côté de la fontaine",
+      lavoir: "à côté du lavoir",
+    },
+  },
 };
 
 // Ordre de rotation : une partie sur chaque île à tour de rôle
 export const ILES = Object.keys(DONNEES_ILES);
 export const ILE_DEFAUT = ILES[0];
 export const estIle = (id) => Object.hasOwn(DONNEES_ILES, String(id));
-export const ileSuivante = (derniere) => (estIle(derniere) ? ILES[(ILES.indexOf(derniere) + 1) % ILES.length] : ILE_DEFAUT);
+// Premier lieu quand aucune partie n'a encore été jouée (Redis vide, comme
+// après la migration vers Alsace Commu) : le village alsacien. L'île par
+// défaut (images sans paramètre, repli) reste l'île tropicale.
+export const PREMIER_LIEU = "knacksheim";
+export const ileSuivante = (derniere) => (estIle(derniere) ? ILES[(ILES.indexOf(derniere) + 1) % ILES.length] : PREMIER_LIEU);
 
 // Carte d'une île avec ses fonctions (id inconnu ou absent : île par défaut)
 const cache = new Map();

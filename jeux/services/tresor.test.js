@@ -57,10 +57,11 @@ test("générateur, sur chaque île : 14 indices vrais, solution unique, Kévina
     }
 });
 
-test("îles : rotation de l'une à l'autre, tropicale par défaut", () => {
-  assert.equal(ileSuivante(null), "tropicale");
+test("lieux : rotation de l'un à l'autre, Knacksheim en premier, tropicale par défaut", () => {
+  assert.equal(ileSuivante(null), "knacksheim");
   assert.equal(ileSuivante("tropicale"), "hantee");
-  assert.equal(ileSuivante("hantee"), "tropicale");
+  assert.equal(ileSuivante("hantee"), "knacksheim");
+  assert.equal(ileSuivante("knacksheim"), "tropicale");
   assert.equal(carteIle("inconnue").id, "tropicale");
   for (const ile of ILES) {
     const carte = carteIle(ile);
@@ -71,7 +72,18 @@ test("îles : rotation de l'une à l'autre, tropicale par défaut", () => {
     // Chaque repère et chaque obstacle a ses tournures d'indice
     for (const r of Object.values(carte.reperes)) assert.ok(carte.sur[r] && carte.aCote[r], r);
     for (const o of Object.values(carte.obstacles)) assert.ok(carte.aCote[o] && carte.nomsObstacles[o], o);
+    // Tournures du lieu (annonce, Règles, indice « au bord »)
+    assert.ok(carte.ou && carte.lieu && carte.bord, ile);
   }
+});
+
+test("Knacksheim : textes de village, jamais « l'île »", () => {
+  const carte = carteIle("knacksheim");
+  assert.equal(carte.ou, "dans le village de Knacksheim");
+  assert.equal(carte.obstacleDe(indexDe("C4")), "fontaine");
+  assert.equal(decodePions(`${indexDe("A5").toString(36)}-----`, "knacksheim"), null, "le lavoir est un obstacle");
+  const { indices } = genererPartie(7, { ile: "knacksheim" });
+  assert.ok(indices.every((ind) => !ind.texte.includes("île")), "aucun indice ne parle d'île");
 });
 
 test("pions : encodés sur 6 caractères, obstacles et cases inconnues refusés", () => {
@@ -205,12 +217,12 @@ if (Redis.isFake) {
       await publier(); // Jour 1 matin, indice 1
       const partie = await readPartie();
       assert.equal(partie.indices.length, 14);
-      assert.equal(partie.ile, "tropicale", "première partie sur l'île par défaut");
-      assert.equal((await readState()).ile, "tropicale");
+      assert.equal(partie.ile, "knacksheim", "première partie au village (PREMIER_LIEU)");
+      assert.equal((await readState()).ile, "knacksheim");
       assert.equal(Object.keys(await listPions()).filter((id) => id.startsWith("pnj-")).length, 5);
       // Un chasseur place ses 6 pions juste après l'indice 1
-      for (const [p, c] of partie.solution.entries()) assert.equal((await placerPion("pnj-test", p, c, { username: "Testeur", pnj: true })).statut, "ok");
-      assert.equal((await placerPion("pnj-test", 0, indexDe("D3"), { ile: partie.ile, pnj: true })).statut, "obstacle");
+      for (const [p, c] of partie.solution.entries()) assert.equal((await placerPion("pnj-test", p, c, { ile: partie.ile, username: "Testeur", pnj: true })).statut, "ok");
+      assert.equal((await placerPion("pnj-test", 0, indexDe("C4"), { ile: partie.ile, pnj: true })).statut, "obstacle");
       // Longue-vue : offerte à l'indice 1, refusée une 2e fois au même indice, payante à l'indice 2
       const hook = "https://discord.test/webhook";
       await handleLonguevue(hook, "pnj-test");
@@ -240,7 +252,7 @@ if (Redis.isFake) {
       assert.ok(fin.includes("fin de partie") && fin.includes("Testeur"));
       assert.ok(fin.includes("Testeur (110 pièces"), "une longue-vue payante déduite (112 − 2)");
       assert.ok(JSON.stringify(posts[2].body).includes("Indice 2/14") && JSON.stringify(posts[2].body).includes(partie.indices[0].texte));
-      assert.ok(JSON.stringify(posts[2].body).includes("ile=tropicale"), "carte de l'île de la partie");
+      assert.ok(JSON.stringify(posts[2].body).includes("ile=knacksheim"), "carte du lieu de la partie");
       // Fin : boutons Indices (de cette partie) et Règles ; rappel des 14 indices
       const boutonsFin = JSON.stringify(posts.at(-1).body.components);
       assert.ok(boutonsFin.includes(`tresor_indices:${partie.graine}`) && boutonsFin.includes("tresor_regles"));
@@ -252,13 +264,13 @@ if (Redis.isFake) {
       assert.equal((await listManches()).length, 0, "pas d'archive hors salon public");
       assert.deepEqual(await postTresor("salon-test", { force: true }), { termine: true });
 
-      // Partie suivante sur l'autre île ; salon public : jamais de PNJ, même demandés
+      // Partie suivante sur le lieu suivant ; salon public : jamais de PNJ, même demandés
       await resetTresor();
       await postTresor("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });
-      assert.equal((await readState()).ile, "hantee", "rotation dès l'annonce");
-      assert.ok(JSON.stringify(appels.at(-1).body).includes("l'île hantée"));
+      assert.equal((await readState()).ile, "tropicale", "rotation dès l'annonce");
+      assert.ok(JSON.stringify(appels.at(-1).body).includes("sur l'île tropicale"));
       await postTresor("salon-public", { force: true, noPing: true, isPublic: true, pnj: true });
-      assert.equal((await readPartie()).ile, "hantee");
+      assert.equal((await readPartie()).ile, "tropicale");
       assert.equal(Object.keys(await listPions()).length, 0);
     } finally {
       globalThis.fetch = vraiFetch;

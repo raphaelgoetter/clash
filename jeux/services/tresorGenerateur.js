@@ -162,7 +162,7 @@ export function indicesVrais(pos, ile) {
     L.push({ type: "ligne", cle: `ligne-${p}`, pirates: [p], texte: `${nom(p)} a creusé sur la ligne ${ligne(c) + 1}.`, unaire: { p, m: masque((i) => ligne(i) === ligne(c)) } });
     L.push({ type: "colonne", cle: `colonne-${p}`, pirates: [p], texte: `${nom(p)} a creusé dans la colonne ${COLS[col(c)]}.`, unaire: { p, m: masque((i) => col(i) === col(c)) } });
     const b = auBord(c);
-    L.push({ type: "bord", cle: `bord-${p}`, pirates: [p], texte: b ? `${nom(p)} a creusé au bord de l'île.` : `${nom(p)} n'a pas creusé au bord de l'île.`, unaire: { p, m: masque((i) => auBord(i) === b) } });
+    L.push({ type: "bord", cle: `bord-${p}`, pirates: [p], texte: b ? `${nom(p)} a creusé ${carte.bord}.` : `${nom(p)} n'a pas creusé ${carte.bord}.`, unaire: { p, m: masque((i) => auBord(i) === b) } });
   }
   for (const Z of Object.keys(ZONES))
     if (pos.every((c) => zoneDe(c) !== Z)) L.push({ type: "aucun", cle: `aucun-${Z}`, pirates: [], texte: `Aucun coffre ${ZONES[Z].dans}.`, tous: masque((i) => zoneDe(i) !== Z) });

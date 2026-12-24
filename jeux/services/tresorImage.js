@@ -21,9 +21,17 @@ import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
 import { COLS, TAILLE, PIRATES, K, NB_PIRATES, ligne, col, indexDe, estCase, carteIle } from "./tresorCarte.js";
 
 // Fond de chaque île (Blob)
-export const FONDS = { tropicale: "tresor/images/tresor-fond.png", hantee: "tresor/images/tresor-fond-hantee.png" };
+export const FONDS = {
+  tropicale: "tresor/images/tresor-fond.png",
+  hantee: "tresor/images/tresor-fond-hantee.png",
+  knacksheim: "tresor/images/tresor-fond-knacksheim.png",
+};
 // Illustration d'annonce de chaque île (900 × 507), servie telle quelle
-const ILLUSTRATIONS = { tropicale: "tresor/images/tresor-start.webp", hantee: "tresor/images/tresor-hantee-start.webp" };
+const ILLUSTRATIONS = {
+  tropicale: "tresor/images/tresor-start.webp",
+  hantee: "tresor/images/tresor-hantee-start.webp",
+  knacksheim: "tresor/images/tresor-knacksheim-start.webp",
+};
 const FONT_FAMILY = "Inter";
 const S = 1200;
 const X0 = 110;
@@ -69,6 +77,23 @@ const STYLES = {
       Q: { fond: "#c4b995", motif: "galets" },
     },
     etiquettes: { O: [1.0, 1.36], H: [3.0, 1.36], C: [5.0, 1.36], G: [1.0, 3.36], B: [3.5, 2.36], Q: [2.5, 5.36] },
+  },
+  // Village alsacien : prés autour du village (« mer »), chemin de terre (« côte »)
+  knacksheim: {
+    mer: "#5f8f3e",
+    vagues: "#4f7c32",
+    ecume: "#a9c98a",
+    cote: "#d8c39a",
+    coord: "#22361a",
+    zones: {
+      F: { fond: "#2f6b3a", motif: "sapins" },
+      C: { fond: "#b9786a", motif: "gres" },
+      V: { fond: "#93ab4e", motif: "vignes" },
+      P: { fond: "#d6b98e", motif: "paves" },
+      R: { fond: "#6f9a78", motif: "flaques" },
+      H: { fond: "#a9c97c", motif: "choux" },
+    },
+    etiquettes: { F: [1.0, 1.22], C: [3.0, 1.22], V: [5.0, 2.22], P: [3.0, 3.22], R: [2.5, 5.36], H: [5.0, 3.36] },
   },
 };
 const cx = (c) => X0 + c * C;
@@ -201,6 +226,76 @@ const ICONES = {
     <path d="M-20 54 V-54" stroke="#3a2412" stroke-width="9" stroke-linecap="round"/>
     <path d="M-20 -54 L46 -34 L-20 -12 Z" fill="#e8413c" stroke="#7d1512" stroke-width="5" stroke-linejoin="round"/>
     <ellipse cx="-20" cy="56" rx="22" ry="7" fill="#000" opacity=".25"/>`,
+  // Village de Knacksheim
+  sapin: `
+    <ellipse cx="0" cy="52" rx="38" ry="8" fill="#000" opacity=".22"/>
+    <path d="M-8 52 V30 H8 V52 Z" fill="#7a4b24" stroke="#2a1606" stroke-width="4"/>
+    <path d="M0 -60 L30 -14 H16 L40 18 H22 L48 36 H-48 L-22 18 H-40 L-16 -14 H-30 Z" fill="#6fcf6a" stroke="#0f2e12" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M0 -60 L-16 -14 H-30 Z M-22 18 H-40 L-16 -14 Z" fill="#9be58f"/>`,
+  eglise: `
+    <ellipse cx="0" cy="52" rx="52" ry="9" fill="#000" opacity=".22"/>
+    <path d="M-48 52 V2 L-14 -18 L20 2 V52 Z" fill="#f2e6cf" stroke="#3a2412" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-52 4 L-14 -22 L24 4" fill="none" stroke="#a63c2c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M20 52 V-12 H48 V52 Z" fill="#f2e6cf" stroke="#3a2412" stroke-width="5"/>
+    <path d="M16 -12 L34 -58 L52 -12 Z" fill="#c4553f" stroke="#3a2412" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M34 -58 V-72 M27 -66 H41" stroke="#3a2412" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-22 52 V28 C -22 18, -6 18, -6 28 V52" fill="#5a3a1c" stroke="#3a2412" stroke-width="4"/>
+    <circle cx="34" cy="10" r="8" fill="#5a3a1c"/>`,
+  cigogne: `
+    <ellipse cx="0" cy="54" rx="30" ry="7" fill="#000" opacity=".22"/>
+    <path d="M0 54 V-12" stroke="#5a3a1c" stroke-width="9" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-16" rx="34" ry="10" fill="#9a6a3a" stroke="#3a2412" stroke-width="4"/>
+    <ellipse cx="-4" cy="-38" rx="22" ry="14" fill="#fff" stroke="#22222a" stroke-width="4"/>
+    <path d="M-26 -38 C -26 -28, 4 -26, 12 -34 L-6 -36 Z" fill="#22222a"/>
+    <path d="M12 -44 C 18 -58, 20 -66, 14 -72" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M12 -44 C 18 -58, 20 -66, 14 -72" stroke="#22222a" stroke-width="2" fill="none"/>
+    <circle cx="14" cy="-72" r="9" fill="#fff" stroke="#22222a" stroke-width="3"/>
+    <path d="M20 -74 L46 -66 L20 -66 Z" fill="#e8562a" stroke="#7a2410" stroke-width="2"/>
+    <path d="M-8 -26 V-18 M2 -26 V-18" stroke="#e8562a" stroke-width="4"/>`,
+  calvaire: `
+    <ellipse cx="0" cy="52" rx="34" ry="8" fill="#000" opacity=".22"/>
+    <path d="M-22 52 V36 H22 V52 Z" fill="#c8b9a0" stroke="#3d3428" stroke-width="5"/>
+    <path d="M0 36 V-56 M-28 -30 H28" stroke="#3d3428" stroke-width="18" stroke-linecap="round"/>
+    <path d="M0 36 V-56 M-28 -30 H28" stroke="#e2d6c0" stroke-width="9" stroke-linecap="round"/>`,
+  charrette: `
+    <ellipse cx="0" cy="50" rx="58" ry="9" fill="#000" opacity=".22"/>
+    <path d="M-54 -6 H40 L34 24 H-48 Z" fill="#b4793e" stroke="#3f2410" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-50 6 H38" stroke="#3f2410" stroke-width="4"/>
+    <path d="M40 10 L62 -8" stroke="#3f2410" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="-22" cy="28" r="22" fill="#e0b06a" stroke="#3f2410" stroke-width="6"/>
+    <path d="M-22 6 V50 M-44 28 H0 M-37 13 L-7 43 M-7 13 L-37 43" stroke="#3f2410" stroke-width="3"/>
+    <circle cx="-22" cy="28" r="5" fill="#3f2410"/>`,
+  pommier: `
+    <ellipse cx="0" cy="52" rx="40" ry="8" fill="#000" opacity=".22"/>
+    <path d="M0 52 C 2 30, -4 14, 0 -2" stroke="#2a1606" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M0 52 C 2 30, -4 14, 0 -2" stroke="#8a5a2c" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <circle cx="0" cy="-26" r="40" fill="#7fcf5a" stroke="#1f4a16" stroke-width="5"/>
+    <circle cx="-18" cy="-34" r="8" fill="#e23b3b" stroke="#6a1010" stroke-width="3"/>
+    <circle cx="16" cy="-18" r="8" fill="#e23b3b" stroke="#6a1010" stroke-width="3"/>
+    <circle cx="6" cy="-46" r="8" fill="#e23b3b" stroke="#6a1010" stroke-width="3"/>
+    <circle cx="-14" cy="-10" r="7" fill="#e23b3b" stroke="#6a1010" stroke-width="3"/>`,
+  pressoir: `
+    <ellipse cx="0" cy="50" rx="54" ry="9" fill="#000" opacity=".22"/>
+    <rect x="-46" y="6" width="92" height="42" rx="8" fill="#8a5a2c" stroke="#3f2410" stroke-width="5"/>
+    <path d="M-46 20 H46 M-46 34 H46" stroke="#3f2410" stroke-width="4"/>
+    <path d="M-34 6 V-50 H34 V6" stroke="#3f2410" stroke-width="9" fill="none" stroke-linejoin="round"/>
+    <path d="M0 -50 V-6" stroke="#5a5a62" stroke-width="10"/>
+    <rect x="-30" y="-10" width="60" height="12" rx="3" fill="#6a4020" stroke="#3f2410" stroke-width="4"/>
+    <circle cx="-18" cy="24" r="7" fill="#7a2a5a"/><circle cx="2" cy="26" r="7" fill="#7a2a5a"/><circle cx="20" cy="22" r="7" fill="#7a2a5a"/>`,
+  fontaine: `
+    <ellipse cx="0" cy="50" rx="58" ry="10" fill="#000" opacity=".22"/>
+    <ellipse cx="0" cy="26" rx="56" ry="22" fill="#c9b8a0" stroke="#4a4038" stroke-width="5"/>
+    <ellipse cx="0" cy="22" rx="42" ry="13" fill="#5aaee0"/>
+    <path d="M-10 22 V-34 H10 V22" fill="#c9b8a0" stroke="#4a4038" stroke-width="5"/>
+    <path d="M0 -34 C -24 -40, -34 -20, -30 4 M0 -34 C 24 -40, 34 -20, 30 4" stroke="#bfe6ff" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="0" cy="-40" r="10" fill="#c9b8a0" stroke="#4a4038" stroke-width="5"/>`,
+  lavoir: `
+    <ellipse cx="0" cy="52" rx="60" ry="9" fill="#000" opacity=".22"/>
+    <path d="M-54 50 V-4 M54 50 V-4" stroke="#5a3a1c" stroke-width="9"/>
+    <path d="M-66 -2 L0 -48 L66 -2 Z" fill="#c4553f" stroke="#3a2412" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-44 -10 H44 M-24 -26 H24" stroke="#8a2f20" stroke-width="4"/>
+    <rect x="-48" y="18" width="96" height="30" rx="4" fill="#5aaee0" stroke="#4a4038" stroke-width="5"/>
+    <path d="M-36 30 q 12 -8 24 0 t 24 0 t 24 0" stroke="#d8f0ff" stroke-width="4" fill="none"/>`,
 };
 
 // Coffre (couleur du pirate, lettre de 48 px)
@@ -243,6 +338,14 @@ const defs = (style) => `
     <path d="M6 44 q 10 -16 22 -4 t 22 -2 M38 18 q 8 -10 18 -2" stroke="#2f4a33" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>
   <pattern id="galets" width="48" height="48" patternUnits="userSpaceOnUse">
     <ellipse cx="12" cy="12" rx="5" ry="3.5" fill="#a89c78"/><ellipse cx="34" cy="32" rx="4" ry="3" fill="#a89c78"/></pattern>
+  <pattern id="sapins" width="60" height="60" patternUnits="userSpaceOnUse">
+    <path d="M14 8 l8 14 h-16 z M44 36 l8 14 h-16 z" fill="#24552d"/></pattern>
+  <pattern id="gres" width="60" height="40" patternUnits="userSpaceOnUse">
+    <path d="M0 20 h60 M0 40 h60 M20 0 v20 M50 20 v20" stroke="#9a5f53" stroke-width="3"/></pattern>
+  <pattern id="vignes" width="50" height="50" patternUnits="userSpaceOnUse">
+    <path d="M0 12 h50 M0 37 h50" stroke="#6f8a34" stroke-width="5" stroke-dasharray="8 6"/></pattern>
+  <pattern id="choux" width="54" height="54" patternUnits="userSpaceOnUse">
+    <circle cx="13" cy="13" r="8" fill="#8fb862"/><circle cx="40" cy="40" r="8" fill="#8fb862"/></pattern>
   <pattern id="vagues" width="120" height="60" patternUnits="userSpaceOnUse">
     <path d="M10 30 q 15 -12 30 0 t 30 0" stroke="${style.vagues}" stroke-width="4" fill="none" stroke-linecap="round"/></pattern>`;
 
