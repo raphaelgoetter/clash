@@ -1,6 +1,6 @@
 // ============================================================
 // intrus.js — Handlers Discord du jeu "L'Intrus du Pokédex" (trouver le
-// Pokémon qui ne partage pas le critère caché), groupe "Culture geek" du lundi (voir
+// Pokémon qui ne partage pas le critère caché), groupe "Culture gé" du lundi (voir
 // jeux/services/refonte.js). Instance de triviaEngine.js : l'image de la
 // manche (grille 2×2 A/B/C/D) est servie par /api/intrus/image, gardée par
 // le registre anti-spoiler du moteur (isGamePosted).

@@ -1,6 +1,6 @@
 // ============================================================
 // yeux.js — Jeu "Dans les yeux" (devine une personnalité à partir d'un gros
-// plan sur ses yeux), groupe "Culture geek" du lundi (voir
+// plan sur ses yeux), groupe "Culture gé" du lundi (voir
 // jeux/services/refonte.js), à la place de L'Intrus du Pokédex. Couche
 // métier : catalogue, état de la partie, scoring, classements. Même
 // mécanique et même stockage que Zoom logo (zoom2.js), sous le préfixe Redis

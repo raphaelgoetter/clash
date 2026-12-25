@@ -1,4 +1,4 @@
-name: Culture geek — Trivia Geek / Intrus de l'inventaire (alternance mensuelle)
+name: Culture gé — Trivia Geek / Intrus de l'inventaire (alternance mensuelle)
 
 permissions:
   contents: read
@@ -39,5 +39,5 @@ jobs:
       - name: Install deps
         run: npm ci
 
-      - name: Post Culture geek (salon public, jeu actif décidé par le script)
+      - name: Post Culture gé (salon public, jeu actif décidé par le script)
         run: npm run aveugle:public

@@ -59,7 +59,7 @@ export const REFONTE_PRETS = new Set(["frame", "triviageek", "intrus", "pendu", 
 
 const LABELS = {
   culture: { avant: "🎬 Jeux de culture", apres: "🎬 Ciné-club" },
-  aveugle: { avant: "🙈 Jeux à l'aveugle", apres: "🎮 Culture geek" },
+  aveugle: { avant: "🙈 Jeux à l'aveugle", apres: "🧠 Culture gé" },
   lettres: { avant: "🔤 Jeux de lettres", apres: "🔤 Jeux de mots" },
   visuels: { avant: "🎨 Jeux visuels", apres: "📸 Coup d'œil" },
   clash: { avant: "🧐 Curiosités", apres: "🧐 Curiosités" },

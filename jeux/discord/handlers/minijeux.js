@@ -130,7 +130,7 @@ function channelLink() {
 // Groupes hebdomadaires : deux jeux alternent une saison sur deux (voir
 // refonte.js et jeux<groupe>.js, mêmes fonctions que les orchestrateurs
 // jeux/scripts/postJeux*.js) ; /kevina résout le jeu réellement actif.
-// 🎮 Culture geek (lundi).
+// 🧠 Culture gé (lundi).
 const AVEUGLE_GAMES = {
   triviageek: { title: "🎮 Trivia Geek", svc: triviaGeekSvc },
   intrus: { title: "📕 L'Intrus du Pokédex", svc: intrusSvc },

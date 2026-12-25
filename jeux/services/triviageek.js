@@ -1,6 +1,6 @@
 // ============================================================
 // triviageek.js — Jeu "Trivia Geek" (QCM de culture geek : web, jeux vidéo,
-// pop culture), groupe "Culture geek" du lundi en alternance avec L'Intrus du
+// pop culture), groupe "Culture gé" du lundi en alternance avec L'Intrus du
 // Pokédex (voir refonte.js). Instance du moteur commun triviaEngine.js :
 // préfixe Redis `triviageek:`, catalogue
 // jeux/data/triviageek/trivia-geek.json, publication le lundi.

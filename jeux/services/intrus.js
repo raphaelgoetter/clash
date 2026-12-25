@@ -1,6 +1,6 @@
 // ============================================================
 // intrus.js — Jeu "L'Intrus du Pokédex" (4 Pokémon : 3 partagent un critère
-// caché, le 4e non), groupe "Culture geek" du lundi en alternance avec
+// caché, le 4e non), groupe "Culture gé" du lundi en alternance avec
 // Trivia Geek (voir refonte.js). Instance du moteur commun triviaEngine.js :
 // préfixe Redis `intrus:`, publication le lundi, un seul essai, 1 pt si
 // l'intrus est trouvé.

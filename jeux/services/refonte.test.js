@@ -107,5 +107,5 @@ assert.strictEqual(zoomMancheTotal(1, dec), 1 + countRemainingWeekdayOccurrences
 console.log("✓ groupe Clash (alternance et créneau du mardi)");
 
 assert.strictEqual(groupLabel("aveugle", 137), "🙈 Jeux à l'aveugle");
-assert.strictEqual(groupLabel("aveugle", 138), "🎮 Culture geek");
+assert.strictEqual(groupLabel("aveugle", 138), "🧠 Culture gé");
 console.log("✓ libellés de groupe selon la saison");

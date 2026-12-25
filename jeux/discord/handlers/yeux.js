@@ -1,6 +1,6 @@
 // ============================================================
 // yeux.js — Handlers Discord du jeu "Dans les yeux" (devine une personnalité
-// à partir d'un gros plan sur ses yeux), groupe "Culture geek" du lundi
+// à partir d'un gros plan sur ses yeux), groupe "Culture gé" du lundi
 // (voir jeux/services/refonte.js). Même parcours que Zoom logo
 // (handlers/zoom2.js) : deux indices (domaine, regard moins zoomé), Modal,
 // DM. En production, la publication passe par jeux/scripts/postJeuxAveugle.js

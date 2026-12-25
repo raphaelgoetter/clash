@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // postJeuxAveugle.js
-// Point d'entrée UNIQUE en production pour le groupe « 🎮 Culture geek »
+// Point d'entrée UNIQUE en production pour le groupe « 🧠 Culture gé »
 // (Trivia Geek / L'Intrus du Pokédex, en alternance une saison sur deux,
 // voir jeux/services/jeuxaveugle.js) :
 //
@@ -136,7 +136,7 @@ const LABEL_BY_GAME = {
 
     console.log(`Manche ${LABEL_BY_GAME[activeGame]} postée dans ${channelId} (message ${result.message.id}).`);
   } catch (err) {
-    console.error("Échec de la publication Culture geek :", err.message);
+    console.error("Échec de la publication Culture gé :", err.message);
     process.exit(1);
   }
 })();

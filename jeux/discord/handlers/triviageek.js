@@ -1,6 +1,6 @@
 // ============================================================
 // triviageek.js — Handlers Discord du jeu "Trivia Geek" (QCM de culture
-// geek), groupe "Culture geek" du lundi (voir jeux/services/refonte.js).
+// geek), groupe "Culture gé" du lundi (voir jeux/services/refonte.js).
 // Instance de triviaEngine.js.
 // ============================================================
 
