@@ -58,6 +58,7 @@ import { piedProchaineManche, suivreParticipants } from "./participantsManche.js
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { boutonManchePrecedente, creerHandlerManchePrecedente } from "./manchePrecedente.js";
 import { lireResultatArchive } from "../../services/manchePrecedente.js";
+import { signalerTrouveManche } from "./plusRapides.js";
 
 const PELEMELE_COLOR = 0x9b59b6;
 
@@ -617,6 +618,8 @@ async function handleModalSubmitInterne(
     const isLongest = result.length === state.maxWordLength;
     const foundAll =
       state.totalValidWords != null && foundCount === state.totalValidWords;
+    // Tous les mots trouvés : bonne réponse de la manche (plus rapides)
+    if (foundAll) await signalerTrouveManche("pelemele", state, discordId, username, participant.lastFoundAt);
     const progress =
       state.totalValidWords != null
         ? ` (${foundCount}/${state.totalValidWords} ${t.trouves})`

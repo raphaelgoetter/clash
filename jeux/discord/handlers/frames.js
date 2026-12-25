@@ -38,6 +38,7 @@ import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { boutonManchePrecedente, creerHandlerManchePrecedente, decrireParReponse } from "./manchePrecedente.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
+import { signalerTrouveManche } from "./plusRapides.js";
 
 const FRAME_COLOR = 0x2ecc71;
 
@@ -588,6 +589,7 @@ async function handleModalSubmitInterne(
       score,
       participant.solvedAt,
     );
+    await signalerTrouveManche("frame", state, discordId, username, participant.solvedAt);
 
     const seasonRanking = await computeSeasonRanking(state.seasonId);
     const seasonEntry = seasonRanking.find((e) => e.discordId === discordId);

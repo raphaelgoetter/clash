@@ -53,6 +53,19 @@ export class Redis {
   async incrby(k, d) { const n = Number(store.get(k) || 0) + Number(d); store.set(k, String(n)); return n; }
   async decrby(k, d) { const n = Number(store.get(k) || 0) - Number(d); store.set(k, String(n)); return n; }
   async scan(_c, { match }) { const re = new RegExp("^" + match.replace(/\*/g, ".*") + "$"); return ["0", [...new Set([...store.keys(), ...zsets.keys()])].filter((k) => re.test(k))]; }
+  // zadd(clé, [{ nx }], { score, member }…), comme @upstash/redis
+  async zadd(k, ...args) {
+    const opts = args[0] && !("member" in args[0]) ? args.shift() : {};
+    const z = zset(k);
+    let n = 0;
+    for (const { score, member } of args) {
+      if (opts.nx && z.has(String(member))) continue;
+      if (!z.has(String(member))) n++;
+      z.set(String(member), Number(score));
+    }
+    return n;
+  }
+  async zcard(k) { return zsets.get(k)?.size ?? 0; }
   async zincrby(k, inc, m) { const z = zset(k); z.set(String(m), (z.get(String(m)) || 0) + Number(inc)); return z.get(String(m)); }
   async zrange(k, start, stop, { rev = false, withScores = false } = {}) {
     const sorted = [...(zsets.get(k) || [])].sort((a, b) => (rev ? b[1] - a[1] : a[1] - b[1]));

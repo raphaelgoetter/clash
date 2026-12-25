@@ -122,6 +122,17 @@ Posté sur le salon public juste avant la manche 1 de la nouvelle saison (jamais
 
 Prévisualisation : `npm run <groupe>:public:dry` ou `<jeu>:test:dry`.
 
+### ⚡ Les plus rapides (salon général)
+
+Dès que **5 joueurs** (`SEUIL_RAPIDES`) ont trouvé une manche, Kévina poste dans le salon **général** la liste de ces 5 premiers, du plus rapide au moins rapide, avec le délai depuis la publication de la manche. Un seul message par manche ; une manche où moins de 5 joueurs trouvent n'en produit aucun. Service `jeux/services/plusRapides.js`, publication `jeux/discord/handlers/plusRapides.js` (`signalerTrouve()`, appelée par chaque jeu juste après une bonne réponse, best-effort).
+
+- **Jeux** (`JEUX_RAPIDES`) : Trouve le film, Synopsis éclaté, Pendu, Zoom truc, Zoom logo, Plat Pays, Dans les yeux, et Pêle-mêle (joueur qui a trouvé **tous** les mots, heure du dernier mot). Exclus : les QCM (Trivia Geek, Sékoidon : on y répond en quelques secondes) et Cache-cache.
+- **Heure retenue** : celle de la bonne réponse (`solvedAt`, Pendu : fin de la partie, Pêle-mêle : `lastFoundAt`), jamais celle de la première interaction ; délai = cette heure moins la publication (`startedAt`), écrit « 42 s », « 2 min 13 s », « 1 h 5 min », « 2 j 3 h » (`formaterDelai()`).
+- **Message** : `# ⚡ <jeu> : les 5 plus rapides`, une ligne `1\. Pseudo (délai)` par joueur, puis « À toi de jouer dans #mini-jeux ! » (mention du salon de la manche). Pseudos en texte, **jamais de ping** (`allowed_mentions: { parse: [] }`).
+- **Salon** : manche du salon public des jeux → `DISCORD_CHANNEL_GENERAL` (à configurer sur le projet Vercel `kevina` : sans elle, rien n'est posté) ; manche d'un autre salon (test) → ce salon.
+- **Redis** (`<préfixe>:rapides:<gameId>`, TTL 10 jours) : ZSET discordId → heure de la bonne réponse (un joueur compté une fois), `:pseudos`, `:poste` (SET NX : message posté une seule fois, même pour deux réponses à la même seconde). Une fois le message posté, une seule commande par bonne réponse.
+- Le récap du dimanche garde sa ligne « ⚡ Les plus rapides » (premier de chaque manche de la semaine, voir ci-dessous).
+
 ### Récap hebdomadaire (salon général)
 
 Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **général** un récap de la semaine des jeux, destiné aux membres qui ne jouent pas encore. Service `jeux/services/recapSemaine.js` (collecte en lecture seule, `construireRecap()` pure, tests `recapSemaine.test.js`), publication `jeux/discord/handlers/recapSemaine.js`, script `jeux/scripts/postRecapSemaine.js`, cron `jeux-recap-semaine.yml` (dimanche 18:14 UTC, `14 18 * * 0` ; le script refuse un autre jour UTC sans `--force`).

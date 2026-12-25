@@ -46,6 +46,7 @@ import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { boutonManchePrecedente, creerHandlerManchePrecedente, decrireParReponse } from "./manchePrecedente.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
+import { signalerTrouve } from "./plusRapides.js";
 
 const PENDU_COLOR = 0x8d6e63;
 const TITRE_VUE = "🪢 Pendu";
@@ -341,6 +342,15 @@ async function sendPenduDM(discordId, text) {
 
 async function apresFin(partie, resultat) {
   if (!resultat.vientDeFinir || !resultat.participant?.solved) return;
+  await signalerTrouve({
+    prefixe: "pendu",
+    gameId: partie.gameId,
+    channelId: partie.channelId,
+    debut: partie.postedAt,
+    discordId: partie.discordId,
+    pseudo: partie.username,
+    at: resultat.participant.solvedAt,
+  });
   const [state, ranking] = await Promise.all([readState(), computeSeasonRanking(partie.seasonId)]);
   const seasonScore = ranking.find((e) => e.discordId === partie.discordId)?.totalScore ?? partie.score;
   const manche = state?.gameId === partie.gameId ? ` · Manche ${state.seasonManche}/${state.seasonMancheTotal}` : "";

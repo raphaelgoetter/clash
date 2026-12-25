@@ -42,6 +42,7 @@ import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { boutonManchePrecedente, creerHandlerManchePrecedente, decrireParReponse } from "./manchePrecedente.js";
 import { piedProchaineManche, suivreParticipants } from "./participantsManche.js";
+import { signalerTrouveManche } from "./plusRapides.js";
 
 const ZOOM_COLOR = 0xe67e22;
 
@@ -453,6 +454,7 @@ async function handleModalSubmitInterne(webhookUrl, gameId, discordId, username,
 
     const { participant, score } = await markSolved(gameId, discordId, username);
     await archiveSolve(state, entry, discordId, username, score, participant.solvedAt);
+    await signalerTrouveManche("zoom", state, discordId, username, participant.solvedAt);
 
     const seasonRanking = await computeSeasonRanking(state.seasonId);
     const seasonEntry = seasonRanking.find((e) => e.discordId === discordId);

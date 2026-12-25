@@ -212,7 +212,7 @@ export async function alreadyPostedThisWeek(now = new Date()) {
 export const computeScore = (erreurs) => Math.max(0, 10 - erreurs);
 
 // ── Parties des joueurs ──────────────────────────────────────────
-// Partie : { gameId, seasonId, postedAt, discordId, username, duel
+// Partie : { gameId, seasonId, postedAt, channelId, discordId, username, duel
 // (penduRules, siège unique "joueur"), webhook: { url, at } (dernière vue
 // éphémère), fini, score }.
 
@@ -309,6 +309,7 @@ export async function ouvrirPartie(state, discordId, username, webhookUrl, { now
       gameId: state.gameId,
       seasonId: state.seasonId,
       postedAt: state.startedAt,
+      channelId: state.channelId,
       discordId,
       username,
       duel: creerDuel({ mot: state.mot, now, sieges: ["joueur"] }),
