@@ -4,7 +4,7 @@ Partie de la documentation des jeux ; architecture, périmètre, routes et conve
 
 ## Mini-jeux hebdomadaires : fonctionnement commun
 
-S'applique à Frame, Trivia, Trivia Geek, L'Intrus du Pokédex, Dans les yeux, Sékoidon, Concept, Synopsis éclaté, Pêle-mêle, Zoom truc, Zoom logo et Plat Pays. Chaque section de jeu ne décrit que ses spécificités. Cache-cache (jeudi, hors paires) n'en reprend que les salons, le ping, la pause et les conventions Redis et de scripts : voir sa section.
+S'applique à Frame, Trivia, Trivia Geek, L'Intrus du Pokédex, Dans les yeux, Sékoidon, Pendu, Synopsis éclaté, Pêle-mêle, Zoom truc, Zoom logo et Plat Pays. Chaque section de jeu ne décrit que ses spécificités. Cache-cache (jeudi, hors paires) n'en reprend que les salons, le ping, la pause et les conventions Redis et de scripts : voir sa section.
 
 ### Groupes et alternance saisonnière
 
@@ -13,7 +13,7 @@ Cinq groupes ; chacun fait tourner **un seul jeu par saison** (voir « Saison et
 | Groupe (clé technique) | Libellé            | Pair / impair                              | Publication (UTC)             | Workflow              | Orchestrateur                     | npm         |
 | ---------------------- | ------------------ | ------------------------------------------ | ----------------------------- | --------------------- | --------------------------------- | ----------- |
 | `culture`              | 🎬 Ciné-club       | Synopsis éclaté / Trouve le film (Frame)   | mercredi 18:06 (`6 18 * * 3`) | `jeux-culture.yml`    | `jeux/scripts/postJeuxCulture.js` | `culture:*` |
-| `lettres`              | 🔤 Jeux de mots    | Concept / Pêle-mêle                        | samedi 18:10 (`10 18 * * 6`)   | `jeux-de-lettres.yml` | `postJeuxDeLettres.js`            | `lettres:*` |
+| `lettres`              | 🔤 Jeux de mots    | Concept, puis Pendu / Pêle-mêle           | samedi 18:10 (`10 18 * * 6`)   | `jeux-de-lettres.yml` | `postJeuxDeLettres.js`            | `lettres:*` |
 | `visuels`              | 📸 Coup d'œil      | Zoom logo / Plat Pays                      | vendredi 18:08 (`8 18 * * 5`) | `jeux-visuels.yml`    | `postJeuxVisuels.js`              | `visuels:*` |
 | `aveugle`              | 🎮 Culture geek    | Trivia Geek / L'Intrus du Pokédex, puis Dans les yeux | lundi 18:02 (`2 18 * * 1`)    | `jeux-aveugle.yml`    | `postJeuxAveugle.js`              | `aveugle:*` |
 | `clash`                | 🧐 Curiosités      | Trivia, puis Sékoidon / Zoom truc          | mardi 18:04 (`4 18 * * 2`)    | `jeux-clash.yml`      | `postJeuxClash.js`                | `clash:*`   |
@@ -49,7 +49,7 @@ Chaque service réexporte `getCurrentSeasonId()` depuis `jeux/services/saison.js
 ### Salons, ping et variables d'environnement
 
 - Salon de test `DISCORD_CHANNEL_JEUX_TEST`, salon public `DISCORD_CHANNEL_JEUX_PUBLIC` : partagés par tous les mini-jeux, ne pas créer de salon dédié.
-- Le salon de test ne pingue jamais (`NO_PING = --no-ping || !--public`). ⚠️ Verrou en plus, quel que soit l'appelant : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()` et `postSeasonRecap()` (handlers des 10 jeux et moteur Trivia) ; orchestrateurs et scripts `post<Jeu>.js` passent `isPublic: PUBLIC`. Testé dans `jeux/discord/handlers/miniJeuxPing.test.js` (Concept, jeu à modal, et moteur Trivia : manche et récap). En public, notification du rôle des jeux résolu par son nom (`cibleNotification`/`champsNotification`, voir « Rôle des jeux » dans `jeux/CONTRIBUTING.md`). ⚠️ Le nom doit correspondre exactement au rôle Discord, sinon le ping échoue silencieusement pour tous les jeux.
+- Le salon de test ne pingue jamais (`NO_PING = --no-ping || !--public`). ⚠️ Verrou en plus, quel que soit l'appelant : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()` et `postSeasonRecap()` (handlers des 10 jeux et moteur Trivia) ; orchestrateurs et scripts `post<Jeu>.js` passent `isPublic: PUBLIC`. Testé dans `jeux/discord/handlers/miniJeuxPing.test.js` (Pendu, Dans les yeux, jeu à modal, et moteur Trivia : manche et récap). En public, notification du rôle des jeux résolu par son nom (`cibleNotification`/`champsNotification`, voir « Rôle des jeux » dans `jeux/CONTRIBUTING.md`). ⚠️ Le nom doit correspondre exactement au rôle Discord, sinon le ping échoue silencieusement pour tous les jeux.
 - Redis : `KV_REST_API_URL`/`KV_REST_API_TOKEN` (Upstash), un préfixe de clés par jeu, aucun partage de données entre jeux.
 - Adresse publique des images (embeds) : `URL_JEUX` (`jeux/services/urlJeux.js`), lue dans `JEUX_URL_PUBLIQUE`, `https://kevina-jeux.vercel.app` par défaut. Jamais d'adresse écrite en dur dans un handler.
 - Secrets des 5 workflows (et de `jeux-cachecache.yml`, sans `CLASH_API_KEY` ; `jeux-cachecache-minuit.yml` : seulement `DISCORD_TOKEN` et les `KV_*`) : `CLASH_API_KEY`, `DISCORD_TOKEN`, `DISCORD_APP_ID`, `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_JEUX_PUBLIC`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` (GitHub → Settings → Secrets and variables → Actions). Sans les `KV_*`, échec `[Upstash Redis] The 'url'/'token' property is missing`.
@@ -132,7 +132,7 @@ Chaque dimanche soir (seul jour sans mini-jeu), Kévina poste dans le salon **g�
   2. `## 🆕 Nouveauté(s)`, si une nouveauté est à annoncer (voir plus bas).
   3. `## ✨ Faits marquants`, **une ligne par catégorie**, au plus 3 noms (`MAX_NOMS`) puis « et X autres », catégorie absente sans événement :
      - ⚔️ Duel le plus joué et duel le moins joué de la semaine, parmi ceux joués au moins une fois (`duelsExtremes()`, registre `hebdo:<semaine>:duels:jeux`, noms `NOMS_DUELS`) : « Punto (23 parties), le moins joué : Pendu (2 parties) » ; seulement le plus joué si un seul duel a été joué.
-     - ⚡ Les plus rapides : premier à trouver chaque manche publiée dans la semaine (heure de réponse `solvedAt` des archives, réponse juste seulement), regroupés par joueur : « Alice (Plat Pays, Concept) » (`NOMS_MINI_JEUX`). Pêle-mêle : premier à trouver **tous** les mots de la manche (`completsPeleMele()` : nombre de mots `totalValidWords` lu dans l'état de la manche en cours, heure du dernier mot trouvé `lastFoundAt`) ; personne si aucun joueur n'a tout trouvé.
+     - ⚡ Les plus rapides : premier à trouver chaque manche publiée dans la semaine (heure de réponse `solvedAt` des archives, réponse juste seulement), regroupés par joueur : « Alice (Plat Pays, Pendu) » (`NOMS_MINI_JEUX`). Pêle-mêle : premier à trouver **tous** les mots de la manche (`completsPeleMele()` : nombre de mots `totalValidWords` lu dans l'état de la manche en cours, heure du dernier mot trouvé `lastFoundAt`) ; personne si aucun joueur n'a tout trouvé.
      - 🫣 Cache-cache (manche publiée dans la semaine) : « Kévina trouvée jeudi en 23 essais » (`state.trouve`), sinon « Kévina n'a pas encore été trouvée ».
      - 🔥 Records du mois des duels établis dans la semaine et toujours en place (liste `jeux/services/recordsDuels.js`, partagée avec `/kevina`), séries de moins de 3 victoires exclues (`SEUIL_SERIE` : les records repartent de zéro le 1er) ; records en points (Blackjack, Gobelet) tous comptés ; nombre de records par joueur : « libertade (4 records) », tous les joueurs cités (pas de limite `MAX_NOMS`, au plus un par record de `RECORDS_DUELS`).
      - 🎨 Skins du Pokédex gagnés dans la semaine (événements `skin`), regroupés par joueur : « Chloé (🌈 Mewtwo, 👑 Pikachu) ».
@@ -242,17 +242,19 @@ Une photo d'objet insolite et la question « À quoi sert cet objet ? », 4 usag
 - Photos : licences libres ou non commerciales (Wikimedia Commons, Wellcome, musées en accès ouvert), crédit obligatoire ; jamais de photo d'agence, de boutique ou de site de vente. JPEG 1200 px dans `jeux/data/jeux-visuels/sekoidon/images/`, servis depuis Blob : après tout ajout, `npm run assets:upload-blob -- jeux-visuels/sekoidon`.
 
 
-## Concept (devine le concept caché derrière des emojis)
+## Pendu (devine le mot de la semaine, lettre par lettre)
 
-Groupe « Jeux de mots » (samedi soir) à partir de la refonte, en alternance avec Pêle-mêle. Service `jeux/services/concept.js`, handler `jeux/discord/handlers/concept.js`, même parcours que Frame (Modal de réponse, indice, DM de fin de manche avec score de la manche et total de la saison).
+Groupe « Jeux de mots » (samedi soir), en alternance avec Pêle-mêle, à partir de janvier 2027 (140, `REMPLACEMENTS` de `refonte.js` : Concept, supprimé, garde novembre 2026 et n'est plus jamais lancé). Service `jeux/services/pendu.js`, handler `jeux/discord/handlers/pendu.js`. Règles pures, images et vue de jeu partagées avec le duel `/pendu` (`penduRules.js`, `penduImage.js`, `versV2()` de `handlers/penduDuel.js`, voir `jeux/docs/duels.md`) ; aucune clé commune avec le duel.
 
-- Catalogue `jeux/data/concept/concepts.json` (importé d'UniClaude, `github.com/alsacreations/uniclaude`, puis trié à la main) : `numero`, `emojis`, `categorie` (affichée dans le post), `reponse` (affichée à la résolution), `solution` (réponse « propre » sans parenthèse, base de l'indice, toujours acceptée), `accepte`, `refuse?`, `origine` (id UniClaude ou `null`). Parcouru dans l'ordre du fichier, en boucle ; `gameId` = `c` + numéro sur 3 chiffres. Ne jamais réordonner un catalogue déjà joué, ajouter en fin.
-- Règles de contenu : pas de doublon de réponse, jamais un prénom ou un mot courant seul dans `accepte` (nom complet, ou nom de famille sans ambiguïté), chanson = titre complet, pas de réponse double, uniquement des emojis Unicode 13 au plus (pas de lettres, de symbole non emoji ni de drapeau de subdivision), pas deux catégories identiques consécutives.
-- Réponse : un terme `accepte` doit apparaître **en mots entiers** dans la réponse normalisée (`normalizeConcept` : `normalizeAnswer` + ligatures œ/æ), aucun terme `refuse`.
-- Barème : `max(1, 10 − 2 × tentatives incorrectes − 3 × indice)`. La catégorie est affichée d'office ; le seul indice (éphémère) est le masque de `solution` (`buildMasque` : une case par lettre, ponctuation visible, nombre de lettres par mot). Score figé à la résolution.
-- Redis (`concept:*`) : `state`, `participants:<gameId>`, `usernames:<gameId>`, `hint:<gameId>:<discordId>`, `attempts:<gameId>:<discordId>` (purgés à la manche suivante), `season:<id>` (+ `pseudos`, `manche_seq`, `manche_numbers`), `archived:<id>`.
-- Boutons `concept_hint:`, `concept_answer:` (Modal `concept_answer_modal:`). Classement joueur : « 🛂 Mon passeport » de `/kevina`.
-- Scripts : `concept:test`, `concept:test:dry`, `concept:scores`, `concept:reset` (`concept:scores` = `mancheScores.js concept`).
+- **Mot** : tiré au hasard à la publication dans `jeux/data/pendu/mots.json` (liste du duel), **5 à 8 lettres** (accents ignorés, `motsEligibles()`), jamais un mot déjà joué (`pendu:mots`) ; le même pour tous. Les mots longs sont trop faciles, les mots de 4 lettres trop durs.
+- **Partie** : bouton Jouer du post public → vue éphémère du joueur (voyelles en boutons, consonnes dans un menu, ✏️ Proposer le mot ; pas d'abandon). **Une seule partie par joueur et par manche** : Jouer la reprend telle quelle (chrono compris), puis rouvre la partie finie. Plusieurs joueurs jouent en même temps, chacun sa partie.
+- **Règles** du duel : lettre absente = 1 erreur, mot faux = `ERREURS_MOT_FAUX` (2) erreurs, `ERREURS_MAX` (6) = pendu. **1 minute par proposition** (`DELAI_ACTION_SECONDES`), sinon pendu : délai appliqué avant chaque action (`agir()`) et, sans clic, par l'invocation qui attend l'échéance (`surveiller()`). Le post public le dit (« ⏰ 1 minute par proposition, sinon pendu »), la vue aussi (« ⏰ Limite : 1 minute. »).
+- **Barème** : mot trouvé = `10 − erreurs` (5 à 10 pts) ; pendu ou délai dépassé = 0. Pas d'indice. Score figé à la fin de la partie.
+- **Fin de partie** : mot trouvé, vue avec le mot et le score, DM (score de la manche et total de la saison) ; pendu, mot gardé secret jusqu'à la manche suivante (« ⏮️ Manche précédente »). Seuls les mots trouvés sont archivés (`solvedAt` = heure de fin, « ⚡ Les plus rapides »).
+- **Post public** : potence vide et cases du mot (image de la vue du duel, seule la longueur dans l'URL), nombre de lettres, règles et barème ; pied « 👥 N participants » compté au premier clic sur Jouer.
+- Redis (`pendu:*`) : `state` (dont le mot), `mots` (gameId → mot, permanent), `numero` (gameId = `p` + numéro sur 3 chiffres), `partie:<gameId>:<discordId>` (TTL 8 jours), `lock:<gameId>:<discordId>`, `participants:<gameId>`, `usernames:<gameId>` (purgés à la manche suivante), `season:<id>` (+ `pseudos`, `manche_seq`, `manche_numbers`), `archived:<id>`.
+- `custom_id` : `pendu_jouer:<gameId>`, `pendu_lettre:<gameId>:<lettre>`, `pendu_consonne:<gameId>` (menu), `pendu_proposer:<gameId>` (fenêtre de saisie, réponse synchrone 9), `pendu_mot:<gameId>` (fenêtre soumise, réponse 6), `pendu_precedente`. Classement joueur : « 🛂 Mon passeport » de `/kevina`.
+- Scripts : `pendu:test`, `pendu:test:dry`, `pendu:public`, `pendu:public:dry`, `pendu:scores` (`mancheScores.js pendu`), `pendu:reset` (le duel n'est pas touché).
 
 
 ## Synopsis éclaté (devine le film ou la série à partir du pire synopsis)
@@ -272,7 +274,7 @@ Groupe « Ciné-club » (mercredi soir) à partir de la refonte, en alternance a
 
 ## Pêle-mêle (retrouve les capitales, fruits et légumes ou animaux cachés dans les lettres)
 
-Groupe « 🔤 Jeux de mots » (samedi soir), en alternance avec Concept. Service `jeux/services/pelemele.js`.
+Groupe « 🔤 Jeux de mots » (samedi soir), en alternance avec le Pendu. Service `jeux/services/pelemele.js`.
 
 Une manche = un **thème** et un **tirage** ouvert de `DRAW_SIZE` (14) lettres. Tout nom du pool du thème formable avec ces lettres est valide, chaque nom étant formé à partir du tirage complet (les lettres ne sont pas consommées d'un nom à l'autre) ; la manche n'est jamais « résolue », elle reste ouverte jusqu'à son remplacement. Chaque joueur propose autant de noms qu'il veut.
 

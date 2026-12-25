@@ -21,7 +21,7 @@ import * as triviaGeekSvc from "../../services/triviageek.js";
 import * as intrusSvc from "../../services/intrus.js";
 import * as sekoidonSvc from "../../services/sekoidon.js";
 import * as yeuxSvc from "../../services/yeux.js";
-import * as conceptSvc from "../../services/concept.js";
+import * as penduSvc from "../../services/pendu.js";
 import * as synopsisSvc from "../../services/synopsis.js";
 import { lireRecordsDuels } from "../../services/recordsDuels.js";
 import {
@@ -145,7 +145,7 @@ const VISUELS_GAMES = {
 // 🔤 Jeux de mots (samedi).
 const LETTRES_GAMES = {
   pelemele: { title: "🔤 Pêle-mêle", svc: peleMeleSvc },
-  concept: { title: "🧩 Concept", svc: conceptSvc },
+  pendu: { title: "🪢 Pendu", svc: penduSvc },
 };
 // 🎬 Ciné-club (mercredi).
 const CULTURE_GAMES = {
@@ -217,7 +217,7 @@ function resolveActiveVisuelsGame() {
 }
 
 function resolveActiveLettresGame() {
-  return resolvePairGame(LETTRES_GAMES, getLettresSeasonId, (id) => getWiredGame("lettres", id, getActiveLetterGame(id)), "concept");
+  return resolvePairGame(LETTRES_GAMES, getLettresSeasonId, (id) => getWiredGame("lettres", id, getActiveLetterGame(id)), "pendu");
 }
 
 function resolveActiveCultureGame() {

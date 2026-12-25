@@ -44,7 +44,7 @@ const DELAI_NOUVEAUTE_MS = 30 * 24 * 3600 * 1000;
 export const NOMS_MINI_JEUX = {
   frame: "Trouve le film",
   synopsis: "Synopsis éclaté",
-  concept: "Concept",
+  pendu: "Pendu",
   zoom: "Zoom truc",
   zoom2: "Zoom logo",
   platpays: "Plat Pays",

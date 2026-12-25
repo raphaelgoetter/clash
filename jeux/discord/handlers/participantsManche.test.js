@@ -1,16 +1,16 @@
 // Pied commun des mini-jeux (participantsManche.js) : « 👥 N participants ·
 // 📆 Nouvelle manche : … », mis à jour à chaque nouveau joueur seulement,
 // sans changer l'URL de l'image (pièce jointe gardée) ni les boutons.
-// Couvre Pêle-mêle, un jeu à devinette (Concept) et le moteur QCM (Trivia).
+// Couvre Pêle-mêle, le Pendu (participant au clic sur Jouer) et le moteur QCM (Trivia).
 // Aucun appel Discord réel : fetch est remplacé.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
 import { postPeleMele, handleModalSubmit as peleMeleSubmit } from "./pelemele.js";
-import { postConcept, handleModalSubmit as conceptSubmit, handleHintButton as conceptHint } from "./concept.js";
+import { postPendu, handleJouer as penduJouer, handleLettre as penduLettre } from "./pendu.js";
 import { postTrivia, handleAnswerButton as triviaAnswer } from "./trivia.js";
 import * as peleMeleSvc from "../../services/pelemele.js";
-import * as conceptSvc from "../../services/concept.js";
+import * as penduSvc from "../../services/pendu.js";
 import * as triviaSvc from "../../services/trivia.js";
 
 if (!Redis.isFake) {
@@ -74,17 +74,19 @@ test("Pêle-mêle : participant au premier nom trouvé (faux Redis)", async () =
   });
 });
 
-test("Concept : participant à la première tentative ou au premier indice (faux Redis)", async () => {
+test("Pendu : participant au premier clic sur Jouer (faux Redis)", async () => {
   await avecFauxDiscord(async (appels) => {
-    await postConcept("salon-concept", { force: true });
-    const { gameId } = await conceptSvc.readState();
+    await postPendu("salon-pendu", { force: true });
+    const { gameId } = await penduSvc.readState();
+    const sansAttente = { attendre: false };
 
-    await conceptSubmit(WEBHOOK, gameId, "joueur-a", "A", "mauvaise réponse");
-    await conceptSubmit(WEBHOOK, gameId, "joueur-a", "A", "encore faux"); // déjà compté
-    await conceptHint(WEBHOOK, gameId, "joueur-b", "B");
-    await conceptSubmit(WEBHOOK, "autre-manche", "joueur-c", "C", "faux"); // manche terminée
+    await penduJouer(WEBHOOK, gameId, "joueur-a", "A", sansAttente);
+    await penduLettre(WEBHOOK, gameId, "joueur-a", "E", sansAttente); // pas un nouveau participant
+    await penduJouer(WEBHOOK, gameId, "joueur-a", "A", sansAttente); // reprise de sa partie
+    await penduJouer(WEBHOOK, gameId, "joueur-b", "B", sansAttente);
+    await penduJouer(WEBHOOK, "autre-manche", "joueur-c", "C", sansAttente); // manche terminée
 
-    verifierPieds(postEtEditions(appels, "salon-concept"), "samedi", [1, 2]);
+    verifierPieds(postEtEditions(appels, "salon-pendu"), "samedi", [1, 2]);
   });
 });
 

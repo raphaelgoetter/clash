@@ -1,5 +1,5 @@
 // ============================================================
-// jeuxdelettres.js — Groupe 🔤 Jeux de mots (Concept, Pêle-mêle) :
+// jeuxdelettres.js — Groupe 🔤 Jeux de mots (Pendu, Pêle-mêle) :
 // jeu actif pour une saison donnée (une saison sur deux, paire définie
 // dans refonte.js) et suivi partagé de la dernière saison connue. Seul
 // consommateur en production : jeux/scripts/postJeuxDeLettres.js.
@@ -32,7 +32,7 @@ export function getActiveLetterGame(seasonId) {
 }
 
 // ── Suivi de la dernière saison connue ────────────────────────────
-// Distinct de l'état propre à chaque jeu (concept:state / pelemele:state) :
+// Distinct de l'état propre à chaque jeu (pendu:state / pelemele:state) :
 // un seul jeu tourne par saison, donc l'état interne du jeu qui vient de
 // terminer sa saison ne "voit" la transition suivante que DEUX saisons plus
 // tard (la prochaine fois que CE jeu repostera) — trop tard pour un récap de

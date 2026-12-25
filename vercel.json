@@ -32,7 +32,6 @@
     { "source": "/api/yeux/:path*", "destination": "https://kevina-jeux.vercel.app/api/yeux/:path*", "permanent": true },
     { "source": "/api/zoom/:path*", "destination": "https://kevina-jeux.vercel.app/api/zoom/:path*", "permanent": true },
     { "source": "/api/zoom2/:path*", "destination": "https://kevina-jeux.vercel.app/api/zoom2/:path*", "permanent": true },
-    { "source": "/images/concept/:path*", "destination": "https://kevina-jeux.vercel.app/images/concept/:path*", "permanent": true },
     { "source": "/images/synopsis/:path*", "destination": "https://kevina-jeux.vercel.app/images/synopsis/:path*", "permanent": true },
     { "source": "/images/trivia/:path*", "destination": "https://kevina-jeux.vercel.app/images/trivia/:path*", "permanent": true },
     { "source": "/images/triviageek/:path*", "destination": "https://kevina-jeux.vercel.app/images/triviageek/:path*", "permanent": true },

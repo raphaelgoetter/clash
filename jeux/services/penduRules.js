@@ -11,8 +11,11 @@
 // Joueur : { lettres: [proposées, dans l'ordre], erreurs, motsFaux: [mots
 // proposés à tort], fin: null | "trouve" | "pendu" | "temps", dernierCoupAt }.
 //
+// Partagées par le duel `/pendu` (penduDuel.js) et le mini-jeu du samedi
+// (pendu.js).
+//
 // ⚠️ Toute modification de règle doit suivre jeux/docs/duels.md (section
-// Pendu), source de vérité.
+// Pendu) et jeux/docs/mini-jeux.md (section Pendu), sources de vérité.
 // ============================================================
 
 import fs from "fs";

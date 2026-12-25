@@ -12,7 +12,7 @@
 //   autre — voir pelemele.js), pas juste le meilleur — le bouton
 //   "Proposer un mot" reste donc identique après chaque tentative.
 //
-// Production : alterne avec Concept, une saison sur deux, dans le groupe
+// Production : alterne avec le Pendu, une saison sur deux, dans le groupe
 // "Jeux de mots" — voir
 // jeux/services/jeuxdelettres.js. En production, la publication passe
 // UNIQUEMENT par jeux/scripts/postJeuxDeLettres.js (qui décide quel jeu est actif

@@ -35,6 +35,7 @@ export class Redis {
   async hincrby(k, f, n) { const v = Number(hash(k).get(f) || 0) + Number(n); hash(k).set(f, String(v)); return v; }
   async hsetnx(k, f, v) { if (hash(k).has(f)) return 0; hash(k).set(f, v); return 1; }
   async hkeys(k) { const h = store.get(k); return h instanceof Map ? [...h.keys()] : []; }
+  async hvals(k) { const h = store.get(k); return h instanceof Map ? [...h.values()] : []; }
   async hgetall(k) { const h = store.get(k); return h instanceof Map ? [...h].flat() : []; }
   async expire() { return 1; }
   // Pas d'expiration simulée : -1 (sans TTL) ou -2 (absente), comme Redis

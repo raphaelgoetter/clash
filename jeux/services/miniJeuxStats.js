@@ -24,7 +24,7 @@ import { getAllArchivedResults as getIntrusResults } from "./intrus.js";
 import { getAllArchivedResults as getSekoidonResults } from "./sekoidon.js";
 import { getAllArchivedResults as getYeuxResults } from "./yeux.js";
 import { getAllArchivedResults as getPeleMeleResults } from "./pelemele.js";
-import { getAllArchivedResults as getConceptResults } from "./concept.js";
+import { getAllArchivedResults as getPenduResults } from "./pendu.js";
 import { getAllArchivedResults as getSynopsisResults } from "./synopsis.js";
 import { getAllArchivedResults as getZoomResults } from "./zoom.js";
 import { getAllArchivedResults as getZoom2Results } from "./zoom2.js";
@@ -47,7 +47,7 @@ export const WEEKLY_GAMES = [
   { key: "trivia", title: "🧠 Trivia", fetch: getTriviaResults },
   { key: "synopsis", title: "🎬 Synopsis éclaté", fetch: getSynopsisResults },
   { key: "pelemele", title: "🔤 Pêle-mêle", fetch: getPeleMeleResults },
-  { key: "concept", title: "🧩 Concept", fetch: getConceptResults },
+  { key: "pendu", title: "🪢 Pendu", fetch: getPenduResults },
   { key: "zoom", title: "🔍 Zoom carte / truc", fetch: getZoomResults },
   { key: "zoom2", title: "🔍 Zoom logo", fetch: getZoom2Results },
   { key: "platpays", title: "🍽️ Plat Pays", fetch: getPlatPaysResults },

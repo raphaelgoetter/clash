@@ -52,7 +52,11 @@ console.log("✓ calendrier novembre/décembre");
 // carte n'est jamais lancé par le groupe visuels).
 assert.strictEqual(getWiredGame("visuels", 139, "zoom"), null);
 for (const [group, getActive] of Object.entries(GROUPS)) {
-  for (const s of [138, 139]) assert.strictEqual(getWiredGame(group, s, getActive(s)), getActive(s), `${group} ${s}`);
+  // Concept (lettres, novembre 2026) est supprimé : plus jamais lancé
+  for (const s of [138, 139]) {
+    const jeu = getActive(s);
+    assert.strictEqual(getWiredGame(group, s, jeu), jeu === "concept" ? null : jeu, `${group} ${s}`);
+  }
 }
 console.log("✓ seuls les jeux prêts sont lancés après la bascule");
 
@@ -80,6 +84,14 @@ assert.strictEqual(getWiredGame("aveugle", 139, "intrus"), "intrus");
 assert.strictEqual(getWiredGame("aveugle", 141, "intrus"), null);
 assert.strictEqual(getWiredGame("aveugle", 141, "yeux"), "yeux");
 assert.strictEqual(getWiredGame("aveugle", 139, "yeux"), null);
+// Le Pendu remplace Concept (supprimé, jamais relancé) à partir de janvier
+// 2027 (140) ; Pêle-mêle garde les mois impairs.
+assert.strictEqual(getActiveLetterGame(140), "pendu");
+assert.strictEqual(getActiveLetterGame(141), "pelemele");
+assert.strictEqual(getActiveLetterGame(142), "pendu");
+assert.strictEqual(getWiredGame("lettres", 138, "concept"), null);
+assert.strictEqual(getWiredGame("lettres", 140, "pendu"), "pendu");
+assert.strictEqual(getWiredGame("lettres", 139, "pendu"), null);
 for (let s = 138; s < 150; s++) {
   assert.ok(!(getActiveClashGame(s) === "zoom" && getActiveVisualGame(s) === "zoom2"), `saison ${s}`);
 }

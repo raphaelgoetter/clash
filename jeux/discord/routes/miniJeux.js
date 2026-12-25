@@ -1,4 +1,4 @@
-// Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Concept, Pêle-mêle,
+// Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Pendu, Pêle-mêle,
 // Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon,
 // Cache-cache), /kevina, /kevina-champions et /aide (commandes,
 // boutons, modals de réponse).
@@ -44,10 +44,12 @@ import { handleAnswerButton as handleTriviaGeekAnswer } from "../handlers/trivia
 import { handleAnswerButton as handleIntrusAnswer } from "../handlers/intrus.js";
 import { handleAnswerButton as handleSekoidonAnswer } from "../handlers/sekoidon.js";
 import {
-  handleHintButton as handleConceptHintButton,
-  handleModalSubmit as handleConceptModalSubmit,
-  buildAnswerModal as buildConceptAnswerModal,
-} from "../handlers/concept.js";
+  handleJouer as handlePenduJouer,
+  handleLettre as handlePenduLettre,
+  handleMot as handlePenduMot,
+  buildModalMot as buildPenduModalMot,
+  handleManchePrecedente as penduManchePrecedente,
+} from "../handlers/pendu.js";
 import {
   handleHintButton as handleSynopsisHintButton,
   handleModalSubmit as handleSynopsisModalSubmit,
@@ -72,7 +74,6 @@ import { handleMiniJeuxChampions } from "../handlers/miniJeuxChampions.js";
 import { runBackground, buildDiscordWebhookUrl } from "@clash/commun/discordInteractions.js";
 import { handleManchePrecedente as frameManchePrecedente } from "../handlers/frames.js";
 import { handleManchePrecedente as synopsisManchePrecedente } from "../handlers/synopsis.js";
-import { handleManchePrecedente as conceptManchePrecedente } from "../handlers/concept.js";
 import { handleManchePrecedente as peleMeleManchePrecedente } from "../handlers/pelemele.js";
 import { handleManchePrecedente as zoomManchePrecedente } from "../handlers/zoom.js";
 import { handleManchePrecedente as zoom2ManchePrecedente } from "../handlers/zoom2.js";
@@ -87,7 +88,7 @@ import { handleManchePrecedente as sekoidonManchePrecedente } from "../handlers/
 const MANCHE_PRECEDENTE = {
   frame_precedente: frameManchePrecedente,
   synopsis_precedente: synopsisManchePrecedente,
-  concept_precedente: conceptManchePrecedente,
+  pendu_precedente: penduManchePrecedente,
   pelemele_precedente: peleMeleManchePrecedente,
   zoom_precedente: zoomManchePrecedente,
   zoom2_precedente: zoom2ManchePrecedente,
@@ -283,12 +284,8 @@ export async function routeMiniJeux(body, res) {
     return;
   }
 
-  // ── Jeu Concept : bouton indice (catégorie) ──
-  if (
-    body.type === 3 &&
-    typeof body.data?.custom_id === "string" &&
-    body.data.custom_id.startsWith("concept_hint:")
-  ) {
+  // ── Jeu Pendu : [Jouer] du post public → vue éphémère du joueur ──
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("pendu_jouer:")) {
     const gameId = body.data.custom_id.split(":")[1];
     const discordId = body.member?.user?.id;
     const username =
@@ -298,37 +295,39 @@ export async function routeMiniJeux(body, res) {
       "Inconnu";
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleConceptHintButton(webhookUrl, gameId, discordId, username));
+    runBackground(() => handlePenduJouer(webhookUrl, gameId, discordId, username));
     return;
   }
 
-  // ── Jeu Concept : bouton "Répondre" → ouverture de la Modal (synchrone) ──
+  // ── Jeu Pendu : [Proposer le mot] → fenêtre de saisie (synchrone) ──
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("pendu_proposer:")) {
+    const gameId = body.data.custom_id.split(":")[1];
+    return res.status(200).json({ type: 9, data: buildPenduModalMot(gameId) });
+  }
+
+  // ── Jeu Pendu : voyelle (bouton) ou consonne (menu), vue éditée en place ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
-    body.data.custom_id.startsWith("concept_answer:")
+    (body.data.custom_id.startsWith("pendu_lettre:") || body.data.custom_id.startsWith("pendu_consonne:"))
   ) {
-    const gameId = body.data.custom_id.split(":")[1];
-    return res.status(200).json({ type: 9, data: buildConceptAnswerModal(gameId) });
+    const [action, gameId, lettre] = body.data.custom_id.split(":");
+    const discordId = body.member?.user?.id;
+    res.status(200).json({ type: 6 });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handlePenduLettre(webhookUrl, gameId, discordId, action === "pendu_lettre" ? lettre : body.data.values?.[0]));
+    return;
   }
 
-  // ── Jeu Concept : soumission de la Modal (body.type 5 = MODAL_SUBMIT) ──
-  if (
-    body.type === 5 &&
-    typeof body.data?.custom_id === "string" &&
-    body.data.custom_id.startsWith("concept_answer_modal:")
-  ) {
+  // ── Jeu Pendu : fenêtre de saisie soumise (body.type 5 = MODAL_SUBMIT),
+  // vue éditée en place (réponse 6, la fenêtre vient d'un bouton de la vue) ──
+  if (body.type === 5 && typeof body.data?.custom_id === "string" && body.data.custom_id.startsWith("pendu_mot:")) {
     const gameId = body.data.custom_id.split(":")[1];
-    const rawAnswer = body.data.components?.[0]?.components?.[0]?.value || "";
+    const mot = body.data.components?.[0]?.components?.[0]?.value ?? "";
     const discordId = body.member?.user?.id;
-    const username =
-      body.member?.nick ||
-      body.member?.user?.global_name ||
-      body.member?.user?.username ||
-      "Inconnu";
-    res.status(200).json({ type: 5, data: { flags: 64 } });
+    res.status(200).json({ type: 6 });
     const webhookUrl = buildDiscordWebhookUrl(body);
-    runBackground(() => handleConceptModalSubmit(webhookUrl, gameId, discordId, username, rawAnswer));
+    runBackground(() => handlePenduMot(webhookUrl, gameId, discordId, mot));
     return;
   }
 

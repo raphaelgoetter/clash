@@ -22,7 +22,7 @@
 //    Le classement de saison est incrémenté EN CONTINU (à chaque mot
 //    NOUVEAU trouvé, voir submitWord ci-dessous).
 //
-// Production : Pêle-mêle alterne avec Concept, une saison sur deux, dans le
+// Production : Pêle-mêle alterne avec le Pendu, une saison sur deux, dans le
 // groupe "Jeux de mots" — voir jeux/services/jeuxdelettres.js pour
 // l'alternance et jeux/scripts/postJeuxDeLettres.js pour l'orchestration
 // (seul point d'entrée en production ; jeux/scripts/postPeleMele.js reste

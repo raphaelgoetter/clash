@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // postJeuxDeLettres.js
 // Point d'entrée UNIQUE en production pour le groupe « 🔤 Jeux de mots »
-// (Concept / Pêle-mêle, en alternance une saison sur deux, voir
+// (Pendu / Pêle-mêle, en alternance une saison sur deux, voir
 // jeux/services/jeuxdelettres.js) :
 //
 //   1. Vérifie le jour (samedi, cron 18h UTC) et l'anti-double-post.
@@ -36,8 +36,8 @@ import {
 import { getWiredGame } from "../services/refonte.js";
 import { alreadyPostedThisWeek as pelemeleAlreadyPostedThisWeek } from "../services/pelemele.js";
 import { postPeleMele, postSeasonRecap as postPeleMeleSeasonRecap } from "../discord/handlers/pelemele.js";
-import { alreadyPostedThisWeek as conceptAlreadyPostedThisWeek } from "../services/concept.js";
-import { postConcept, postSeasonRecap as postConceptSeasonRecap } from "../discord/handlers/concept.js";
+import { alreadyPostedThisWeek as penduAlreadyPostedThisWeek } from "../services/pendu.js";
+import { postPendu, postSeasonRecap as postPenduSeasonRecap } from "../discord/handlers/pendu.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const PUBLIC = process.argv.includes("--public");
@@ -54,14 +54,14 @@ if (!channelId) {
 
 const ALREADY_POSTED_BY_GAME = {
   pelemele: pelemeleAlreadyPostedThisWeek,
-  concept: conceptAlreadyPostedThisWeek,
+  pendu: penduAlreadyPostedThisWeek,
 };
-const POST_BY_GAME = { pelemele: postPeleMele, concept: postConcept };
+const POST_BY_GAME = { pelemele: postPeleMele, pendu: postPendu };
 const RECAP_BY_GAME = {
   pelemele: postPeleMeleSeasonRecap,
-  concept: postConceptSeasonRecap,
+  pendu: postPenduSeasonRecap,
 };
-const LABEL_BY_GAME = { pelemele: "Pêle-mêle", concept: "Concept" };
+const LABEL_BY_GAME = { pelemele: "Pêle-mêle", pendu: "Pendu" };
 
 (async () => {
   try {

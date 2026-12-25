@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // mancheScores.js
 // Affiche le classement de la manche en cours d'un jeu hebdomadaire à
-// réponse libre (Zoom logo, Concept, Plat Pays, Dans les yeux) : joueur, score de la manche
+// réponse libre (Zoom logo, Pendu, Plat Pays, Dans les yeux) : joueur, score de la manche
 // et score total de la saison, puis les joueurs en cours et ceux qui n'ont
 // pas encore joué.
 //
-// Usage : node jeux/scripts/mancheScores.js <zoom2|concept|platpays|yeux>
+// Usage : node jeux/scripts/mancheScores.js <zoom2|pendu|platpays|yeux>
 
 import "../env.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
@@ -16,10 +16,10 @@ const JEUX = {
     module: "../services/zoom2.js",
     libelle: (svc, gameId) => svc.getZoom2RoundLabel(gameId),
   },
-  concept: {
-    titre: "Concept",
-    module: "../services/concept.js",
-    libelle: (svc, gameId) => svc.getConceptLabel(gameId),
+  pendu: {
+    titre: "Pendu",
+    module: "../services/pendu.js",
+    libelle: (svc, gameId) => svc.getPenduLabel(gameId),
   },
   yeux: {
     titre: "Dans les yeux",

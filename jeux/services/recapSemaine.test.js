@@ -32,7 +32,7 @@ const rapides = plusRapides(
   [
     r("platpays", "p1", "2026-12-04T18:08:00Z", "1", "Alice", "2026-12-04T18:20:00Z"),
     r("platpays", "p1", "2026-12-04T18:08:00Z", "2", "Bob", "2026-12-04T18:12:00Z"), // plus rapide
-    r("concept", "c1", "2026-12-05T18:10:00Z", "1", "Alice", "2026-12-05T19:00:00Z"),
+    r("pendu", "p1", "2026-12-05T18:10:00Z", "1", "Alice", "2026-12-05T19:00:00Z"),
     r("triviageek", "t1", "2026-11-30T18:02:00Z", "3", "Chloé", "2026-11-30T18:03:00Z", 0), // mauvaise réponse
     r("triviageek", "t1", "2026-11-30T18:02:00Z", "1", "Alice", "2026-11-30T18:05:00Z"),
     r("pelemele", "m1", "2026-12-05T18:10:00Z", "3", "Chloé", "2026-12-05T18:40:00Z"), // tous les mots (filtré par completsPeleMele)
@@ -41,7 +41,7 @@ const rapides = plusRapides(
   semaine,
 );
 assert.deepStrictEqual(rapides, [
-  { pseudo: "Alice", jeux: ["Trivia Geek", "Concept"] },
+  { pseudo: "Alice", jeux: ["Trivia Geek", "Pendu"] },
   { pseudo: "Bob", jeux: ["Plat Pays"] },
   { pseudo: "Chloé", jeux: ["Pêle-mêle"] },
 ]);
@@ -159,7 +159,7 @@ assert.strictEqual(
     [
       "## ✨ Faits marquants",
       "- ⚔️ Duel le plus joué : Punto (12 parties), le moins joué : Pendu (1 partie)",
-      "- ⚡ Les plus rapides : Alice (Trivia Geek, Concept), Bob (Plat Pays) et Chloé (Pêle-mêle)",
+      "- ⚡ Les plus rapides : Alice (Trivia Geek, Pendu), Bob (Plat Pays) et Chloé (Pêle-mêle)",
       "- 🫣 Cache-cache : Kévina trouvée jeudi en 23 essais",
       "- 🔥 Records du mois : libertade (4 records), displaynone (1 record), Noalety (1 record) et Bob (1 record)",
       "- 🎨 Skins : Chloé (🌈 Mewtwo, 👑 Pikachu) et Alice (👑 Artikodin)",

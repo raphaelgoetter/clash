@@ -50,7 +50,7 @@ export const ROUTE_PAR_FAMILLE = {
   synopsis: "miniJeux",
   platpays: "miniJeux",
   cachecache: "miniJeux",
-  concept: "miniJeux",
+  pendu: "miniJeux",
   zoom: "miniJeux",
   zoom2: "miniJeux",
   pelemele: "miniJeux",

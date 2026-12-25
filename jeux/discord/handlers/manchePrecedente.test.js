@@ -57,7 +57,7 @@ test("trouverManchePrecedente : remonte aux saisons d'avant", async () => {
 });
 
 test("bouton et ligne de résultat", () => {
-  assert.equal(boutonManchePrecedente("concept").custom_id, "concept_precedente");
+  assert.equal(boutonManchePrecedente("pendu").custom_id, "pendu_precedente");
   assert.equal(ligneResultat({ score: 8 }), "✅ Tu avais trouvé (8 pts).");
   assert.equal(ligneResultat({ score: 0 }), "Tu n'avais pas trouvé.");
   assert.equal(ligneResultat(null), "Tu n'avais pas trouvé.");
