@@ -57,7 +57,7 @@ test("liste au 5e joueur seulement, une fois, du plus rapide au moins rapide (fa
 
   assert.equal(
     construireMessage({ prefixe: "pendu", debut: DEBUT, rapides: liste.slice(0, 2), salonJeux: "99" }),
-    "# ⚡ Pendu : les 2 plus rapides\n1\\. J2 (10 s)\n2\\. J4 (20 s)\n\nÀ toi de jouer dans <#99> !",
+    "# ⚡ Pendu : les 2 plus rapides\nLe mini-jeu du Pendu a commencé, 2 participants ont déjà trouvé le mot, à toi de jouer dans <#99> !\n\n1\\. J2 (10 s)\n2\\. J4 (20 s)",
   );
 });
 
@@ -66,6 +66,21 @@ test("salon du message : général pour une manche publique, salon de la manche 
   assert.equal(salonDuMessage("pub", env), "gen");
   assert.equal(salonDuMessage("test", env), "test");
   assert.equal(salonDuMessage("pub", { DISCORD_CHANNEL_JEUX_PUBLIC: "pub" }), null, "salon général non configuré");
+});
+
+test("salon général manquant : message publié dès qu'il est configuré (faux Redis)", async () => {
+  await avecFauxDiscord({ DISCORD_CHANNEL_JEUX_PUBLIC: "pub", DISCORD_CHANNEL_GENERAL: "" }, async (appels) => {
+    for (let i = 1; i <= 5; i++) {
+      await signalerTrouve({ prefixe: "platpays", gameId: "pp1", channelId: "pub", debut: DEBUT, discordId: String(i), pseudo: `P${i}`, at: apres(i * 10) });
+    }
+    assert.equal(appels.filter((a) => a.method === "POST").length, 0, "rien sans salon");
+    process.env.DISCORD_CHANNEL_GENERAL = "gen";
+    await signalerTrouve({ prefixe: "platpays", gameId: "pp1", channelId: "pub", debut: DEBUT, discordId: "6", pseudo: "P6", at: apres(70) });
+    const posts = appels.filter((a) => a.method === "POST");
+    assert.equal(posts.length, 1);
+    assert.ok(posts[0].body.content.includes("1\\. P1 (10 s)"), "les 5 premiers, pas le 6e");
+    assert.ok(!posts[0].body.content.includes("P6"));
+  });
 });
 
 test("publication dans le salon général, sans ping (faux Redis)", async () => {
@@ -77,8 +92,7 @@ test("publication dans le salon général, sans ping (faux Redis)", async () => 
     assert.equal(posts.length, 1, "un seul message");
     assert.ok(posts[0].url.endsWith("/channels/gen/messages"));
     assert.deepEqual(posts[0].body.allowed_mentions, { parse: [] });
-    assert.ok(posts[0].body.content.startsWith("# ⚡ Zoom logo : les 5 plus rapides\n1\\. P1 (1 min 1 s)"));
-    assert.ok(posts[0].body.content.endsWith("<#pub> !"));
+    assert.ok(posts[0].body.content.startsWith("# ⚡ Zoom logo : les 5 plus rapides\nLe mini-jeu de Zoom logo a commencé, cinq participants ont déjà trouvé la bonne réponse, à toi de jouer dans <#pub> !\n\n1\\. P1 (1 min 1 s)"));
     assert.ok(!posts[0].body.content.includes("<@"), "aucune mention");
   });
 });

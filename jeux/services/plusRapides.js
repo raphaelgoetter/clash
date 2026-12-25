@@ -21,17 +21,21 @@ import { Redis } from "@upstash/redis";
 export const SEUIL_RAPIDES = 5;
 const TTL_SECONDES = 10 * 24 * 3600;
 
-// Préfixe Redis du jeu → nom affiché
+// Préfixe Redis du jeu → nom affiché, nom précédé de « de » (« du Plat
+// Pays ») et bonne réponse (Pêle-mêle : tous les mots)
+const BONNE_REPONSE = "trouvé la bonne réponse";
 export const JEUX_RAPIDES = {
-  frame: "Trouve le film",
-  synopsis: "Synopsis éclaté",
-  pendu: "Pendu",
-  pelemele: "Pêle-mêle",
-  zoom: "Zoom truc",
-  zoom2: "Zoom logo",
-  platpays: "Plat Pays",
-  yeux: "Dans les yeux",
+  frame: { nom: "Trouve le film", de: "de Trouve le film", trouve: BONNE_REPONSE },
+  synopsis: { nom: "Synopsis éclaté", de: "de Synopsis éclaté", trouve: BONNE_REPONSE },
+  pendu: { nom: "Pendu", de: "du Pendu", trouve: "trouvé le mot" },
+  pelemele: { nom: "Pêle-mêle", de: "de Pêle-mêle", trouve: "trouvé tous les mots" },
+  zoom: { nom: "Zoom truc", de: "de Zoom truc", trouve: BONNE_REPONSE },
+  zoom2: { nom: "Zoom logo", de: "de Zoom logo", trouve: BONNE_REPONSE },
+  platpays: { nom: "Plat Pays", de: "du Plat Pays", trouve: BONNE_REPONSE },
+  yeux: { nom: "Dans les yeux", de: "de Dans les yeux", trouve: BONNE_REPONSE },
 };
+
+const EN_LETTRES = { 3: "trois", 4: "quatre", 5: "cinq", 6: "six", 7: "sept", 8: "huit", 9: "neuf", 10: "dix" };
 
 let _redis = null;
 function getRedis() {
@@ -62,9 +66,11 @@ export function formaterDelai(ms) {
  * Note la bonne réponse d'un joueur (une seule fois par manche). Renvoie la
  * liste des SEUIL_RAPIDES premiers ([{ discordId, pseudo, at }], du plus
  * rapide au moins rapide) au seul appel qui doit publier le message, null
- * sinon. `at` : heure de la bonne réponse (ISO ou ms).
+ * sinon. `at` : heure de la bonne réponse (ISO ou ms). `publier` faux (pas
+ * de salon où poster) : le joueur est noté, le message reste à publier par
+ * une bonne réponse suivante.
  */
-export async function noterTrouve({ prefixe, gameId, discordId, pseudo, at }) {
+export async function noterTrouve({ prefixe, gameId, discordId, pseudo, at, publier = true }) {
   if (!JEUX_RAPIDES[prefixe] || !gameId || !discordId) return null;
   const base = cle(prefixe, gameId);
   const r = getRedis();
@@ -77,7 +83,7 @@ export async function noterTrouve({ prefixe, gameId, discordId, pseudo, at }) {
     .expire(`${base}:pseudos`, TTL_SECONDES)
     .zcard(base)
     .exec();
-  if (Number(nb) < SEUIL_RAPIDES) return null;
+  if (Number(nb) < SEUIL_RAPIDES || !publier) return null;
   if (!(await r.set(`${base}:poste`, "1", { nx: true, ex: TTL_SECONDES }))) return null;
   const [premiers, pseudos] = await Promise.all([
     r.zrange(base, 0, SEUIL_RAPIDES - 1, { withScores: true }),
@@ -96,10 +102,12 @@ export async function noterTrouve({ prefixe, gameId, discordId, pseudo, at }) {
 /** Texte du message. `debut` : publication de la manche. Pure. */
 export function construireMessage({ prefixe, debut, rapides, salonJeux = null }) {
   const t0 = new Date(debut).getTime();
+  const jeu = JEUX_RAPIDES[prefixe];
+  const n = rapides.length;
   return [
-    `# ⚡ ${JEUX_RAPIDES[prefixe]} : les ${rapides.length} plus rapides`,
-    ...rapides.map((r, i) => `${i + 1}\\. ${r.pseudo} (${formaterDelai(r.at - t0)})`),
+    `# ⚡ ${jeu.nom} : les ${n} plus rapides`,
+    `Le mini-jeu ${jeu.de} a commencé, ${EN_LETTRES[n] ?? n} participants ont déjà ${jeu.trouve}, à toi de jouer${salonJeux ? ` dans <#${salonJeux}>` : ""} !`,
     "",
-    salonJeux ? `À toi de jouer dans <#${salonJeux}> !` : "À toi de jouer !",
+    ...rapides.map((r, i) => `${i + 1}\\. ${r.pseudo} (${formaterDelai(r.at - t0)})`),
   ].join("\n");
 }

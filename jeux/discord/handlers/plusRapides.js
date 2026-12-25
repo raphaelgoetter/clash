@@ -28,13 +28,12 @@ export function salonDuMessage(channelId, env = process.env) {
  */
 export async function signalerTrouve({ prefixe, gameId, channelId, debut, discordId, pseudo, at }) {
   try {
-    const rapides = await noterTrouve({ prefixe, gameId, discordId, pseudo, at });
-    if (!rapides) return;
+    // Sans salon (DISCORD_CHANNEL_GENERAL manquant) : joueur noté, message
+    // publié à la première bonne réponse qui suit sa configuration
     const salon = salonDuMessage(channelId);
-    if (!salon) {
-      console.warn(`[Plus rapides] ${prefixe} : DISCORD_CHANNEL_GENERAL manquant, message non publié.`);
-      return;
-    }
+    const rapides = await noterTrouve({ prefixe, gameId, discordId, pseudo, at, publier: Boolean(salon) });
+    if (!salon) console.warn(`[Plus rapides] ${prefixe} : DISCORD_CHANNEL_GENERAL manquant, message non publié.`);
+    if (!rapides) return;
     const content = construireMessage({ prefixe, debut, rapides, salonJeux: channelId });
     const res = await fetchDiscord(`https://discord.com/api/v10/channels/${salon}/messages`, {
       method: "POST",
