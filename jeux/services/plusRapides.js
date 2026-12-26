@@ -18,7 +18,7 @@
 
 import { Redis } from "@upstash/redis";
 
-export const SEUIL_RAPIDES = 5;
+export const SEUIL_RAPIDES = 3;
 const TTL_SECONDES = 10 * 24 * 3600;
 
 // Préfixe Redis du jeu → nom affiché, nom précédé de « de » (« du Plat

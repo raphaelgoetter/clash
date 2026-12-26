@@ -1,4 +1,4 @@
-// « ⚡ Les plus rapides » : un seul message par manche, au 5e joueur qui
+// « ⚡ Les plus rapides » : un seul message par manche, au 3e joueur qui
 // trouve, dans le salon général pour une manche publique (salon de la manche
 // sinon), sans ping. Aucun appel Discord réel : fetch est remplacé.
 import { test } from "node:test";
@@ -44,20 +44,20 @@ test("délai lisible", () => {
   assert.equal(formaterDelai(183_600_000), "2 j 3 h");
 });
 
-test("liste au 5e joueur seulement, une fois, du plus rapide au moins rapide (faux Redis)", async () => {
+test("liste au 3e joueur seulement, une fois, du plus rapide au moins rapide (faux Redis)", async () => {
   const noter = (id, s) => noterTrouve({ prefixe: "pendu", gameId: "t1", discordId: id, pseudo: `J${id}`, at: apres(s) });
   // Ordre d'arrivée différent de l'ordre des heures de réponse
-  for (const [id, s] of [["1", 50], ["2", 10], ["3", 30], ["4", 20]]) assert.equal(await noter(id, s), null);
+  for (const [id, s] of [["1", 50], ["2", 10]]) assert.equal(await noter(id, s), null);
   assert.equal(await noter("2", 5), null, "même joueur : compté une fois");
-  const liste = await noter("5", 40);
-  assert.deepEqual(liste.map((r) => r.pseudo), ["J2", "J4", "J3", "J5", "J1"]);
-  assert.equal(await noter("6", 60), null, "message déjà publié");
-  assert.equal(SEUIL_RAPIDES, 5);
+  const liste = await noter("3", 20);
+  assert.deepEqual(liste.map((r) => r.pseudo), ["J2", "J3", "J1"]);
+  assert.equal(await noter("4", 60), null, "message déjà publié");
+  assert.equal(SEUIL_RAPIDES, 3);
   assert.equal(await noterTrouve({ prefixe: "triviageek", gameId: "t1", discordId: "1", at: apres(1) }), null, "QCM exclu");
 
   assert.equal(
     construireMessage({ prefixe: "pendu", debut: DEBUT, rapides: liste.slice(0, 2), salonJeux: "99" }),
-    "# ⚡ Pendu : les 2 plus rapides\nLe mini-jeu du Pendu a commencé, 2 participants ont déjà trouvé le mot, à toi de jouer dans <#99> !\n\n1\\. J2 (10 s)\n2\\. J4 (20 s)",
+    "# ⚡ Pendu : les 2 plus rapides\nLe mini-jeu du Pendu a commencé, 2 participants ont déjà trouvé le mot, à toi de jouer dans <#99> !\n\n1\\. J2 (10 s)\n2\\. J3 (20 s)",
   );
 });
 
@@ -70,29 +70,29 @@ test("salon du message : général pour une manche publique, salon de la manche 
 
 test("salon général manquant : message publié dès qu'il est configuré (faux Redis)", async () => {
   await avecFauxDiscord({ DISCORD_CHANNEL_JEUX_PUBLIC: "pub", DISCORD_CHANNEL_GENERAL: "" }, async (appels) => {
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 3; i++) {
       await signalerTrouve({ prefixe: "platpays", gameId: "pp1", channelId: "pub", debut: DEBUT, discordId: String(i), pseudo: `P${i}`, at: apres(i * 10) });
     }
     assert.equal(appels.filter((a) => a.method === "POST").length, 0, "rien sans salon");
     process.env.DISCORD_CHANNEL_GENERAL = "gen";
-    await signalerTrouve({ prefixe: "platpays", gameId: "pp1", channelId: "pub", debut: DEBUT, discordId: "6", pseudo: "P6", at: apres(70) });
+    await signalerTrouve({ prefixe: "platpays", gameId: "pp1", channelId: "pub", debut: DEBUT, discordId: "4", pseudo: "P4", at: apres(70) });
     const posts = appels.filter((a) => a.method === "POST");
     assert.equal(posts.length, 1);
-    assert.ok(posts[0].body.content.includes("1\\. P1 (10 s)"), "les 5 premiers, pas le 6e");
-    assert.ok(!posts[0].body.content.includes("P6"));
+    assert.ok(posts[0].body.content.includes("1\\. P1 (10 s)"), "les 3 premiers, pas le 4e");
+    assert.ok(!posts[0].body.content.includes("P4"));
   });
 });
 
 test("publication dans le salon général, sans ping (faux Redis)", async () => {
   await avecFauxDiscord({ DISCORD_CHANNEL_JEUX_PUBLIC: "pub", DISCORD_CHANNEL_GENERAL: "gen" }, async (appels) => {
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 4; i++) {
       await signalerTrouve({ prefixe: "zoom2", gameId: "z9", channelId: "pub", debut: DEBUT, discordId: String(i), pseudo: `P${i}`, at: apres(i * 61) });
     }
     const posts = appels.filter((a) => a.method === "POST");
     assert.equal(posts.length, 1, "un seul message");
     assert.ok(posts[0].url.endsWith("/channels/gen/messages"));
     assert.deepEqual(posts[0].body.allowed_mentions, { parse: [] });
-    assert.ok(posts[0].body.content.startsWith("# ⚡ Zoom logo : les 5 plus rapides\nLe mini-jeu de Zoom logo a commencé, cinq participants ont déjà trouvé la bonne réponse, à toi de jouer dans <#pub> !\n\n1\\. P1 (1 min 1 s)"));
+    assert.ok(posts[0].body.content.startsWith("# ⚡ Zoom logo : les 3 plus rapides\nLe mini-jeu de Zoom logo a commencé, trois participants ont déjà trouvé la bonne réponse, à toi de jouer dans <#pub> !\n\n1\\. P1 (1 min 1 s)"));
     assert.ok(!posts[0].body.content.includes("<@"), "aucune mention");
   });
 });
