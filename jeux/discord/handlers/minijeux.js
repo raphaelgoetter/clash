@@ -93,6 +93,10 @@ import { bossEnCours } from "../../services/boss.js";
 import { boutonLancer } from "./boss.js";
 
 const MINIJEUX_COLOR = 0x5865f2;
+// /kevina : un embed par type de jeu, distingués par la couleur de leur
+// barre latérale.
+const DUELS_COLOR = 0xed4245;
+const SPECIAL_COLOR = 0xf1c40f;
 
 // Duels à la demande (voir « Duels à la demande » dans jeux/docs/duels.md),
 // affichés par /kevina avec le record du mois contre Kévina (ou solo) et
@@ -531,8 +535,8 @@ async function buildRegularGamesBlock(now) {
   });
 
   // "##" (titre markdown niveau 2) plutôt que "**gras**" : même taille de
-  // rendu que le titre du jeu spécial ci-dessous, plus imposante qu'un
-  // simple gras — voir buildSpecialGameBlock().
+  // rendu que les titres des embeds Duels et Jeu spécial, plus imposante
+  // qu'un simple gras — voir buildSpecialGameBlock().
   return `## Les Mini-jeux hebdomadaires\n*(classés par ordre de fin la plus proche)*\n\n${lines.join("\n\n")}`;
 }
 
@@ -545,10 +549,9 @@ async function findActiveSpecialGame() {
   return index === -1 ? null : { game: games[index], state: states[index] };
 }
 
-// Bloc intégré à la description (pas un field séparé) : un field name ne
-// peut afficher qu'un texte en gras simple, jamais un titre "##" — pour que
-// ce titre ait EXACTEMENT la même taille que "Les Mini-jeux réguliers du
-// serveur" ci-dessus, les deux doivent partager le même rendu markdown.
+// Titre "##" dans la description de son embed (pas un title ni un field
+// name, rendus en simple gras) : même taille que les titres des embeds
+// Hebdomadaires et Duels.
 async function buildSpecialGameBlock() {
   const active = await findActiveSpecialGame();
   if (!active) {
@@ -571,14 +574,14 @@ async function buildSpecialGameBlock() {
   return `## 🎲 Jeu spécial du moment: ${game.title}\n${lines.join("\n")}`;
 }
 
-export async function buildMiniJeuxEmbed(now = new Date()) {
+// Trois embeds (hebdomadaires, duels, jeu spécial) : titre général sur le
+// premier, lien du salon et fin de saison sur le dernier (bas du message).
+export async function buildMiniJeuxEmbeds(now = new Date()) {
   const [regularBlock, duelsBlock, specialBlock] = await Promise.all([
     buildRegularGamesBlock(now),
     buildDuelsBlock(),
     buildSpecialGameBlock(),
   ]);
-
-  const description = `${regularBlock}\n\n${duelsBlock}\n\n${specialBlock}`;
 
   const link = channelLink();
   const fields = [
@@ -594,15 +597,22 @@ export async function buildMiniJeuxEmbed(now = new Date()) {
     Math.ceil((end.getTime() - now.getTime()) / 86400000),
   );
 
-  return {
-    title: "🎮 État des lieux des Mini-jeux",
-    description,
-    color: MINIJEUX_COLOR,
-    fields,
-    footer: {
-      text: `Fin de la saison mini-jeux en cours : dans ${daysUntilSeasonEnd}j !`,
+  return [
+    {
+      title: "🎮 État des lieux des Mini-jeux",
+      description: regularBlock,
+      color: MINIJEUX_COLOR,
     },
-  };
+    { description: duelsBlock, color: DUELS_COLOR },
+    {
+      description: specialBlock,
+      color: SPECIAL_COLOR,
+      fields,
+      footer: {
+        text: `Fin de la saison mini-jeux en cours : dans ${daysUntilSeasonEnd}j !`,
+      },
+    },
+  ];
 }
 
 function buildMiniJeuxComponents() {
@@ -843,9 +853,9 @@ async function patchOriginal(webhookUrl, payload) {
 
 export async function handleMiniJeuxCommand(webhookUrl) {
   try {
-    const embed = await buildMiniJeuxEmbed();
+    const embeds = await buildMiniJeuxEmbeds();
     await patchOriginal(webhookUrl, {
-      embeds: [embed],
+      embeds,
       components: buildMiniJeuxComponents(),
     });
   } catch (err) {
