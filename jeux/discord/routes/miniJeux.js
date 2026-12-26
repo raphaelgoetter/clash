@@ -64,6 +64,7 @@ import {
   reponseBoutonProposer as reponseCacheCacheProposer,
   handleProposerSubmit as handleCacheCacheSubmit,
   handleMesEssais as handleCacheCacheEssais,
+  handleManchePrecedente as cacheCacheManchePrecedente,
 } from "../handlers/cachecache.js";
 import {
   handleMiniJeuxCommand,
@@ -98,6 +99,7 @@ const MANCHE_PRECEDENTE = {
   intrus_precedente: intrusManchePrecedente,
   yeux_precedente: yeuxManchePrecedente,
   sekoidon_precedente: sekoidonManchePrecedente,
+  cachecache_precedente: cacheCacheManchePrecedente,
 };
 
 export async function routeMiniJeux(body, res) {

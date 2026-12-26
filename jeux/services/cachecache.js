@@ -205,17 +205,30 @@ export async function bilanManche(state) {
   return { gameId: state.gameId, cible: state.cible, essais, joueurs, trouve: state.trouve ?? null };
 }
 
-/** Nouvelle manche : nouveau nombre caché, purge des clés de la précédente. */
+/** Résumé d'une manche pour le bouton « Manche précédente » (pur) :
+ * { gameId, cible, plage, essais, joueurs, trouve }. */
+export function resumeManche(bilan, plage) {
+  if (!bilan) return null;
+  const { gameId, cible, essais, joueurs, trouve } = bilan;
+  return { gameId, cible, plage, essais, joueurs, trouve: trouve ? { pseudo: trouve.pseudo, nombre: trouve.nombre } : null };
+}
+
+/** Nouvelle manche : nouveau nombre caché, purge des clés de la précédente
+ * (résumée avant la purge dans `precedente`). */
 export async function startNewGame(channelId, { now = new Date(), alea = Math.random } = {}) {
   const previous = await readState();
+  const gameId = gameIdPour(now);
+  // Relance le même jour : la manche précédente reste celle d'avant
+  const precedente = previous?.gameId === gameId ? (previous.precedente ?? null) : resumeManche(await bilanManche(previous), plageDe(previous));
   const state = {
-    gameId: gameIdPour(now),
+    gameId,
     plage: PLAGE_MAX,
     cible: tirerCible(alea, PLAGE_MAX),
     startedAt: new Date(now).toISOString(),
     channelId,
     messageId: null,
     trouve: null,
+    precedente,
   };
   // Une relance le même jour (rattrapage --force) réutilise le même gameId :
   // ses compteurs repartent de zéro.

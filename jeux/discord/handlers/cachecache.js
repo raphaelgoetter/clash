@@ -4,15 +4,17 @@
 // manche précédente si personne ne l'a trouvée, puis nouvelle manche (plateau,
 // boutons « Proposer » et « Mes essais »). Les indices restent privés
 // (éphémères) ; le plateau public ne montre que le nombre de propositions.
-// À la victoire : annonce avec l'image et le ping en nouveau message, le
-// message de la manche est supprimé.
+// À la victoire : annonce avec l'image, le ping et le bouton « Manche
+// précédente » en nouveau message, le message de la manche est supprimé.
+// Le bouton est retiré de l'annonce à la manche suivante.
 // Publication : jeux/scripts/postCacheCache.js (cron du jeudi).
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { piedProchaineManche } from "./participantsManche.js";
-import { deletePreviousRoundMessage } from "@clash/commun/discordMessages.js";
+import { deletePreviousRoundMessage, editRoundMessage } from "@clash/commun/discordMessages.js";
+import { boutonManchePrecedente } from "./manchePrecedente.js";
 import {
   paliersPour,
   plageDe,
@@ -195,6 +197,11 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
   await writeState(finalState);
   // Ancien message supprimé : ses boutons ne mèneraient plus à rien
   await deletePreviousRoundMessage(previousState, "Cache-cache");
+  // Annonce de victoire gardée, sans son bouton « Manche précédente », qui
+  // montrerait désormais la manche qu'elle annonce
+  if (previousState?.annonceId) {
+    await editRoundMessage({ channelId: previousState.channelId, messageId: previousState.annonceId }, { components: [] }, "Cache-cache");
+  }
   return { state: finalState, message, bilan: bilanTexte };
 }
 
@@ -236,17 +243,19 @@ export async function majMessagePublic(state, { force = false } = {}) {
 }
 
 /** Corps de l'annonce de victoire (pur) : ping du rôle si la manche l'a
- * notifié (`state.roleId`, absent hors salon public). */
+ * notifié (`state.roleId`, absent hors salon public), bouton « Manche
+ * précédente » s'il y en a une (`state.precedente`). */
 export function corpsAnnonceVictoire(state, r) {
   const notification = champsNotification(state?.roleId);
   return {
     embeds: [buildVictoireEmbed(r, r.nouveauRecord)],
+    ...(state?.precedente ? { components: [{ type: 1, components: [boutonManchePrecedente("cachecache")] }] } : {}),
     ...(notification.content ? notification : { allowed_mentions: { parse: [] } }),
   };
 }
 
 // Annonce publique de la victoire, nouveau message en bas du salon avec
-// l'image « Coucou ! ». Renvoie true si elle est postée.
+// l'image « Coucou ! ». Renvoie son identifiant, null en cas d'échec.
 async function annoncerVictoire(state, r) {
   const corps = corpsAnnonceVictoire(state, r);
   await prechargerImages(corps.embeds);
@@ -256,12 +265,12 @@ async function annoncerVictoire(state, r) {
       headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify(corps),
     });
-    if (res.ok) return true;
+    if (res.ok) return (await res.json()).id;
     console.warn(`[Cache-cache] Échec de l'annonce de victoire (${res.status}).`);
   } catch (err) {
     console.warn("[Cache-cache] Échec de l'annonce de victoire:", err.message);
   }
-  return false;
+  return null;
 }
 
 // ── Interactions ──────────────────────────────────────────────────
@@ -300,6 +309,41 @@ async function postEphemeral(webhookUrl, content) {
     });
   } catch (err) {
     console.error("[Cache-cache] Échec PATCH réponse éphémère:", err.message);
+  }
+}
+
+/** Réponse privée du bouton « Manche précédente » (pure). */
+export function texteManchePrecedente(p) {
+  if (!p) return "Pas encore de manche précédente.";
+  const chiffres = `${pluriel(p.essais, "essai")} par ${pluriel(p.joueurs, "joueur")}`;
+  // Gagnant et nombre inconnus (manche résumée après coup) : les chiffres seuls
+  if (p.trouve && (p.trouve.nombre == null || !p.trouve.pseudo)) return `Kévina a été trouvée en ${chiffres}.`;
+  return p.trouve
+    ? `Kévina a été trouvée au **${milliers(p.trouve.nombre)}** par **${p.trouve.pseudo}** (${chiffres}).`
+    : `Personne n'a trouvé Kévina : elle se cachait au **${milliers(p.cible)}** (${chiffres}).`;
+}
+
+// Bouton « ⏮️ Manche précédente » de l'annonce de victoire : résumé
+// enregistré au lancement de la manche en cours (`state.precedente`).
+export async function handleManchePrecedente(webhookUrl) {
+  let payload;
+  try {
+    const p = (await readState())?.precedente ?? null;
+    payload = p
+      ? { embeds: [{ title: "⏮️ Cache-cache : manche précédente", description: texteManchePrecedente(p), color: CACHECACHE_COLOR }] }
+      : { content: texteManchePrecedente(null) };
+  } catch (err) {
+    payload = { content: `⚠️ ${err.message}` };
+  }
+  if (!webhookUrl) return;
+  try {
+    await fetchDiscord(`${webhookUrl}/messages/@original`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    console.error("[Cache-cache] Échec PATCH manche précédente:", err.message);
   }
 }
 
@@ -357,10 +401,11 @@ export async function handleProposerSubmit(webhookUrl, gameId, discordId, userna
     await postEphemeral(webhookUrl, texteReponse(r));
     if (r.statut === "trouve") {
       const state = await readState();
-      if (await annoncerVictoire(state, r)) {
+      const annonceId = await annoncerVictoire(state, r);
+      if (annonceId) {
         // L'annonce dit tout : le message de la manche est supprimé
         await deletePreviousRoundMessage(state, "Cache-cache");
-        await writeState({ ...((await readState()) ?? state), messageId: null });
+        await writeState({ ...((await readState()) ?? state), messageId: null, annonceId });
       } else {
         // Annonce en échec : la victoire s'affiche sur le message de la manche
         await majMessagePublic(state, { force: true });

@@ -31,7 +31,7 @@ import {
   majRecord,
 } from "./cachecache.js";
 import { lirePlateau, queryPlateau, buildPlateauSvg, positionNombre, tache, lireVictoire, queryVictoire, buildVictoireSvg } from "./cachecacheImage.js";
-import { texteBilan, texteReponse, buildMancheEmbed, buildMancheComponents, buildVictoireEmbed, corpsAnnonceVictoire } from "../discord/handlers/cachecache.js";
+import { texteBilan, texteReponse, texteManchePrecedente, buildMancheEmbed, buildMancheComponents, buildVictoireEmbed, corpsAnnonceVictoire } from "../discord/handlers/cachecache.js";
 
 test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
   assert.equal(PLAGE_MAX, 10000);
@@ -135,6 +135,7 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   const j3 = Date.parse("2026-12-05T09:00:00Z");
   const state = await startNewGame("salon", { now: jeudi, alea: () => 0.5 });
   assert.equal(state.cible, 5001);
+  assert.equal(state.precedente, null);
   assert.equal(state.plage, 10000);
   const id = state.gameId;
   await writeState({ ...state, messageId: "m1" });
@@ -198,6 +199,10 @@ test("déroulé d'une manche (faux Redis)", { skip: !Redis.isFake }, async () =>
   assert.equal(bilan.essais, 4);
   const suivante = await startNewGame("salon", { now: new Date("2026-12-10T18:12:00Z"), alea: () => 0 });
   assert.notEqual(suivante.gameId, id);
+  // Manche précédente résumée avant la purge, gardée par une relance le même jour
+  const resume = { gameId: id, cible: 5001, plage: 10000, essais: 4, joueurs: 3, trouve: { pseudo: "displaynone", nombre: 5001 } };
+  assert.deepEqual(suivante.precedente, resume);
+  assert.deepEqual((await startNewGame("salon", { now: new Date("2026-12-10T19:00:00Z"), alea: () => 0 })).precedente, resume);
   assert.deepEqual(await compteurs(id), { essais: 0, joueurs: 0 });
   assert.equal((await proposer(id, "a", "Alice", "10", { now: j3 })).statut, "fermee"); // ancienne manche
   // Manche plus longue : le record ne bouge pas
@@ -250,6 +255,17 @@ test("image de victoire : URL, pancarte et légende", () => {
   // échec), une ligne et l'image de victoire, sans bouton
   assert.match(buildMancheEmbed({ gameId: "c20261217", essais: 5 }).image.url, /\/api\/cachecache\/plateau\?g=c20261217&e=5$/);
   assert.equal(buildMancheComponents("c20261217").length, 1);
+  // Bouton « Manche précédente »
+  assert.equal(texteManchePrecedente(null), "Pas encore de manche précédente.");
+  assert.equal(
+    texteManchePrecedente({ cible: 1255, essais: 24, joueurs: 12, trouve: { pseudo: "displaynone", nombre: 1255 } }),
+    "Kévina a été trouvée au **1\u00a0255** par **displaynone** (24 essais par 12 joueurs).",
+  );
+  assert.equal(texteManchePrecedente({ essais: 16, joueurs: 12, trouve: {} }), "Kévina a été trouvée en 16 essais par 12 joueurs.");
+  assert.equal(
+    texteManchePrecedente({ cible: 7342, essais: 1, joueurs: 1, trouve: null }),
+    "Personne n'a trouvé Kévina : elle se cachait au **7\u00a0342** (1 essai par 1 joueur).",
+  );
   assert.deepEqual(buildMancheComponents("c20261217", { trouve: true }), []);
   const trouve = { nombre: 7342, essais: 52, joueurs: 18, pseudo: "displaynone" };
   const close = buildMancheEmbed({ gameId: "c20261217", essais: 52, trouve, nouveauRecord: true });
@@ -263,6 +279,10 @@ test("image de victoire : URL, pancarte et légende", () => {
   assert.equal(pinguee.content, "<@&42>");
   assert.deepEqual(pinguee.allowed_mentions, { parse: [], roles: ["42"] });
   assert.equal(pinguee.embeds[0].title, "🫣 Cache-cache : trouvée !");
+  // Bouton « Manche précédente » seulement s'il y en a une
+  assert.equal(pinguee.components, undefined);
+  const avecPrecedente = corpsAnnonceVictoire({ precedente: { cible: 3, essais: 1, joueurs: 1, trouve: null } }, trouve);
+  assert.equal(avecPrecedente.components[0].components[0].custom_id, "cachecache_precedente");
   const muette = corpsAnnonceVictoire({ roleId: null }, trouve);
   assert.equal(muette.content, undefined);
   assert.deepEqual(muette.allowed_mentions, { parse: [] });
