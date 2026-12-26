@@ -23,7 +23,7 @@
 // Règles : jeux/docs/jeux-speciaux.md, section « Carte au trésor ».
 // ============================================================
 
-import { COLS, PIRATES, K, NB_PIRATES as NP, ligne, col, carteIle } from "./tresorCarte.js";
+import { COLS, K, NB_PIRATES as NP, ligne, col, carteIle } from "./tresorCarte.js";
 
 // Plafond d'usage de chaque type d'indice parmi les indices principaux
 const MAX_TYPE = {
@@ -146,7 +146,7 @@ export function indicesVrais(pos, ile) {
   const { carte, repereDe } = ctx(ile);
   const { zoneDe, zones: ZONES, sur: SUR, aCote: A_COTE } = carte;
   const L = [];
-  const nom = (p) => PIRATES[p].nom;
+  const nom = (p) => carte.pirates[p].nom;
   for (let p = 0; p < NP; p++) {
     const c = pos[p];
     const z = zoneDe(c);

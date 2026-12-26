@@ -440,15 +440,16 @@ function positionsDansCase(n) {
   return Array.from({ length: n }, (_, k) => [(k % 2 ? 38 : -38), -36 + Math.floor(k / 2) * 40]);
 }
 
-function pionSvg(p, x, y, grand) {
+function pionSvg({ couleur, cle }, x, y, grand) {
   const r = grand ? 52 : 38;
-  const { couleur, cle } = PIRATES[p];
   return `<circle cx="${x}" cy="${y + 6}" r="${r}" fill="#000" opacity=".3"/>
     <circle cx="${x}" cy="${y}" r="${r}" fill="${couleur}" stroke="#1b1206" stroke-width="6"/>
     <text x="${x}" y="${y + (grand ? 20 : 17)}" text-anchor="middle" font-size="${grand ? 56 : 48}" fill="#fff" stroke="#1b1206" stroke-width="8" paint-order="stroke">${cle}</text>`;
 }
 
-export function calquePions(pions) {
+// `ile` : lettres de l'équipage du lieu sur les pions et les coffres
+export function calquePions(pions, ile) {
+  const { pirates } = carteIle(ile);
   const parCase = new Map();
   PIRATES.forEach((_, p) => {
     const c = pions?.[p];
@@ -459,15 +460,16 @@ export function calquePions(pions) {
     const x0 = cx(col(c)) + C / 2;
     const y0 = cy(ligne(c)) + C / 2;
     const pos = positionsDansCase(liste.length);
-    liste.forEach((p, k) => (out += pionSvg(p, x0 + pos[k][0], y0 + pos[k][1], liste.length === 1)));
+    liste.forEach((p, k) => (out += pionSvg(pirates[p], x0 + pos[k][0], y0 + pos[k][1], liste.length === 1)));
   }
   return out;
 }
 
 // Coffres de la solution, celui de Kévina auréolé
-export function calqueCoffres(solution) {
+export function calqueCoffres(solution, ile) {
+  const { pirates } = carteIle(ile);
   return solution
-    .map((c, p) => `<g transform="translate(${cx(col(c)) + C / 2} ${cy(ligne(c)) + C / 2 + 18})">${coffre(PIRATES[p].couleur, PIRATES[p].cle, p === K)}</g>`)
+    .map((c, p) => `<g transform="translate(${cx(col(c)) + C / 2} ${cy(ligne(c)) + C / 2 + 18})">${coffre(pirates[p].couleur, pirates[p].cle, p === K)}</g>`)
     .join("");
 }
 
@@ -504,11 +506,11 @@ export async function getCarteImage(ile) {
 }
 
 export async function getPionsImage(pions, ile) {
-  return rendreJpeg(cadre(await fondBase64(ile), calquePions(pions)));
+  return rendreJpeg(cadre(await fondBase64(ile), calquePions(pions, ile)));
 }
 
 export async function getRevelationImage(solution, ile) {
-  return rendreJpeg(cadre(await fondBase64(ile), calqueCoffres(solution)));
+  return rendreJpeg(cadre(await fondBase64(ile), calqueCoffres(solution, ile)));
 }
 
 // Illustration de l'île, repli sur celle de l'île par défaut si elle manque

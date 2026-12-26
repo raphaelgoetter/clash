@@ -47,7 +47,7 @@ import {
   listManches,
   resetPartie,
 } from "../../services/tresor.js";
-import { PIRATES, K, COLS, ORDRE_AFFICHAGE, nomCase, carteIle } from "../../services/tresorCarte.js";
+import { K, COLS, nomCase, carteIle } from "../../services/tresorCarte.js";
 import { cibleNotification } from "../../services/notification.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
@@ -63,7 +63,8 @@ const ILLUSTRATION_VERSION = 1;
 
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const pieces = (n) => pluriel(n, "pièce");
-const EQUIPAGE = ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom}`).join(" · ");
+// Équipage du lieu (noms propres à chaque île), dans l'ordre alphabétique
+const equipage = ({ pirates, ordreAffichage }) => ordreAffichage.map((i) => `${pirates[i].emoji} ${pirates[i].nom}`).join(" · ");
 // PNJ du salon de test : pseudo stocké, aucun appel Discord
 const nomAffiche = (discordId, fallback) =>
   estPnj(discordId) ? Promise.resolve(fallback ?? "PNJ") : resolveDisplayName(discordId, fallback);
@@ -88,7 +89,7 @@ function buildAnnonceEmbed(config, ile) {
       "",
       `Pendant ${config.duree_jours} jours, un indice chaque matin et chaque soir pour retrouver les coffres.`,
       "",
-      EQUIPAGE,
+      equipage(carte),
       "",
       "Plus d'infos ? Clique sur *Règles* ci-dessous.",
     ].join("\n"),
@@ -159,11 +160,12 @@ async function lignesFinales(ranking, manches) {
 // Révélation : les coffres (image), le trésor de Kévina, le classement final
 async function buildFinEmbed(partie, ranking, manches, pionsParJoueur, { partieId, v }) {
   const trouveurs = Object.values(pionsParJoueur).filter((t) => lirePions(t)[K] === partie.solution[K]).length;
+  const { pirates, ordreAffichage } = carteIle(partie.ile);
   return {
     title: "🏁 Carte au trésor : fin de partie",
     description: [
       "**🪙 Les coffres étaient :**",
-      ...ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom} : ${nomCase(partie.solution[i])}`),
+      ...ordreAffichage.map((i) => `${pirates[i].emoji} ${pirates[i].nom} : ${nomCase(partie.solution[i])}`),
       "",
       trouveurs
         ? `🏆 Le trésor de Kévina (${nomCase(partie.solution[K])}) a été trouvé par ${pluriel(trouveurs, "chasseur")}.`
@@ -464,17 +466,19 @@ export function boutonLonguevue(lv, numero, prix) {
 
 // 3 menus (pirate, colonne, ligne) et les boutons. Placer actif quand les
 // trois sont choisis, Retirer quand un pirate l'est. `longuevue` : bouton
-// Vérifier (repris tel quel par majBrouillon, qui ne lit pas Redis).
-export function composantsCarte(brouillon, longuevue = null) {
+// Vérifier (repris tel quel par majBrouillon, qui ne lit pas Redis). `ile` :
+// noms de l'équipage, l'id du lieu suit le brouillon dans les custom_id.
+export function composantsCarte(brouillon, longuevue = null, ile = null) {
   const [p, l, c] = brouillon;
-  const b = ecrireBrouillon(brouillon);
+  const { id, pirates, ordreAffichage } = carteIle(ile);
+  const b = `${ecrireBrouillon(brouillon)}:${id}`;
   const complet = p !== null && l !== null && c !== null;
   const menu = (custom_id, placeholder, options) => ({ type: 1, components: [{ type: 3, custom_id, placeholder, options }] });
   return [
     menu(
       "tresor_pirate",
       "Pirate",
-      ORDRE_AFFICHAGE.map((i) => ({ label: PIRATES[i].nom, value: String(i), emoji: { name: PIRATES[i].emoji }, default: p === i })),
+      ordreAffichage.map((i) => ({ label: pirates[i].nom, value: String(i), emoji: { name: pirates[i].emoji }, default: p === i })),
     ),
     // Colonne avant ligne, dans l'ordre où l'on lit une case (D4)
     menu("tresor_colonne", "Colonne", [...COLS].map((x, i) => ({ label: `Colonne ${x}`, value: String(i), default: c === i }))),
@@ -485,7 +489,7 @@ export function composantsCarte(brouillon, longuevue = null) {
         {
           type: 2,
           style: 3,
-          label: complet ? `Placer ${PIRATES[p].nom} en ${nomCase(l * 6 + c)}` : "Placer",
+          label: complet ? `Placer ${pirates[p].nom} en ${nomCase(l * 6 + c)}` : "Placer",
           emoji: { name: "📍" },
           custom_id: `tresor_placer:${b}`,
           disabled: !complet,
@@ -503,12 +507,13 @@ export function majBrouillon(message, customId, valeur) {
   const bouton = (message?.components ?? [])
     .flatMap((row) => row.components ?? [])
     .find((x) => String(x.custom_id ?? "").startsWith("tresor_placer:"));
-  const brouillon = lireBrouillon(bouton?.custom_id.split(":")[1]);
+  const [, texte, ile] = String(bouton?.custom_id ?? "").split(":");
+  const brouillon = lireBrouillon(texte);
   const longuevue = (message?.components ?? []).flatMap((row) => row.components ?? []).find((x) => x.custom_id === "tresor_verifier") ?? null;
   const champ = CHAMPS[customId];
   const n = Number(valeur);
   if (champ !== undefined && Number.isInteger(n) && n >= 0 && n < 6) brouillon[champ] = n;
-  return composantsCarte(brouillon, longuevue);
+  return composantsCarte(brouillon, longuevue, ile);
 }
 
 // Vue éphémère : pions du joueur sur la carte et liste, menus (sauf pions
@@ -517,9 +522,10 @@ async function vueCarte(state, discordId, { message = null } = {}) {
   const config = await loadTresorConfig();
   const [pions, lv] = await Promise.all([readPions(discordId), lireLonguevue(discordId)]);
   const bloque = pionsBloques(state, config);
+  const { pirates, ordreAffichage } = carteIle(state.ile);
   const lignes = [];
   if (message) lignes.push(message, "");
-  lignes.push(...ORDRE_AFFICHAGE.map((i) => `${PIRATES[i].emoji} ${PIRATES[i].nom} : ${pions[i] === null ? "pas posé" : `**${nomCase(pions[i])}**`}`));
+  lignes.push(...ordreAffichage.map((i) => `${pirates[i].emoji} ${pirates[i].nom} : ${pions[i] === null ? "pas posé" : `**${nomCase(pions[i])}**`}`));
   if (lv.utilisations) {
     const cout = coutLonguevue(lv.utilisations, config.longuevue_prix);
     lignes.push("", `🔭 Longue-vue : ${lv.utilisations} utilisée${lv.utilisations > 1 ? "s" : ""} (${cout ? `−${cout} 🪙` : "offerte"})`);
@@ -535,20 +541,19 @@ async function vueCarte(state, discordId, { message = null } = {}) {
     embeds: [{ title: "🗺️ Ma carte", description: lignes.join("\n"), color: TRESOR_COLOR, image: { url: urlPions(pions, state.ile) } }],
     components: bloque
       ? []
-      : composantsCarte(lireBrouillon(BROUILLON_VIDE), boutonLonguevue(lv, numeroIndice(state.phase, state.jour), config.longuevue_prix)),
+      : composantsCarte(lireBrouillon(BROUILLON_VIDE), boutonLonguevue(lv, numeroIndice(state.phase, state.jour), config.longuevue_prix), state.ile),
   };
 }
 
-// Texte d'une erreur repérée par la longue-vue
-const nomsPirates = (liste) => {
-  const noms = liste.map((p) => PIRATES[p].nom);
-  return noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
-};
-export function texteErreur(e) {
-  if (e.meme) return `${nomsPirates(e.pirates)} sont sur la même ${e.meme}.`;
+// Texte d'une erreur repérée par la longue-vue (`ile` : noms de l'équipage)
+export function texteErreur(e, ile = null) {
+  const { pirates } = carteIle(ile);
+  const noms = e.pirates.map((p) => pirates[p].nom);
+  const nomsPirates = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
+  if (e.meme) return `${nomsPirates} sont sur la même ${e.meme}.`;
   return e.pirates.length === 1
-    ? `Le pion de ${PIRATES[e.pirates[0]].nom} contredit l'indice ${e.indice}.`
-    : `Les pions de ${nomsPirates(e.pirates)} contredisent l'indice ${e.indice}.`;
+    ? `Le pion de ${noms[0]} contredit l'indice ${e.indice}.`
+    : `Les pions de ${nomsPirates} contredisent l'indice ${e.indice}.`;
 }
 
 // Longue-vue : vérifie les pions posés contre les indices publiés et la règle
@@ -577,9 +582,9 @@ export async function handleLonguevue(webhookUrl, discordId) {
     const [{ verifierCarte }, partie] = await Promise.all([import("../../services/tresorGenerateur.js"), readPartie()]);
     const erreurs = verifierCarte(pions, partie, numero);
     const prix = n === 1 ? "offerte" : `−${config.longuevue_prix} 🪙`;
-    const tous = nbPionsPoses(pions) === PIRATES.length;
+    const tous = nbPionsPoses(pions) === pions.length;
     const message = erreurs.length
-      ? [`🔭 Longue-vue (${prix}) : ${pluriel(erreurs.length, "erreur")}`, ...erreurs.map((e) => `- ${texteErreur(e)}`)].join("\n")
+      ? [`🔭 Longue-vue (${prix}) : ${pluriel(erreurs.length, "erreur")}`, ...erreurs.map((e) => `- ${texteErreur(e, state.ile)}`)].join("\n")
       : `🔭 Longue-vue (${prix}) : ${tous ? "tes pions respectent" : "tes pions posés respectent"} tous les indices publiés.`;
     await patchOriginal(webhookUrl, await vueCarte(state, discordId, { message }));
   } catch (err) {
@@ -614,7 +619,7 @@ export async function handlePion(webhookUrl, brouillonTexte, discordId, username
     }
     const cell = retirer ? null : l * 6 + c;
     const r = await placerPion(discordId, p, cell, { ile: state.ile, username });
-    const pir = PIRATES[p];
+    const pir = carteIle(state.ile).pirates[p];
     let message;
     if (r.statut === "obstacle") {
       const carte = carteIle(state.ile);

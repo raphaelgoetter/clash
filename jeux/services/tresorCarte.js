@@ -11,8 +11,10 @@
 export const COLS = "ABCDEF";
 export const TAILLE = 6;
 
-// Équipage : un coffre chacun ; celui de Kévina (dernier) contient le trésor.
-// Couleur du pion et de son coffre, émoji rond de la même couleur.
+// Équipage par défaut : un coffre chacun ; celui de Kévina (dernier) contient
+// le trésor. Couleur du pion et de son coffre, émoji rond de la même couleur.
+// Un lieu peut renommer les 5 pirates (`equipage` de DONNEES_ILES : clé et
+// nom, dans l'ordre de PIRATES) ; couleurs, émojis et Kévina ne changent pas.
 export const PIRATES = [
   { cle: "B", nom: "Barbe-à-Papa", couleur: "#3b7be0", emoji: "🔵" },
   { cle: "G", nom: "Gueule-de-Bois", couleur: "#9b59d0", emoji: "🟣" },
@@ -25,7 +27,8 @@ export const K = PIRATES.length - 1;
 export const NB_PIRATES = PIRATES.length;
 // Ordre d'affichage aux joueurs (menus, listes) : alphabétique. L'ordre de
 // PIRATES, lui, ne change jamais : il indexe les pions et les solutions stockés.
-export const ORDRE_AFFICHAGE = PIRATES.map((_, i) => i).sort((a, b) => PIRATES[a].nom.localeCompare(PIRATES[b].nom, "fr"));
+const ordreAlphabetique = (pirates) => pirates.map((_, i) => i).sort((a, b) => pirates[a].nom.localeCompare(pirates[b].nom, "fr"));
+export const ORDRE_AFFICHAGE = ordreAlphabetique(PIRATES);
 
 // ── Géométrie (case = index 0..35, ligne × 6 + colonne), commune aux îles ──
 export const ligne = (i) => Math.floor(i / TAILLE);
@@ -138,6 +141,7 @@ const DONNEES_ILES = {
       R: { nom: "Ried", dans: "dans le Ried" },
       H: { nom: "Champs", dans: "dans les champs" },
     },
+    equipage: [["H", "Hans"], ["S", "Seppele"], ["F", "Fritz"], ["C", "Chean-Luc"], ["L", "Liesel"]],
     obstacles: { B1: "rocher", D1: "rocher", F2: "pressoir", C4: "fontaine", A5: "lavoir" },
     nomsObstacles: { rocher: "un rocher de grès", pressoir: "le pressoir", fontaine: "la fontaine", lavoir: "le lavoir" },
     obstaclesRegles: "rocher de grès, pressoir, fontaine, lavoir",
@@ -186,9 +190,12 @@ export function carteIle(id) {
   const zoneDe = (i) => d.zonesGrille[ligne(i)][col(i)];
   const obstacleDe = (i) => d.obstacles[nomCase(i)] ?? null;
   const estCreusable = (i) => estCase(i) && !obstacleDe(i);
+  const pirates = d.equipage ? PIRATES.map((p, i) => (i === K ? p : { ...p, cle: d.equipage[i][0], nom: d.equipage[i][1] })) : PIRATES;
   const carte = Object.freeze({
     id: cle,
     ...d,
+    pirates,
+    ordreAffichage: ordreAlphabetique(pirates),
     zoneDe,
     obstacleDe,
     estCreusable,

@@ -223,8 +223,8 @@ export async function routeJeuxSpeciaux(body, res) {
   }
 
   // ── Carte au trésor : Placer, Retirer (édition en place de l'éphémère) ──
-  // custom_id : tresor_placer:<brouillon>, tresor_retirer:<brouillon>
-  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^tresor_(placer|retirer):[0-5x]{3}$/.test(body.data.custom_id)) {
+  // custom_id : tresor_placer:<brouillon>:<île>, tresor_retirer:<brouillon>:<île> (île absente sur les anciens messages)
+  if (body.type === 3 && typeof body.data?.custom_id === "string" && /^tresor_(placer|retirer):[0-5x]{3}(:[a-z]+)?$/.test(body.data.custom_id)) {
     const [action, brouillon] = body.data.custom_id.split(":");
     const discordId = body.member?.user?.id;
     res.status(200).json({ type: 6 });

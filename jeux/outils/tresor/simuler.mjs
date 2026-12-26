@@ -10,7 +10,7 @@
 // ============================================================
 
 import { genererPartie, deduire, tailles, solutionsApres, casesPossibles, mulberry32 } from "../../services/tresorGenerateur.js";
-import { nomCase, PIRATES, K } from "../../services/tresorCarte.js";
+import { nomCase, PIRATES, K, carteIle } from "../../services/tresorCarte.js";
 
 const args = process.argv.slice(2);
 const arg = (n, d) => (args.includes(n) ? Number(args[args.indexOf(n) + 1]) : d);
@@ -23,7 +23,7 @@ function exemple(graine) {
   const t0 = Date.now();
   const partie = genererPartie(graine, { ile: ILE });
   console.log(`Graine ${graine} (${partie.essais} essai(s), ${Date.now() - t0} ms)`);
-  console.log("Solution :", PIRATES.map((p, i) => `${p.nom} ${nomCase(partie.solution[i])}`).join(", "));
+  console.log("Solution :", carteIle(ILE).pirates.map((p, i) => `${p.nom} ${nomCase(partie.solution[i])}`).join(", "));
   const restes = solutionsApres(partie.indices, ILE);
   partie.indices.forEach((ind, k) => {
     const l = tailles(deduire(partie.indices.slice(0, k + 1), "logicien", ILE));

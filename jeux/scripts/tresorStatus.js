@@ -25,7 +25,7 @@ import {
   readLonguevues,
   readCoutsLonguevue,
 } from "../services/tresor.js";
-import { PIRATES, nomCase, carteIle } from "../services/tresorCarte.js";
+import { nomCase, carteIle } from "../services/tresorCarte.js";
 import { resolveDisplayName } from "@clash/commun/discordUsers.js";
 import { rangExAequo } from "@clash/commun/classement.js";
 
@@ -53,7 +53,7 @@ import { rangExAequo } from "@clash/commun/classement.js";
         ? "Partie terminée."
         : `Jour ${state.jour}/${config.duree_jours} · indice ${n}/${nombreIndices(config)} (${state.phase}) · ${pionsBloques(state, config) ? "pions bloqués" : "pions ouverts"}`,
     );
-    console.log(`Solution SECRÈTE : ${PIRATES.map((p, i) => `${p.nom} ${nomCase(partie.solution[i])}`).join(", ")}`);
+    console.log(`Solution SECRÈTE : ${carteIle(partie.ile).pirates.map((p, i) => `${p.nom} ${nomCase(partie.solution[i])}`).join(", ")}`);
     console.log("\nIndices publiés :");
     partie.indices.slice(0, state.termine ? partie.indices.length : n).forEach((ind, i) => console.log(`${i + 1}. ${ind.texte}`));
 
@@ -64,7 +64,7 @@ import { rangExAequo } from "@clash/commun/classement.js";
     console.log(`\n${Object.keys(pions).length} chasseur(s) :`);
     for (const [id, texte] of Object.entries(pions)) {
       const p = lirePions(texte);
-      const liste = p.map((c, i) => `${PIRATES[i].cle} ${c === null ? "-" : nomCase(c)}`).join(" ");
+      const liste = p.map((c, i) => `${carteIle(partie.ile).pirates[i].cle} ${c === null ? "-" : nomCase(c)}`).join(" ");
       const lv = longuevues[id] ? ` · 🔭 ${longuevues[id]}` : "";
       console.log(`- ${await nom(id)} : ${liste} · ${coffresTrouves(p, partie.solution)}/6 justes${lv}`);
     }

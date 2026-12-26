@@ -179,7 +179,7 @@ test("carte privée : menus, Placer actif avec pirate, ligne et colonne", () => 
   assert.ok(!message.components[3].components[1].disabled, "Retirer actif avec un pirate");
   message = { components: majBrouillon(message, "tresor_ligne", "3") };
   const complet = majBrouillon(message, "tresor_colonne", "2");
-  assert.equal(complet[3].components[0].custom_id, "tresor_placer:532");
+  assert.equal(complet[3].components[0].custom_id, "tresor_placer:532:tropicale");
   assert.ok(!complet[3].components[0].disabled);
   assert.equal(complet[3].components[0].label, "Placer Kévina en C4");
   assert.ok(complet[0].components[0].options.find((o) => o.value === "5").default);
@@ -187,8 +187,28 @@ test("carte privée : menus, Placer actif avec pirate, ligne et colonne", () => 
   assert.deepEqual(vide[0].components[0].options.map((o) => o.label), ["Barbe-à-Papa", "Gueule-de-Bois", "Kévina", "Mal-de-Mer", "Rhum-Arrangé", "Tête-de-Pioche"]);
   assert.equal(vide[0].components[0].options[2].value, "5");
   // Valeur hors limites : brouillon inchangé
-  assert.equal(majBrouillon({ components: complet }, "tresor_ligne", "9")[3].components[0].custom_id, "tresor_placer:532");
+  assert.equal(majBrouillon({ components: complet }, "tresor_ligne", "9")[3].components[0].custom_id, "tresor_placer:532:tropicale");
   for (const row of vide.slice(0, 3)) for (const o of row.components[0].options) assert.ok(o.label.length <= 100);
+});
+
+test("Knacksheim : équipage alsacien dans les menus, les indices, les erreurs et les pions", () => {
+  const vide = composantsCarte(lireBrouillon("xxx"), null, "knacksheim");
+  assert.deepEqual(vide[0].components[0].options.map((o) => o.label), ["Chean-Luc", "Fritz", "Hans", "Kévina", "Liesel", "Seppele"]);
+  // Le lieu suit le brouillon d'un menu à l'autre (majBrouillon ne lit pas Redis)
+  const apres = majBrouillon({ components: majBrouillon({ components: vide }, "tresor_pirate", "0") }, "tresor_ligne", "3");
+  const complet = majBrouillon({ components: apres }, "tresor_colonne", "2");
+  assert.equal(complet[3].components[0].custom_id, "tresor_placer:032:knacksheim");
+  assert.equal(complet[3].components[0].label, "Placer Hans en C4");
+  assert.equal(texteErreur({ meme: "ligne", pirates: [0, 4] }, "knacksheim"), "Hans et Liesel sont sur la même ligne.");
+  // Couleurs inchangées, Kévina toujours dernière, clés distinctes
+  const { pirates } = carteIle("knacksheim");
+  assert.deepEqual(pirates.map((p) => p.couleur), PIRATES.map((p) => p.couleur));
+  assert.equal(pirates[K].nom, "Kévina");
+  assert.equal(new Set(pirates.map((p) => p.cle)).size, PIRATES.length);
+  const { solution, indices } = genererPartie(4, { ile: "knacksheim" });
+  assert.ok(indices.every((i) => !/Barbe-à-Papa|Gueule-de-Bois|Tête-de-Pioche|Mal-de-Mer|Rhum-Arrangé/.test(i.texte)));
+  assert.ok(indices.some((i) => /Hans|Seppele|Fritz|Chean-Luc|Liesel/.test(i.texte)));
+  assert.match(calquePions([solution[0], null, null, null, null, null], "knacksheim"), />H<\/text>/);
 });
 
 test("images : un pion par pirate posé, six coffres à la révélation", () => {
