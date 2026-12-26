@@ -31,7 +31,7 @@ import {
   majRecord,
 } from "./cachecache.js";
 import { lirePlateau, queryPlateau, buildPlateauSvg, positionNombre, tache, lireVictoire, queryVictoire, buildVictoireSvg } from "./cachecacheImage.js";
-import { texteBilan, texteReponse, buildMancheEmbed, buildMancheComponents, buildVictoireEmbed } from "../discord/handlers/cachecache.js";
+import { texteBilan, texteReponse, buildMancheEmbed, buildMancheComponents, buildVictoireEmbed, corpsAnnonceVictoire } from "../discord/handlers/cachecache.js";
 
 test("paliers de distance, sans le sens, à l'échelle de la plage", () => {
   assert.equal(PLAGE_MAX, 10000);
@@ -246,20 +246,24 @@ test("image de victoire : URL, pancarte et légende", () => {
   const piege = buildVictoireSvg({ nombre: 1, essais: 1, pseudo: "<b>Tom & Jerry le pseudo trop long</b>" });
   assert.ok(!piege.includes("<b>") && piege.includes("&lt;b&gt;Tom &amp;") && piege.includes("…"));
   assert.ok(buildVictoireSvg({ nombre: 1, essais: 1, joueurs: 1 }).includes("1 essai · 1 joueur<"));
-  // Message de la manche : plateau en cours ; une fois trouvée, une ligne qui
-  // renvoie à l'annonce (image de victoire), sans bouton
+  // Message de la manche : plateau en cours ; une fois trouvée (annonce en
+  // échec), une ligne et l'image de victoire, sans bouton
   assert.match(buildMancheEmbed({ gameId: "c20261217", essais: 5 }).image.url, /\/api\/cachecache\/plateau\?g=c20261217&e=5$/);
   assert.equal(buildMancheComponents("c20261217").length, 1);
   assert.deepEqual(buildMancheComponents("c20261217", { trouve: true }), []);
   const trouve = { nombre: 7342, essais: 52, joueurs: 18, pseudo: "displaynone" };
-  const lien = "https://discord.com/channels/1/2/3";
-  const close = buildMancheEmbed({ gameId: "c20261217", essais: 52, trouve, nouveauRecord: true, lienAnnonce: lien });
-  assert.equal(close.image, undefined);
-  assert.match(close.description, /7\u00a0342.*displaynone.*\(\[voir l'annonce\]\(https:\/\/discord\.com\/channels\/1\/2\/3\)\)/);
-  assert.match(buildMancheEmbed({ trouve, lienAnnonce: "" }).description, /voir l'annonce plus bas/);
-  // Annonce en échec : l'image reste sur le message de la manche
-  assert.match(buildMancheEmbed({ trouve, nouveauRecord: true }).image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
+  const close = buildMancheEmbed({ gameId: "c20261217", essais: 52, trouve, nouveauRecord: true });
+  assert.match(close.description, /7\u00a0342.*displaynone/);
+  assert.match(close.image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
   const annonce = buildVictoireEmbed(trouve, true);
   assert.match(annonce.image.url, /\/api\/cachecache\/victoire\?n=7342&e=52&j=18&u=displaynone&r=1$/);
   assert.match(annonce.description, /displaynone.*7\u00a0342/);
+  // Annonce de victoire : ping du rôle notifié par la manche, sinon aucun
+  const pinguee = corpsAnnonceVictoire({ roleId: { roles: ["42"] } }, { ...trouve, nouveauRecord: true });
+  assert.equal(pinguee.content, "<@&42>");
+  assert.deepEqual(pinguee.allowed_mentions, { parse: [], roles: ["42"] });
+  assert.equal(pinguee.embeds[0].title, "🫣 Cache-cache : trouvée !");
+  const muette = corpsAnnonceVictoire({ roleId: null }, trouve);
+  assert.equal(muette.content, undefined);
+  assert.deepEqual(muette.allowed_mentions, { parse: [] });
 });

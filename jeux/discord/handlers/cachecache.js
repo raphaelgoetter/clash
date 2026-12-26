@@ -4,8 +4,8 @@
 // manche précédente si personne ne l'a trouvée, puis nouvelle manche (plateau,
 // boutons « Proposer » et « Mes essais »). Les indices restent privés
 // (éphémères) ; le plateau public ne montre que le nombre de propositions.
-// À la victoire : annonce avec l'image en nouveau message, manche réduite à
-// une ligne qui y renvoie.
+// À la victoire : annonce avec l'image et le ping en nouveau message, le
+// message de la manche est supprimé.
 // Publication : jeux/scripts/postCacheCache.js (cron du jeudi).
 // ============================================================
 
@@ -85,9 +85,8 @@ export function buildMancheEmbed({
   plage = PLAGE_MAX,
   jour = 1,
   joueursJour = 0,
-  lienAnnonce = null,
 }) {
-  if (trouve) return buildMancheCloseEmbed(trouve, nouveauRecord, lienAnnonce);
+  if (trouve) return buildMancheCloseEmbed(trouve, nouveauRecord);
   return {
     title: `🫣 Cache-cache (Jour ${jour})`,
     description: [
@@ -104,14 +103,13 @@ export function buildMancheEmbed({
   };
 }
 
-// Manche close : une ligne renvoyant à l'annonce de victoire (qui porte
-// l'image). Sans annonce (échec de l'envoi), l'image reste ici.
-function buildMancheCloseEmbed(trouve, nouveauRecord, lienAnnonce) {
-  const renvoi = lienAnnonce === null ? "" : lienAnnonce ? ` ([voir l'annonce](${lienAnnonce}))` : " (voir l'annonce plus bas)";
+// Manche close, si l'annonce de victoire a échoué (sinon le message de la
+// manche est supprimé) : une ligne et l'image de victoire.
+function buildMancheCloseEmbed(trouve, nouveauRecord) {
   return {
     title: "🫣 Cache-cache",
-    description: `Kévina a été trouvée au **${milliers(trouve.nombre)}** par **${trouve.pseudo}**${renvoi}.`,
-    ...(lienAnnonce === null ? { image: { url: urlVictoire(trouve, nouveauRecord) } } : {}),
+    description: `Kévina a été trouvée au **${milliers(trouve.nombre)}** par **${trouve.pseudo}**.`,
+    image: { url: urlVictoire(trouve, nouveauRecord) },
     color: CACHECACHE_COLOR,
   };
 }
@@ -192,7 +190,8 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
   const message = await res.json();
   // Relecture : une proposition a pu arriver entre-temps (rare)
   const courant = (await readState()) ?? state;
-  const finalState = { ...courant, messageId: message.id, embedsBilan: embeds.length > 1 ? [embeds[0]] : [] };
+  // roleId : cible de la notification, reprise par l'annonce de victoire
+  const finalState = { ...courant, messageId: message.id, roleId, embedsBilan: embeds.length > 1 ? [embeds[0]] : [] };
   await writeState(finalState);
   // Ancien message supprimé : ses boutons ne mèneraient plus à rien
   await deletePreviousRoundMessage(previousState, "Cache-cache");
@@ -201,10 +200,10 @@ export async function postCacheCache(channelId, { dryRun = false, noPing = false
 
 /**
  * Met à jour le plateau du message public (au plus une fois / 30 s, sauf
- * `force`). Manche trouvée : `lienAnnonce` (lien de l'annonce de victoire, ""
- * si inconnu, null si l'annonce a échoué) ; bilan et boutons retirés.
+ * `force`). Manche trouvée (annonce en échec) : une ligne et l'image de
+ * victoire, bilan et boutons retirés.
  */
-export async function majMessagePublic(state, { force = false, lienAnnonce = null } = {}) {
+export async function majMessagePublic(state, { force = false } = {}) {
   if (!state?.messageId || !state.channelId) return false;
   if (!force && !(await reserverMaj(state.gameId))) return false;
   const [{ essais }, joueursJour, record] = await Promise.all([
@@ -220,7 +219,6 @@ export async function majMessagePublic(state, { force = false, lienAnnonce = nul
     plage: plageDe(state),
     jour: jourDeManche(state),
     joueursJour,
-    lienAnnonce,
   });
   const embeds = [...(state.trouve ? [] : (state.embedsBilan ?? [])), embed];
   await prechargerImages(embeds);
@@ -237,28 +235,33 @@ export async function majMessagePublic(state, { force = false, lienAnnonce = nul
   return true;
 }
 
-// Annonce publique de la victoire (sans ping), nouveau message en bas du
-// salon avec l'image « Coucou ! ». Renvoie son lien ("" si le serveur est
-// inconnu), null en cas d'échec.
-async function annoncerVictoire(state, r, guildId) {
-  const embeds = [buildVictoireEmbed(r, r.nouveauRecord)];
-  await prechargerImages(embeds);
+/** Corps de l'annonce de victoire (pur) : ping du rôle si la manche l'a
+ * notifié (`state.roleId`, absent hors salon public). */
+export function corpsAnnonceVictoire(state, r) {
+  const notification = champsNotification(state?.roleId);
+  return {
+    embeds: [buildVictoireEmbed(r, r.nouveauRecord)],
+    ...(notification.content ? notification : { allowed_mentions: { parse: [] } }),
+  };
+}
+
+// Annonce publique de la victoire, nouveau message en bas du salon avec
+// l'image « Coucou ! ». Renvoie true si elle est postée.
+async function annoncerVictoire(state, r) {
+  const corps = corpsAnnonceVictoire(state, r);
+  await prechargerImages(corps.embeds);
   try {
     const res = await fetchDiscord(`${API}/channels/${state.channelId}/messages`, {
       method: "POST",
       headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ embeds, allowed_mentions: { parse: [] } }),
+      body: JSON.stringify(corps),
     });
-    if (!res.ok) {
-      console.warn(`[Cache-cache] Échec de l'annonce de victoire (${res.status}).`);
-      return null;
-    }
-    const message = await res.json();
-    return guildId ? `https://discord.com/channels/${guildId}/${state.channelId}/${message.id}` : "";
+    if (res.ok) return true;
+    console.warn(`[Cache-cache] Échec de l'annonce de victoire (${res.status}).`);
   } catch (err) {
     console.warn("[Cache-cache] Échec de l'annonce de victoire:", err.message);
-    return null;
   }
+  return false;
 }
 
 // ── Interactions ──────────────────────────────────────────────────
@@ -348,15 +351,20 @@ export async function reponseBoutonProposer(gameId, discordId) {
   return { type: 9, data: buildProposerModal(gameId) };
 }
 
-export async function handleProposerSubmit(webhookUrl, gameId, discordId, username, saisie, guildId = null) {
+export async function handleProposerSubmit(webhookUrl, gameId, discordId, username, saisie) {
   try {
     const r = await proposer(gameId, discordId, username, saisie);
     await postEphemeral(webhookUrl, texteReponse(r));
     if (r.statut === "trouve") {
       const state = await readState();
-      // Annonce d'abord : le message de la manche renvoie vers elle
-      const lienAnnonce = await annoncerVictoire(state, r, guildId);
-      await majMessagePublic(state, { force: true, lienAnnonce });
+      if (await annoncerVictoire(state, r)) {
+        // L'annonce dit tout : le message de la manche est supprimé
+        await deletePreviousRoundMessage(state, "Cache-cache");
+        await writeState({ ...((await readState()) ?? state), messageId: null });
+      } else {
+        // Annonce en échec : la victoire s'affiche sur le message de la manche
+        await majMessagePublic(state, { force: true });
+      }
     } else if (r.statut === "rate") {
       await majMessagePublic(await readState());
     }
