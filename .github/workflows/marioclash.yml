@@ -1,4 +1,4 @@
-name: Mario Clash — course communautaire
+name: Mario Flams — course communautaire
 
 permissions:
   contents: read
@@ -58,6 +58,6 @@ jobs:
         if: steps.etat.outputs.actif != 'false'
         run: npm ci
 
-      - name: Poste le jour de Mario Clash (salon public)
+      - name: Poste le jour de Mario Flams (salon public)
         if: steps.etat.outputs.actif != 'false'
         run: npm run marioclash:public -- ${{ github.event_name == 'schedule' && '--require-active' || '' }}

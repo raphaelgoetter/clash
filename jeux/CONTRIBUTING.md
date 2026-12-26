@@ -16,7 +16,7 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 | ---- | ------ | ---- |
 | Mini-jeux hebdomadaires | 11 (5 paires, un jeu par paire et par mois, plus Cache-cache hors paires) | Synopsis éclaté / Trouve le film (Frame), Pendu / Pêle-mêle, Zoom logo / Plat Pays, Trivia Geek / L'Intrus du Pokédex (Dans les yeux à partir de février 2027), Sékoidon / Zoom truc ; Cache-cache (jeudi, collaboratif) |
 | Duels à la demande | 9 | Blackjack Duel, Gobelet Duel, Bang!, Quatre à la suite, Punto, Frise, Potato, Petit Bac, Pendu |
-| Jeux spéciaux sur 7 jours | 5 | Meow, Mario Clash, Pont du Troll, Le Coffre, Carte au trésor |
+| Jeux spéciaux sur 7 jours | 5 | Meow, Mario Flams, Pont du Troll, Le Coffre, Carte au trésor |
 | Jeu quotidien | 1 | Pokédex |
 | Passeport mensuel | 1 | 5 tampons, Boss de fin de saison |
 
@@ -31,7 +31,7 @@ Kévina ouvre ses jeux par blocs, selon la constante `PHASE` de `jeux/phase.js` 
 
 - **Phase 1** : duels seuls (`duels`).
 - **Phase 2** : duels et Pokédex (`pokedex`).
-- **Phase 3** : tout ouvert, avec les mini-jeux (`minijeux` : mini-jeux hebdomadaires, Cache-cache, `/kevina` avec passeport, stats et records des duels, `/kevina-champions`, Boss, récap de la semaine) et les jeux spéciaux (`speciaux` : Mario Clash, Pont du Troll, Coffre, Carte au trésor, Meow).
+- **Phase 3** : tout ouvert, avec les mini-jeux (`minijeux` : mini-jeux hebdomadaires, Cache-cache, `/kevina` avec passeport, stats et records des duels, `/kevina-champions`, Boss, récap de la semaine) et les jeux spéciaux (`speciaux` : Mario Flams, Pont du Troll, Coffre, Carte au trésor, Meow).
 
 Un bloc fermé :
 
@@ -75,7 +75,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | Module                                | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Pendu, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon, Dans les yeux, Cache-cache), `/kevina` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/kevina-champions` (champions et finalistes du Boss de chaque mois : voir « Boss de fin de saison »), `/aide` (liste des commandes de Kévina) |
-| `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor) et le Pokédex (jeu quotidien, `/pokemon`) |
+| `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Flams, Meow, Pont du Troll, Le Coffre, Carte au trésor) et le Pokédex (jeu quotidien, `/pokemon`) |
 | `jeux/discord/routes/duels.js`        | `/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`, `/pendu-generator` et leurs boutons de duel |
 
 | `jeux/discord/routes/boss.js`         | Boutons du Boss (`boss_*`), seule interaction admise hors serveur (MP) |
@@ -112,7 +112,7 @@ Une section citée ailleurs (« voir « Jeux spéciaux : fonctionnement commun �
 Kévina est conçue pour tourner sur n'importe quel serveur : aucune référence à Clash Royale (données, API, images de cartes, `@clash/clash-royale`) hors des exceptions ci-dessous, à tenir à jour. Tout nouveau jeu est sans lien avec Clash Royale.
 
 - **Trivia** (`jeux/data/triviaclash/trivia-clash.json`) : thème Clash Royale, joué dans le groupe 🧐 Curiosités jusqu'en décembre 2026, remplacé par Sékoidon ensuite.
-- **Mario Clash** : thème et nom seulement (aucune image ni donnée de carte).
+- **Mario Flams** : préfixe `marioclash` des identifiants internes (Redis, `custom_id`, routes, scripts, image de la galerie du site).
 - **Culture générale** : quelques entrées isolées de catalogues (Frise : sortie de Clash Royale ; Zoom logo : Supercell).
 
 Vérification : `rg -i "clash|royale|élixir|supercell" jeux/` ne doit renvoyer que ces exceptions (et le préfixe de paquet `@clash/`).

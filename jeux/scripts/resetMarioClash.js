@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // resetMarioClash.js
-// Remet à zéro Mario Clash : plus de course active (la prochaine
+// Remet à zéro Mario Flams : plus de course active (la prochaine
 // publication repart du jour de présentation), joueurs/actions/historique
 // effacés. L'archive des manches passées (marioclash:manches) est préservée
 // par défaut — ajouter --manches pour l'effacer aussi (utile en phase de
@@ -20,7 +20,7 @@ const CLEAR_MANCHES = process.argv.includes("--manches");
   try {
     await resetMarioClash({ clearManches: CLEAR_MANCHES });
     console.log(
-      `Mario Clash remis à zéro : plus de course active, joueurs/historique effacés${CLEAR_MANCHES ? ", archive des manches effacée" : " (archive des manches conservée)"}.`,
+      `Mario Flams remis à zéro : plus de course active, joueurs/historique effacés${CLEAR_MANCHES ? ", archive des manches effacée" : " (archive des manches conservée)"}.`,
     );
   } catch (err) {
     console.error("Échec de la remise à zéro :", err.message);

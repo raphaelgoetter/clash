@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // marioClashStatus.js
-// Affiche l'état courant de Mario Clash (phase, jour, classement, actions du
+// Affiche l'état courant de Mario Flams (phase, jour, classement, actions du
 // jour déjà enregistrées) sans avoir besoin d'ouvrir Discord — pratique pour
 // suivre l'avancement avant de décider de relancer manuellement
 // `npm run marioclash:public`.
@@ -9,12 +9,12 @@
 
 
 import "../env.js";
-import { loadMarioClashConfig, readState, readJoueurs, readActions } from "../services/marioclash.js";
+import { loadMarioClashConfig, readState, readJoueurs, readActions, bretzels } from "../services/marioclash.js";
 
 (async () => {
   const state = await readState();
   if (!state) {
-    console.log("Aucune course Mario Clash active pour le moment.");
+    console.log("Aucune course Mario Flams active pour le moment.");
     return;
   }
   if (state.termine) {
@@ -42,7 +42,7 @@ import { loadMarioClashConfig, readState, readJoueurs, readActions } from "../se
     console.log("Classement :");
     ranking.forEach((j, i) => {
       const objet = j.objet ? ` [${config.objets[j.objet]?.label}]` : "";
-      console.log(`  ${i + 1}. ${j.username} — case ${j.position}, ${j.points} Or${objet}`);
+      console.log(`  ${i + 1}. ${j.username} — case ${j.position}, ${bretzels(j.points)}${objet}`);
     });
   }
 

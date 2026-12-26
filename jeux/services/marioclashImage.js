@@ -1,6 +1,6 @@
 // ============================================================
-// marioclashImage.js — Synthèse de l'image du plateau pour Mario Clash :
-// compose le décor statique (jeux/data/marioclash/images/mario-clash-board.jpg)
+// marioclashImage.js — Synthèse de l'image du plateau pour Mario Flams :
+// compose le décor statique (jeux/data/marioclash/images/mario-flams-board.jpg)
 // avec les pions des joueurs positionnés sur leur case (0 à 48). Même
 // technique que zoomImage.js : SVG avec un
 // `<image href="data:...">` de fond, rastérisé via @resvg/resvg-js puis
@@ -9,10 +9,7 @@
 // ⚠️ JPEG, ni WebP ni AVIF : les deux échouent SILENCIEUSEMENT (aucune
 // exception, l'image de fond reste simplement absente du rendu) — resvg/
 // usvg ne sait décoder que PNG/JPEG/GIF en `<image>` embarqué.
-// `mario-clash-board.webp` (asset
-// original généré) est conservé pour archive uniquement ; le rendu utilise
-// `mario-clash-board.jpg` (qualité 85, converti via
-// `sips -s format jpeg -s formatOptions 85`).
+// Le rendu utilise `mario-flams-board.jpg` (décor alsacien, 840×840).
 //
 // ⚠️ Coordonnées des 49 cases : la grille serpentin 7×7 dessinée par l'IA
 // n'est PAS parfaitement régulière (rangées et colonnes d'espacement
@@ -21,7 +18,7 @@
 // sur les rangées du milieu. Les positions ci-dessous viennent d'une
 // détection par pixels (piste tan vs herbe verte, par rangée) sur l'image
 // source, pas d'une estimation à l'œil — voir le calibrage réel avant de
-// modifier `mario-clash-board.jpg` sous peine de désynchroniser CASE_ANCHORS.
+// modifier `mario-flams-board.jpg` sous peine de désynchroniser CASE_ANCHORS.
 //
 // ⚠️ Police embarquée OBLIGATOIRE (data/fonts/Inter-Bold.ttf, numéros et
 // badges des cases) : l'initiale des anciens pions ne s'affichait pas en
@@ -33,7 +30,7 @@
 // s'affichait pas du tout en production, sans erreur levée. Corrigé
 // avec `font: { fontFiles, loadSystemFonts: false }` dans rasterize().
 //
-// mario-clash-board.jpg/mario-clash.webp et la police sont servis depuis
+// mario-flams-board.jpg/mario-flams.webp et la police sont servis depuis
 // Vercel Blob (voir blobAssets.js) et non plus depuis data/ — évite qu'ils
 // soient réembarqués dans le bundle de fonction à chaque déploiement. Les
 // fichiers sources restent dans jeux/data/marioclash/images/, mais data/ n'est
@@ -43,15 +40,15 @@
 import { Resvg } from "@resvg/resvg-js";
 import jpeg from "jpeg-js";
 import { texteAffichable } from "@clash/commun/texteImage.js";
-import { readJoueurs, loadMarioClashConfig, getHistoriqueEntry } from "./marioclash.js";
+import { readJoueurs, loadMarioClashConfig, getHistoriqueEntry, bretzels } from "./marioclash.js";
 import { readBlobAsset, readGameFontPaths } from "@clash/commun/blobAssets.js";
 import { avatarDataUrl } from "./avatarsDiscord.js";
 
-const BOARD_IMAGE_PATH = "marioclash/images/mario-clash-board.jpg";
-const ILLUSTRATION_IMAGE_PATH = "marioclash/images/mario-clash.webp";
+const BOARD_IMAGE_PATH = "marioclash/images/mario-flams-board.jpg";
+const ILLUSTRATION_IMAGE_PATH = "marioclash/images/mario-flams.webp";
 const FONT_FAMILY = "Inter";
 
-// Dimensions natives de mario-clash-board.jpg — à ajuster si l'asset est
+// Dimensions natives de mario-flams-board.jpg — à ajuster si l'asset est
 // remplacé par une image de résolution différente (et à recalibrer les
 // coordonnées ci-dessous en conséquence).
 const BOARD_WIDTH = 840;
@@ -61,28 +58,31 @@ const BACKGROUND = "#0f172a";
 const QUALITE_JPEG = 82;
 
 // Y mesuré par rangée (1 à 7) — bandes détectées par pixel, pas régulières.
-const ROW_Y = [126.8, 231.7, 330.7, 431, 530, 626.7, 724.3];
+const ROW_Y = [150, 220, 304, 391, 477, 558, 642];
 
 // X mesuré par rangée, dans l'ordre PHYSIQUE gauche→droite (7 valeurs par
 // rangée) — centre de chaque dalle détecté par pixels (segments de piste
 // tan sur plusieurs lignes autour de ROW_Y), pas d'espacement constant
-// (~89 px entre dalles droites, une première calibration à ~100 px
-// décalait les pions de plus en plus vers la droite). Dalles spéciales
+// (~84 px entre dalles droites, une première calibration à ~100 px// décalait les pions de plus en plus vers la droite). Dalles spéciales
 // (glace, feu, coffre, chevrons) interpolées entre leurs voisines ; dalles
 // de virage : centre de leur partie droite.
 const ROW_X = [
-  [175, 253, 340, 418, 502, 586, 675], // rangée 1 (cases 0-6)
-  [136, 229, 322, 412, 500, 588, 685], // rangée 2 (cases 7-13, sens inverse)
-  [138, 233, 321, 411, 501, 590, 693], // rangée 3 (cases 14-20)
-  [142, 235, 324, 412, 501, 588, 689], // rangée 4 (cases 21-27, sens inverse)
-  [144, 236, 324, 412, 501, 589, 681], // rangée 5 (cases 28-34)
-  [150, 241, 328, 413, 501, 593, 692], // rangée 6 (cases 35-41, sens inverse)
-  [148, 228, 316, 410, 501, 584, 705], // rangée 7 (cases 42-48)
+  [177, 255, 335, 415, 497, 576, 655], // rangée 1 (cases 0-6)
+  [152, 238, 324, 408, 493, 575, 670], // rangée 2 (cases 7-13, sens inverse)
+  [152, 240, 324, 410, 495, 584, 673], // rangée 3 (cases 14-20)
+  [155, 244, 326, 410, 496, 582, 672], // rangée 4 (cases 21-27, sens inverse)
+  [158, 244, 325, 409, 493, 576, 665], // rangée 5 (cases 28-34)
+  [163, 247, 329, 410, 494, 585, 671], // rangée 6 (cases 35-41, sens inverse)
+  [167, 236, 322, 408, 493, 576, 683], // rangée 7 (cases 42-48)
 ];
+
+// Cases hors de leur rangée : le damier d'arrivée est dessiné sous la fin
+// de la dernière rangée, pas dans son alignement.
+const ANCHOR_OVERRIDES = { 48: { x: 683, y: 748 } };
 
 // Grille serpentin : rangée paire (0-indexée) = sens gauche→droite, rangée
 // impaire = sens inverse (le tracé remonte visuellement dans l'autre sens).
-// Case 0 = la couronne sur fond bleu (départ, tous les joueurs y
+// Case 0 = la dalle près du drapeau à damier (départ, tous les joueurs y
 // commencent), case 48 = le damier (arrivée, config.case_arrivee) : 49
 // cases dessinées, numérotées 0 à 48. Une numérotation 1-49 laissait la
 // position de départ (0) sans case propre, dessinée sur la couronne comme
@@ -93,7 +93,7 @@ for (let r = 0; r < 7; r++) {
   const y = ROW_Y[r];
   for (let i = 0; i < 7; i++) {
     const x = r % 2 === 0 ? ROW_X[r][i] : ROW_X[r][6 - i];
-    CASE_ANCHORS.push({ x, y });
+    CASE_ANCHORS.push(ANCHOR_OVERRIDES[CASE_ANCHORS.length] || { x, y });
   }
 }
 
@@ -120,9 +120,9 @@ const PAWN_COLORS = [
 // Pion = avatar Discord dans un anneau de la couleur du joueur. Rayon
 // lisible sur mobile (plateau réduit à ~360 px) ; les pions d'une même case
 // se chevauchent volontairement (écart < diamètre).
-const TOKEN_RADIUS = 22;
-const TOKEN_RING = 4;
-const TOKEN_SPREAD = 30; // écart horizontal entre pions partageant une case
+const TOKEN_RADIUS = 15;
+const TOKEN_RING = 3;
+const TOKEN_SPREAD = 21; // écart horizontal entre pions partageant une case
 
 // Attribution par ORDRE D'ARRIVÉE (`joueur.colorIndex`, assigné une fois
 // pour toutes à la création du joueur — voir ensureJoueur() dans
@@ -192,7 +192,7 @@ async function buildTokensSvg(joueurs) {
 // centre pour ne jamais être masqué par les pions (centrés sur l'ancre).
 function badgeTexte(c) {
   if (c.avance) return c.avance > 0 ? `+${c.avance}` : `−${-c.avance}`;
-  if (c.or) return c.or > 0 ? `+${c.or} Or` : `−${-c.or} Or`;
+  if (c.or) return c.or > 0 ? `+${bretzels(c.or)}` : `−${bretzels(-c.or)}`;
   return "";
 }
 
@@ -222,7 +222,7 @@ function buildCasesSpecialesSvg(casesSpeciales) {
 // est occupée, ce sont les pions qui remontent (REPERE_TOKEN_SHIFT, voir
 // buildTokensSvg) pour laisser le numéro visible.
 const CASES_REPERES = [10, 20, 30, 40];
-const REPERE_TOKEN_SHIFT = 32;
+const REPERE_TOKEN_SHIFT = 26;
 
 function buildCasesReperesSvg() {
   return CASES_REPERES.map((numero) => {

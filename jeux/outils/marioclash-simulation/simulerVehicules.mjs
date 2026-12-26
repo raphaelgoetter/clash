@@ -1,6 +1,6 @@
 // ============================================================
-// Simulation : équilibrage des véhicules de Mario Clash (projet).
-// Règles : jeux/docs/jeux-speciaux.md, section « Mario Clash ». La clôture réelle
+// Simulation : équilibrage des véhicules de Mario Flams (projet).
+// Règles : jeux/docs/jeux-speciaux.md, section « Mario Flams ». La clôture réelle
 // (computeCloture) est réutilisée ; les effets de véhicule sont ajoutés
 // autour (dé, sorts, cases spéciales, boutique, bouclier).
 //
@@ -80,7 +80,7 @@ const PROFILS = [
   { assiduite: 0.6, sort: "toujours", boutique: 0.3, de: "classique" },
 ];
 
-// Espérance d'un dé (avance nette + valeur de l'Or) pour le joueur.
+// Espérance d'un dé (avance nette + valeur des Bretzels) pour le joueur.
 const VALEUR_OR = 1;
 const orBonus = (v, jour) => (jour % 2 === 0 ? v.or_jours_pairs || 0 : 0);
 function esperanceDe(v, joueur, deId, jour) {
@@ -132,7 +132,7 @@ function lancerSort(v, joueur, rng) {
   return { target: null, sortId: sort.id };
 }
 
-// Achat (un par jour) : renvoie { target } ou null ; débite l'Or.
+// Achat (un par jour) : renvoie { target } ou null ; débite les Bretzels.
 function acheter(v, id, joueurs, profil, rng) {
   const joueur = joueurs[id];
   if (rng() > profil.boutique) return null;

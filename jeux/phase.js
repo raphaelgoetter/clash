@@ -17,7 +17,7 @@ export const OUVERTURE = {
   // Mini-jeux hebdomadaires, Cache-cache, /kevina (passeport, stats,
   // records des duels), /kevina-champions, Boss et récap de la semaine
   minijeux: 3,
-  // Mario Clash, Pont du Troll, Coffre, Carte au trésor, Meow
+  // Mario Flams, Pont du Troll, Coffre, Carte au trésor, Meow
   speciaux: 3,
 };
 

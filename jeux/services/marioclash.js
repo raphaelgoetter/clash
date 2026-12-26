@@ -1,6 +1,6 @@
 // ============================================================
-// marioclash.js — Mario Clash, course communautaire façon Mario Kart sur
-// plateau à 49 cases, départ case 0 et arrivée case 48 (thème Clash Royale). Couche métier : config statique,
+// marioclash.js — Mario Flams, course communautaire façon Mario Kart sur
+// plateau à 49 cases, départ case 0 et arrivée case 48 (thème alsacien). Couche métier : config statique,
 // état de la partie (phase/jour/joueurs), actions quotidiennes, clôture,
 // historique, manches.
 //
@@ -185,10 +185,16 @@ export function estArrive(joueur, config) {
   return config?.case_arrivee != null && (joueur?.position ?? 0) >= config.case_arrivee;
 }
 
+// Monnaie du jeu (champ `or` / `points` en interne) : « 1 Bretzel »,
+// « 2 Bretzels » (pluriel français à partir de 2).
+export function bretzels(n) {
+  return `${n} Bretzel${Math.abs(n) >= 2 ? "s" : ""}`;
+}
+
 // ── Véhicules (config.vehicules) — choisis une fois pour toute la course
 // au premier clic sur Dé, Boutique ou Sort (`joueur.vehicule`). Effets :
 // `des` (surcharge min/max d'un dé), `sorts_retires` (ids jamais tirés),
-// `concentration_min` (plancher de la jauge), `or_jours_pairs` (Or en plus
+// `concentration_min` (plancher de la jauge), `or_jours_pairs` (Bretzels en plus
 // au dé les jours pairs). Équilibrage : jeux/outils/marioclash-simulation/.
 export function vehiculeDe(joueur, config) {
   return config.vehicules?.[joueur?.vehicule] || null;
@@ -342,12 +348,12 @@ export function clampPosition(position, caseArrivee) {
 // joueurs, donc aucune raison d'en différer la résolution. Même principe
 // que la boutique (action individuelle, effet immédiat).
 //
-// ⚠️ L'Or quotidien n'est PAS un octroi automatique (décision explicite,
-// revenue sur la conception initiale) : il faut lancer le dé pour le
+// ⚠️ Les Bretzels quotidiens ne sont PAS un octroi automatique (décision explicite,
+// revenue sur la conception initiale) : il faut lancer le dé pour les
 // gagner — jamais deux fois le même jour, comme le reste de l'action.
 //
 // Le joueur CHOISIT son dé (config.des : classique / prudent / épargne) :
-// arbitrage avancer vs Or, et précision pour viser ou éviter une case
+// arbitrage avancer vs Bretzels, et précision pour viser ou éviter une case
 // spéciale.
 // `faces` : dé à faces explicites (Dé Farceur : 0 ou 7), sinon min..max.
 export function rollDieOfType(de, rng = Math.random) {
@@ -384,7 +390,7 @@ export async function rollDiceForPlayer(jour, discordId, deId, config, rng = Mat
   if (!de) return { status: "unknownDie" };
   // Gel/Rage/dé imposé : posés par le sort de la veille (voir
   // computeCloture), valables pour le dé de ce jour uniquement. Gel : 1 case
-  // quel que soit le dé (l'Or du dé reste acquis). Rage : bonus ajouté au
+  // quel que soit le dé (les Bretzels du dé restent acquis). Rage : bonus ajouté au
   // résultat. Un seul sort par jour : jamais cumulés.
   const valeur = rollDieOfType(de, rng);
   const avance = joueur.gel ? 1 : valeur + (joueur.rage || 0);
@@ -618,7 +624,7 @@ export function computeCloture({ actionsRaw, joueursAvant, config, jour = null, 
   }
 
   // Objet acheté mais jamais activé (Bombe/Banane dont le select de cible a
-  // été abandonné : l'Or est débité à l'achat, la cible choisie ensuite) :
+  // été abandonné : les Bretzels sont débités à l'achat, la cible choisie ensuite) :
   // remboursé et retiré, sinon il bloquerait la boutique les jours suivants.
   for (const [id, joueur] of Object.entries(joueurs)) {
     if (!joueur.objet || actionsRaw[id]?.item) continue;
@@ -670,7 +676,7 @@ export async function closeDayAndAdvance(jour, config) {
   const [actionsRaw, joueursAvant] = await Promise.all([readActions(jour), readJoueurs()]);
   const { joueursApres, lignes, immunises } = computeCloture({ actionsRaw, joueursAvant, config, jour });
 
-  // Instantané des positions/Or après clôture : permet de retracer le
+  // Instantané des positions/Bretzels après clôture : permet de retracer le
   // parcours exact de chaque joueur jour après jour (récit de fin de course).
   const positions = Object.fromEntries(
     Object.entries(joueursApres).map(([id, j]) => [id, { position: j.position, points: j.points }]),

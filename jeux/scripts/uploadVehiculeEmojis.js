@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // uploadVehiculeEmojis.js
-// Uploade les images des véhicules de Mario Clash
+// Uploade les images des véhicules de Mario Flams
 // (jeux/data/marioclash/vehicules/<id>.png, 512×512 transparent) comme emojis
 // d'application Discord (`vehicule_<id>`), puis écrit leurs IDs dans
 // `config.vehicules.<id>.emoji_id` (jeux/data/marioclash/marioclash.json, à

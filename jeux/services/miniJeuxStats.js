@@ -62,7 +62,7 @@ export const WEEKLY_GAMES = [
 ];
 
 export const SPECIAL_GAMES = [
-  { key: "marioclash", title: "🏎️ Mario Clash", fetch: listMarioClashManches },
+  { key: "marioclash", title: "🏎️ Mario Flams", fetch: listMarioClashManches },
   { key: "meow", title: "🐱 Meow", fetch: listMeowManches },
   { key: "pont", title: "🧌 Pont du Troll", fetch: listPontManches },
   { key: "coffre", title: "🔐 Le Coffre", fetch: listCoffreManches },

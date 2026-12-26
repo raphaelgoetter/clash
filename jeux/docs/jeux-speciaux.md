@@ -4,7 +4,7 @@ Partie de la documentation des jeux ; architecture, périmètre, routes et conve
 
 ## Jeux spéciaux : fonctionnement commun
 
-Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scripts/post<Jeu>.js`, boutons routés par `jeux/discord/routes/jeuxSpeciaux.js`) : Mario Clash, Meow, Pont du Troll, Le Coffre, Carte au trésor. Un seul jeu spécial actif à la fois sur le salon public, affiché dans `/kevina` (`SPECIAL_GAMES`, `jeux/discord/handlers/minijeux.js`, premier état non terminé sur le salon public).
+Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scripts/post<Jeu>.js`, boutons routés par `jeux/discord/routes/jeuxSpeciaux.js`) : Mario Flams, Meow, Pont du Troll, Le Coffre, Carte au trésor. Un seul jeu spécial actif à la fois sur le salon public, affiché dans `/kevina` (`SPECIAL_GAMES`, `jeux/discord/handlers/minijeux.js`, premier état non terminé sur le salon public).
 
 ### Lancement : jour d'annonce obligatoire
 
@@ -14,9 +14,9 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
 
 ### Textes communs : annonce, fin de partie, Journal
 
-- Pied de l'annonce : « La partie commence demain à <heure>. », heure de Paris calculée (été/hiver) : `heureCron(<jeu>)` (Mario Clash, Pont du Troll, Le Coffre, Carte au trésor). Jeu à inscriptions (Meow) : pied « Clôture des inscriptions : … ».
-- Titre de fin : « 🏁 <Nom du jeu> : fin de partie » (Meow, Mario Clash, Pont du Troll, Le Coffre, Carte au trésor) ; l'issue propre au jeu (bande gagnante…) va dans la description.
-- Bouton Journal seulement si l'historique des actions individuelles a un intérêt (Meow, Mario Clash) ; sans objet pour le Pont du Troll, Le Coffre et la Carte au trésor.
+- Pied de l'annonce : « La partie commence demain à <heure>. », heure de Paris calculée (été/hiver) : `heureCron(<jeu>)` (Mario Flams, Pont du Troll, Le Coffre, Carte au trésor). Jeu à inscriptions (Meow) : pied « Clôture des inscriptions : … ».
+- Titre de fin : « 🏁 <Nom du jeu> : fin de partie » (Meow, Mario Flams, Pont du Troll, Le Coffre, Carte au trésor) ; l'issue propre au jeu (bande gagnante…) va dans la description.
+- Bouton Journal seulement si l'historique des actions individuelles a un intérêt (Meow, Mario Flams) ; sans objet pour le Pont du Troll, Le Coffre et la Carte au trésor.
 
 ### Cron et `--require-active`
 
@@ -38,7 +38,7 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
 - ⚠️ **Jamais de ping pendant les tests d'un jeu** (salon de test, dry-run, outils e2e), ni rôle ni joueurs : double verrou.
   - Script : `NO_PING = --no-ping || !PUBLIC` dans chaque `post*.js`.
   - Fonction de publication : `if (!isPublic) noPing = true;` en tête de chaque `post<Jeu>()`, quel que soit l'appelant, et en tête de `publishAndWriteState()` quand une fin de partie (annulation comprise) peut partir d'un clic avec l'état stocké (Meow).
-  - Tout nouveau jeu reprend ce verrou et un test qui publie hors public en demandant le ping (`noPing: false`) puis vérifie qu'aucun message n'a de `content` ni d'`allowed_mentions` (modèle : `jeux/services/pont.test.js` ; Meow et Mario Clash : `jeux/discord/handlers/jeuxSpeciauxPing.test.js`, qui vérifie aussi l'annulation au clic de Meow : ping en public, une seule annonce, aucun ping hors public).
+  - Tout nouveau jeu reprend ce verrou et un test qui publie hors public en demandant le ping (`noPing: false`) puis vérifie qu'aucun message n'a de `content` ni d'`allowed_mentions` (modèle : `jeux/services/pont.test.js` ; Meow et Mario Flams : `jeux/discord/handlers/jeuxSpeciauxPing.test.js`, qui vérifie aussi l'annulation au clic de Meow : ping en public, une seule annonce, aucun ping hors public).
   - Les mentions dans un embed ne notifient jamais : seul le `content` du message pingue.
 - Ping à l'annonce, à chaque jour de jeu et à la fin de partie (y compris annulation). Au Jour 1 des jeux à inscriptions (Meow), seuls les inscrits sont mentionnés (`buildUserPingFields()`, PNJ exclus), pas le rôle. Rappels de la fenêtre d'inscription : sans ping. Un jeu à deux messages par jour ne pingue qu'au premier (Pont du Troll et Carte au trésor : le matin).
 
@@ -56,7 +56,7 @@ Jeux à avancée quotidienne (un message actif à la fois, publié par `jeux/scr
 ### Classements
 
 - Rangs ex aequo : deux joueurs à égalité partagent le même rang (« 1, 2, 2, 4 ») via `rangExAequo()` (`@clash/commun/classement.js`) ; les récaps utilisent `findTiedRank()`.
-- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, de la Carte au trésor, du Pokédex, de Blackjack Duel et Gobelet Duel, de Mario Clash (rang hors podium), de Meow (actions cumulées par bande), des résultats du Boss et des récapitulatifs de fin de saison des mini-jeux. Départages propres à un jeu : voir sa section.
+- ⚠️ Rang écrit avec le point échappé (`` `${rang}\\. ${nom}` ``, rendu « 1. ») : une ligne « 1. … » est une liste markdown que Discord renumérote (1, 2, 3…), ce qui efface les ex aequo. Appliqué aux classements du Pont du Troll, du Coffre, de la Carte au trésor, du Pokédex, de Blackjack Duel et Gobelet Duel, de Mario Flams (rang hors podium), de Meow (actions cumulées par bande), des résultats du Boss et des récapitulatifs de fin de saison des mini-jeux. Départages propres à un jeu : voir sa section.
 
 
 ## Crons GitHub Actions (jeux spéciaux)
@@ -65,7 +65,7 @@ Chaque jeu à avancée quotidienne a son propre workflow `.github/workflows/<jeu
 
 | Jeu                   | Workflow         | Cron UTC                                                                                |
 | --------------------- | ---------------- | --------------------------------------------------------------------------------------- |
-| Mario Clash           | `marioclash.yml` | `2 7 * * *`                                                                             |
+| Mario Flams           | `marioclash.yml` | `2 7 * * *`                                                                             |
 | Meow                  | `meow.yml`       | `4 7 * * *` (après le bilan de 8 h)                                                     |
 | Pont du Troll         | `pont.yml`       | `6 7 * * *` (résultat et Vrai/Faux) et `4 13 * * *` (ponts)                             |
 | Le Coffre             | `coffre.yml`     | `8 7 * * *` (code de la veille et nouveau coffre)                                       |
@@ -165,9 +165,11 @@ Effectif `effectif_min` (14) à `effectif_max` (22), fenêtre `fenetre_inscripti
 Options de `postMeow.js` : `--force`, `--force-close`. E2E local : `node --import @clash/commun/testing/registerFakeRedis.js jeux/outils/meow/e2eMeow.mjs [joueurs]` ; autres outils de diagnostic dans `jeux/outils/meow/`. Cron `.github/workflows/meow.yml` : `4 7 * * *` (8h04 à Paris en hiver, après le bilan de 8 h). Variables : `BLOB_READ_WRITE_TOKEN` (fond, police, illustration).
 
 
-## Mario Clash (course communautaire)
+## Mario Flams (course communautaire)
 
 Course façon Mario Kart sur un plateau de 49 cases (départ case 0, arrivée `case_arrivee` 48), sur `duree_jours` (7) jours. **Participation libre**, sans inscription : un joueur est créé au premier clic (`ensureJoueur()`, `colorIndex` figé par ordre d'arrivée pour la couleur de son pion, `avatar` Discord `id/hash` mis à jour à chaque clic sur Dé, Boutique ou Sort, `vehicule` choisi une fois pour toutes, voir « Véhicules »).
+
+Thème alsacien (Route des vins), sans référence à Clash Royale ; noms des cases, objets et véhicules repris de Mario Kart. Monnaie : les **Bretzels** (champ `or` des dés et cases, `points` du joueur ; affichage par `bretzels()` de `marioclash.js` : « 1 Bretzel », « 2 Bretzels »). Les identifiants internes gardent le préfixe `marioclash` (Redis, `custom_id`, routes, scripts, cron).
 
 - Service : `jeux/services/marioclash.js` (tests `marioclash.test.js`) ; handler : `jeux/discord/handlers/marioclash.js` (routé par `jeux/discord/routes/jeuxSpeciaux.js`) ; image : `jeux/services/marioclashImage.js`.
 - Config : `jeux/data/marioclash/marioclash.json` ; textes : `narratifs.json` ; images sources dans `jeux/data/marioclash/images/`.
@@ -184,17 +186,17 @@ Garde-fou anti-double-avancée : 8 h minimum entre deux clôtures (`isTooSoonSin
 
 ### Actions du jour (une de chaque, au choix)
 
-- **🎲 Dé** (résolu **au clic**, `rollDiceForPlayer()`) : le joueur choisit son dé ; l'Or ne s'obtient qu'en lançant le dé.
+- **🎲 Dé** (résolu **au clic**, `rollDiceForPlayer()`) : le joueur choisit son dé ; les Bretzels ne s'obtiennent qu'en lançant le dé.
 
-| Dé                                                      | Avance | Or  |
-| ------------------------------------------------------- | ------ | --- |
-| 🎲 classique                                            | 1 à 6  | 1   |
-| 🐢 prudent                                              | 3      | 1   |
-| 💰 épargne                                              | 1 à 2  | 2   |
-| 🃏 Farceur (`reserve_sort`, imposé par sort uniquement) | 0 ou 7 | 1   |
+| Dé                                                      | Avance | Bretzels |
+| ------------------------------------------------------- | ------ | -------- |
+| 🎲 classique                                            | 1 à 6  | 1        |
+| 🐢 prudent                                              | 3      | 1        |
+| 💰 épargne                                              | 1 à 2  | 2        |
+| 🃏 Farceur (`reserve_sort`, imposé par sort uniquement) | 0 ou 7 | 1        |
 
-- Effets du sort de la veille appliqués à ce dé : Gel (avance 1, Or conservé), Rage (+N), dé imposé.
-- **Cases spéciales**, déclenchées uniquement par un arrêt de dé (jamais par objet/sort, pas d'enchaînement, pas de redéclenchement sur place) : Turbo +3 (4, 27), Coffre +2 Or (7, 22, 41), Glace −2 Or (12, 31), Feu −3 (19, 44), Turbo inversé −2 (36).
+- Effets du sort de la veille appliqués à ce dé : Gel (avance 1, Bretzels conservés), Rage (+N), dé imposé.
+- **Cases spéciales**, déclenchées uniquement par un arrêt de dé (jamais par objet/sort, pas d'enchaînement, pas de redéclenchement sur place) : Turbo +3 (4, 27), Coffre +2 Bretzels (7, 22, 41), Glace −2 Bretzels (12, 31), Feu −3 (19, 44), Turbo inversé −2 (36).
 
 - **🛍️ Boutique** (achat au clic, `purchaseItem()`, un achat par jour) : achat = utilisation, l'objet s'applique à la clôture. Cible choisie après l'achat pour un objet « adversaire » (cibles vérifiées avant le débit) ; objet acheté sans cible validée → remboursé à la clôture.
 
@@ -218,7 +220,7 @@ Au premier clic sur Dé, Boutique ou Sort, un message éphémère (« Tu n'as pa
 | 🏎️ Kart classique   | aucun                                                                 |
 | 🚲 Vélo du Glacier  | dé classique 2 à 6 (`des`) ; jamais Rage ni Avance de 3 (`sorts_retires`) |
 | 🚐 Van de Scoobidoo | dé classique 1 à 5 ; Concentration au moins 1 (`concentration_min`, jamais de Gel ; la jauge retombe à 1 après un sort) |
-| 🛒 Caddie Liddl     | dé classique 1 à 5 ; +1 Or au dé les jours pairs (`or_jours_pairs`)   |
+| 🛒 Caddie Liddl     | dé classique 1 à 5 ; +1 Bretzel au dé les jours pairs (`or_jours_pairs`)   |
 
 - Effets appliqués par `deDuJoueur()` (dé lancé, menu des dés, cases atteignables), `sortsDuJoueur()` et `concentrationMin()` (`castSpellForPlayer()`).
 - Emoji du véhicule devant le pseudo dans les classements (Journal, fin de course), sur les boutons de choix et dans les Règles ; rien sur le plateau (avatar seul).
@@ -232,11 +234,11 @@ Ordre : 1) Étoiles actives → immunisés ; 2) **sorts** (bloqués si immunisé
 
 - **Arrivée** (`estArrive()`) : un joueur sur la case 48 ne joue plus, n'est plus ciblable, plus rien ne le déplace ; un objet visant un arrivé est remboursé. Classement : arrivés par `arriveJour` (premier arrivé = vainqueur), puis par position ; ex æquo au même rang.
 - ⚠️ Le classement public n'affiche jamais l'objet possédé (les achats restent cachés jusqu'au bilan, pour le bluff autour de l'Étoile).
-- Historique : instantané positions/Or par jour pour le récit de fin.
+- Historique : instantané positions/Bretzels par jour pour le récit de fin.
 
 ### Images
 
-- Plateau : `GET /api/marioclash/image?jour=&v=` (JPEG, cache CDN d'un jour : image figée pour la journée et URL propre à chaque publication ; `mario-clash-board.jpg` + pions sur `CASE_ANCHORS`, calibrées par détection de pixels ; pion = avatar Discord dans un anneau de la couleur du joueur, créature Clay à défaut, pions d'une même case qui se chevauchent). Illustration : `GET /api/marioclash/illustration` (`mario-clash.webp`). Routes dans `jeux/server/imageRoutes.js`, assets et police via Vercel Blob. Pièges resvg : JPEG obligatoire pour une image de fond embarquée (WebP et AVIF absents sans erreur), police embarquée.
+- Plateau : `GET /api/marioclash/image?jour=&v=` (JPEG, cache CDN d'un jour : image figée pour la journée et URL propre à chaque publication ; `mario-flams-board.jpg` + pions sur `CASE_ANCHORS`, calibrées par détection de pixels, damier d'arrivée hors rangée (`ANCHOR_OVERRIDES`) ; pion = avatar Discord dans un anneau de la couleur du joueur, créature Clay à défaut, pions d'une même case qui se chevauchent). Illustration : `GET /api/marioclash/illustration` (`mario-flams.webp`). Routes dans `jeux/server/imageRoutes.js`, assets et police via Vercel Blob. Pièges resvg : JPEG obligatoire pour une image de fond embarquée (WebP et AVIF absents sans erreur), police embarquée.
 
 ### Redis (`marioclash:*`)
 

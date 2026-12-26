@@ -1,6 +1,6 @@
 // Verrou de ping des jeux spéciaux : hors salon public (`isPublic` faux),
 // jamais de ping (ni rôle MINI-JEUX ni joueurs), même avec noPing: false.
-// Meow et Mario Clash, de l'annonce (ou des inscriptions) aux jours
+// Meow et Mario Flams, de l'annonce (ou des inscriptions) aux jours
 // suivants ; Pont du Troll, Le Coffre et le Pokédex ont leur propre test.
 // Annulation faute d'inscrits au premier clic après la clôture (Meow) : ping en public seulement,
 // une seule annonce. Aucun appel Discord réel : fetch est remplacé.
@@ -57,7 +57,7 @@ const messagesDuSalon = (appels) =>
 
 const JEUX = [
   { nom: "Meow", post: postMeow, reset: resetMeow },
-  { nom: "Mario Clash", post: postMarioClash, reset: resetMarioClash },
+  { nom: "Mario Flams", post: postMarioClash, reset: resetMarioClash },
 ];
 
 for (const jeu of JEUX) {

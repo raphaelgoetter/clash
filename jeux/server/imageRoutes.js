@@ -40,7 +40,7 @@ const router = express.Router();
 //   `stage` pour Zoom) dont l'image ne change plus, contrôle anti-spoiler
 //   déjà passé ;
 // - CACHE_JOUR : illustration fixe (fichier Blob), rendu sans état ou image
-//   figée pour la journée (plateau de Mario Clash) ;
+//   figée pour la journée (plateau de Mario Flams) ;
 // - no-store : image qui reflète l'état courant (Frame sans gameId,
 //   Pêle-mêle) ou dépend d'un état Redis absent
 //   de l'URL (ordre des Pokémon de l'Intrus).
@@ -169,7 +169,7 @@ router.get("/api/pelemele/image", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Jeu Mario Clash : sert l'image du plateau du jour `jour`, figé pour toute
+// Jeu Mario Flams : sert l'image du plateau du jour `jour`, figé pour toute
 // la journée (plateau vide au Jour 1, positions de la clôture de la veille
 // ensuite, voir getBoardImage). Chaque publication a sa propre URL (`v`,
 // horodatage) : cache CDN d'un jour sans risque d'image périmée, Discord
@@ -185,7 +185,7 @@ router.get("/api/marioclash/image", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Jeu Mario Clash : illustration statique (jour de présentation / fin de
+// Jeu Mario Flams : illustration statique (jour de présentation / fin de
 // course), servie telle quelle.
 router.get("/api/marioclash/illustration", async (req, res) => {
   const { getIllustrationImage: getMarioClashIllustrationImage } = await marioclash();
@@ -196,7 +196,7 @@ router.get("/api/marioclash/illustration", async (req, res) => {
   res.send(image.buffer);
 });
 
-// Jeu Mario Clash : fiche technique d'un véhicule (choix du véhicule).
+// Jeu Mario Flams : fiche technique d'un véhicule (choix du véhicule).
 router.get("/api/marioclash/vehicule", async (req, res) => {
   const { getFicheVehiculeImage: getMarioClashFicheVehiculeImage } = await marioclash();
   const image = await getMarioClashFicheVehiculeImage(String(req.query.id || "")).catch(() => null);

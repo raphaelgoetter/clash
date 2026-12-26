@@ -1,6 +1,6 @@
 // ============================================================
-// marioclash.js — Handlers Discord pour Mario Clash (course communautaire
-// façon Mario Kart sur plateau à 49 cases de 0 à 48, thème Clash Royale). Embed,
+// marioclash.js — Handlers Discord pour Mario Flams (course communautaire
+// façon Mario Kart sur plateau à 49 cases de 0 à 48, thème alsacien). Embed,
 // boutons du jour (dé/boutique/objet/sort), selects de ciblage, Règles. La
 // publication/clôture quotidienne passe uniquement par
 // jeux/scripts/postMarioClash.js (postMarioClash) — les boutons/selects restent
@@ -40,6 +40,7 @@ import {
   deDuJoueur,
   concentrationMin,
   choisirVehicule,
+  bretzels,
 } from "../../services/marioclash.js";
 import { cibleNotification, champsNotification } from "../../services/notification.js";
 import { heureCron } from "../../services/horairesCrons.js";
@@ -111,7 +112,7 @@ function formatRankingLines(
     const nom = `${v ? `${vehiculeEmojiTexte(v)} ` : ""}**${j.username}**`;
     if (!detailed)
       return `${medal} ${nom} (case ${j.position})${arrivee}`;
-    return `${medal} ${nom} (case ${j.position})${arrivee} · ${j.points} Or${coche}`;
+    return `${medal} ${nom} (case ${j.position})${arrivee} · ${bretzels(j.points)}${coche}`;
   };
   const lignes = ranking.slice(0, limit).map(formatLigne);
   // Joueur hors du top affiché : on ajoute quand même sa propre ligne.
@@ -380,13 +381,13 @@ function formatBilanLignes(lignes, joueurs, config, moiId) {
           if (l.effet === "arrivee") {
             const objet = config.objets[l.itemId];
             const nom = `${objet?.emoji || "🎒"} ${objet?.label || "Objet"}`;
-            if (!l.cibleId) return `🏁 Course terminée : ${nom} annulé(e), ${l.valeur} Or remboursés`;
-            if (auteur) return `🏁 ${nomDe(l.cibleId)} a déjà franchi l'arrivée : ${nom} sans effet, ${l.valeur} Or remboursés`;
+            if (!l.cibleId) return `🏁 Course terminée : ${nom} annulé(e), ${bretzels(l.valeur)} remboursé${l.valeur >= 2 ? "s" : ""}`;
+            if (auteur) return `🏁 ${nomDe(l.cibleId)} a déjà franchi l'arrivée : ${nom} sans effet, ${bretzels(l.valeur)} remboursé${l.valeur >= 2 ? "s" : ""}`;
             if (cible) return `🏁 Arrivée franchie : ${nom} de ${nomDe(l.discordId)} sans effet sur toi`;
             return `🏁 ${nomDe(l.cibleId)} a déjà franchi l'arrivée : ${nom} de ${nomDe(l.discordId)} sans effet`;
           }
           if (l.effet === "rembourse")
-            return `${config.objets[l.itemId]?.emoji || "🎒"} ${config.objets[l.itemId]?.label || "Objet"} sans cible : ${l.valeur} Or remboursés`;
+            return `${config.objets[l.itemId]?.emoji || "🎒"} ${config.objets[l.itemId]?.label || "Objet"} sans cible : ${bretzels(l.valeur)} remboursé${l.valeur >= 2 ? "s" : ""}`;
           return null;
         case "sort": {
           if (l.effet === "bloque") {
@@ -425,9 +426,9 @@ function formatBilanLignes(lignes, joueurs, config, moiId) {
 
 function buildAnnonceEmbed(config) {
   return {
-    title: "🏁 Mario Clash : les moteurs chauffent…",
+    title: "🏁 Mario Flams : les moteurs chauffent…",
     description: [
-      "Une course pas comme les autres s'annonce sur l'Arène : dés, objets spéciaux et sorts capricieux décideront qui franchira la ligne d'arrivée en tête !",
+      "Une course pas comme les autres s'annonce sur la Route des vins : dés, objets spéciaux et sorts capricieux décideront qui franchira la ligne d'arrivée en tête !",
       "",
       `📅 **${config.duree_jours} jours de course**, à partir de demain. Chaque jour tu peux lancer le dé, aller à la boutique pour utiliser ton objet et lancer un sort.`,
       "",
@@ -445,7 +446,7 @@ function buildAnnonceEmbed(config) {
 // noyer l'essentiel sous les chiffres.
 function buildJourEmbed(jour, config, resumeLignes) {
   return {
-    title: `🏁 Mario Clash (Jour ${jour}/${config.duree_jours})`,
+    title: `🏁 Mario Flams (Jour ${jour}/${config.duree_jours})`,
     description: resumeLignes.join("\n"),
     color: MARIOCLASH_COLOR,
     image: { url: boardImageUrl(jour) },
@@ -524,7 +525,7 @@ function buildFinEmbed(joueurs, config, manches, currentManche) {
       : `**${vainqueurs[0]?.username || "Personne"}** l'emporte !`;
 
   return {
-    title: "🏁 Mario Clash : fin de partie",
+    title: "🏁 Mario Flams : fin de partie",
     description: [
       `Après ${config.duree_jours} jours de course effrénée, le drapeau à damier tombe : ${titreVainqueur}`,
       "",
@@ -558,14 +559,14 @@ function describeDe(de) {
     : de.min === de.max
       ? `toujours ${de.min} cases`
       : `${de.min} ${de.max - de.min === 1 ? "ou" : "à"} ${de.max} cases`;
-  return `${cases}, +${de.or} Or`;
+  return `${cases}, +${bretzels(de.or)}`;
 }
 
 function describeCaseSpeciale(c) {
   if (c.avance > 0) return `avance de ${c.avance}`;
   if (c.avance < 0) return `recule de ${-c.avance}`;
-  if (c.or > 0) return `+${c.or} Or`;
-  if (c.or < 0) return `perd ${-c.or} Or`;
+  if (c.or > 0) return `+${bretzels(c.or)}`;
+  if (c.or < 0) return `perd ${bretzels(-c.or)}`;
   return "";
 }
 
@@ -573,8 +574,8 @@ function describeCaseSpeciale(c) {
 function effetCaseTexte(c) {
   if (c.avance > 0) return `tu avances de ${c.avance} cases`;
   if (c.avance < 0) return `tu recules de ${-c.avance} cases`;
-  if (c.or > 0) return `tu gagnes ${c.or} Or`;
-  if (c.or < 0) return `tu perds ${c.or * -1} Or`;
+  if (c.or > 0) return `tu gagnes ${bretzels(c.or)}`;
+  if (c.or < 0) return `tu perds ${bretzels(-c.or)}`;
   return "rien ne se passe";
 }
 
@@ -620,7 +621,7 @@ function casesSpecialesDevant(joueur, config) {
 
 // Dés proposés au choix (le Dé Farceur, `reserve_sort`, n'est imposé que par
 // son sort).
-// `joueur` : dés de son véhicule (`jour` : bonus d'Or des jours pairs).
+// `joueur` : dés de son véhicule (`jour` : bonus de Bretzels des jours pairs).
 function desAuChoix(config, joueur = null, jour = null) {
   return Object.keys(config.des)
     .filter((id) => !config.des[id].reserve_sort)
@@ -690,7 +691,7 @@ const SORT_TYPE_EMOJI = { negatif: "🔻", positif: "✅", neutre: "⚖️" };
 function buildReglesEmbed(config) {
   const objetsLines = Object.entries(config.objets).map(
     ([id, o]) =>
-      `${o.emoji} **${o.label}** (${o.cout} Or) : ${OBJET_EFFET_TEXTE[id] || ""}`,
+      `${o.emoji} **${o.label}** (${bretzels(o.cout)}) : ${OBJET_EFFET_TEXTE[id] || ""}`,
   );
   const sortsLines = config.sorts.filter((s) => !s.retire).map(
     (s) =>
@@ -703,7 +704,7 @@ function buildReglesEmbed(config) {
     (v) => `${vehiculeEmojiTexte(v)} **${v.label}** : ${v.effet}`,
   );
   return {
-    title: "📖 Règles de Mario Clash",
+    title: "📖 Règles de Mario Flams",
     description: [
       "Chaque jour, choisis librement parmi :",
       "🎲 **Lancer le dé** : choisis ton dé parmi",
@@ -810,9 +811,9 @@ function buildBoutiqueSelect(jour, config, joueur) {
         {
           type: 3,
           custom_id: `marioclash_boutique_select:${jour}`,
-          placeholder: `Tu as ${joueur.points} Or`,
+          placeholder: `Tu as ${bretzels(joueur.points)}`,
           options: Object.entries(config.objets).map(([id, o]) => ({
-            label: `${o.label} (${o.cout} Or)`.slice(0, 100),
+            label: `${o.label} (${bretzels(o.cout)})`.slice(0, 100),
             value: id,
             emoji: { name: o.emoji },
           })),
@@ -1275,8 +1276,8 @@ async function rollAndReport(webhookUrl, jour, discordId, deId, config) {
   const arrivee = result.position >= config.case_arrivee ? " 🏁" : "";
   const lignes = [
     result.avance > 0
-      ? `${result.de.emoji} Tu as fait **${result.valeur}** ! Tu avances de la case ${result.positionAvant} à la case **${result.positionDe}**. +${result.pointsGagnes} Or.`
-      : `${result.de.emoji} Le ${result.de.label} fait **0** ! Tu restes sur la case ${result.positionAvant}. +${result.pointsGagnes} Or.`,
+      ? `${result.de.emoji} Tu as fait **${result.valeur}** ! Tu avances de la case ${result.positionAvant} à la case **${result.positionDe}**. +${bretzels(result.pointsGagnes)}.`
+      : `${result.de.emoji} Le ${result.de.label} fait **0** ! Tu restes sur la case ${result.positionAvant}. +${bretzels(result.pointsGagnes)}.`,
   ];
   if (result.gel) lignes.push("🧊 Gelé : tu n'avances que d'1 case.");
   else if (result.rage) lignes.push(`😡 Rage : +${result.rage} cases incluses.`);
@@ -1284,7 +1285,7 @@ async function rollAndReport(webhookUrl, jour, discordId, deId, config) {
     const c = result.caseSpeciale;
     lignes.push(`${c.emoji} Case **${c.label}** : ${effetCaseTexte(c)} !`);
   }
-  lignes.push(`📍 Case **${result.position}**${arrivee} · ${result.points} Or au total.`);
+  lignes.push(`📍 Case **${result.position}**${arrivee} · ${bretzels(result.points)} au total.`);
   if (arrivee) lignes.push("🏁 Tu franchis la ligne d'arrivée ! Plus personne ne peut te faire reculer.");
   await patchOriginal(webhookUrl, {
     content: lignes.join("\n"),
@@ -1311,7 +1312,7 @@ export async function handleBoutiqueButton(
     if (joueur.objet) {
       // Objet à cible acheté aujourd'hui mais jamais activé (message
       // éphémère fermé avant le choix de la cible) : on rouvre le select,
-      // sinon l'objet et l'Or dépensé seraient perdus.
+      // sinon l'objet et les Bretzels dépensés seraient perdus.
       const item = config.objets[joueur.objet];
       const actions = await readActions(jour);
       if (
@@ -1374,8 +1375,8 @@ export async function handleBoutiqueSelect(
     if (!(await guardActiveDay(webhookUrl, jour))) return;
     const config = await loadMarioClashConfig();
     const item = config.objets[itemId];
-    // Cibles vérifiées AVANT le débit : sans adversaire à portée, l'Or
-    // n'est pas dépensé pour rien.
+    // Cibles vérifiées AVANT le débit : sans adversaire à portée, les Bretzels
+    // ne sont pas dépensés pour rien.
     let candidats = null;
     if (item?.cible === "adversaire") {
       candidats = ciblesObjet(await readJoueurs(), discordId, item, config);
@@ -1403,7 +1404,7 @@ export async function handleBoutiqueSelect(
     }
     if (result.status === "insufficientPoints") {
       await patchOriginal(webhookUrl, {
-        content: `🛍️ Pas assez d'Or (tu as ${result.joueur.points} Or, il en faut ${item.cout}).`,
+        content: `🛍️ Pas assez de Bretzels (tu as ${bretzels(result.joueur.points)}, il en faut ${item.cout}).`,
         embeds: [],
         components: [],
       });

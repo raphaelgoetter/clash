@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // postMarioClash.js
-// Poste manuellement (ou via cron) le jour de Mario Clash (course
+// Poste manuellement (ou via cron) le jour de Mario Flams (course
 // communautaire façon Mario Kart). Clôture d'abord le jour actif (s'il y en
 // a un) : résout dé/objet/sort, vérifie la fin de course, puis publie le
 // jour suivant (ou le message de fin de course).

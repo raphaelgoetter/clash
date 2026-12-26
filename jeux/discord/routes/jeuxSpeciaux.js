@@ -1,4 +1,4 @@
-// Jeux spéciaux sur 7 jours : Mario Clash, Meow, Pont du Troll, Le Coffre,
+// Jeux spéciaux sur 7 jours : Mario Flams, Meow, Pont du Troll, Le Coffre,
 // Carte au trésor, et Pokédex (jeu quotidien de collection, commande /pokemon)
 //
 // Routage extrait de api/discord/interactions.js : chaque bloc répond à
@@ -274,7 +274,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : boutons du jour (dé / boutique / sort) ──
+  // ── Mario Flams : boutons du jour (dé / boutique / sort) ──
   // Plus de bouton "Utiliser objet" séparé : la boutique achète ET active
   // l'objet en une seule fois (voir handleBoutiqueSelect).
   if (
@@ -298,7 +298,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : confirmation du sort (custom_id: marioclash_spell_confirm:<jour>) ──
+  // ── Mario Flams : confirmation du sort (custom_id: marioclash_spell_confirm:<jour>) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
@@ -314,13 +314,13 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : annulation du sort (remplace la confirmation éphémère) ──
+  // ── Mario Flams : annulation du sort (remplace la confirmation éphémère) ──
   if (body.type === 3 && body.data?.custom_id === "marioclash_spell_cancel") {
     res.status(200).json({ type: 7, data: { content: "Sort annulé.", embeds: [], components: [] } });
     return;
   }
 
-  // ── Mario Clash : onglet d'une fiche véhicule (custom_id: marioclash_vehicule_voir:<jour>:<action>:<véhicule>) ──
+  // ── Mario Flams : onglet d'une fiche véhicule (custom_id: marioclash_vehicule_voir:<jour>:<action>:<véhicule>) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
@@ -334,7 +334,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : choix du véhicule (custom_id: marioclash_vehicule:<jour>:<action>:<véhicule>) ──
+  // ── Mario Flams : choix du véhicule (custom_id: marioclash_vehicule:<jour>:<action>:<véhicule>) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
@@ -350,7 +350,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : select du type de dé (custom_id: marioclash_dice_select:<jour>) ──
+  // ── Mario Flams : select du type de dé (custom_id: marioclash_dice_select:<jour>) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
@@ -367,7 +367,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : select d'achat boutique (custom_id: marioclash_boutique_select:<jour>) ──
+  // ── Mario Flams : select d'achat boutique (custom_id: marioclash_boutique_select:<jour>) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
@@ -384,7 +384,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : select de cible objet (custom_id: marioclash_item_target:<jour>) ──
+  // ── Mario Flams : select de cible objet (custom_id: marioclash_item_target:<jour>) ──
   if (
     body.type === 3 &&
     typeof body.data?.custom_id === "string" &&
@@ -399,7 +399,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : bouton "Journal" (classement + bilan, éphémère) ──
+  // ── Mario Flams : bouton "Journal" (classement + bilan, éphémère) ──
   if (body.type === 3 && body.data?.custom_id === "marioclash_journal") {
     const discordId = body.member?.user?.id;
     res.status(200).json({ type: 5, data: { flags: 64 } });
@@ -408,7 +408,7 @@ export async function routeJeuxSpeciaux(body, res) {
     return;
   }
 
-  // ── Mario Clash : bouton "Règles" (éphémère, statique) ──
+  // ── Mario Flams : bouton "Règles" (éphémère, statique) ──
   if (body.type === 3 && body.data?.custom_id === "marioclash_regles") {
     res.status(200).json({ type: 5, data: { flags: 64 } });
     const webhookUrl = buildDiscordWebhookUrl(body);

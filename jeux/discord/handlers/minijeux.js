@@ -2,7 +2,7 @@
 // minijeux.js — Handler Discord pour /kevina : état des lieux des 5
 // groupes de mini-jeux hebdomadaires (deux jeux en alternance chacun, voir
 // refonte.js) et de Cache-cache (jeudi, hors paires), du jeu spécial
-// actuellement actif (Pont du Troll, Le Coffre, Mario Clash ou Meow) et des
+// actuellement actif (Pont du Troll, Le Coffre, Mario Flams ou Meow) et des
 // duels. Lecture seule, aucune écriture Redis.
 // ============================================================
 
@@ -337,7 +337,7 @@ const SPECIAL_GAMES = [
   },
   {
     key: "marioclash",
-    title: "Mario Clash",
+    title: "Mario Flams",
     style: "Course",
     readState: readMarioClashState,
     async participation(state, discordId) {
