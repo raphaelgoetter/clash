@@ -9,11 +9,10 @@ import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { getGuildRoles } from "@clash/commun/discordRoles.js";
 import { estSalonTest } from "../../salonInteraction.js";
 import {
-  VARIETES,
+  NB_CHOIX,
   lireBredeleDuJour,
   ouvrirBredele,
   profilDepuisRoles,
-  tirerVarietes,
 } from "../../services/bredele.js";
 
 // Nom affiché sans notification
@@ -25,20 +24,19 @@ const idJoueur = (body) => body.member?.user?.id ?? body.user?.id;
 
 // ── Messages (purs) ────────────────────────────────────────────
 
-/** Boîte de 3 bredele, boutons réservés au lanceur (`bredele_choix:<id>:<variété>`). */
-export function messageBoite(discordId, varietes) {
+/** Boîte de 3 bredele anonymes, boutons réservés au lanceur (`bredele_choix:<id>:<choix>`). */
+export function messageBoite(discordId) {
   return {
     content: `## 🍪 Fortune bredele\n<@${discordId}>, choisis ton bredele du jour !`,
     allowed_mentions: SANS_MENTION,
     components: [
       {
         type: 1,
-        components: varietes.map((v) => ({
+        components: Array.from({ length: NB_CHOIX }, (_, k) => ({
           type: 2,
           style: 2,
-          label: VARIETES[v].nom,
-          emoji: { name: VARIETES[v].emoji },
-          custom_id: `bredele_choix:${discordId}:${v}`,
+          emoji: { name: "🍪" },
+          custom_id: `bredele_choix:${discordId}:${k}`,
         })),
       },
     ],
@@ -47,9 +45,8 @@ export function messageBoite(discordId, varietes) {
 
 /** Prédiction à la place de la boîte. */
 export function messagePrediction(discordId, bredele) {
-  const v = VARIETES[bredele.variete] ?? VARIETES[0];
   return {
-    content: `## ${v.emoji} Le ${v.nom} de <@${discordId}>\n> ${bredele.texte}`,
+    content: `## 🍪 Le bredele de <@${discordId}>\n> ${bredele.texte}`,
     allowed_mentions: SANS_MENTION,
     components: [],
   };
@@ -98,11 +95,7 @@ export async function handleBredeleCommande(webhookUrl, body) {
       });
       return;
     }
-    await appelWebhook(
-      original(webhookUrl),
-      "PATCH",
-      messageBoite(discordId, tirerVarietes()),
-    );
+    await appelWebhook(original(webhookUrl), "PATCH", messageBoite(discordId));
   } catch (err) {
     console.error("[Bredele] Échec commande:", err.message);
     await appelWebhook(original(webhookUrl), "PATCH", {
@@ -116,13 +109,13 @@ export async function handleBredeleCommande(webhookUrl, body) {
 export async function handleBredeleChoix(webhookUrl, body) {
   if (!webhookUrl) return;
   const discordId = idJoueur(body);
-  const varieteIndex = Number(body.data.custom_id.split(":")[2]);
+  const choixIndex = Number(body.data.custom_id.split(":")[2]);
   try {
     const profil = profilDepuisRoles(await nomsRoles(body));
     const { deja, bredele } = await ouvrirBredele(
       discordId,
       profil,
-      varieteIndex,
+      choixIndex,
       { test: estSalonTest() },
     );
     if (deja) {

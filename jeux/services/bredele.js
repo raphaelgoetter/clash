@@ -1,8 +1,9 @@
 // ============================================================
 // bredele.js — Fortune Bredele (/bredele) : une fois par jour, le joueur
-// choisit un bredele parmi 3 et reçoit une prédiction, soit générale (une
-// ambiance tirée au sort : chance, amour, avenir, absurde, boulot), soit
-// personnelle (signe, zone d'Alsace ou département, d'après ses rôles).
+// choisit un bredele parmi 3 (anonymes) et reçoit une prédiction : le 1er de
+// chance, le 2e d'amour (l'un ou l'autre parfois remplacé par un message
+// personnel : signe, zone d'Alsace ou département, d'après ses rôles), le
+// 3e d'une autre ambiance tirée au sort (avenir, absurde, boulot).
 // Textes : jeux/data/bredele/messages.json. Règles : jeux/docs/bredele.md.
 //
 // Anti-répétition : un message déjà sorti aujourd'hui pour un joueur est
@@ -10,7 +11,7 @@
 // reçu tant qu'il n'a pas vu tous les messages du lot tiré.
 //
 // Redis (automaticDeserialization désactivée : IDs Discord) :
-// - `bredele:jour:<AAAA-MM-JJ>:<discordId>` : JSON { id, texte, variete }
+// - `bredele:jour:<AAAA-MM-JJ>:<discordId>` : JSON { id, texte, choix }
 //   du bredele du jour (SET NX, 2 jours) ;
 // - `bredele:sortis:<AAAA-MM-JJ>` : SET des messages sortis ce jour (2 jours) ;
 // - `bredele:vus:<discordId>` : SET des messages déjà reçus (sans expiration).
@@ -29,22 +30,18 @@ export const MESSAGES = JSON.parse(
 );
 export const AMBIANCES = Object.keys(MESSAGES.generaux);
 
-// Part des tirages en message personnel, quand le joueur en a
+// Part des tirages en message personnel, quand le joueur en a (bredele qui
+// l'admettent seulement)
 export const PART_PERSONNEL = 1 / 3;
 
-// Bredele proposés (3 tirés au sort par boîte)
-export const VARIETES = [
-  { nom: "Butterbredele", emoji: "🧈" },
-  { nom: "Schwowebredele", emoji: "🌟" },
-  { nom: "Spritzbredele", emoji: "🌀" },
-  { nom: "Anisbredele", emoji: "⭐" },
-  { nom: "Zimtstern", emoji: "✨" },
-  { nom: "Spitzbuewe", emoji: "❤️" },
-  { nom: "Bärentatze", emoji: "🐻" },
-  { nom: "Kokosbredele", emoji: "🥥" },
-  { nom: "Linzerbredele", emoji: "🍓" },
+// Les 3 bredele de la boîte, dans l'ordre des boutons : ambiances possibles
+// et message personnel admis ou non. Rien n'en est dit aux joueurs.
+export const CHOIX = [
+  { ambiances: ["chance"], personnel: true },
+  { ambiances: ["amour"], personnel: true },
+  { ambiances: ["avenir", "absurde", "boulot"], personnel: false },
 ];
-export const NB_CHOIX = 3;
+export const NB_CHOIX = CHOIX.length;
 
 const TTL_JOUR = 2 * 24 * 3600;
 
@@ -104,13 +101,15 @@ export function messagesPersonnels(profil, messages = MESSAGES) {
 }
 
 /**
- * Message du jour pour un joueur. `vus` : messages déjà reçus par le joueur,
+ * Message du jour pour un joueur qui a choisi le bredele `choix` (indice dans
+ * CHOIX). `vus` : messages déjà reçus par le joueur,
  * `sortis` : messages sortis aujourd'hui pour les autres. Renvoie { message,
  * oublier } : `oublier` liste les messages à retirer de `vus` quand le joueur
  * a déjà tout vu du lot tiré (le lot recommence).
  */
 export function choisirMessage(
   profil,
+  choix,
   {
     vus = new Set(),
     sortis = new Set(),
@@ -119,13 +118,14 @@ export function choisirMessage(
   } = {},
 ) {
   const permis = (m) => !m.majeur || profil.majeur;
-  const personnels = messagesPersonnels(profil, messages);
+  const bredele = CHOIX[choix] ?? CHOIX[0];
+  const personnels = bredele.personnel
+    ? messagesPersonnels(profil, messages)
+    : [];
   const lot =
     personnels.length && rng() < PART_PERSONNEL
       ? personnels
-      : messages.generaux[pioche(Object.keys(messages.generaux), rng)].filter(
-          permis,
-        );
+      : messages.generaux[pioche(bredele.ambiances, rng)].filter(permis);
   const neufs = lot.filter((m) => !vus.has(m.id));
   const candidats = (neufs.length ? neufs : lot).filter(
     (m) => !sortis.has(m.id),
@@ -135,16 +135,6 @@ export function choisirMessage(
     rng,
   );
   return { message, oublier: neufs.length ? [] : lot.map((m) => m.id) };
-}
-
-/** 3 bredele différents pour une boîte (indices dans VARIETES). */
-export function tirerVarietes(rng = Math.random) {
-  const indices = [...VARIETES.keys()];
-  for (let i = indices.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
-  }
-  return indices.slice(0, NB_CHOIX);
 }
 
 // ── Redis ──────────────────────────────────────────────────────
@@ -162,18 +152,18 @@ export async function lireBredeleDuJour(discordId, { now = Date.now() } = {}) {
 /**
  * Ouvre le bredele du jour : tirage, puis enregistrement (sauf `test`).
  * Renvoie { deja: true, bredele } si le joueur l'a déjà ouvert aujourd'hui,
- * sinon { bredele } ({ id, texte, variete }).
+ * sinon { bredele } ({ id, texte, choix }).
  */
 export async function ouvrirBredele(
   discordId,
   profil,
-  varieteIndex,
+  choixIndex,
   { now = Date.now(), test = false, rng = Math.random } = {},
 ) {
-  const variete = VARIETES[varieteIndex] ? varieteIndex : 0;
+  const choix = CHOIX[choixIndex] ? choixIndex : 0;
   if (test) {
-    const { message } = choisirMessage(profil, { rng });
-    return { bredele: { id: message.id, texte: message.texte, variete } };
+    const { message } = choisirMessage(profil, choix, { rng });
+    return { bredele: { id: message.id, texte: message.texte, choix } };
   }
   const redis = getRedis();
   const jour = jourParis(now);
@@ -184,12 +174,12 @@ export async function ouvrirBredele(
     redis.smembers(cleVus(discordId)),
     redis.smembers(cleSortis(jour)),
   ]);
-  const { message, oublier } = choisirMessage(profil, {
+  const { message, oublier } = choisirMessage(profil, choix, {
     vus: new Set(vus),
     sortis: new Set(sortis),
     rng,
   });
-  const bredele = { id: message.id, texte: message.texte, variete };
+  const bredele = { id: message.id, texte: message.texte, choix };
   // Réservation atomique : un double clic n'ouvre qu'un bredele
   const pris = await redis.set(
     cleJour(jour, discordId),

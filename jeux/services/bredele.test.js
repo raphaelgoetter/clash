@@ -4,12 +4,11 @@ import { Redis } from "@upstash/redis";
 import {
   MESSAGES,
   AMBIANCES,
-  VARIETES,
+  CHOIX,
   slugRole,
   profilDepuisRoles,
   messagesPersonnels,
   choisirMessage,
-  tirerVarietes,
   ouvrirBredele,
   lireBredeleDuJour,
 } from "./bredele.js";
@@ -110,10 +109,10 @@ test("âge : jamais de message réservé aux majeurs sans le rôle Majeur(e)", (
   );
   const rng = rngDe(3);
   for (let i = 0; i < 2000; i++)
-    assert.ok(!choisirMessage(mineur, { rng }).message.majeur);
+    assert.ok(!choisirMessage(mineur, i % 3, { rng }).message.majeur);
 });
 
-test("tirage : message personnel environ une fois sur trois, général sinon", () => {
+test("tirage : 1er bredele chance, 2e amour (personnel une fois sur trois), 3e autre ambiance", () => {
   const profil = {
     majeur: true,
     signe: "lion",
@@ -121,22 +120,34 @@ test("tirage : message personnel environ une fois sur trois, général sinon", (
     departement: "bas-rhin",
   };
   const rng = rngDe(7);
-  let perso = 0;
-  for (let i = 0; i < 3000; i++)
-    if (
-      !/^(chance|amour|avenir|absurde|boulot)-/.test(
-        choisirMessage(profil, { rng }).message.id,
-      )
-    )
-      perso++;
-  assert.ok(
-    perso > 850 && perso < 1150,
-    `${perso} messages personnels sur 3000`,
-  );
+  const general = /^(chance|amour|avenir|absurde|boulot)-/;
+  for (const [choix, ambiance] of [
+    [0, "chance"],
+    [1, "amour"],
+  ]) {
+    let perso = 0;
+    for (let i = 0; i < 3000; i++) {
+      const { id } = choisirMessage(profil, choix, { rng }).message;
+      if (!general.test(id)) perso++;
+      else assert.ok(id.startsWith(`${ambiance}-`), id);
+    }
+    assert.ok(
+      perso > 850 && perso < 1150,
+      `${perso} messages personnels sur 3000 (bredele ${choix + 1})`,
+    );
+  }
+  // 3e bredele : jamais personnel, jamais chance ni amour, les 3 autres ambiances
+  const vues = new Set();
+  for (let i = 0; i < 600; i++) {
+    const { id } = choisirMessage(profil, 2, { rng }).message;
+    assert.match(id, /^(avenir|absurde|boulot)-/);
+    vues.add(id.split("-")[0]);
+  }
+  assert.deepEqual([...vues].sort(), CHOIX[2].ambiances.slice().sort());
   // Sans rôle reconnu : toujours général
   for (let i = 0; i < 200; i++)
     assert.match(
-      choisirMessage({ majeur: false }, { rng }).message.id,
+      choisirMessage({ majeur: false }, i % 3, { rng }).message.id,
       /^(chance|amour|avenir|absurde|boulot)-/,
     );
 });
@@ -151,13 +162,17 @@ test("anti-répétition : ni déjà vu, ni sorti aujourd'hui ; lot épuisé = il
     generaux.filter((_, i) => i % 4 === 1).map((m) => m.id),
   );
   for (let i = 0; i < 500; i++) {
-    const { message, oublier } = choisirMessage(profil, { vus, sortis, rng });
+    const { message, oublier } = choisirMessage(profil, i % 3, {
+      vus,
+      sortis,
+      rng,
+    });
     assert.ok(!vus.has(message.id) && !sortis.has(message.id), message.id);
     assert.deepEqual(oublier, []);
   }
   // Tout vu : le lot tiré recommence (oublier = tout le lot), sans les sortis du jour
   const toutVu = new Set(generaux.map((m) => m.id));
-  const { message, oublier } = choisirMessage(profil, {
+  const { message, oublier } = choisirMessage(profil, 2, {
     vus: toutVu,
     sortis,
     rng,
@@ -166,22 +181,21 @@ test("anti-répétition : ni déjà vu, ni sorti aujourd'hui ; lot épuisé = il
   assert.ok(!sortis.has(message.id));
 });
 
-test("boîte : 3 bredele différents, boutons réservés au lanceur, aucune notification", () => {
-  const varietes = tirerVarietes(rngDe(5));
-  assert.equal(new Set(varietes).size, 3);
-  assert.ok(varietes.every((v) => VARIETES[v]));
-  const boite = messageBoite("123", varietes);
+test("boîte : 3 bredele anonymes, boutons réservés au lanceur, aucune notification", () => {
+  const boite = messageBoite("123");
   assert.deepEqual(boite.allowed_mentions, { parse: [] });
   const boutons = boite.components[0].components;
   assert.equal(boutons.length, 3);
   assert.ok(
-    boutons.every((b, k) => b.custom_id === `bredele_choix:123:${varietes[k]}`),
+    boutons.every(
+      (b, k) =>
+        b.custom_id === `bredele_choix:123:${k}` &&
+        b.emoji.name === "🍪" &&
+        !b.label,
+    ),
   );
-  const prediction = messagePrediction("123", { texte: "Hopla !", variete: 1 });
-  assert.equal(
-    prediction.content,
-    `## ${VARIETES[1].emoji} Le ${VARIETES[1].nom} de <@123>\n> Hopla !`,
-  );
+  const prediction = messagePrediction("123", { texte: "Hopla !", choix: 1 });
+  assert.equal(prediction.content, "## 🍪 Le bredele de <@123>\n> Hopla !");
   assert.deepEqual(prediction.components, []);
 });
 
@@ -196,7 +210,7 @@ if (Redis.isFake) {
     };
     const premier = await ouvrirBredele("joueur-test", profil, 2, { now });
     assert.ok(premier.bredele && !premier.deja);
-    assert.equal(premier.bredele.variete, 2);
+    assert.equal(premier.bredele.choix, 2);
     assert.deepEqual(
       await lireBredeleDuJour("joueur-test", { now }),
       premier.bredele,

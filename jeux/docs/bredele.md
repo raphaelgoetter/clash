@@ -6,11 +6,11 @@ Activité sans gagnant ni score : une prédiction du jour au ton alsacien, à la
 
 ## Déroulé
 
-1. `/bredele` : Kévina répond en public « ## 🍪 Fortune bredele » avec 3 boutons, 3 bredele différents tirés parmi `VARIETES` (9 sortes, émoji et nom). Aucune mention notifiée (`allowed_mentions: { parse: [] }`).
-2. Le joueur clique sur un bredele (`custom_id: bredele_choix:<discordId>:<indice>`) : le message devient « ## <émoji> Le <bredele> de <@joueur> » suivi de la prédiction en citation.
+1. `/bredele` : Kévina répond en public « ## 🍪 Fortune bredele » avec 3 boutons 🍪 identiques, sans nom. Aucune mention notifiée (`allowed_mentions: { parse: [] }`).
+2. Le joueur clique sur un bredele (`custom_id: bredele_choix:<discordId>:<0|1|2>`) : le message devient « ## 🍪 Le bredele de <@joueur> » suivi de la prédiction en citation.
 3. Un clic d'un autre membre reçoit un refus éphémère ; la boîte reste.
 
-**Une fois par jour** (jour de Paris, `jourParis()`) : relancer `/bredele` après ouverture supprime la réponse publique et envoie un rappel éphémère (`TEXTE_DEJA_OUVERT`). Un double clic n'ouvre qu'un bredele (réservation `SET NX`). Le bredele choisi n'a aucun effet sur la prédiction : c'est un habillage.
+**Une fois par jour** (jour de Paris, `jourParis()`) : relancer `/bredele` après ouverture supprime la réponse publique et envoie un rappel éphémère (`TEXTE_DEJA_OUVERT`). Un double clic n'ouvre qu'un bredele (réservation `SET NX`). Le bredele choisi détermine l'ambiance (voir « Tirage ») ; rien ne l'annonce aux joueurs, qui le découvrent en jouant.
 
 Aucun rôle requis (pas même le rôle des jeux). Bloc `duels` de la phase d'ouverture : ouvert dès la phase 1.
 
@@ -38,12 +38,17 @@ Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dan
 `choisirMessage()` de `jeux/services/bredele.js` (pur, tests `bredele.test.js`) :
 
 1. **Profil** d'après les noms des rôles du joueur (`profilDepuisRoles()`, noms ramenés par `slugRole()` : « 📍zone Strasbourg » → `zone-strasbourg`) : âge, signe, zone, département. Lu via `getGuildRoles(body.guild_id)` (`@clash/commun/discordRoles.js`, rôles du serveur de l'interaction, en cache mémoire par serveur) et les identifiants de rôle de l'interaction.
-2. **Lot** : messages personnels du joueur (signe, zone et département réunis) avec la probabilité `PART_PERSONNEL` (1/3) s'il en a, sinon les messages d'une ambiance tirée au sort ; messages `majeur` retirés pour un mineur.
+2. **Lot** selon le bredele choisi (`CHOIX`, ordre des boutons) :
+   - 1er : `chance`, ou les messages personnels du joueur (signe, zone et département réunis) avec la probabilité `PART_PERSONNEL` (1/3) s'il en a ;
+   - 2e : `amour`, ou ses messages personnels avec la même probabilité ;
+   - 3e : une ambiance tirée au sort parmi `avenir`, `absurde`, `boulot`, jamais de message personnel.
+
+   Messages `majeur` retirés pour un mineur.
 3. **Anti-répétition** : un message déjà reçu par le joueur est exclu tant qu'il lui reste du neuf dans le lot ; quand il a tout vu du lot, ce lot recommence (ses ids sont retirés de ses messages vus). Parmi les candidats, ceux déjà sortis aujourd'hui pour d'autres joueurs sont évités quand c'est possible.
 
 ## Redis
 
-- `bredele:jour:<AAAA-MM-JJ>:<discordId>` : bredele ouvert du jour (`{ id, texte, variete }`), `SET NX`, expire après 2 jours.
+- `bredele:jour:<AAAA-MM-JJ>:<discordId>` : bredele ouvert du jour (`{ id, texte, choix }`), `SET NX`, expire après 2 jours.
 - `bredele:sortis:<AAAA-MM-JJ>` : SET des messages sortis du jour, expire après 2 jours.
 - `bredele:vus:<discordId>` : SET des messages reçus par le joueur, sans expiration.
 
