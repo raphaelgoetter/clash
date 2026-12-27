@@ -17,6 +17,7 @@ import {
   messageBoite,
   messagePrediction,
 } from "../discord/handlers/bredele.js";
+import { SALON_BREDELE_ID } from "../serveur.js";
 
 // Générateur pseudo-aléatoire reproductible
 function rngDe(graine) {
@@ -248,8 +249,29 @@ if (Redis.isFake) {
       await routeBredele(
         {
           type: 2,
+          token: "t0",
+          channel_id: "ailleurs",
+          member: membre,
+          data: { name: "bredele" },
+        },
+        res,
+      );
+      if (SALON_BREDELE_ID) {
+        // Hors du salon permis : refus privé immédiat qui nomme le salon
+        assert.equal(res.envoye.type, 4);
+        assert.equal(res.envoye.data.flags, 64);
+        assert.match(
+          res.envoye.data.content,
+          new RegExp(`<#${SALON_BREDELE_ID}>`),
+        );
+      }
+
+      res = reponse();
+      await routeBredele(
+        {
+          type: 2,
           token: "t1",
-          channel_id: "c",
+          channel_id: SALON_BREDELE_ID ?? "c",
           member: membre,
           data: { name: "bredele" },
         },
@@ -304,7 +326,7 @@ if (Redis.isFake) {
         {
           type: 2,
           token: "t3",
-          channel_id: "c",
+          channel_id: SALON_BREDELE_ID ?? "c",
           member: membre,
           data: { name: "bredele" },
         },

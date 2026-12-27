@@ -103,6 +103,18 @@ export function routePour(body) {
   return null;
 }
 
+// Avant-première (SERVEUR_AVANT_PREMIERE_ID de jeux/serveur.js) : refus
+// d'une interaction, ou null. Sur le serveur de l'avant-première, seule la
+// route `bredele` passe ; ailleurs, elle est refusée hors du salon de test.
+// Sans avant-première (null), rien n'est refusé.
+export function refusAvantPremiere(body, serveurAvantPremiere, salonTest) {
+  if (!serveurAvantPremiere) return null;
+  const bredele = routePour(body) === "bredele";
+  if (body?.guild_id === serveurAvantPremiere) return bredele ? null : "🔒 Ce jeu n'est pas encore ouvert.";
+  if (bredele && body?.channel_id !== salonTest) return "🍪 Fortune Bredele n'est pas disponible sur ce serveur.";
+  return null;
+}
+
 // Bloc de jeux (jeux/phase.js) d'une commande slash : `/aide` n'est d'aucun
 // bloc (toujours servie), `/pokemon` est le Pokédex, `/bredele` s'ouvre avec
 // les duels, le reste suit sa route.

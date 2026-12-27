@@ -16,6 +16,7 @@ import {
   chargerRoute,
   estBoutonBoss,
   familleCustomId,
+  refusAvantPremiere,
   routePour,
   routesAEssayer,
 } from "./aiguillage.js";
@@ -173,4 +174,26 @@ test("chargerRoute : chaque route se charge une fois et rend sa fonction", async
     assert.equal(typeof route, "function", nom);
     assert.equal(chargerRoute(nom), chargerRoute(nom));
   }
+});
+
+test("refusAvantPremiere : seul /bredele sur son serveur, refusée ailleurs hors salon de test", () => {
+  const ap = "serveur-ap";
+  const test_ = "salon-test";
+  const cmd = (name, guild_id, channel_id = "c") => ({ type: 2, guild_id, channel_id, data: { name } });
+  const bouton = (custom_id, guild_id, channel_id = "c") => ({ type: 3, guild_id, channel_id, data: { custom_id } });
+  // Serveur de l'avant-première : Bredele seule
+  assert.equal(refusAvantPremiere(cmd("bredele", ap), ap, test_), null);
+  assert.equal(refusAvantPremiere(bouton("bredele_choix:1:0", ap), ap, test_), null);
+  for (const corps of [cmd("bang", ap), cmd("aide", ap), cmd("pokemon", ap), bouton("pokedex_capture", ap), cmd("inconnue", ap)]) {
+    assert.match(refusAvantPremiere(corps, ap, test_), /pas encore ouvert/);
+  }
+  // Autre serveur : tout sauf Bredele, Bredele permise dans le salon de test
+  assert.equal(refusAvantPremiere(cmd("bang", "autre"), ap, test_), null);
+  assert.equal(refusAvantPremiere(bouton("boss_x", undefined), ap, test_), null);
+  assert.match(refusAvantPremiere(cmd("bredele", "autre"), ap, test_), /pas disponible sur ce serveur/);
+  assert.equal(refusAvantPremiere(cmd("bredele", "autre", test_), ap, test_), null);
+  assert.equal(refusAvantPremiere(bouton("bredele_choix:1:0", "autre", test_), ap, test_), null);
+  // Sans avant-première : rien n'est refusé
+  assert.equal(refusAvantPremiere(cmd("bredele", "autre"), null, test_), null);
+  assert.equal(refusAvantPremiere(cmd("bang", ap), null, test_), null);
 });

@@ -76,11 +76,11 @@ async function appelWebhook(url, method, payload) {
 
 const original = (webhookUrl) => `${webhookUrl}/messages/@original`;
 
-// Noms des rôles du joueur (rôles du serveur en cache mémoire)
+// Noms des rôles du joueur (rôles du serveur de l'interaction, en cache mémoire)
 async function nomsRoles(body) {
   const ids = new Set(body.member?.roles ?? []);
   if (!ids.size) return [];
-  const roles = await getGuildRoles();
+  const roles = await getGuildRoles(body.guild_id);
   return roles.filter((r) => ids.has(r.id)).map((r) => r.name);
 }
 

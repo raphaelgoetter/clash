@@ -13,8 +13,9 @@ import {
 import { memoriserMessage, reponseRefus, verifierQuota } from "@clash/commun/quotasCommandes.js";
 import { Redis } from "@upstash/redis";
 // Routes chargées à la demande (table d'aiguillage) : une instance froide
-// n'importe que la route de l'interaction reçue, pas les 4 et leurs handlers.
-import { blocPour, chargerRoute, estBoutonBoss, routesAEssayer } from "../discord/routes/aiguillage.js";
+// n'importe que la route de l'interaction reçue, pas toutes et leurs handlers.
+import { blocPour, chargerRoute, estBoutonBoss, refusAvantPremiere, routesAEssayer } from "../discord/routes/aiguillage.js";
+import { SERVEUR_AVANT_PREMIERE_ID } from "../serveur.js";
 import { blocOuvert } from "../phase.js";
 import { commandeRejouer } from "../discord/rejouerDuel.js";
 import { avecSalon } from "../salonInteraction.js";
@@ -67,6 +68,14 @@ export default async function handler(req, res) {
       type: 4,
       data: { content: "🚫 Ce serveur n'est pas autorisé à utiliser ce bot.", flags: 64 },
     });
+  }
+
+  // Avant-première de Fortune Bredele (jeux/serveur.js) : seul /bredele sur
+  // son serveur, /bredele refusée ailleurs (sauf salon de test).
+  const refus = refusAvantPremiere(body, SERVEUR_AVANT_PREMIERE_ID, process.env.DISCORD_CHANNEL_JEUX_TEST);
+  if (refus) {
+    if (body.type === 4) return res.status(200).json({ type: 8, data: { choices: [] } });
+    return res.status(200).json({ type: 4, data: { content: refus, flags: 64 } });
   }
 
   // Phase d'ouverture (jeux/phase.js) : bloc fermé refusé, sauf dans le

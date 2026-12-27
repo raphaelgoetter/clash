@@ -39,6 +39,8 @@ Un bloc fermé :
 - **Commandes** : `scripts/registerCommands.js` n'enregistre pas les commandes du bloc (`blocDeCommande()` de `aiguillage.js`) ; `/aide` est toujours enregistrée et ne liste que les blocs ouverts (`buildAideMessage(phase)`). Changer de phase demande de relancer l'enregistrement des commandes.
 - **Interactions** : `jeux/api/discord.js` refuse (message éphémère « 🔒 Ce jeu n'est pas encore ouvert. », autocomplétion vide) toute commande ou tout bouton du bloc (`blocPour()`), avant le contrôle des quotas, sauf dans le salon de test. Une interaction inconnue de la table d'aiguillage n'est pas filtrée.
 
+**Avant-première de Fortune Bredele** : tant que `SERVEUR_AVANT_PREMIERE_ID` (`jeux/serveur.js`) est réglé, ce serveur ne sert que `/bredele`, refusée partout ailleurs hors salon de test (`refusAvantPremiere()`, appliqué avant la phase : voir `jeux/docs/bredele.md`).
+
 Tout nouveau nom de commande ou famille de `custom_id` reçoit un bloc par sa route (`blocDeCommande()`, `blocDeFamille()`) : le Pokédex est le seul jeu de la route `jeuxSpeciaux` hors du bloc `speciaux`, le Boss est dans `minijeux`.
 
 ---

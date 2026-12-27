@@ -11,6 +11,11 @@
 export const ROLE_JEUX_ID = null;
 export const ROLE_JEUX = "MINI-JEUX";
 
-// Seul salon où se joue /bredele (Fortune Bredele) en plus du salon de test ;
-// null : partout.
-export const SALON_BREDELE_ID = null;
+// Seul salon où se joue /bredele (Fortune Bredele) en plus du salon de test
+// (« 🤖・commandes-bot » d'Alsace Commu) ; null : partout.
+export const SALON_BREDELE_ID = "681264407342350379";
+
+// Avant-première de Fortune Bredele (Alsace Commu), avant la bascule de
+// Kévina : sur ce serveur, seul /bredele répond ; sur les autres, /bredele
+// est refusée, sauf dans le salon de test. null le jour de la bascule.
+export const SERVEUR_AVANT_PREMIERE_ID = "679431606078930974";

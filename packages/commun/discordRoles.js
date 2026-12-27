@@ -34,10 +34,30 @@ async function loadGuildRoles() {
   return rolesCache;
 }
 
-// Tous les rôles du serveur (DISCORD_GUILD_ID), en cache mémoire : liste
-// vide en cas d'erreur, jamais d'exception.
-export async function getGuildRoles() {
-  return loadGuildRoles();
+const rolesParServeur = new Map(); // guildId → Promise<Role[]>
+
+// Tous les rôles d'un serveur (DISCORD_GUILD_ID par défaut), en cache
+// mémoire par serveur : liste vide en cas d'erreur, jamais d'exception.
+export async function getGuildRoles(guildId = process.env.DISCORD_GUILD_ID) {
+  if (!guildId || guildId === process.env.DISCORD_GUILD_ID) return loadGuildRoles();
+  if (!rolesParServeur.has(guildId)) {
+    rolesParServeur.set(
+      guildId,
+      (async () => {
+        try {
+          const res = await fetchDiscord(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+            headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN}` },
+          });
+          if (res.ok) return await res.json();
+        } catch {
+          // liste vide ci-dessous
+        }
+        rolesParServeur.delete(guildId); // pas de cache d'un échec
+        return [];
+      })(),
+    );
+  }
+  return rolesParServeur.get(guildId);
 }
 
 // Renvoie null si le rôle n'existe pas (ou en cas d'erreur réseau) — jamais

@@ -14,7 +14,15 @@ Activité sans gagnant ni score : une prédiction du jour au ton alsacien, à la
 
 Aucun rôle requis (pas même le rôle des jeux). Bloc `duels` de la phase d'ouverture : ouvert dès la phase 1.
 
-**Salon** : `SALON_BREDELE_ID` de `jeux/serveur.js` (`null` = tous les salons). Ailleurs, `/bredele` reçoit un refus éphémère qui nomme le salon (`salonBredelePermis()`, avant toute réponse différée). Le salon de test est toujours permis.
+**Salon** : `SALON_BREDELE_ID` de `jeux/serveur.js` (« 🤖・commandes-bot » d'Alsace Commu ; `null` = tous les salons). Ailleurs, `/bredele` reçoit un refus éphémère qui nomme le salon (`salonBredelePermis()`, avant toute réponse différée). Le salon de test est toujours permis.
+
+**Avant-première** (avant la bascule de Kévina vers Alsace Commu) : `SERVEUR_AVANT_PREMIERE_ID` de `jeux/serveur.js` (Alsace Commu, ajouté à `AUTHORIZED_GUILD_IDS`). `jeux/api/discord.js` applique `refusAvantPremiere()` (`aiguillage.js`) après le contrôle de serveur, avant la phase d'ouverture :
+
+- sur ce serveur, seule la route `bredele` répond ; toute autre interaction reçoit « 🔒 Ce jeu n'est pas encore ouvert. » (autocomplétion vide) ;
+- sur les autres serveurs, `/bredele` et ses boutons sont refusés (« 🍪 Fortune Bredele n'est pas disponible sur ce serveur. »), sauf dans le salon de test ;
+- `/aide` ne liste pas `/bredele`.
+
+Le jour de la bascule : `SERVEUR_AVANT_PREMIERE_ID = null`. Les commandes étant enregistrées pour tous les serveurs, les autres commandes de Kévina restent visibles sur Alsace Commu pendant l'avant-première : les masquer dans Paramètres du serveur → Intégrations → Kévina.
 
 ## Messages
 
@@ -29,7 +37,7 @@ Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dan
 
 `choisirMessage()` de `jeux/services/bredele.js` (pur, tests `bredele.test.js`) :
 
-1. **Profil** d'après les noms des rôles du joueur (`profilDepuisRoles()`, noms ramenés par `slugRole()` : « 📍zone Strasbourg » → `zone-strasbourg`) : âge, signe, zone, département. Lu via `getGuildRoles()` (`@clash/commun/discordRoles.js`) et les identifiants de rôle de l'interaction.
+1. **Profil** d'après les noms des rôles du joueur (`profilDepuisRoles()`, noms ramenés par `slugRole()` : « 📍zone Strasbourg » → `zone-strasbourg`) : âge, signe, zone, département. Lu via `getGuildRoles(body.guild_id)` (`@clash/commun/discordRoles.js`, rôles du serveur de l'interaction, en cache mémoire par serveur) et les identifiants de rôle de l'interaction.
 2. **Lot** : messages personnels du joueur (signe, zone et département réunis) avec la probabilité `PART_PERSONNEL` (1/3) s'il en a, sinon les messages d'une ambiance tirée au sort ; messages `majeur` retirés pour un mineur.
 3. **Anti-répétition** : un message déjà reçu par le joueur est exclu tant qu'il lui reste du neuf dans le lot ; quand il a tout vu du lot, ce lot recommence (ses ids sont retirés de ses messages vus). Parmi les candidats, ceux déjà sortis aujourd'hui pour d'autres joueurs sont évités quand c'est possible.
 
@@ -38,6 +46,8 @@ Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dan
 - `bredele:jour:<AAAA-MM-JJ>:<discordId>` : bredele ouvert du jour (`{ id, texte, variete }`), `SET NX`, expire après 2 jours.
 - `bredele:sortis:<AAAA-MM-JJ>` : SET des messages sortis du jour, expire après 2 jours.
 - `bredele:vus:<discordId>` : SET des messages reçus par le joueur, sans expiration.
+
+Ces clés ne dépendent pas du serveur : un membre des deux serveurs n'ouvre qu'un bredele par jour. À garder hors de la purge des clés des jeux à la bascule.
 
 Salon de test : tirage au hasard, rien n'est lu ni écrit (ouvrable sans limite).
 
