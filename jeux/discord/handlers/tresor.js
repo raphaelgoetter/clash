@@ -645,6 +645,7 @@ function buildReglesEmbed(config, ile) {
       `Kévina et 5 pirates ont enterré chacun un coffre plein d'or ${carteIle(ile).lieu}. Celui de Kévina vaut ${valeurKevina(config.bonus_kevina)}.`,
       "",
       `- Un coffre par ligne et par colonne, jamais sous un obstacle (${carteIle(ile).obstaclesRegles}).`,
+      `- On peut creuser sous un repère (${carteIle(ile).reperesRegles}).`,
       `- Un indice chaque jour à ${h.matin} et à ${h.soir}, pendant ${config.duree_jours} jours.`,
       "- Place tes 6 pions avec 🗺️ *Ma carte* et déplace-les quand tu veux.",
       `- 🔭 *Vérifier* (dans Ma carte) : Kévina signale les pions qui contredisent un indice. Une fois par indice, la première offerte, puis ${config.longuevue_prix} 🪙.`,

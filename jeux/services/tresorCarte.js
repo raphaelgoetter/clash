@@ -62,6 +62,8 @@ const DONNEES_ILES = {
     nomsObstacles: { rocher: "un rocher", cascade: "la cascade", puits: "le puits", sables: "les sables mouvants" },
     // Liste des obstacles dans les Règles
     obstaclesRegles: "rocher, cascade, puits, sables mouvants",
+    // Liste des repères dans les Règles (on peut creuser dessous)
+    reperesRegles: "canon, palmier, crâne, tonneaux, statue, épave",
     reperes: { C1: "canon", C2: "palmier", A3: "crane", C4: "tonneaux", B5: "statue", E5: "palmier", B6: "palmier", F6: "epave" },
     sur: {
       canon: "au pied du canon",
@@ -102,6 +104,7 @@ const DONNEES_ILES = {
     obstacles: { F1: "tombe", B2: "brume", A4: "arbre", D4: "sables", E5: "brume" },
     nomsObstacles: { tombe: "une tombe ouverte", brume: "une nappe de brume", arbre: "un arbre mort", sables: "les sables mouvants" },
     obstaclesRegles: "tombe ouverte, nappe de brume, arbre mort, sables mouvants",
+    reperesRegles: "chaudron, cloche, cercueil, corbeau, saule, épouvantail, lanterne",
     reperes: { B1: "chaudron", D1: "cloche", F3: "cercueil", C3: "corbeau", E3: "saule", B5: "epouvantail", A6: "saule", D6: "lanterne" },
     sur: {
       chaudron: "sous le chaudron",
@@ -145,6 +148,7 @@ const DONNEES_ILES = {
     obstacles: { B1: "rocher", D1: "rocher", F2: "pressoir", C4: "fontaine", A5: "lavoir" },
     nomsObstacles: { rocher: "un rocher de grès", pressoir: "le pressoir", fontaine: "la fontaine", lavoir: "le lavoir" },
     obstaclesRegles: "rocher de grès, pressoir, fontaine, lavoir",
+    reperesRegles: "sapin, église, mât de la cigogne, tonneaux, calvaire, pommier, charrette",
     reperes: { A2: "sapin", C1: "sapin", D3: "eglise", B4: "cigogne", E3: "tonneaux", E5: "calvaire", F6: "charrette", B6: "pommier" },
     sur: {
       sapin: "au pied d'un sapin",
