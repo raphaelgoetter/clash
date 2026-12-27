@@ -28,7 +28,7 @@ Le jour de la bascule : `SERVEUR_AVANT_PREMIERE_ID = null`. Les commandes étant
 
 `jeux/data/bredele/messages.json`, chaque message `{ id, texte, majeur? }`, entier (jamais une phrase générale plus une touche personnelle) :
 
-- `generaux` : 5 ambiances de 90 messages (`chance`, `amour`, `avenir`, `absurde`, `boulot`) ;
+- `generaux` : 6 ambiances de 90 messages (`chance`, `amour`, `avenir`, `absurde`, `boulot`, `idees` : sorties, plats à cuisiner ou à goûter, gages sur le serveur, choses à faire ; aucun commerce nommé, rien de saisonnier, gages sans ping ni contrainte gênante) ;
 - personnels : `signes` (12 signes, 5 chacun), `zones` (rôles « 📍zone … », 3 par zone), `departements` (rôles de département et « Venu d'ailleurs », 3 chacun).
 
 Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dans du français, façon Schnapsum), jamais une phrase entière en dialecte ni une traduction. « Schnoke » est masculin. `majeur: true` réserve un message aux joueurs ayant le rôle Majeur(e) (rôle absent = mineur).
@@ -41,10 +41,10 @@ Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dan
 2. **Lot** selon le bredele choisi (`CHOIX`, ordre des boutons) :
    - 1er : `chance`, ou les messages personnels du joueur (signe, zone et département réunis) avec la probabilité `PART_PERSONNEL` (1/3) s'il en a ;
    - 2e : `amour`, ou ses messages personnels avec la même probabilité ;
-   - 3e : une ambiance tirée au sort parmi `avenir`, `absurde`, `boulot`, jamais de message personnel.
+   - 3e : une ambiance « joker » (`JOKER` : `avenir`, `absurde`, `boulot`, `idees`) tirée au sort parmi celles où le joueur a du neuf, jamais de message personnel.
 
    Messages `majeur` retirés pour un mineur.
-3. **Anti-répétition** : un message déjà reçu par le joueur est exclu tant qu'il lui reste du neuf dans le lot ; quand il a tout vu du lot, ce lot recommence (ses ids sont retirés de ses messages vus). Parmi les candidats, ceux déjà sortis aujourd'hui pour d'autres joueurs sont évités quand c'est possible.
+3. **Anti-répétition** : un message déjà reçu par le joueur est exclu. Lot épuisé (tout vu) : messages personnels → ambiance du bredele → ambiance joker où il a du neuf. Un joueur qui choisit toujours le même bredele passe ainsi au joker une fois son ambiance épuisée. S'il a tout vu, le premier lot essayé recommence (ses ids sont retirés de ses messages vus). Parmi les candidats, ceux déjà sortis aujourd'hui pour d'autres joueurs sont évités quand c'est possible.
 
 ## Redis
 

@@ -3,12 +3,13 @@
 // choisit un bredele parmi 3 (anonymes) et reçoit une prédiction : le 1er de
 // chance, le 2e d'amour (l'un ou l'autre parfois remplacé par un message
 // personnel : signe, zone d'Alsace ou département, d'après ses rôles), le
-// 3e d'une autre ambiance tirée au sort (avenir, absurde, boulot).
+// 3e d'une ambiance joker tirée au sort (JOKER), repli des deux autres quand
+// le joueur a tout vu de leur ambiance.
 // Textes : jeux/data/bredele/messages.json. Règles : jeux/docs/bredele.md.
 //
 // Anti-répétition : un message déjà sorti aujourd'hui pour un joueur est
 // écarté pour les autres, et chaque joueur ne repioche pas ce qu'il a déjà
-// reçu tant qu'il n'a pas vu tous les messages du lot tiré.
+// reçu tant qu'il a du neuf (voir choisirMessage).
 //
 // Redis (automaticDeserialization désactivée : IDs Discord) :
 // - `bredele:jour:<AAAA-MM-JJ>:<discordId>` : JSON { id, texte, choix }
@@ -34,12 +35,16 @@ export const AMBIANCES = Object.keys(MESSAGES.generaux);
 // l'admettent seulement)
 export const PART_PERSONNEL = 1 / 3;
 
+// Ambiances « joker » : celles du 3e bredele, et le repli des deux autres
+// quand le joueur a tout vu de leur ambiance.
+export const JOKER = ["avenir", "absurde", "boulot", "idees"];
+
 // Les 3 bredele de la boîte, dans l'ordre des boutons : ambiances possibles
 // et message personnel admis ou non. Rien n'en est dit aux joueurs.
 export const CHOIX = [
   { ambiances: ["chance"], personnel: true },
   { ambiances: ["amour"], personnel: true },
-  { ambiances: ["avenir", "absurde", "boulot"], personnel: false },
+  { ambiances: JOKER, personnel: false },
 ];
 export const NB_CHOIX = CHOIX.length;
 
@@ -102,10 +107,14 @@ export function messagesPersonnels(profil, messages = MESSAGES) {
 
 /**
  * Message du jour pour un joueur qui a choisi le bredele `choix` (indice dans
- * CHOIX). `vus` : messages déjà reçus par le joueur,
- * `sortis` : messages sortis aujourd'hui pour les autres. Renvoie { message,
- * oublier } : `oublier` liste les messages à retirer de `vus` quand le joueur
- * a déjà tout vu du lot tiré (le lot recommence).
+ * CHOIX). `vus` : messages déjà reçus par le joueur, `sortis` : messages
+ * sortis aujourd'hui pour les autres.
+ *
+ * Lots essayés dans l'ordre, le premier où le joueur a du neuf l'emporte :
+ * ses messages personnels (s'ils sont tirés), l'ambiance du bredele, puis
+ * une ambiance joker où il a du neuf. S'il a tout vu, le premier lot
+ * recommence : `oublier` liste alors ses messages, à retirer de `vus`.
+ * Renvoie { message, oublier }.
  */
 export function choisirMessage(
   profil,
@@ -122,10 +131,19 @@ export function choisirMessage(
   const personnels = bredele.personnel
     ? messagesPersonnels(profil, messages)
     : [];
-  const lot =
-    personnels.length && rng() < PART_PERSONNEL
-      ? personnels
-      : messages.generaux[pioche(bredele.ambiances, rng)].filter(permis);
+  const ambiance = (a) => messages.generaux[a].filter(permis);
+  const aDuNeuf = (lot) => lot.some((m) => !vus.has(m.id));
+  const essais = [];
+  if (personnels.length && rng() < PART_PERSONNEL) essais.push(personnels);
+  if (bredele.ambiances !== JOKER)
+    essais.push(ambiance(pioche(bredele.ambiances, rng)));
+  const jokersNeufs = JOKER.map(ambiance).filter(aDuNeuf);
+  essais.push(
+    jokersNeufs.length
+      ? pioche(jokersNeufs, rng)
+      : ambiance(pioche(JOKER, rng)),
+  );
+  const lot = essais.find(aDuNeuf) ?? essais[0];
   const neufs = lot.filter((m) => !vus.has(m.id));
   const candidats = (neufs.length ? neufs : lot).filter(
     (m) => !sortis.has(m.id),

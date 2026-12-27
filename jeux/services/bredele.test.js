@@ -5,6 +5,7 @@ import {
   MESSAGES,
   AMBIANCES,
   CHOIX,
+  JOKER,
   slugRole,
   profilDepuisRoles,
   messagesPersonnels,
@@ -38,6 +39,7 @@ test("données : 90 messages par ambiance, identifiants uniques, textes courts",
     "avenir",
     "absurde",
     "boulot",
+    "idees",
   ]);
   for (const a of AMBIANCES) assert.equal(MESSAGES.generaux[a].length, 90, a);
   assert.equal(Object.keys(MESSAGES.signes).length, 12);
@@ -120,7 +122,7 @@ test("tirage : 1er bredele chance, 2e amour (personnel une fois sur trois), 3e a
     departement: "bas-rhin",
   };
   const rng = rngDe(7);
-  const general = /^(chance|amour|avenir|absurde|boulot)-/;
+  const general = /^(chance|amour|avenir|absurde|boulot|idees)-/;
   for (const [choix, ambiance] of [
     [0, "chance"],
     [1, "amour"],
@@ -140,7 +142,7 @@ test("tirage : 1er bredele chance, 2e amour (personnel une fois sur trois), 3e a
   const vues = new Set();
   for (let i = 0; i < 600; i++) {
     const { id } = choisirMessage(profil, 2, { rng }).message;
-    assert.match(id, /^(avenir|absurde|boulot)-/);
+    assert.match(id, /^(avenir|absurde|boulot|idees)-/);
     vues.add(id.split("-")[0]);
   }
   assert.deepEqual([...vues].sort(), CHOIX[2].ambiances.slice().sort());
@@ -148,7 +150,7 @@ test("tirage : 1er bredele chance, 2e amour (personnel une fois sur trois), 3e a
   for (let i = 0; i < 200; i++)
     assert.match(
       choisirMessage({ majeur: false }, i % 3, { rng }).message.id,
-      /^(chance|amour|avenir|absurde|boulot)-/,
+      /^(chance|amour|avenir|absurde|boulot|idees)-/,
     );
 });
 
@@ -179,6 +181,54 @@ test("anti-répétition : ni déjà vu, ni sorti aujourd'hui ; lot épuisé = il
   });
   assert.ok(oublier.length >= 85 && oublier.includes(message.id));
   assert.ok(!sortis.has(message.id));
+});
+
+test("repli joker : ambiance du bredele épuisée → joker ; personnels épuisés → ambiance ; tout vu → l'ambiance recommence", () => {
+  const ids = (a) => MESSAGES.generaux[a].map((m) => m.id);
+  const sansRole = { majeur: true, signe: null, zone: null, departement: null };
+  const rng = rngDe(21);
+  // Toute la chance vue : le 1er bredele pioche dans le joker, sans rien oublier
+  const chanceVue = new Set(ids("chance"));
+  for (let i = 0; i < 300; i++) {
+    const { message, oublier } = choisirMessage(sansRole, 0, {
+      vus: chanceVue,
+      rng,
+    });
+    assert.ok(JOKER.includes(message.id.split("-")[0]), message.id);
+    assert.deepEqual(oublier, []);
+  }
+  // Joker : seules les ambiances où le joueur a du neuf
+  const jokerPresqueVu = new Set([
+    ...ids("avenir"),
+    ...ids("absurde"),
+    ...ids("idees"),
+  ]);
+  for (let i = 0; i < 200; i++)
+    assert.match(
+      choisirMessage(sansRole, 2, { vus: jokerPresqueVu, rng }).message.id,
+      /^boulot-/,
+    );
+  // Personnels tous vus : l'ambiance du bredele (amour), jamais un personnel
+  const profil = {
+    majeur: true,
+    signe: "lion",
+    zone: "colmar",
+    departement: "haut-rhin",
+  };
+  const persoVus = new Set(messagesPersonnels(profil).map((m) => m.id));
+  for (let i = 0; i < 300; i++)
+    assert.match(
+      choisirMessage(profil, 1, { vus: persoVus, rng }).message.id,
+      /^amour-/,
+    );
+  // Chance et joker tout vus : la chance recommence
+  const toutVu = new Set([...ids("chance"), ...JOKER.flatMap(ids)]);
+  const { message, oublier } = choisirMessage(sansRole, 0, {
+    vus: toutVu,
+    rng,
+  });
+  assert.match(message.id, /^chance-/);
+  assert.deepEqual(oublier.sort(), ids("chance").sort());
 });
 
 test("boîte : 3 bredele anonymes, boutons réservés au lanceur, aucune notification", () => {
