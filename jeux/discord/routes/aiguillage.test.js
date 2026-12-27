@@ -142,7 +142,7 @@ test("routePour : boutons, selects et modales par famille, familles proches dist
 });
 
 test("interaction inconnue : repli sur toutes les routes dans l'ordre historique", () => {
-  assert.deepEqual(ORDRE_ROUTES, ["boss", "miniJeux", "jeuxSpeciaux", "duels"]);
+  assert.deepEqual(ORDRE_ROUTES, ["boss", "miniJeux", "jeuxSpeciaux", "duels", "bredele"]);
   for (const body of [
     { type: 3, data: { custom_id: "inconnu_bouton:1" } },
     { type: 2, data: { name: "commande-inconnue" } },
@@ -156,7 +156,7 @@ test("interaction inconnue : repli sur toutes les routes dans l'ordre historique
     assert.deepEqual(routesAEssayer(body), ORDRE_ROUTES);
   }
   // Interaction connue : sa route d'abord, les autres ensuite (même repli)
-  assert.deepEqual(routesAEssayer({ type: 2, data: { name: "bang" } }), ["duels", "boss", "miniJeux", "jeuxSpeciaux"]);
+  assert.deepEqual(routesAEssayer({ type: 2, data: { name: "bang" } }), ["duels", "boss", "miniJeux", "jeuxSpeciaux", "bredele"]);
   // Autocomplétion d'une option : route de la commande
   assert.equal(routePour({ type: 4, data: { name: "pokemon" } }), "jeuxSpeciaux");
 });

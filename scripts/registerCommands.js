@@ -41,6 +41,7 @@ const JEUX_COMMANDS = new Set([
   "pokemon",
   "blackjack",
   "gobelet",
+  "bredele",
 ]);
 
 // Commande des jeux ouverte à la phase en cours (/aide : toujours).
@@ -711,6 +712,10 @@ const commands = [
         ],
       },
     ],
+  },
+  {
+    name: "bredele",
+    description: "Fortune Bredele : choisis ton bredele du jour et découvre sa prédiction.",
   },
   {
     name: "blackjack",

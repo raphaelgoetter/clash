@@ -40,6 +40,8 @@ const SECTIONS = [
       "- `/bac` : un thème, une lettre, une minute (option `difficulte`)",
       "- `/pendu` : trouve le mot, seul (`mode:solo`) ou en 1v1",
       "- `/pendu-generator` : image de fin du Pendu avec le mot de ton choix",
+      "## Fortune Bredele",
+      "- `/bredele` : ton bredele du jour et sa prédiction (une fois par jour)",
     ],
   ],
 ];

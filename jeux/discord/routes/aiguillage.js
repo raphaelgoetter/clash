@@ -2,7 +2,7 @@
 // aiguillage.js : table d'aiguillage des interactions Discord de Kévina.
 // Ne dépend d'aucun handler : jeux/api/discord.js la lit avant tout import,
 // puis ne charge (import dynamique, mis en cache) que la route concernée,
-// au lieu des 4 routes et de leurs ~165 modules (dont resvg) à chaque
+// au lieu des 5 routes et de leurs ~165 modules (dont resvg) à chaque
 // démarrage à froid. Voir « Bot Discord : routes des jeux » dans
 // jeux/CONTRIBUTING.md.
 //
@@ -12,7 +12,7 @@
 // ============================================================
 
 // Ordre du repli (ordre historique du routeur).
-export const ORDRE_ROUTES = ["boss", "miniJeux", "jeuxSpeciaux", "duels"];
+export const ORDRE_ROUTES = ["boss", "miniJeux", "jeuxSpeciaux", "duels", "bredele"];
 
 // Chargeurs des routes : chemins littéraux (repérables par le bundler Vercel).
 const CHARGEURS = {
@@ -20,6 +20,7 @@ const CHARGEURS = {
   miniJeux: () => import("./miniJeux.js").then((m) => m.routeMiniJeux),
   jeuxSpeciaux: () => import("./jeuxSpeciaux.js").then((m) => m.routeJeuxSpeciaux),
   duels: () => import("./duels.js").then((m) => m.routeDuels),
+  bredele: () => import("./bredele.js").then((m) => m.routeBredele),
 };
 
 // Commandes slash (body.type 2, data.name) → route.
@@ -39,6 +40,7 @@ export const ROUTE_PAR_COMMANDE = {
   pendu: "duels",
   "pendu-generator": "duels",
   pokemon: "jeuxSpeciaux",
+  bredele: "bredele",
 };
 
 // Familles de custom_id (boutons, selects, modales : texte avant le premier
@@ -77,6 +79,8 @@ export const ROUTE_PAR_FAMILLE = {
   potatoduel: "duels",
   bacduel: "duels",
   penduduel: "duels",
+  // Fortune Bredele
+  bredele: "bredele",
 };
 
 // Famille d'un custom_id : texte avant le premier « _ » ou « : ».
@@ -100,21 +104,23 @@ export function routePour(body) {
 }
 
 // Bloc de jeux (jeux/phase.js) d'une commande slash : `/aide` n'est d'aucun
-// bloc (toujours servie), `/pokemon` est le Pokédex, le reste suit sa route.
+// bloc (toujours servie), `/pokemon` est le Pokédex, `/bredele` s'ouvre avec
+// les duels, le reste suit sa route.
 export function blocDeCommande(nom) {
   if (nom === "aide") return null;
   if (nom === "pokemon") return "pokedex";
   const route = ROUTE_PAR_COMMANDE[nom];
-  return route === "duels" ? "duels" : route === "miniJeux" ? "minijeux" : null;
+  return route === "duels" || route === "bredele" ? "duels" : route === "miniJeux" ? "minijeux" : null;
 }
 
 // Bloc de jeux d'une famille de custom_id : Boss et mini-jeux → minijeux,
-// Pokédex → pokedex, autres jeux spéciaux → speciaux, duels → duels.
+// Pokédex → pokedex, autres jeux spéciaux → speciaux, duels et Fortune
+// Bredele → duels.
 export function blocDeFamille(famille) {
   if (famille === "pokedex") return "pokedex";
   const route = ROUTE_PAR_FAMILLE[famille];
   if (route === "boss" || route === "miniJeux") return "minijeux";
-  return route === "jeuxSpeciaux" ? "speciaux" : route === "duels" ? "duels" : null;
+  return route === "jeuxSpeciaux" ? "speciaux" : route === "duels" || route === "bredele" ? "duels" : null;
 }
 
 // Bloc de jeux d'une interaction, ou null (toujours servie : /aide,

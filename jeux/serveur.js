@@ -10,3 +10,7 @@
 // sans erreur visible.
 export const ROLE_JEUX_ID = null;
 export const ROLE_JEUX = "MINI-JEUX";
+
+// Seul salon où se joue /bredele (Fortune Bredele) en plus du salon de test ;
+// null : partout.
+export const SALON_BREDELE_ID = null;

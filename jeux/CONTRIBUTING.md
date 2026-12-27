@@ -29,7 +29,7 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 
 Kévina ouvre ses jeux par blocs, selon la constante `PHASE` de `jeux/phase.js` (sans dépendance, tests `jeux/phase.test.js`) :
 
-- **Phase 1** : duels seuls (`duels`).
+- **Phase 1** : duels et Fortune Bredele (`duels`).
 - **Phase 2** : duels et Pokédex (`pokedex`).
 - **Phase 3** : tout ouvert, avec les mini-jeux (`minijeux` : mini-jeux hebdomadaires, Cache-cache, `/kevina` avec passeport, stats et records des duels, `/kevina-champions`, Boss, récap de la semaine) et les jeux spéciaux (`speciaux` : Mario Flams, Pont du Troll, Coffre, Carte au trésor, Meow).
 
@@ -50,7 +50,7 @@ Rôle des joueurs, réglé dans `jeux/serveur.js` (sans dépendance) : `ROLE_JEU
 Module `jeux/services/notification.js` (tests `notification.test.js`), seul point d'accès des jeux à ce rôle :
 
 - **Notifications** : `cibleNotification()` rend `{ roles: [id] }` (rôle résolu par son nom), sinon `null` (rien à notifier, jamais d'erreur). `champsNotification(cible)` donne `content` et `allowed_mentions` (`parse: []`) ; `versV2(…, cible)` met la mention en bloc de tête. Un état enregistré avec l'identifiant du rôle seul (Pokédex) reste accepté.
-- **Duels** : `membreAutoriseAuxJeux(body)` au lancement (en arrière-plan, après le defer) ; refus : `texteRefusDuel(action)`. Rejoindre un 1v1 ne demande rien.
+- **Duels** : `membreAutoriseAuxJeux(body)` au lancement (en arrière-plan, après le defer) ; refus : `texteRefusDuel(action)`. Rejoindre un 1v1 ne demande rien. `/bredele` ne demande aucun rôle.
 - **Textes** : le refus d'un duel (`refusDuel()`), `/aide` et le récap de la semaine nomment le rôle par `texteRoleJeux()` : sa mention si l'identifiant est réglé (Discord affiche le nom à jour), sinon `ROLE_JEUX` ; ces messages fixent `allowed_mentions: { parse: [] }` et ne notifient personne. Les descriptions des commandes de duel (sans mention possible) disent « (rôle des jeux) ».
 
 ---
@@ -77,6 +77,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Pendu, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon, Dans les yeux, Cache-cache), `/kevina` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/kevina-champions` (champions et finalistes du Boss de chaque mois : voir « Boss de fin de saison »), `/aide` (liste des commandes de Kévina) |
 | `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Flams, Meow, Pont du Troll, Le Coffre, Carte au trésor) et le Pokédex (jeu quotidien, `/pokemon`) |
 | `jeux/discord/routes/duels.js`        | `/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`, `/pendu-generator` et leurs boutons de duel |
+| `jeux/discord/routes/bredele.js`      | `/bredele` et ses boutons (`bredele_choix`), route légère sans image |
 
 | `jeux/discord/routes/boss.js`         | Boutons du Boss (`boss_*`), seule interaction admise hors serveur (MP) |
 
@@ -84,12 +85,12 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 
 ### Table d'aiguillage (chargement des routes à la demande)
 
-`jeux/api/discord.js` n'importe statiquement aucune route : après la signature, le contrôle de serveur (`AUTHORIZED_GUILD_IDS`, exception `estBoutonBoss()` hors serveur) et celui des quotas par jour des commandes (`@clash/commun/quotasCommandes.js`, voir « Quotas des commandes » dans `CONTRIBUTING.md` à la racine), il lit `jeux/discord/routes/aiguillage.js` (sans dépendance) et ne charge, par `import()` mis en cache dans l'instance, que la route de l'interaction : une instance froide évite ainsi les ~165 modules des 4 routes (dont `@resvg/resvg-js`). Chaque route envoie elle-même sa réponse (`type: 5`, `6`, `7` ou `9`) dès qu'elle reconnaît l'interaction ; l'import d'une seule route reste plus court que l'ancien import statique des 4.
+`jeux/api/discord.js` n'importe statiquement aucune route : après la signature, le contrôle de serveur (`AUTHORIZED_GUILD_IDS`, exception `estBoutonBoss()` hors serveur) et celui des quotas par jour des commandes (`@clash/commun/quotasCommandes.js`, voir « Quotas des commandes » dans `CONTRIBUTING.md` à la racine), il lit `jeux/discord/routes/aiguillage.js` (sans dépendance) et ne charge, par `import()` mis en cache dans l'instance, que la route de l'interaction : une instance froide évite ainsi les ~165 modules des autres routes (dont `@resvg/resvg-js`). Chaque route envoie elle-même sa réponse (`type: 5`, `6`, `7` ou `9`) dès qu'elle reconnaît l'interaction ; l'import d'une seule route reste plus court que l'ancien import statique de toutes les routes.
 
-- **Commandes slash** (`ROUTE_PAR_COMMANDE`, sur `data.name`) : `kevina`, `kevina-champions`, `aide` → `miniJeux` ; `blackjack`, `gobelet`, `bang`, `grille`, `quatre`, `punto`, `frise`, `potato`, `bac`, `pendu`, `pendu-generator` → `duels` ; `pokemon` → `jeuxSpeciaux`.
-- **Familles de `custom_id`** (`ROUTE_PAR_FAMILLE`, texte avant le premier `_` ou `:`, boutons, selects et modales) : `boss` → `boss` ; `frame`, `synopsis`, `platpays`, `cachecache`, `pendu`, `zoom`, `zoom2`, `pelemele`, `trivia`, `triviageek`, `intrus`, `sekoidon`, `yeux`, `minijeux` → `miniJeux` ; `pokedex`, `coffre`, `pont`, `marioclash`, `meow` → `jeuxSpeciaux` ; `blackjackduel`, `gobeletduel`, `grilleduel`, `quatreduel`, `puntoduel`, `friseduel`, `potatoduel`, `bacduel`, `penduduel` → `duels`.
+- **Commandes slash** (`ROUTE_PAR_COMMANDE`, sur `data.name`) : `kevina`, `kevina-champions`, `aide` → `miniJeux` ; `blackjack`, `gobelet`, `bang`, `grille`, `quatre`, `punto`, `frise`, `potato`, `bac`, `pendu`, `pendu-generator` → `duels` ; `pokemon` → `jeuxSpeciaux` ; `bredele` → `bredele`.
+- **Familles de `custom_id`** (`ROUTE_PAR_FAMILLE`, texte avant le premier `_` ou `:`, boutons, selects et modales) : `boss` → `boss` ; `frame`, `synopsis`, `platpays`, `cachecache`, `pendu`, `zoom`, `zoom2`, `pelemele`, `trivia`, `triviageek`, `intrus`, `sekoidon`, `yeux`, `minijeux` → `miniJeux` ; `pokedex`, `coffre`, `pont`, `marioclash`, `meow` → `jeuxSpeciaux` ; `blackjackduel`, `gobeletduel`, `grilleduel`, `quatreduel`, `puntoduel`, `friseduel`, `potatoduel`, `bacduel`, `penduduel` → `duels` ; `bredele` → `bredele`.
 - **Règle** : tout nouveau nom de commande ou nouvelle famille de `custom_id` s'ajoute à la table dans le même changement. `aiguillage.test.js` le vérifie (commandes de `JEUX_COMMANDS`, familles reconnues par chaque route, familles émises par les handlers).
-- **Repli** : une interaction absente de la table charge et essaie les routes dans l'ordre `boss`, `miniJeux`, `jeuxSpeciaux`, `duels` (ancien comportement) ; une interaction connue que sa route ne traite pas (bouton périmé) essaie ensuite les autres, puis reçoit 400. Un oubli dans la table ne coûte donc que le chargement des 4 routes.
+- **Repli** : une interaction absente de la table charge et essaie les routes dans l'ordre `boss`, `miniJeux`, `jeuxSpeciaux`, `duels`, `bredele` ; une interaction connue que sa route ne traite pas (bouton périmé) essaie ensuite les autres, puis reçoit 400. Un oubli dans la table ne coûte donc que le chargement des 5 routes.
 
 ---
 
@@ -101,6 +102,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | [`docs/jeux-speciaux.md`](docs/jeux-speciaux.md) | Jeux spéciaux : fonctionnement commun, crons GitHub Actions, une section par jeu, Pokédex (jeu quotidien) |
 | [`docs/duels.md`](docs/duels.md) | Duels à la demande : fonctionnement commun, faces de dé, cartes de Punto, une section par duel |
 | [`docs/passeport-boss.md`](docs/passeport-boss.md) | Passeport mensuel et Boss de fin de saison |
+| [`docs/bredele.md`](docs/bredele.md) | Fortune Bredele (`/bredele`) : prédiction du jour, messages, tirage, salon permis |
 
 Une section citée ailleurs (« voir « Jeux spéciaux : fonctionnement commun » ») se trouve dans le fichier de son type.
 

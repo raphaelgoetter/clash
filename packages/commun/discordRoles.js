@@ -34,6 +34,12 @@ async function loadGuildRoles() {
   return rolesCache;
 }
 
+// Tous les rôles du serveur (DISCORD_GUILD_ID), en cache mémoire : liste
+// vide en cas d'erreur, jamais d'exception.
+export async function getGuildRoles() {
+  return loadGuildRoles();
+}
+
 // Renvoie null si le rôle n'existe pas (ou en cas d'erreur réseau) — jamais
 // d'exception, un ping manqué ne doit jamais empêcher la publication d'un
 // message.
