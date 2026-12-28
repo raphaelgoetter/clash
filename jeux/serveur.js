@@ -25,8 +25,10 @@ export const SALON_BREDELE_ID = "681264407342350379";
 // est refusée, sauf dans le salon de test. null le jour de la bascule.
 export const SERVEUR_AVANT_PREMIERE_ID = "679431606078930974";
 
-// Première saison dont le Boss se joue sur ce serveur : le script du Boss
-// ignore les saisons antérieures (jouées ailleurs, données effacées à la
-// bascule), sans rien poster. 140 (janvier 2027) le jour de la bascule vers
-// Alsace Commu ; la rotation des duels du Boss n'en dépend pas.
-export const PREMIER_BOSS = 138;
+// Première saison (mois) des jeux sur ce serveur : le script du Boss ignore
+// les saisons antérieures (jouées ailleurs, données effacées à la bascule),
+// sans rien poster ; la rotation des duels du Boss et celle de la quête du
+// mois du passeport partent de là (premier duel de chaque liste). 138 :
+// novembre 2026, arrivée du passeport sur La Resistance ; 140 (janvier
+// 2027) le jour de la bascule vers Alsace Commu.
+export const PREMIERE_SAISON_SERVEUR = 138;

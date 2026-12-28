@@ -189,6 +189,6 @@ async function clore(seasonId, now) {
 const now = new Date();
 const seasonId = seasonIdForDate(now) - 1;
 console.log(`Boss de la saison ${seasonId} (${deMois(seasonId)})${DRY_RUN ? " [dry-run]" : ""}${PUBLIC ? " [public]" : " [test]"}`);
-if (!aUnBoss(seasonId)) console.log(`Pas de Boss pour la saison ${seasonId} sur ce serveur (PREMIERE_SAISON_BOSS, PREMIER_BOSS de jeux/serveur.js).`);
+if (!aUnBoss(seasonId)) console.log(`Pas de Boss pour la saison ${seasonId} sur ce serveur (PREMIERE_SAISON_SERVEUR de jeux/serveur.js).`);
 else if (now < clotureDe(seasonId)) await ouvrir(seasonId, now);
 else await clore(seasonId, now);

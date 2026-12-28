@@ -18,6 +18,7 @@
 import { Redis } from "@upstash/redis";
 import { estSalonTest } from "../salonInteraction.js";
 import { seasonIdForDate, semaineDe } from "./saison.js";
+import { PREMIERE_SAISON_SERVEUR } from "../serveur.js";
 
 // Conservation des registres : la saison, le Boss du mois suivant, et une
 // marge pour les consultations.
@@ -40,7 +41,8 @@ export function objectifsDe(seasonId) {
 }
 
 // Quête du mois (5e tampon) : gagner un duel du jeu du mois, contre Kévina
-// ou en 1v1. Rotation dans cet ordre, novembre 2026 (saison 138) = Frise.
+// ou en 1v1. Rotation dans cet ordre à partir de la première saison du
+// serveur (PREMIERE_SAISON_SERVEUR de jeux/serveur.js) = Frise.
 // Seulement des duels où la victoire est nette (pas Blackjack ni Gobelet en
 // solo) ; Pendu : 1v1 seulement (le solo n'oppose personne).
 export const QUETES_DU_MOIS = [
@@ -52,12 +54,10 @@ export const QUETES_DU_MOIS = [
   { jeu: "bac", libelle: "Gagner un duel de Petit Bac (/bac)" },
   { jeu: "pendu", libelle: "Gagner un duel de Pendu en 1v1 (/pendu)" },
 ];
-const SAISON_PREMIERE_QUETE = 138;
-
 /** Pure : quête du mois de la saison `seasonId`. */
-export function queteDuMois(seasonId) {
+export function queteDuMois(seasonId, premiere = PREMIERE_SAISON_SERVEUR) {
   const n = QUETES_DU_MOIS.length;
-  return QUETES_DU_MOIS[(((seasonId - SAISON_PREMIERE_QUETE) % n) + n) % n];
+  return QUETES_DU_MOIS[(((seasonId - premiere) % n) + n) % n];
 }
 
 const cleManches = (seasonId, discordId) => `passeport:${seasonId}:${discordId}:manches`;

@@ -25,6 +25,9 @@ assert.strictEqual(queteDuMois(138).jeu, "frise");
 assert.strictEqual(queteDuMois(139).jeu, "punto");
 assert.strictEqual(queteDuMois(138 + QUETES_DU_MOIS.length).jeu, "frise");
 assert.strictEqual(queteDuMois(137).jeu, QUETES_DU_MOIS.at(-1).jeu);
+// Nouveau serveur (PREMIERE_SAISON_SERVEUR = 140) : la rotation repart de Frise
+assert.strictEqual(queteDuMois(140, 140).jeu, "frise");
+assert.strictEqual(queteDuMois(141, 140).jeu, "punto");
 // 5 jeux différents, mais 5 manches seulement
 assert.deepStrictEqual(valides({ manches: ["frame:1", "concept:2", "zoom2:3", "trivia:4", "cachecache:5"] }).slice(0, 2), [true, false]);
 // 12 manches d'un même jeu : un seul jeu différent

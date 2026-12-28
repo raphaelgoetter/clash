@@ -23,7 +23,7 @@ import { BOSS_FRISE } from "./bossFrise.js";
 import { BOSS_PUNTO } from "./bossPunto.js";
 import { BOSS_GRILLE } from "./bossGrille.js";
 import { BOSS_POTATO } from "./bossPotato.js";
-import { PREMIER_BOSS } from "../serveur.js";
+import { PREMIERE_SAISON_SERVEUR } from "../serveur.js";
 
 export { rngBossDe as rngBoss } from "./bossRng.js";
 
@@ -31,16 +31,14 @@ export { rngBossDe as rngBoss } from "./bossRng.js";
 // entre que si la donne peut être commune et le score départager.
 export const BOSS_JEUX = { quatre: BOSS_QUATRE, frise: BOSS_FRISE, punto: BOSS_PUNTO, grille: BOSS_GRILLE, potato: BOSS_POTATO };
 
-// Première saison avec un Boss : novembre 2026 (objectifs allégés, voir
-// passeport.js), Boss ouvert le 1er décembre 2026. Base de la rotation des
-// duels (jeuDeSaison).
-export const PREMIERE_SAISON_BOSS = 138;
+// Première saison avec un Boss sur ce serveur (PREMIERE_SAISON_SERVEUR de
+// jeux/serveur.js) : aucun Boss avant, et départ de la rotation des duels
+// (jeuDeSaison).
+export const PREMIERE_SAISON_BOSS = PREMIERE_SAISON_SERVEUR;
 
-/** Pure : la saison `seasonId` a-t-elle un Boss sur ce serveur ? Pas avant
- * le premier Boss, ni avant la première saison jouée sur le serveur
- * (PREMIER_BOSS de jeux/serveur.js, réglé à la bascule). */
-export function aUnBoss(seasonId, premierServeur = PREMIER_BOSS) {
-  return seasonId >= Math.max(PREMIERE_SAISON_BOSS, premierServeur);
+/** Pure : la saison `seasonId` a-t-elle un Boss sur ce serveur ? */
+export function aUnBoss(seasonId, premiere = PREMIERE_SAISON_BOSS) {
+  return seasonId >= premiere;
 }
 
 /** Pure : classement publié à la clôture seulement si le Boss avait des
@@ -120,9 +118,9 @@ export async function bossEnCours(now = new Date()) {
 
 /** Pure : duel du Boss de la saison `seasonId`, en roulement dans l'ordre
  * de BOSS_JEUX à partir de PREMIERE_SAISON_BOSS. */
-export function jeuDeSaison(seasonId) {
+export function jeuDeSaison(seasonId, premiere = PREMIERE_SAISON_BOSS) {
   const jeux = Object.keys(BOSS_JEUX);
-  const i = (((seasonId - PREMIERE_SAISON_BOSS) % jeux.length) + jeux.length) % jeux.length;
+  const i = (((seasonId - premiere) % jeux.length) + jeux.length) % jeux.length;
   return jeux[i];
 }
 

@@ -33,14 +33,14 @@ const ordre = Object.keys(BOSS_JEUX);
 assert.deepStrictEqual(ordre.map((_, i) => jeuDeSaison(138 + i)), ordre);
 assert.strictEqual(jeuDeSaison(138 + ordre.length), ordre[0]);
 
-// ── aUnBoss : pas avant le premier Boss, ni avant la première saison du serveur ──
+// ── aUnBoss : pas avant la première saison du Boss sur le serveur ──
 assert.strictEqual(aUnBoss(137, 138), false);
 assert.strictEqual(aUnBoss(138, 138), true);
 assert.strictEqual(aUnBoss(139, 140), false, "décembre 2026, joué sur l'ancien serveur");
 assert.strictEqual(aUnBoss(140, 140), true);
-assert.strictEqual(aUnBoss(137, 100), false, "jamais avant PREMIERE_SAISON_BOSS");
-// Rotation des duels inchangée par le réglage du serveur
-assert.strictEqual(jeuDeSaison(140), Object.keys(BOSS_JEUX)[2]);
+// Nouveau serveur : la rotation repart du premier duel
+assert.strictEqual(jeuDeSaison(140, 140), Object.keys(BOSS_JEUX)[0]);
+assert.strictEqual(jeuDeSaison(141, 140), Object.keys(BOSS_JEUX)[1]);
 
 // ── resultatsAPublier : classement publié seulement avec des qualifiés ──
 assert.strictEqual(resultatsAPublier({ qualifies: [] }), false);
