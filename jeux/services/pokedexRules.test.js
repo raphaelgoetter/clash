@@ -51,6 +51,7 @@ import {
   configSkinsDuJour,
   chanceSurDuJour,
   poidsDuJour,
+  poidsDuJoueur,
   BADGES,
   badgesObtenus,
   compterDetenteurs,
@@ -277,6 +278,37 @@ test("jour légendaire : tous les 10 jours, légendaire à 5 % pris sur les comm
   const suite = () => { const t = [0.1, 0.97, 0.5]; let i = 0; return () => t[Math.min(i++, t.length - 1)]; };
   assert.equal(index.rarete(tenterChance(nouveauJoueur(), 10, index, config, suite()).id), "legendaire");
   assert.equal(index.rarete(tenterChance(nouveauJoueur(), 9, index, config, suite()).id), "rare");
+});
+
+test("rareté complète : la moitié de son poids passe aux raretés incomplètes", () => {
+  assert.equal(config.report_rarete_complete, 0.5);
+  const j = nouveauJoueur();
+  assert.deepEqual(poidsDuJoueur(j, 9, index, config), config.poids, "aucune rareté complète : poids du jour");
+  for (const id of index.parRarete.commun) j.c[id - 1] = 1;
+  const p = poidsDuJoueur(j, 9, index, config);
+  // Communs 70 → 35 ; 35 répartis au prorata de 22/7/1 (total 30)
+  assert.equal(p.commun, 35);
+  assert.ok(Math.abs(p.peu_commun - (22 + (35 * 22) / 30)) < 1e-9);
+  assert.ok(Math.abs(p.rare - (7 + (35 * 7) / 30)) < 1e-9);
+  assert.ok(Math.abs(p.legendaire - (1 + 35 / 30)) < 1e-9);
+  assert.ok(Math.abs(Object.values(p).reduce((a, b) => a + b, 0) - 100) < 1e-9, "total inchangé");
+  // Jour légendaire : report calculé sur les poids du jour (66/22/7/5)
+  const l = poidsDuJoueur(j, 10, index, config);
+  assert.equal(l.commun, 33);
+  assert.ok(Math.abs(l.legendaire - (5 + (33 * 5) / 34)) < 1e-9);
+  // Deux raretés complètes : chacune cède la moitié
+  for (const id of index.parRarete.peu_commun) j.c[id - 1] = 1;
+  const d = poidsDuJoueur(j, 9, index, config);
+  assert.equal(d.commun, 35);
+  assert.equal(d.peu_commun, 11);
+  assert.ok(Math.abs(d.rare - (7 + (46 * 7) / 8)) < 1e-9);
+  // Sans la clé : poids du jour
+  assert.deepEqual(poidsDuJoueur(j, 9, index, { ...config, report_rarete_complete: undefined }), config.poids);
+  // Capture : le 45e centile (commun d'ordinaire) tombe sur un peu commun
+  const k = nouveauJoueur();
+  for (const id of index.parRarete.commun) k.c[id - 1] = 1;
+  assert.ok(capturer(k, 9, index, config, () => 0.45).every((c) => index.rarete(c.id) === "peu_commun"));
+  assert.ok(capturer(nouveauJoueur(), 9, index, config, () => 0.45).every((c) => index.rarete(c.id) === "commun"));
 });
 
 test("panneau : manquants listés par rareté à partir de 10", () => {

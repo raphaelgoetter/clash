@@ -193,6 +193,25 @@ export function poidsDuJour(jour, config) {
   return { ...config.poids, commun: config.poids.commun - ecart, legendaire: config.jour_legendaire.legendaire };
 }
 
+// Poids de rareté d'un joueur (capture, tirage au sort, cadeau de skin) :
+// une rareté qu'il a complétée cède la fraction `report_rarete_complete`
+// (0,5) de son poids aux raretés qui lui manquent encore, au prorata de
+// leur poids. Accélère la fin de partie. La Chance n'en a pas besoin : elle
+// ne tire déjà que parmi les raretés incomplètes.
+export function poidsDuJoueur(joueur, jour, index, config) {
+  const poids = poidsDuJour(jour, config);
+  const fraction = config.report_rarete_complete ?? 0;
+  if (!(fraction > 0)) return poids;
+  const completes = RARETES.filter((r) => index.parRarete[r].every((id) => possede(joueur, id)));
+  const ouvertes = RARETES.filter((r) => !completes.includes(r));
+  const totalOuvertes = ouvertes.reduce((s, r) => s + (poids[r] || 0), 0);
+  if (!completes.length || !totalOuvertes) return poids;
+  const libere = completes.reduce((s, r) => s + (poids[r] || 0) * fraction, 0);
+  return Object.fromEntries(
+    RARETES.map((r) => [r, completes.includes(r) ? (poids[r] || 0) * (1 - fraction) : (poids[r] || 0) + (libere * (poids[r] || 0)) / totalOuvertes]),
+  );
+}
+
 // ── Jour de Chance, Rare garanti, Chance 100 %, Skins augmentés ─────
 
 // Jour `premier`, puis tous les `tous_les` jours de partie
@@ -280,11 +299,11 @@ export function capturer(joueur, jour, index, config, rng = Math.random, collect
   const nb = capturesDuJour(joueur, jour, config, collectif);
   if (!nb) return null;
   const bonus = nb - config.captures_base - collectif;
-  const poids = poidsDuJour(jour, config);
   const rareGaranti = estJourRareGaranti(jour, config);
   const prises = [];
   for (let i = 0; i < nb; i++) {
-    const id = tirerPokemon(index, i === 0 && rareGaranti ? "rare" : tirerRarete(poids, rng), rng);
+    // Poids recalculés à chaque carte : une rareté peut se compléter en cours de capture
+    const id = tirerPokemon(index, i === 0 && rareGaranti ? "rare" : tirerRarete(poidsDuJoueur(joueur, jour, index, config), rng), rng);
     prises.push({ id, nouveau: ajouter(joueur, id) });
   }
   joueur.sr = joueur.j === jour - 1 ? (joueur.sr ?? 0) + 1 : 1;
@@ -350,10 +369,10 @@ export const tirerElu = (ids, rng = Math.random) => (ids.length ? ids[Math.floor
 export const tirageDisponible = (joueur, state, discordId) =>
   Boolean(state?.tirage && String(state.tirage.discordId) === String(discordId) && joueur?.tb !== state.jour);
 
-// Pokémon bonus (mute `joueur`) : parmi les 150, aux poids du jour comme une
-// capture (un double est possible). { id, nouveau }
+// Pokémon bonus (mute `joueur`) : parmi les 150, aux poids du joueur comme
+// une capture (un double est possible). { id, nouveau }
 export function recompenseTirage(joueur, jour, index, config, rng = Math.random) {
-  const id = tirerPokemon(index, tirerRarete(poidsDuJour(jour, config), rng), rng);
+  const id = tirerPokemon(index, tirerRarete(poidsDuJoueur(joueur, jour, index, config), rng), rng);
   joueur.tb = jour;
   return { id, nouveau: ajouter(joueur, id) };
 }
@@ -373,7 +392,7 @@ export function noterCadeauxSkin(joueur, skins, config) {
 export const cadeauSkinEnAttente = (joueur) => joueur?.ks?.[0] ?? null;
 
 // Ouvre le premier cadeau de skin (mute `joueur`) : `cadeau_skin[skin]`
-// Pokémon parmi les 150, aux poids du jour comme une capture (doubles
+// Pokémon parmi les 150, aux poids du joueur comme une capture (doubles
 // possibles), sans tirage de skin.
 // { statut: "ok" | "aucun", id (n° du Pokémon à skin), skin, prises: [{ id, nouveau }] }
 export function ouvrirCadeauSkin(joueur, jour, index, config, rng = Math.random) {
@@ -381,9 +400,8 @@ export function ouvrirCadeauSkin(joueur, jour, index, config, rng = Math.random)
   if (!cadeau) return { statut: "aucun" };
   joueur.ks = joueur.ks.slice(1);
   if (!joueur.ks.length) delete joueur.ks;
-  const poids = poidsDuJour(jour, config);
   const prises = Array.from({ length: config.cadeau_skin?.[cadeau.skin] ?? 0 }, () => {
-    const id = tirerPokemon(index, tirerRarete(poids, rng), rng);
+    const id = tirerPokemon(index, tirerRarete(poidsDuJoueur(joueur, jour, index, config), rng), rng);
     return { id, nouveau: ajouter(joueur, id) };
   });
   return { statut: "ok", id: cadeau.id, skin: cadeau.skin, prises };
