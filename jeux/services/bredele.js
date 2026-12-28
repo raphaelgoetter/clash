@@ -11,11 +11,19 @@
 // écarté pour les autres, et chaque joueur ne repioche pas ce qu'il a déjà
 // reçu tant qu'il a du neuf (voir choisirMessage).
 //
+// Boîte commune de TAILLE_BOITE bredele (indépendante des textes) : chaque
+// ouverture en retire un ; celui du rang secret porte le Ticket d'Or, et la
+// boîte se remplit alors de nouveau (voir resultatPioche).
+//
 // Redis (automaticDeserialization désactivée : IDs Discord) :
 // - `bredele:jour:<AAAA-MM-JJ>:<discordId>` : JSON { id, texte, choix }
 //   du bredele du jour (SET NX, 2 jours) ;
 // - `bredele:sortis:<AAAA-MM-JJ>` : SET des messages sortis ce jour (2 jours) ;
-// - `bredele:vus:<discordId>` : SET des messages déjà reçus (sans expiration).
+// - `bredele:vus:<discordId>` : SET des messages déjà reçus (sans expiration) ;
+// - `bredele:boite:ouverts` : bredele ouverts dans la boîte en cours ;
+// - `bredele:boite:ticket` : rang secret du Ticket d'Or (1 à TAILLE_BOITE) ;
+// - `bredele:or` : LIST des gagnants (JSON { discordId, nom, jour }), du
+//   premier au dernier.
 // Rien n'est écrit depuis le salon de test (bredele illimités).
 // ============================================================
 
@@ -49,6 +57,9 @@ export const CHOIX = [
 export const NB_CHOIX = CHOIX.length;
 
 const TTL_JOUR = 2 * 24 * 3600;
+
+// Bredele de la boîte commune, dont un Ticket d'Or
+export const TAILLE_BOITE = 400;
 
 let _redis = null;
 function getRedis() {
@@ -155,11 +166,59 @@ export function choisirMessage(
   return { message, oublier: neufs.length ? [] : lot.map((m) => m.id) };
 }
 
+// ── Boîte et Ticket d'Or (pur) ─────────────────────────────────
+
+/** Rang secret du Ticket d'Or dans une boîte pleine (1 à TAILLE_BOITE). */
+export const rangTicket = (rng = Math.random) =>
+  1 + Math.floor(rng() * TAILLE_BOITE);
+
+/**
+ * Ouverture de rang `rang` dans la boîte dont le Ticket d'Or est au rang
+ * `ticket` : { ticketOr, reste } (bredele restants ; boîte de nouveau
+ * pleine après le Ticket d'Or). Le dernier bredele de la boîte gagne aussi
+ * (rang secret perdu : ne devrait pas arriver).
+ */
+export function resultatPioche(rang, ticket) {
+  if (rang === ticket || rang >= TAILLE_BOITE)
+    return { ticketOr: true, reste: TAILLE_BOITE };
+  return { ticketOr: false, reste: TAILLE_BOITE - rang };
+}
+
 // ── Redis ──────────────────────────────────────────────────────
 
 const cleJour = (jour, discordId) => `bredele:jour:${jour}:${discordId}`;
 const cleSortis = (jour) => `bredele:sortis:${jour}`;
 const cleVus = (discordId) => `bredele:vus:${discordId}`;
+const CLE_OUVERTS = "bredele:boite:ouverts";
+const CLE_TICKET = "bredele:boite:ticket";
+const CLE_TICKETS_OR = "bredele:or";
+
+/** Bredele restant dans la boîte en cours. */
+export async function lireResteBoite() {
+  const ouverts = Number(await getRedis().get(CLE_OUVERTS)) || 0;
+  return Math.max(1, TAILLE_BOITE - ouverts);
+}
+
+/** Gagnants du Ticket d'Or, du premier au dernier ({ discordId, nom, jour }). */
+export async function lireTicketsOr() {
+  const brut = await getRedis().lrange(CLE_TICKETS_OR, 0, -1);
+  return brut.map((b) => JSON.parse(b));
+}
+
+// Retire un bredele de la boîte (INCR atomique : un seul joueur tombe sur le
+// rang du ticket) ; après le Ticket d'Or, boîte pleine et nouveau rang secret.
+async function piocherDansLaBoite(redis, rng) {
+  if (!Number(await redis.get(CLE_TICKET)))
+    await redis.set(CLE_TICKET, String(rangTicket(rng)), { nx: true });
+  const ticket = Number(await redis.get(CLE_TICKET));
+  const rang = Number(await redis.incr(CLE_OUVERTS));
+  const resultat = resultatPioche(rang, ticket);
+  if (resultat.ticketOr) {
+    await redis.set(CLE_OUVERTS, "0");
+    await redis.set(CLE_TICKET, String(rangTicket(rng)));
+  }
+  return resultat;
+}
 
 /** Bredele déjà ouvert aujourd'hui par le joueur, ou null. */
 export async function lireBredeleDuJour(discordId, { now = Date.now() } = {}) {
@@ -168,20 +227,31 @@ export async function lireBredeleDuJour(discordId, { now = Date.now() } = {}) {
 }
 
 /**
- * Ouvre le bredele du jour : tirage, puis enregistrement (sauf `test`).
- * Renvoie { deja: true, bredele } si le joueur l'a déjà ouvert aujourd'hui,
- * sinon { bredele } ({ id, texte, choix }).
+ * Ouvre le bredele du jour : tirage, retrait d'un bredele de la boîte et
+ * enregistrement (sauf `test` : rien n'est écrit, la boîte reste telle
+ * quelle, jamais de Ticket d'Or). Renvoie { deja: true, bredele } si le
+ * joueur l'a déjà ouvert aujourd'hui, sinon { bredele } ({ id, texte,
+ * choix, reste, ticketOr } ; avec le Ticket d'Or, aussi { numero, nom,
+ * jour } : rang dans l'historique, `nom` affiché du joueur, jour de Paris).
  */
 export async function ouvrirBredele(
   discordId,
   profil,
   choixIndex,
-  { now = Date.now(), test = false, rng = Math.random } = {},
+  { now = Date.now(), test = false, rng = Math.random, nom = "?" } = {},
 ) {
   const choix = CHOIX[choixIndex] ? choixIndex : 0;
   if (test) {
     const { message } = choisirMessage(profil, choix, { rng });
-    return { bredele: { id: message.id, texte: message.texte, choix } };
+    return {
+      bredele: {
+        id: message.id,
+        texte: message.texte,
+        choix,
+        reste: await lireResteBoite(),
+        ticketOr: false,
+      },
+    };
   }
   const redis = getRedis();
   const jour = jourParis(now);
@@ -216,5 +286,20 @@ export async function ouvrirBredele(
   p.sadd(cleSortis(jour), message.id);
   p.expire(cleSortis(jour), TTL_JOUR);
   await p.exec();
+
+  // Boîte : seulement après la réservation (un double clic ne retire rien)
+  Object.assign(bredele, await piocherDansLaBoite(redis, rng));
+  if (bredele.ticketOr) {
+    Object.assign(bredele, { nom, jour });
+    bredele.numero = Number(
+      await redis.rpush(
+        CLE_TICKETS_OR,
+        JSON.stringify({ discordId, nom, jour }),
+      ),
+    );
+  }
+  await redis.set(cleJour(jour, discordId), JSON.stringify(bredele), {
+    ex: TTL_JOUR,
+  });
   return { bredele };
 }

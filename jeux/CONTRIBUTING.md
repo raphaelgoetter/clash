@@ -79,7 +79,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | `jeux/discord/routes/miniJeux.js`     | Mini-jeux hebdomadaires (Frame, Synopsis éclaté, Pendu, Pêle-mêle, Zoom truc, Zoom logo, Plat Pays, Trivia, Trivia Geek, Intrus, Sékoidon, Dans les yeux, Cache-cache), `/kevina` (boutons « 🛂 Mon passeport », voir « Passeport mensuel », et « 📊 Stats », ce dernier calculé par `jeux/services/miniJeuxStats.js` depuis les archives des jeux ; ses assidus portent sur la saison précédente tant qu'une de ses manches court encore, 7 jours après sa publication), `/kevina-champions` (champions et finalistes du Boss de chaque mois : voir « Boss de fin de saison »), `/aide` (liste des commandes de Kévina) |
 | `jeux/discord/routes/jeuxSpeciaux.js` | Jeux spéciaux sur 7 jours (Mario Flams, Meow, Pont du Troll, Le Coffre, Carte au trésor) et le Pokédex (jeu quotidien, `/pokemon`) |
 | `jeux/discord/routes/duels.js`        | `/blackjack`, `/gobelet`, `/bang`, `/quatre`, `/punto`, `/frise`, `/potato`, `/bac`, `/pendu`, `/pendu-generator` et leurs boutons de duel |
-| `jeux/discord/routes/bredele.js`      | `/bredele` et ses boutons (`bredele_choix`), route légère sans image |
+| `jeux/discord/routes/bredele.js`      | `/bredele` et ses boutons (`bredele_choix`, `bredele_regles`), route légère (image du Ticket d'Or chargée seulement à sa découverte) |
 
 | `jeux/discord/routes/boss.js`         | Boutons du Boss (`boss_*`), seule interaction admise hors serveur (MP) |
 
@@ -104,7 +104,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 | [`docs/jeux-speciaux.md`](docs/jeux-speciaux.md) | Jeux spéciaux : fonctionnement commun, crons GitHub Actions, une section par jeu, Pokédex (jeu quotidien) |
 | [`docs/duels.md`](docs/duels.md) | Duels à la demande : fonctionnement commun, faces de dé, cartes de Punto, une section par duel |
 | [`docs/passeport-boss.md`](docs/passeport-boss.md) | Passeport mensuel et Boss de fin de saison |
-| [`docs/bredele.md`](docs/bredele.md) | Fortune Bredele (`/bredele`) : prédiction du jour, messages, tirage, salon permis |
+| [`docs/bredele.md`](docs/bredele.md) | Fortune Bredele (`/bredele`) : prédiction du jour, messages, tirage, boîte et Ticket d'Or, salon permis |
 
 Une section citée ailleurs (« voir « Jeux spéciaux : fonctionnement commun » ») se trouve dans le fichier de son type.
 
@@ -134,7 +134,7 @@ Tamagotchi, Boss Raid, l'ancien Bang! (sans rapport avec le duel Bang!), le Quiz
 
 `node --env-file=.env jeux/outils/bascule/purgeRedis.mjs` (aperçu, n'efface rien ; `--ecrire` pour effacer) efface les clés Redis des jeux sans toucher à TrustRoyale, qui partage la base (classement : `jeux/outils/bascule/purgeJeux.js`, tests `purgeJeux.test.js`). Chaque clé est classée par son préfixe :
 
-- **gardée** : préfixes de TrustRoyale, compteurs `quota:` (partagés par les deux bots), `bredele:` (anti-répétition de Fortune Bredele) et `bacduel:ajouts` (mots du Petit Bac validés à la main) ;
+- **gardée** : préfixes de TrustRoyale, compteurs `quota:` (partagés par les deux bots), `bredele:` (anti-répétition, boîte et gagnants du Ticket d'Or de Fortune Bredele) et `bacduel:ajouts` (mots du Petit Bac validés à la main) ;
 - **effacée** : préfixe d'un jeu, actuel ou supprimé (`PREFIXES_JEUX`) ;
 - **inconnue** : jamais effacée, listée pour vérification.
 

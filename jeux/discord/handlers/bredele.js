@@ -1,16 +1,23 @@
 // ============================================================
 // bredele.js (handler) — Fortune Bredele : /bredele affiche une boîte de 3
 // bredele (message public, seul le lanceur clique), le choix remplace la
-// boîte par la prédiction. Une fois par jour et par joueur, sauf dans le
-// salon de test. Règles : jeux/docs/bredele.md.
+// boîte par la prédiction et le compte des bredele restant dans la boîte
+// commune. Une fois par jour et par joueur, sauf dans le salon de test.
+// Ticket d'Or : la prédiction l'annonce, et une annonce illustrée part dans
+// le salon général (SALON_ANNONCE_BREDELE_ID). Bouton Règles : règles et
+// gagnants du Ticket d'Or, en éphémère. Règles : jeux/docs/bredele.md.
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { getGuildRoles } from "@clash/commun/discordRoles.js";
 import { estSalonTest } from "../../salonInteraction.js";
+import { SALON_ANNONCE_BREDELE_ID, SALON_BREDELE_ID } from "../../serveur.js";
 import {
   NB_CHOIX,
+  TAILLE_BOITE,
   lireBredeleDuJour,
+  lireResteBoite,
+  lireTicketsOr,
   ouvrirBredele,
   profilDepuisRoles,
 } from "../../services/bredele.js";
@@ -20,9 +27,31 @@ const SANS_MENTION = { parse: [] };
 export const TEXTE_DEJA_OUVERT =
   "🍪 Tu as déjà ouvert ton bredele aujourd'hui. Reviens demain !";
 
+// Historique affiché par le bouton Règles (derniers gagnants)
+const TICKETS_AFFICHES = 15;
+
 const idJoueur = (body) => body.member?.user?.id ?? body.user?.id;
+// Nom affiché du joueur (surnom du serveur, sinon nom global)
+const nomJoueur = (body) => {
+  const u = body.member?.user ?? body.user ?? {};
+  return body.member?.nick || u.global_name || u.username || "?";
+};
 
 // ── Messages (purs) ────────────────────────────────────────────
+
+// Bouton Règles (ouvert à tous, réponse éphémère)
+const LIGNE_REGLES = {
+  type: 1,
+  components: [
+    {
+      type: 2,
+      style: 2,
+      label: "Règles",
+      emoji: { name: "📖" },
+      custom_id: "bredele_regles",
+    },
+  ],
+};
 
 /** Boîte de 3 bredele anonymes, boutons réservés au lanceur (`bredele_choix:<id>:<choix>`). */
 export function messageBoite(discordId) {
@@ -39,14 +68,62 @@ export function messageBoite(discordId) {
           custom_id: `bredele_choix:${discordId}:${k}`,
         })),
       },
+      LIGNE_REGLES,
     ],
   };
 }
 
-/** Prédiction à la place de la boîte. */
+/** Prédiction à la place de la boîte, avec les bredele restants ou le Ticket d'Or. */
 export function messagePrediction(discordId, bredele) {
+  const titre = bredele.ticketOr
+    ? `## 🎫 <@${discordId}> a trouvé le Ticket d'Or des Fortune Bredele !`
+    : `## 🍪 Le bredele de <@${discordId}>`;
+  const boite = bredele.ticketOr
+    ? `-# La boîte est de nouveau pleine : ${TAILLE_BOITE} bredele.`
+    : Number.isFinite(bredele.reste)
+      ? `-# Il reste ${bredele.reste} bredele dans la boîte.`
+      : null;
   return {
-    content: `## 🍪 Le bredele de <@${discordId}>\n> ${bredele.texte}`,
+    content: [titre, `> ${bredele.texte}`, boite].filter(Boolean).join("\n"),
+    allowed_mentions: SANS_MENTION,
+    components: [LIGNE_REGLES],
+  };
+}
+
+/** Annonce du Ticket d'Or dans le salon général (image jointe `ticket-or.png`). */
+export function messageAnnonceTicketOr(discordId) {
+  const ou = SALON_BREDELE_ID ? ` dans <#${SALON_BREDELE_ID}>` : "";
+  return {
+    content: [
+      "# 🎫 Ticket d'Or !",
+      `<@${discordId}> a trouvé le Ticket d'Or des Fortune Bredele !`,
+      `La boîte est de nouveau pleine : ${TAILLE_BOITE} bredele à ouvrir avec \`/bredele\`${ou}.`,
+    ].join("\n"),
+    allowed_mentions: SANS_MENTION,
+  };
+}
+
+const dateCourte = (jour) => String(jour).split("-").reverse().join("/");
+
+/** Règles et derniers gagnants du Ticket d'Or (`tickets` du premier au dernier). */
+export function messageRegles(reste, tickets) {
+  const ou = SALON_BREDELE_ID ? ` dans <#${SALON_BREDELE_ID}>` : "";
+  const derniers = tickets
+    .map((t, k) => `${k + 1}. <@${t.discordId}> (${dateCourte(t.jour)})`)
+    .slice(-TICKETS_AFFICHES)
+    .reverse();
+  return {
+    content: [
+      "## 📖 Fortune Bredele",
+      `- \`/bredele\`${ou} : choisis un bredele parmi 3 et découvre ta prédiction (un par jour).`,
+      `- La boîte contient ${TAILLE_BOITE} bredele, partagés par tous les joueurs. L'un d'eux cache le Ticket d'Or.`,
+      "- Qui trouve le Ticket d'Or est annoncé à tout le serveur, puis la boîte se remplit de nouveau.",
+      `-# Il reste ${reste} bredele dans la boîte.`,
+      "## 🎫 Tickets d'Or",
+      derniers.length
+        ? derniers.join("\n")
+        : "Aucun Ticket d'Or trouvé pour l'instant.",
+    ].join("\n"),
     allowed_mentions: SANS_MENTION,
     components: [],
   };
@@ -72,6 +149,49 @@ async function appelWebhook(url, method, payload) {
 }
 
 const original = (webhookUrl) => `${webhookUrl}/messages/@original`;
+
+// Annonce du Ticket d'Or dans le salon général, avec l'image du ticket
+// (module d'image chargé seulement ici : la route reste légère).
+async function annoncerTicketOr(discordId, bredele) {
+  const token = process.env.DISCORD_TOKEN;
+  if (!token || !SALON_ANNONCE_BREDELE_ID) return;
+  try {
+    const { getTicketImage } = await import("../../services/bredeleImage.js");
+    const { buffer, mimeType } = await getTicketImage({
+      nom: bredele.nom,
+      numero: bredele.numero,
+      jour: bredele.jour,
+    });
+    const form = new FormData();
+    form.append(
+      "payload_json",
+      JSON.stringify({
+        ...messageAnnonceTicketOr(discordId),
+        attachments: [{ id: 0, filename: "ticket-or.png" }],
+      }),
+    );
+    form.append(
+      "files[0]",
+      new Blob([buffer], { type: mimeType }),
+      "ticket-or.png",
+    );
+    const res = await fetchDiscord(
+      `https://discord.com/api/v10/channels/${SALON_ANNONCE_BREDELE_ID}/messages`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bot ${token}` },
+        body: form,
+      },
+    );
+    if (!res.ok)
+      console.error(
+        `[Bredele] Annonce du Ticket d'Or refusée (${res.status}) :`,
+        (await res.text()).slice(0, 300),
+      );
+  } catch (err) {
+    console.error("[Bredele] Échec annonce du Ticket d'Or:", err.message);
+  }
+}
 
 // Noms des rôles du joueur (rôles du serveur de l'interaction, en cache mémoire)
 async function nomsRoles(body) {
@@ -116,7 +236,7 @@ export async function handleBredeleChoix(webhookUrl, body) {
       discordId,
       profil,
       choixIndex,
-      { test: estSalonTest() },
+      { test: estSalonTest(), nom: nomJoueur(body) },
     );
     if (deja) {
       await appelWebhook(original(webhookUrl), "PATCH", {
@@ -131,7 +251,29 @@ export async function handleBredeleChoix(webhookUrl, body) {
       "PATCH",
       messagePrediction(discordId, bredele),
     );
+    if (bredele.ticketOr) await annoncerTicketOr(discordId, bredele);
   } catch (err) {
     console.error("[Bredele] Échec choix:", err.message);
+  }
+}
+
+/** Bouton Règles (après la réponse différée éphémère) : règles et gagnants. */
+export async function handleBredeleRegles(webhookUrl) {
+  if (!webhookUrl) return;
+  try {
+    const [reste, tickets] = await Promise.all([
+      lireResteBoite(),
+      lireTicketsOr(),
+    ]);
+    await appelWebhook(
+      original(webhookUrl),
+      "PATCH",
+      messageRegles(reste, tickets),
+    );
+  } catch (err) {
+    console.error("[Bredele] Échec Règles:", err.message);
+    await appelWebhook(original(webhookUrl), "PATCH", {
+      content: "📖 Les règles sont introuvables. Réessaie plus tard !",
+    });
   }
 }

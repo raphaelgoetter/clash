@@ -12,11 +12,19 @@ import {
   choisirMessage,
   ouvrirBredele,
   lireBredeleDuJour,
+  TAILLE_BOITE,
+  rangTicket,
+  resultatPioche,
+  lireResteBoite,
+  lireTicketsOr,
 } from "./bredele.js";
 import {
   messageBoite,
   messagePrediction,
+  messageRegles,
+  messageAnnonceTicketOr,
 } from "../discord/handlers/bredele.js";
+import { buildTicketSvg, dateLongue } from "./bredeleImage.js";
 import { SALON_BREDELE_ID } from "../serveur.js";
 
 // Générateur pseudo-aléatoire reproductible
@@ -244,9 +252,111 @@ test("boîte : 3 bredele anonymes, boutons réservés au lanceur, aucune notific
         !b.label,
     ),
   );
-  const prediction = messagePrediction("123", { texte: "Hopla !", choix: 1 });
-  assert.equal(prediction.content, "## 🍪 Le bredele de <@123>\n> Hopla !");
-  assert.deepEqual(prediction.components, []);
+  // Bouton Règles sous les 3 bredele
+  assert.equal(boite.components[1].components[0].custom_id, "bredele_regles");
+  const prediction = messagePrediction("123", {
+    texte: "Hopla !",
+    choix: 1,
+    reste: 399,
+    ticketOr: false,
+  });
+  assert.equal(
+    prediction.content,
+    "## 🍪 Le bredele de <@123>\n> Hopla !\n-# Il reste 399 bredele dans la boîte.",
+  );
+  assert.equal(
+    prediction.components[0].components[0].custom_id,
+    "bredele_regles",
+  );
+});
+
+test("Ticket d'Or : prédiction, annonce et règles avec les gagnants, sans notification", () => {
+  const gagne = messagePrediction("123", {
+    texte: "Hopla !",
+    ticketOr: true,
+    reste: TAILLE_BOITE,
+  });
+  assert.match(
+    gagne.content,
+    /^## 🎫 <@123> a trouvé le Ticket d'Or des Fortune Bredele !\n> Hopla !\n/,
+  );
+  assert.match(
+    gagne.content,
+    new RegExp(`de nouveau pleine : ${TAILLE_BOITE} bredele`),
+  );
+  assert.deepEqual(gagne.allowed_mentions, { parse: [] });
+
+  const annonce = messageAnnonceTicketOr("123");
+  assert.match(
+    annonce.content,
+    /^# 🎫 Ticket d'Or !\n<@123> a trouvé le Ticket d'Or/,
+  );
+  assert.deepEqual(annonce.allowed_mentions, { parse: [] });
+
+  const vide = messageRegles(TAILLE_BOITE, []);
+  assert.match(vide.content, /Aucun Ticket d'Or trouvé/);
+  assert.ok(
+    !/chance|amour|joker/i.test(vide.content),
+    "le rôle des 3 bredele reste secret",
+  );
+  const tickets = Array.from({ length: 20 }, (_, k) => ({
+    discordId: `j${k + 1}`,
+    nom: "?",
+    jour: `2027-01-${String(k + 1).padStart(2, "0")}`,
+  }));
+  const regles = messageRegles(42, tickets);
+  assert.match(regles.content, /Il reste 42 bredele/);
+  // Plus récent en premier, numéros d'origine, 15 au plus
+  assert.match(
+    regles.content,
+    /🎫 Tickets d'Or\n20\. <@j20> \(20\/01\/2027\)\n19\. <@j19>/,
+  );
+  assert.ok(!regles.content.includes("<@j5>"));
+  assert.deepEqual(regles.allowed_mentions, { parse: [] });
+  assert.ok(regles.content.length <= 2000);
+});
+
+test("boîte : rang secret dans la boîte, Ticket d'Or au rang secret ou au dernier bredele", () => {
+  for (const g of [1, 2, 3, 4, 5]) {
+    const r = rangTicket(rngDe(g));
+    assert.ok(Number.isInteger(r) && r >= 1 && r <= TAILLE_BOITE);
+  }
+  assert.equal(
+    rangTicket(() => 0),
+    1,
+  );
+  assert.equal(
+    rangTicket(() => 0.9999),
+    TAILLE_BOITE,
+  );
+  assert.deepEqual(resultatPioche(1, 250), {
+    ticketOr: false,
+    reste: TAILLE_BOITE - 1,
+  });
+  assert.deepEqual(resultatPioche(250, 250), {
+    ticketOr: true,
+    reste: TAILLE_BOITE,
+  });
+  assert.deepEqual(resultatPioche(TAILLE_BOITE, 250), {
+    ticketOr: true,
+    reste: TAILLE_BOITE,
+  });
+});
+
+test("image du Ticket d'Or : nom échappé, date en toutes lettres, noms trop larges comprimés", () => {
+  assert.equal(dateLongue("2027-01-12"), "12 janvier 2027");
+  const svg = buildTicketSvg({
+    nom: "Hans & <Greta>",
+    numero: 3,
+    jour: "2027-01-12",
+  });
+  assert.match(svg, /Hans &amp; &lt;Greta&gt;/);
+  assert.match(svg, /Ticket n°3 · 12 janvier 2027/);
+  assert.ok(!svg.includes("textLength"));
+  assert.match(
+    buildTicketSvg({ nom: "M".repeat(30), numero: 1, jour: "2027-01-12" }),
+    /textLength/,
+  );
 });
 
 if (Redis.isFake) {
@@ -276,9 +386,65 @@ if (Redis.isFake) {
     // Un autre joueur le même jour : pas le message du premier
     const autre = await ouvrirBredele("joueur-test-2", profil, 1, { now });
     assert.notEqual(autre.bredele.id, premier.bredele.id);
-    // Salon de test : rien d'écrit
-    await ouvrirBredele("joueur-test-3", profil, 0, { now, test: true });
+    // Salon de test : rien d'écrit, la boîte ne bouge pas
+    const resteAvant = await lireResteBoite();
+    const essai = await ouvrirBredele("joueur-test-3", profil, 0, {
+      now,
+      test: true,
+    });
+    assert.equal(essai.bredele.reste, resteAvant);
+    assert.equal(essai.bredele.ticketOr, false);
     assert.equal(await lireBredeleDuJour("joueur-test-3", { now }), null);
+    assert.equal(await lireResteBoite(), resteAvant);
+  });
+
+  test("Ticket d'Or : un seul par boîte, gagnant gardé, puis boîte pleine (faux Redis)", async () => {
+    const now = Date.UTC(2027, 0, 12, 12);
+    const profil = { majeur: true, signe: null, zone: null, departement: null };
+    const rng = rngDe(7);
+    const avant = (await lireTicketsOr()).length;
+    // Boîte neuve, Ticket d'Or au 37e bredele
+    const redis = new Redis({});
+    await redis.set("bredele:boite:ouverts", "0");
+    await redis.set("bredele:boite:ticket", "37");
+    let reste = await lireResteBoite();
+    let gagnant = null;
+    for (let k = 0; k < TAILLE_BOITE && !gagnant; k++) {
+      const { bredele } = await ouvrirBredele(`boite-${k}`, profil, k % 3, {
+        now,
+        rng,
+        nom: `Joueur ${k}`,
+      });
+      if (bredele.ticketOr) gagnant = { k, bredele };
+      else {
+        // Un bredele de moins à chaque ouverture
+        assert.equal(bredele.reste, reste - 1);
+        reste = bredele.reste;
+      }
+    }
+    assert.ok(gagnant, "Ticket d'Or trouvé avant la fin de la boîte");
+    const { k, bredele } = gagnant;
+    assert.equal(k, 36);
+    assert.equal(bredele.reste, TAILLE_BOITE);
+    assert.equal(bredele.numero, avant + 1);
+    assert.equal(bredele.nom, `Joueur ${k}`);
+    assert.equal(bredele.jour, "2027-01-12");
+    // Gardé pour la journée (double clic) et dans l'historique
+    assert.deepEqual(await lireBredeleDuJour(`boite-${k}`, { now }), bredele);
+    assert.deepEqual((await lireTicketsOr()).at(-1), {
+      discordId: `boite-${k}`,
+      nom: `Joueur ${k}`,
+      jour: "2027-01-12",
+    });
+    assert.equal(await lireResteBoite(), TAILLE_BOITE);
+    // Boîte suivante : on recommence à 399
+    const suivant = await ouvrirBredele("boite-suivant", profil, 0, {
+      now,
+      rng,
+    });
+    assert.ok(
+      suivant.bredele.ticketOr || suivant.bredele.reste === TAILLE_BOITE - 1,
+    );
   });
 }
 
@@ -307,6 +473,10 @@ if (Redis.isFake) {
     };
     const attendre = () => new Promise((r) => setTimeout(r, 50));
     const membre = { user: { id: "joueur-route" }, roles: [] };
+    // Boîte neuve, Ticket d'Or au dernier rang : pas d'annonce dans ce test
+    const redis = new Redis({});
+    await redis.set("bredele:boite:ouverts", "0");
+    await redis.set("bredele:boite:ticket", String(TAILLE_BOITE));
     try {
       // /bredele : réponse différée publique, puis la boîte
       let res = reponse();
@@ -381,8 +551,32 @@ if (Redis.isFake) {
       await attendre();
       const prediction = appels.at(-1);
       assert.equal(prediction.method, "PATCH");
-      assert.match(prediction.body.content, /^## .+ de <@joueur-route>\n> /);
-      assert.deepEqual(prediction.body.components, []);
+      assert.match(
+        prediction.body.content,
+        /^## 🍪 Le bredele de <@joueur-route>\n> .+\n-# Il reste 399 bredele dans la boîte\.$/,
+      );
+      assert.equal(
+        prediction.body.components[0].components[0].custom_id,
+        "bredele_regles",
+      );
+
+      // Règles : ouvertes à tous, en éphémère, avec les gagnants
+      res = reponse();
+      await routeBredele(
+        {
+          type: 3,
+          token: "t4",
+          member: { user: { id: "intrus" } },
+          data: { custom_id: "bredele_regles" },
+        },
+        res,
+      );
+      assert.deepEqual(res.envoye, { type: 5, data: { flags: 64 } });
+      await attendre();
+      const regles = appels.at(-1);
+      assert.equal(regles.method, "PATCH");
+      assert.match(regles.body.content, /^## 📖 Fortune Bredele\n/);
+      assert.match(regles.body.content, /## 🎫 Tickets d'Or/);
 
       // Deuxième /bredele le même jour : réponse publique supprimée, refus privé
       res = reponse();

@@ -1,7 +1,8 @@
 // ============================================================
 // bredele.js (route) — Fortune Bredele : commande /bredele et boutons
-// bredele_choix. Route légère (aucune image) : chargée seule par une
-// instance froide. Règles : jeux/docs/bredele.md.
+// bredele_choix et bredele_regles. Route légère (l'image du Ticket d'Or
+// n'est chargée qu'à sa découverte) : chargée seule par une instance
+// froide. Règles : jeux/docs/bredele.md.
 // ============================================================
 
 import {
@@ -12,6 +13,7 @@ import { SALON_BREDELE_ID } from "../../serveur.js";
 import {
   handleBredeleChoix,
   handleBredeleCommande,
+  handleBredeleRegles,
 } from "../handlers/bredele.js";
 
 const prive = (content) => ({
@@ -38,6 +40,14 @@ export async function routeBredele(body, res) {
     res.status(200).json({ type: 5 });
     const webhookUrl = buildDiscordWebhookUrl(body);
     runBackground(() => handleBredeleCommande(webhookUrl, body));
+    return;
+  }
+
+  // Règles : ouvertes à tous, réponse éphémère
+  if (body.type === 3 && body.data?.custom_id === "bredele_regles") {
+    res.status(200).json({ type: 5, data: { flags: 64 } });
+    const webhookUrl = buildDiscordWebhookUrl(body);
+    runBackground(() => handleBredeleRegles(webhookUrl));
     return;
   }
 

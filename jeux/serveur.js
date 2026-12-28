@@ -20,6 +20,10 @@ export const OU_PRENDRE_ROLE = "le salon « Rôles-et-notifs »";
 // (« 🤖・commandes-bot » d'Alsace Commu) ; null : partout.
 export const SALON_BREDELE_ID = "681264407342350379";
 
+// Salon de l'annonce illustrée du Ticket d'Or de Fortune Bredele
+// (« 🍻・général » d'Alsace Commu) ; null : pas d'annonce.
+export const SALON_ANNONCE_BREDELE_ID = "783659127023992872";
+
 // Avant-première de Fortune Bredele (Alsace Commu), avant la bascule de
 // Kévina : sur ce serveur, seul /bredele répond ; sur les autres, /bredele
 // est refusée, sauf dans le salon de test. null le jour de la bascule.

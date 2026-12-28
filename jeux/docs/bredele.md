@@ -2,13 +2,15 @@
 
 Partie de la documentation des jeux ; architecture, périmètre, routes et conventions communes : [`jeux/CONTRIBUTING.md`](../CONTRIBUTING.md). Source de vérité : à consulter avant de modifier ce jeu, et à mettre à jour dans le même changement.
 
-Activité sans gagnant ni score : une prédiction du jour au ton alsacien, à la demande.
+Activité sans score : une prédiction du jour au ton alsacien, à la demande. Une boîte commune de 400 bredele cache un Ticket d'Or, seul gain du jeu.
 
 ## Déroulé
 
 1. `/bredele` : Kévina répond en public « ## 🍪 Fortune bredele » avec 3 boutons 🍪 identiques, sans nom. Aucune mention notifiée (`allowed_mentions: { parse: [] }`).
-2. Le joueur clique sur un bredele (`custom_id: bredele_choix:<discordId>:<0|1|2>`) : le message devient « ## 🍪 Le bredele de <@joueur> » suivi de la prédiction en citation.
+2. Le joueur clique sur un bredele (`custom_id: bredele_choix:<discordId>:<0|1|2>`) : le message devient « ## 🍪 Le bredele de <@joueur> » suivi de la prédiction en citation et de « -# Il reste N bredele dans la boîte. » (voir « Boîte et Ticket d'Or »).
 3. Un clic d'un autre membre reçoit un refus éphémère ; la boîte reste.
+
+Un bouton « 📖 Règles » (`bredele_regles`, ouvert à tous) est sous la boîte et sous la prédiction : réponse éphémère avec les règles (sans dire à quoi correspond chaque bredele), les bredele restants et les 15 derniers gagnants du Ticket d'Or, du plus récent au plus ancien, avec leur numéro et leur date. Pas de commande d'historique.
 
 **Une fois par jour** (jour de Paris, `jourParis()`) : relancer `/bredele` après ouverture supprime la réponse publique et envoie un rappel éphémère (`TEXTE_DEJA_OUVERT`). Un double clic n'ouvre qu'un bredele (réservation `SET NX`). Le bredele choisi détermine l'ambiance (voir « Tirage ») ; rien ne l'annonce aux joueurs, qui le découvrent en jouant.
 
@@ -23,6 +25,15 @@ Aucun rôle requis (pas même le rôle des jeux). Bloc `duels` de la phase d'ouv
 - `/aide` ne liste pas `/bredele`.
 
 Le jour de la bascule : `SERVEUR_AVANT_PREMIERE_ID = null`. Les commandes étant enregistrées pour tous les serveurs, les autres commandes de Kévina restent visibles sur Alsace Commu pendant l'avant-première : les masquer dans Paramètres du serveur → Intégrations → Kévina.
+
+## Boîte et Ticket d'Or
+
+- La boîte commune contient `TAILLE_BOITE` (400) bredele, indépendants des textes (le tirage des messages ne change pas). Chaque ouverture en retire un ; un seul, à un rang secret tiré au sort à chaque remplissage (`rangTicket()`), porte le Ticket d'Or. Seul le nombre restant est affiché, jamais de numéro de bredele.
+- Retrait par `INCR` (atomique : un seul joueur tombe sur le rang du ticket), seulement après la réservation du bredele du jour (un double clic ne retire rien). `resultatPioche()` (pur) : rang du ticket, ou dernier bredele de la boîte (rang secret perdu), = Ticket d'Or.
+- Ticket d'Or : la prédiction devient « ## 🎫 <@joueur> a trouvé le Ticket d'Or des Fortune Bredele ! », la citation, puis « -# La boîte est de nouveau pleine : 400 bredele. ». La boîte repart à 400 avec un nouveau rang secret, et le gagnant entre dans l'historique (nom affiché : surnom du serveur, sinon nom global).
+- Annonce dans `SALON_ANNONCE_BREDELE_ID` de `jeux/serveur.js` (« 🍻・général » d'Alsace Commu ; `null` : pas d'annonce) : « # 🎫 Ticket d'Or ! », le gagnant et le salon de `/bredele`, sans notification, avec l'image du ticket en pièce jointe (`ticket-or.png`, `jeux/services/bredeleImage.js` : nom, numéro dans l'historique, date ; 1 000 × 560, chargé seulement à la découverte). Un échec de l'annonce est seulement loggé.
+- Délai attendu : (400 + 1) / 2 ≈ 200 ouvertures en moyenne, 400 au plus (10 jours en moyenne, 20 au plus à 20 joueurs par jour).
+- Aperçu local de l'image, sans rien poster : `node --env-file=.env jeux/outils/bredele/apercuTicketOr.mjs [sortie.png] [nom]`.
 
 ## Messages
 
@@ -51,14 +62,21 @@ Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dan
 - `bredele:jour:<AAAA-MM-JJ>:<discordId>` : bredele ouvert du jour (`{ id, texte, choix }`), `SET NX`, expire après 2 jours.
 - `bredele:sortis:<AAAA-MM-JJ>` : SET des messages sortis du jour, expire après 2 jours.
 - `bredele:vus:<discordId>` : SET des messages reçus par le joueur, sans expiration.
+- `bredele:boite:ouverts` : bredele ouverts dans la boîte en cours (remis à 0 au Ticket d'Or).
+- `bredele:boite:ticket` : rang secret du Ticket d'Or (1 à 400), créé au premier retrait s'il manque.
+- `bredele:or` : LIST des gagnants (JSON `{ discordId, nom, jour }`), du premier au dernier ; le numéro d'un ticket est sa position.
+
+Le bredele du jour garde `reste` et `ticketOr` (plus `numero`, `nom`, `jour` avec le Ticket d'Or).
 
 Ces clés ne dépendent pas du serveur : un membre des deux serveurs n'ouvre qu'un bredele par jour. À garder hors de la purge des clés des jeux à la bascule.
 
-Salon de test : tirage au hasard, rien n'est lu ni écrit (ouvrable sans limite).
+Salon de test : tirage au hasard, rien n'est écrit (ouvrable sans limite) ; la boîte affiche son compte sans bouger, jamais de Ticket d'Or.
 
 ## Fichiers
 
 - `jeux/discord/routes/bredele.js` : route (commande et famille `bredele`, table d'aiguillage) ;
 - `jeux/discord/handlers/bredele.js` : messages et appels Discord ;
-- `jeux/services/bredele.js` : profil, tirage, Redis ;
+- `jeux/services/bredele.js` : profil, tirage, boîte et Ticket d'Or, Redis ;
+- `jeux/services/bredeleImage.js` : image du Ticket d'Or ;
+- `jeux/outils/bredele/apercuTicketOr.mjs` : aperçu local de cette image ;
 - `jeux/data/bredele/messages.json` : textes.
