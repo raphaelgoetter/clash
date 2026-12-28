@@ -291,10 +291,12 @@ test("Ticket d'Or : prédiction, annonce et règles avec les gagnants, sans noti
     annonce.content,
     /^# 🎫 Ticket d'Or !\n<@123> a trouvé le Ticket d'Or/,
   );
+  assert.match(annonce.content, /reçoit le rôle 🎫 Ticket d'Or !/);
   assert.deepEqual(annonce.allowed_mentions, { parse: [] });
 
   const vide = messageRegles(TAILLE_BOITE, []);
   assert.match(vide.content, /Aucun Ticket d'Or trouvé/);
+  assert.match(vide.content, /reçoit le rôle 🎫 Ticket d'Or/);
   assert.ok(
     !/chance|amour|joker/i.test(vide.content),
     "le rôle des 3 bredele reste secret",

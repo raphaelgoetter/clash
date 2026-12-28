@@ -96,7 +96,7 @@ export function messageAnnonceTicketOr(discordId) {
   return {
     content: [
       "# 🎫 Ticket d'Or !",
-      `<@${discordId}> a trouvé le Ticket d'Or des Fortune Bredele !`,
+      `<@${discordId}> a trouvé le Ticket d'Or des Fortune Bredele et reçoit le rôle 🎫 Ticket d'Or !`,
       `La boîte est de nouveau pleine : ${TAILLE_BOITE} bredele à ouvrir avec \`/bredele\`${ou}.`,
     ].join("\n"),
     allowed_mentions: SANS_MENTION,
@@ -117,7 +117,7 @@ export function messageRegles(reste, tickets) {
       "## 📖 Fortune Bredele",
       `- \`/bredele\`${ou} : choisis un bredele parmi 3 et découvre ta prédiction (un par jour).`,
       `- La boîte contient ${TAILLE_BOITE} bredele, partagés par tous les joueurs. L'un d'eux cache le Ticket d'Or.`,
-      "- Qui trouve le Ticket d'Or est annoncé à tout le serveur, puis la boîte se remplit de nouveau.",
+      "- Qui trouve le Ticket d'Or est annoncé à tout le serveur et reçoit le rôle 🎫 Ticket d'Or, puis la boîte se remplit de nouveau.",
       `-# Il reste ${reste} bredele dans la boîte.`,
       "## 🎫 Tickets d'Or",
       derniers.length
