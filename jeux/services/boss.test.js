@@ -1,6 +1,8 @@
 import assert from "assert";
 import { Redis } from "@upstash/redis";
 import {
+  aUnBoss,
+  resultatsAPublier,
   BOSS_JEUX,
   entreePalmares,
   lirePalmares,
@@ -30,6 +32,20 @@ assert.ok(tirage("abc", 4).every((x) => x >= 0 && x < 1));
 const ordre = Object.keys(BOSS_JEUX);
 assert.deepStrictEqual(ordre.map((_, i) => jeuDeSaison(138 + i)), ordre);
 assert.strictEqual(jeuDeSaison(138 + ordre.length), ordre[0]);
+
+// ── aUnBoss : pas avant le premier Boss, ni avant la première saison du serveur ──
+assert.strictEqual(aUnBoss(137, 138), false);
+assert.strictEqual(aUnBoss(138, 138), true);
+assert.strictEqual(aUnBoss(139, 140), false, "décembre 2026, joué sur l'ancien serveur");
+assert.strictEqual(aUnBoss(140, 140), true);
+assert.strictEqual(aUnBoss(137, 100), false, "jamais avant PREMIERE_SAISON_BOSS");
+// Rotation des duels inchangée par le réglage du serveur
+assert.strictEqual(jeuDeSaison(140), Object.keys(BOSS_JEUX)[2]);
+
+// ── resultatsAPublier : classement publié seulement avec des qualifiés ──
+assert.strictEqual(resultatsAPublier({ qualifies: [] }), false);
+assert.strictEqual(resultatsAPublier({ qualifies: ["1"] }), true);
+assert.strictEqual(resultatsAPublier(null), false);
 
 // ── clotureDe : le 8 du mois suivant à minuit, heure de Paris ──
 assert.strictEqual(clotureDe(138).toISOString(), "2026-12-07T23:00:00.000Z");

@@ -11,6 +11,11 @@
 export const ROLE_JEUX_ID = null;
 export const ROLE_JEUX = "MINI-JEUX";
 
+// Où prendre le rôle des jeux, cité par le récap de la semaine : salon des
+// rôles nommé en texte (La Resistance), ou "<id:customize>", lien Discord
+// vers « Salons et rôles » (Alsace Commu, le jour de la bascule).
+export const OU_PRENDRE_ROLE = "le salon « Rôles-et-notifs »";
+
 // Seul salon où se joue /bredele (Fortune Bredele) en plus du salon de test
 // (« 🤖・commandes-bot » d'Alsace Commu) ; null : partout.
 export const SALON_BREDELE_ID = "681264407342350379";
@@ -19,3 +24,9 @@ export const SALON_BREDELE_ID = "681264407342350379";
 // Kévina : sur ce serveur, seul /bredele répond ; sur les autres, /bredele
 // est refusée, sauf dans le salon de test. null le jour de la bascule.
 export const SERVEUR_AVANT_PREMIERE_ID = "679431606078930974";
+
+// Première saison dont le Boss se joue sur ce serveur : le script du Boss
+// ignore les saisons antérieures (jouées ailleurs, données effacées à la
+// bascule), sans rien poster. 140 (janvier 2027) le jour de la bascule vers
+// Alsace Commu ; la rotation des duels du Boss n'en dépend pas.
+export const PREMIER_BOSS = 138;

@@ -260,7 +260,7 @@ Ordre : 1) Étoiles actives → immunisés ; 2) **sorts** (bloqués si immunisé
 | `npm run marioclash:reset:manches`          | Idem + `manches`/`manche_seq`                 |
 | `npm run marioclash:status`                 | État courant                                  |
 
-Options du script : `--no-ping`, `--require-active`, `--force`. Production : présentation lancée à la main (`workflow_dispatch` de `.github/workflows/marioclash.yml` ou `npm run marioclash:public`), puis cron `2 7 * * *` (7h02 UTC, `--require-active`). Heure affichée (« La partie commence demain à … », « Actions avant … demain ») : `heureCron("marioclash")`. ⚠️ Chaque cron a sa propre minute (voir « Crons GitHub Actions (jeux spéciaux) »). Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID`).
+Options du script : `--no-ping`, `--require-active`, `--force`. Production : présentation lancée à la main (`workflow_dispatch` de `.github/workflows/marioclash.yml` ou `npm run marioclash:public`), puis cron `2 7 * * *` (7h02 UTC, `--require-active`). Heure affichée (« La partie commence demain à … », « Actions avant … demain ») : `heureCron("marioclash")`. ⚠️ Chaque cron a sa propre minute (voir « Crons GitHub Actions (jeux spéciaux) »). Aucune variable d'environnement dédiée (`DISCORD_CHANNEL_JEUX_TEST`/`PUBLIC`, `KV_REST_API_*`, `DISCORD_TOKEN`, `DISCORD_GUILD_ID` : secret `DISCORD_JEUX_GUILD_ID` dans le workflow).
 
 
 ## Pont du Troll (jeu de la minorité sur deux ponts)

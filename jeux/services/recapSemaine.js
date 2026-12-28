@@ -24,6 +24,7 @@ import { readState as lirePeleMele } from "./pelemele.js";
 import { loadPokedex, readState as lirePokedex, lireEvenements, lireJoueursDuJour } from "./pokedex.js";
 import { INFO_SKIN } from "./pokedexRules.js";
 import { texteRoleJeux } from "./notification.js";
+import { OU_PRENDRE_ROLE } from "../serveur.js";
 
 // En dessous, pas de récap : un salon général qui affiche une semaine vide
 // donnerait l'image de jeux abandonnés.
@@ -259,8 +260,8 @@ export function construireRecap({ joueurs, manches, duels, precedente = null, du
   ].filter(Boolean);
   if (faits.length) blocs.push(`## ✨ Faits marquants\n${faits.map((f) => `- ${f}`).join("\n")}`);
   const salon = salonJeux ? `<#${salonJeux}>` : "#mini-jeux";
-  // Rôle des jeux : salon des rôles du serveur (pas « Salons et rôles »), sans lien.
-  blocs.push(`Viens jouer dans ${salon} (rôle ${texteRoleJeux()} dans le salon « Rôles-et-notifs »).`);
+  // Rôle des jeux : où le prendre selon le serveur (OU_PRENDRE_ROLE de jeux/serveur.js).
+  blocs.push(`Viens jouer dans ${salon} (rôle ${texteRoleJeux()} dans ${OU_PRENDRE_ROLE}).`);
   return blocs.join("\n\n");
 }
 

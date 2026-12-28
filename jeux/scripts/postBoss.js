@@ -24,7 +24,7 @@ import { fetchDiscord } from "@clash/commun/discordFetch.js";
 
 import {
   BOSS_JEUX,
-  PREMIERE_SAISON_BOSS,
+  aUnBoss,
   classer,
   clotureDe,
   jeuDeSaison,
@@ -32,6 +32,7 @@ import {
   lireBoss,
   listerTentatives,
   ouvrirBoss,
+  resultatsAPublier,
 } from "../services/boss.js";
 import { lirePasseport, listerJoueursSaison } from "../services/passeport.js";
 import { deMois, seasonIdForDate } from "../services/saison.js";
@@ -166,13 +167,20 @@ async function clore(seasonId, now) {
     console.log("Boss déjà clos.");
     return;
   }
+  // Sans qualifié, l'annonce l'a déjà dit : le Boss est clos sans message
+  const publier = resultatsAPublier(boss);
   if (!PUBLIC || DRY_RUN) {
-    await posterSalon(embedClassement(boss, await avecPseudosActuels(classer(await listerTentatives(seasonId))), true));
+    if (publier) await posterSalon(embedClassement(boss, await avecPseudosActuels(classer(await listerTentatives(seasonId))), true));
+    else console.log("Aucun qualifié : pas de résultats à publier.");
     return;
   }
   const { classement, deja } = await cloturerBoss(seasonId, { now });
   if (deja) {
     console.log("Clôture déjà faite.");
+    return;
+  }
+  if (!publier) {
+    console.log("Boss clos sans qualifié : pas de résultats publiés.");
     return;
   }
   await posterSalon(embedClassement(boss, await avecPseudosActuels(classement), false));
@@ -181,6 +189,6 @@ async function clore(seasonId, now) {
 const now = new Date();
 const seasonId = seasonIdForDate(now) - 1;
 console.log(`Boss de la saison ${seasonId} (${deMois(seasonId)})${DRY_RUN ? " [dry-run]" : ""}${PUBLIC ? " [public]" : " [test]"}`);
-if (seasonId < PREMIERE_SAISON_BOSS) console.log(`Pas de Boss avant la saison ${PREMIERE_SAISON_BOSS} (le passeport arrive en novembre 2026).`);
+if (!aUnBoss(seasonId)) console.log(`Pas de Boss pour la saison ${seasonId} sur ce serveur (PREMIERE_SAISON_BOSS, PREMIER_BOSS de jeux/serveur.js).`);
 else if (now < clotureDe(seasonId)) await ouvrir(seasonId, now);
 else await clore(seasonId, now);

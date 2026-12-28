@@ -4,7 +4,7 @@ Point d'entrée de la documentation des jeux de Kévina : périmètre, phase d'o
 
 Pour l'architecture commune (organisation du monorepo, endpoint Discord, `runBackground()`, règles critiques du bot, variables d'environnement), voir le [`CONTRIBUTING.md` racine](../CONTRIBUTING.md). Rappel : `jeux/` n'importe jamais `backend/`, `api/` ni `scripts/` ; uniquement ses fichiers et `@clash/commun` (jamais `@clash/clash-royale`).
 
-Sommaire : périmètre stabilisé · phase d'ouverture · rôle des jeux · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés.
+Sommaire : périmètre stabilisé · phase d'ouverture · rôle des jeux · routes Discord · documentation par type de jeu · exceptions Clash Royale · jeux supprimés · remise à zéro des données des jeux.
 
 ---
 
@@ -67,7 +67,7 @@ Les jeux ont leur propre application Discord (« bot des jeux », Kévina), serv
 - **Séparé de TrustRoyale** : le projet `trustroyale` ne charge aucun fichier de `jeux/` ; ses anciennes URL d'images (`/images/<jeu>/…`, `/api/<jeu>/…`) redirigent vers `kevina-jeux.vercel.app` (`vercel.json` racine). Voir « Déploiements Vercel séparés » dans le `CONTRIBUTING.md` racine.
 
 - **Identifiants** : `jeux/env.js`, importé en premier par `jeux/api/discord.js`, `jeux/api/images.js` et par chaque `jeux/scripts/*.js`, charge `./.env` puis substitue `DISCORD_JEUX_TOKEN` / `DISCORD_JEUX_APP_ID` / `DISCORD_JEUX_PUBLIC_KEY` à `DISCORD_TOKEN` / `DISCORD_APP_ID` / `DISCORD_PUBLIC_KEY`. Le code des jeux ne lit que les noms standards et agit donc au nom du bot des jeux. Sans `DISCORD_JEUX_*`, `jeux/api/discord.js` répond 404.
-- **Workflows** : chaque workflow de jeu passe `DISCORD_JEUX_TOKEN` et `DISCORD_JEUX_APP_ID` (secrets GitHub) en plus de `DISCORD_TOKEN`.
+- **Workflows** : chaque workflow de jeu passe `DISCORD_JEUX_TOKEN` et `DISCORD_JEUX_APP_ID` (secrets GitHub) en plus de `DISCORD_TOKEN`. Serveur et salon général des jeux : secrets propres aux jeux `DISCORD_JEUX_GUILD_ID` et `DISCORD_JEUX_CHANNEL_GENERAL`, passés sous les noms standards `DISCORD_GUILD_ID` et `DISCORD_CHANNEL_GENERAL` ; ⚠️ jamais les secrets `DISCORD_GUILD_ID` / `DISCORD_CHANNEL_GENERAL`, qui sont ceux de TrustRoyale (`gdc-launch`, `pre-war-summary`, `rules`, `war-summary`).
 - **Commandes** : `JEUX_COMMANDS` dans `scripts/registerCommands.js`, enregistrées sur le bot des jeux. Noms disjoints de ceux de TrustRoyale (d'où `/aide`, TrustRoyale ayant `/help`). `/aide` (`jeux/discord/handlers/aide.js`, réponse directe éphémère, sans quota) liste toutes les commandes de Kévina : toute commande ajoutée ou retirée s'y reporte (`aide.test.js` le vérifie).
 - **Appels Discord** : tout appel REST ou webhook d'interaction des handlers et scripts passe par `fetchDiscord()` (`@clash/commun/discordFetch.js`, même signature que `fetch`) : sur 429, attente de `retry_after` (corps JSON, sinon en-tête `Retry-After`, en secondes ; `global` met en pause les appels suivants de l'instance), au plus 2 réessais et 5 s d'attente cumulée ; les autres erreurs ne sont jamais réessayées. Exceptions : images téléchargées (Meow), `discordUsers.js` (réessai propre, concurrence limitée), scripts d'upload d'émojis et outils.
 - **Images des messages en pièces jointes** : Discord récupère les images d'embed par URL avec retard, parfois jamais (message sans image). `fetchDiscord()` réécrit donc tout POST ou PATCH de message (salon ou webhook d'interaction) dont le corps JSON référence une image de `URL_JEUX` (`embeds[].image`, `embeds[].thumbnail`, `media` des composants V2) : l'image est téléchargée (CDN compris) et jointe sous le nom `img-<empreinte de l'URL>.<ext>`, l'URL devient `attachment://…` (`@clash/commun/discordImagesJointes.js`, activé par `activerImagesJointes([URL_JEUX])` dans `jeux/env.js`, donc jamais dans les tests). Sur un PATCH d'embeds, une image déjà jointe sous le même nom est gardée par son id, jamais renvoyée : tout ce qui détermine l'image doit figurer dans son URL. Sur un PATCH de composants V2, l'image est toujours renvoyée : Discord refuse (400) un `attachment://` vers une pièce jointe gardée par son id. Discord ne liste pas dans `attachments` une pièce jointe affichée par un embed ou un composant : elle est retrouvée par l'URL CDN de l'image du message (`…/attachments/<salon>/<id>/<fichier>`). Un PATCH d'embeds (ou de composants V2) sans image retire les anciennes pièces jointes. Image en erreur : l'URL reste. Un corps qui fixe déjà `attachments` ou part en multipart (Meow) n'est pas touché. Les handlers écrivent donc toujours l'URL de l'image, jamais `attachment://`.
@@ -129,3 +129,13 @@ Tamagotchi, Boss Raid, l'ancien Bang! (sans rapport avec le duel Bang!), le Quiz
 
 - Leurs résultats n'apparaissent plus dans le bouton « 📊 Stats ». Leurs clés Redis restent en place sur la base actuelle, sauf celles de Robinson, Goblin Hunters, Blackjack et du Jeu du Gobelet en version 7 jours (`robinson:*`, `goblinhunters:*`, `blackjack:*`, `gobelet:*`), purgées ; celles des duels (`blackjackduel:*`, `gobeletduel:*`) sont intactes.
 - Les avatars « clay » (`jeux/data/avatars/`, Blob `avatars/clay-XX.png`) servent au Pont du Troll et à `avatarsDiscord.js`.
+
+## Remise à zéro des données des jeux
+
+`node --env-file=.env jeux/outils/bascule/purgeRedis.mjs` (aperçu, n'efface rien ; `--ecrire` pour effacer) efface les clés Redis des jeux sans toucher à TrustRoyale, qui partage la base (classement : `jeux/outils/bascule/purgeJeux.js`, tests `purgeJeux.test.js`). Chaque clé est classée par son préfixe :
+
+- **gardée** : préfixes de TrustRoyale, compteurs `quota:` (partagés par les deux bots), `bredele:` (anti-répétition de Fortune Bredele) et `bacduel:ajouts` (mots du Petit Bac validés à la main) ;
+- **effacée** : préfixe d'un jeu, actuel ou supprimé (`PREFIXES_JEUX`) ;
+- **inconnue** : jamais effacée, listée pour vérification.
+
+Tout nouveau préfixe de clé d'un jeu s'ajoute à `PREFIXES_JEUX` dans le même changement (sinon il échappe à la purge), tout nouveau préfixe de TrustRoyale à `PREFIXES_GARDES`.

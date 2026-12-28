@@ -23,6 +23,7 @@ import { BOSS_FRISE } from "./bossFrise.js";
 import { BOSS_PUNTO } from "./bossPunto.js";
 import { BOSS_GRILLE } from "./bossGrille.js";
 import { BOSS_POTATO } from "./bossPotato.js";
+import { PREMIER_BOSS } from "../serveur.js";
 
 export { rngBossDe as rngBoss } from "./bossRng.js";
 
@@ -31,8 +32,20 @@ export { rngBossDe as rngBoss } from "./bossRng.js";
 export const BOSS_JEUX = { quatre: BOSS_QUATRE, frise: BOSS_FRISE, punto: BOSS_PUNTO, grille: BOSS_GRILLE, potato: BOSS_POTATO };
 
 // Première saison avec un Boss : novembre 2026 (objectifs allégés, voir
-// passeport.js), Boss ouvert le 1er décembre 2026.
+// passeport.js), Boss ouvert le 1er décembre 2026. Base de la rotation des
+// duels (jeuDeSaison).
 export const PREMIERE_SAISON_BOSS = 138;
+
+/** Pure : la saison `seasonId` a-t-elle un Boss sur ce serveur ? Pas avant
+ * le premier Boss, ni avant la première saison jouée sur le serveur
+ * (PREMIER_BOSS de jeux/serveur.js, réglé à la bascule). */
+export function aUnBoss(seasonId, premierServeur = PREMIER_BOSS) {
+  return seasonId >= Math.max(PREMIERE_SAISON_BOSS, premierServeur);
+}
+
+/** Pure : classement publié à la clôture seulement si le Boss avait des
+ * qualifiés (sinon, l'annonce a déjà dit que personne ne l'était). */
+export const resultatsAPublier = (boss) => (boss?.qualifies?.length ?? 0) > 0;
 
 // Durée du Boss : du 1er à minuit (heure de Paris) au 8 à minuit.
 export const DUREE_JOURS = 7;
@@ -118,7 +131,7 @@ export function jeuDeSaison(seasonId) {
  * ouvert avec `deja: true`. */
 export async function ouvrirBoss(seasonId, { now = new Date(), rng = Math.random } = {}) {
   if (seasonIdForDate(now) <= seasonId) throw new Error(`Saison ${seasonId} pas encore finie`);
-  if (seasonId < PREMIERE_SAISON_BOSS) throw new Error(`Pas de Boss avant la saison ${PREMIERE_SAISON_BOSS}`);
+  if (!aUnBoss(seasonId)) throw new Error(`Pas de Boss pour la saison ${seasonId} sur ce serveur`);
   const existant = await lireBoss(seasonId);
   if (existant) return { boss: existant, deja: true };
   const joueurs = await listerJoueursSaison(seasonId);
