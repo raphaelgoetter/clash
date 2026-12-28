@@ -523,7 +523,7 @@ router.get("/api/pokedex/vitrine", async (req, res) => {
   envoyerImage(res, await getVitrineImage(vitrine, index).catch(() => null));
 });
 
-// Galerie des skins de /pokemon skins : une image de 9 cartes au plus,
+// Galerie des skins de /pokemon skins : une image de 10 cartes au plus,
 // avec le pseudo de leur premier détenteur
 router.get("/api/pokedex/galerie", async (req, res) => {
   const [{ decodeGalerie, getGalerieImage }, { loadPokedex }] = await Promise.all([pokedexImage(), pokedex()]);

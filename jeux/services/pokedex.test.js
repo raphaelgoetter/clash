@@ -63,7 +63,7 @@ import {
 } from "../discord/handlers/pokedex.js";
 import { sousCommandePokemon } from "../discord/routes/jeuxSpeciaux.js";
 import { buildCartesSvg, buildGalerieSvg, encodeGalerie, decodeGalerie } from "./pokedexImage.js";
-import { nouveauJoueur, indexer, trierGalerie, lireChampGalerie } from "./pokedexRules.js";
+import { nouveauJoueur, indexer, trierGalerie, lireChampGalerie, GALERIE_PAR_IMAGE } from "./pokedexRules.js";
 
 test("pied du jour : légendaires seulement s'il y en a, objectif collectif, heure du reset", () => {
   const hiver = Date.UTC(2026, 11, 3);
@@ -245,12 +245,12 @@ test("galerie des skins : tri Doré puis Shiny, carte la plus rare, n° ; image 
   assert.deepEqual(lireChampGalerie("dore:149"), { skin: "dore", id: 149 });
   assert.equal(lireChampGalerie("cosmos:1"), null);
   assert.equal(lireChampGalerie("shiny:151"), null, "Mew n'est jamais dans la galerie");
-  // Encodage : n°, skin et pseudo ; au plus 9 cartes par image
+  // Encodage : n°, skin et pseudo ; au plus GALERIE_PAR_IMAGE cartes par image
   const cartes = [{ id: 150, skin: "dore", username: "Sacha <3" }, { id: 25, skin: "shiny", username: "Ondine" }];
   assert.deepEqual(decodeGalerie(encodeGalerie(cartes)), cartes);
   assert.equal(decodeGalerie("pas-du-json"), null);
   assert.equal(decodeGalerie(Buffer.from(JSON.stringify([[151, "o", "x"]])).toString("base64url")), null);
-  assert.equal(decodeGalerie(encodeGalerie(Array.from({ length: 12 }, () => cartes[0]))).length, 9);
+  assert.equal(decodeGalerie(encodeGalerie(Array.from({ length: 12 }, () => cartes[0]))).length, GALERIE_PAR_IMAGE);
   const svg = buildGalerieSvg(cartes.map((c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: "" })));
   assert.ok(svg.includes(">Sacha &lt;3<"), "pseudo échappé sous la carte");
   assert.ok(svg.includes(">Ondine<"));
@@ -390,7 +390,7 @@ if (Redis.isFake) {
     // Survit à la remise à zéro de la manche
     await resetPokedex("test");
     assert.equal((await lireGalerie("test")).length, 1, "permanente");
-    // /pokemon skins : un seul bloc V2, une image par tranche de 9
+    // /pokemon skins : un seul bloc V2, une image par tranche de GALERIE_PAR_IMAGE
     await noterGalerie("test", "u4", "Brock", Array.from({ length: 10 }, (_, i) => ({ id: i + 30, skin: "shiny" })));
     const v2 = await buildGalerie("test");
     const bloc = v2.components[0];

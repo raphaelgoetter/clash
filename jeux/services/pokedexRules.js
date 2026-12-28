@@ -127,9 +127,9 @@ export function lireChampGalerie(champ) {
 export const trierGalerie = (entrees, index) =>
   [...entrees].sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin) || RARETES.indexOf(index.rarete(b.id)) - RARETES.indexOf(index.rarete(a.id)) || a.id - b.id);
 
-// Cartes par image (3 lignes de 3) et images par message (limite d'embeds
-// de Discord)
-export const GALERIE_PAR_IMAGE = 9;
+// Cartes par image (2 lignes de 5) et images par message (limite de
+// pièces jointes de Discord)
+export const GALERIE_PAR_IMAGE = 10;
 export const GALERIE_IMAGES_MAX = 10;
 
 // ── Captures et série ─────────────────────────────────────────────

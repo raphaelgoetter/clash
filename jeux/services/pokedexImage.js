@@ -9,8 +9,8 @@
 //   image lue) ;
 // - vitrine (/pokemon) : les 5 Pokémon les plus rares du joueur en cartes,
 //   puis ses badges en médaillons dessinés en SVG (600 px de large) ;
-// - galerie des skins (/pokemon skins) : 9 cartes à skin par image, le
-//   pseudo de leur premier détenteur dessous (600 px de large) ;
+// - galerie des skins (/pokemon skins) : 10 cartes à skin par image (2
+//   lignes de 5), le pseudo de leur premier détenteur dessous (1 000 px) ;
 // - collection : grille des 150 Pokémon (possédés en couleur, manquants
 //   en silhouette, éclat et contour pour un skin) et Mew, en paysage (15 × 10, 1 000 px). Deux planches pré-rendues (couleur et
 //   silhouettes, jeux/outils/pokedex/genererCatalogue.mjs) : la planche
@@ -287,15 +287,14 @@ function styleSkin(skin, x, y) {
 
 // Cartes dessinées à partir de `y0` : { s, bas } (bas de la dernière ligne,
 // écart compris). Une carte à skin n'est jamais grisée (double compris).
-// `pas` : hauteur d'une ligne (place sous les cartes pour la galerie).
-function dessinerCartes(cartes, y0, pas = CARTE_H + GAP) {
-  const lignes = Math.ceil(cartes.length / PAR_LIGNE);
+// `pas` : hauteur d'une ligne (place sous les cartes pour la galerie) ;
+// `largeur` et `parLigne` : largeur de l'image et cartes par ligne.
+function dessinerCartes(cartes, y0, pas = CARTE_H + GAP, { largeur = W, parLigne = PAR_LIGNE } = {}) {
+  const lignes = Math.ceil(cartes.length / parLigne);
   let s = cartes.some((c) => c.skin) ? DEFS_SKINS : "";
   cartes.forEach((c, i) => {
-    const ligne = Math.floor(i / PAR_LIGNE);
-    const dansLigne = Math.min(PAR_LIGNE, cartes.length - ligne * PAR_LIGNE);
-    const largeurLigne = dansLigne * CARTE_W + (dansLigne - 1) * GAP;
-    const x = (W - largeurLigne) / 2 + (i % PAR_LIGNE) * (CARTE_W + GAP);
+    const ligne = Math.floor(i / parLigne);
+    const x = centreCarte(i, cartes.length, { largeur, parLigne }) - CARTE_W / 2;
     const y = y0 + ligne * pas;
     const couleur = INFO_RARETE[c.rarete]?.couleur ?? BORD;
     const skin = INFO_SKIN[c.skin] ? styleSkin(c.skin, x, y) : null;
@@ -320,11 +319,11 @@ function dessinerCartes(cartes, y0, pas = CARTE_H + GAP) {
 }
 
 // Abscisse du centre de la carte `i` (lignes centrées, comme dessinerCartes)
-function centreCarte(i, nb) {
-  const ligne = Math.floor(i / PAR_LIGNE);
-  const dansLigne = Math.min(PAR_LIGNE, nb - ligne * PAR_LIGNE);
+function centreCarte(i, nb, { largeur = W, parLigne = PAR_LIGNE } = {}) {
+  const ligne = Math.floor(i / parLigne);
+  const dansLigne = Math.min(parLigne, nb - ligne * parLigne);
   const largeurLigne = dansLigne * CARTE_W + (dansLigne - 1) * GAP;
-  return (W - largeurLigne) / 2 + (i % PAR_LIGNE) * (CARTE_W + GAP) + CARTE_W / 2;
+  return (largeur - largeurLigne) / 2 + (i % parLigne) * (CARTE_W + GAP) + CARTE_W / 2;
 }
 
 // `cartes` : [{ id, etat, nom, rarete, dataUrl }]
@@ -338,6 +337,13 @@ export function buildCartesSvg(cartes) {
 // Une image de la galerie : jusqu'à GALERIE_PAR_IMAGE cartes à skin, le
 // pseudo de leur premier détenteur dessous (or pour un Doré, blanc pour un
 // Shiny). `d` : base64url de [[n°, code du skin, pseudo], …].
+// Paysage, 5 cartes par ligne sur 2 lignes au plus : plus large que haute
+// (ratio > 550/350), Discord la limite par sa largeur, jamais par sa
+// hauteur. Les cartes gardent donc la même taille à l'écran, qu'il y ait
+// 1 ou 2 lignes, et d'une image à l'autre.
+const GALERIE_PAR_LIGNE = 5;
+export const LARGEUR_GALERIE = 1000;
+const MISE_EN_PAGE_GALERIE = { largeur: LARGEUR_GALERIE, parLigne: GALERIE_PAR_LIGNE };
 const GALERIE_PSEUDO_H = 40;
 const GALERIE_PSEUDO_MAX = 12;
 const COULEUR_PSEUDO = { dore: "#fbbf24", shiny: BLANC };
@@ -364,11 +370,12 @@ export function buildGalerieSvg(cartes) {
     cartes.map((c) => ({ ...c, etat: "neutre" })),
     y0,
     pas,
+    MISE_EN_PAGE_GALERIE,
   );
   const pseudos = cartes
-    .map((c, i) => texte(centreCarte(i, cartes.length), y0 + Math.floor(i / PAR_LIGNE) * pas + CARTE_H + 32, tronquer(c.username || "?", GALERIE_PSEUDO_MAX), { taille: 24, couleur: COULEUR_PSEUDO[c.skin] ?? BLANC }))
+    .map((c, i) => texte(centreCarte(i, cartes.length, MISE_EN_PAGE_GALERIE), y0 + Math.floor(i / GALERIE_PAR_LIGNE) * pas + CARTE_H + 32, tronquer(c.username || "?", GALERIE_PSEUDO_MAX), { taille: 24, couleur: COULEUR_PSEUDO[c.skin] ?? BLANC }))
     .join("");
-  return cadre(bas + 8, s + pseudos);
+  return cadre(bas + 8, s + pseudos, LARGEUR_GALERIE);
 }
 
 // ── Vitrine ───────────────────────────────────────────────────────
@@ -577,7 +584,7 @@ export async function getVitrineImage({ cartes: choix, badges, favori }, index) 
 
 export async function getGalerieImage(cartes, index) {
   const pleines = await Promise.all(cartes.map(async (c) => ({ ...c, nom: index.nom(c.id), rarete: index.rarete(c.id), dataUrl: await lireArtwork(c.id, c.skin) })));
-  return rendre(buildGalerieSvg(pleines));
+  return rendre(buildGalerieSvg(pleines), LARGEUR_GALERIE);
 }
 
 export async function getCollectionImage({ possedes, doubles, skins, nom }, index) {
