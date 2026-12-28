@@ -25,9 +25,14 @@ const TTL_SECONDES = 120 * 24 * 3600;
 
 // Tampons du mois.
 export const OBJECTIFS = { jeux: 5, manches: 12, kevina: 2 };
-// Objectifs allégés d'une saison : novembre 2026, entamé quand le
-// passeport est arrivé.
-const OBJECTIFS_ALLEGES = { 138: { jeux: 3, manches: 5, kevina: 1 } };
+// Objectifs allégés d'une saison (jeu spécial et quête du mois inchangés).
+const OBJECTIFS_ALLEGES = {
+  // Novembre 2026 : entamé quand le passeport est arrivé
+  138: { jeux: 3, manches: 5, kevina: 1 },
+  // Janvier 2027 : bascule de Kévina vers Alsace Commu vers le 6, nouveaux
+  // joueurs et mois entamé
+  140: { jeux: 4, manches: 8, kevina: 1 },
+};
 
 /** Pure : objectifs des tampons de la saison `seasonId`. */
 export function objectifsDe(seasonId) {

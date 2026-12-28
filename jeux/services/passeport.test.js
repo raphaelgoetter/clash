@@ -11,9 +11,11 @@ const valides = (registre) => calculerTampons({ ...base, ...registre }).map((t) 
 assert.deepStrictEqual(valides({}), [false, false, false, false, false]);
 assert.strictEqual(valides({ victoiresQuete: 1 })[4], true);
 
-// ── objectifsDe : novembre 2026 allégé, complets ensuite ──
+// ── objectifsDe : novembre 2026 et janvier 2027 allégés, complets sinon ──
 assert.deepStrictEqual(objectifsDe(138), { jeux: 3, manches: 5, kevina: 1 });
 assert.deepStrictEqual(objectifsDe(139), OBJECTIFS);
+assert.deepStrictEqual(objectifsDe(140), { jeux: 4, manches: 8, kevina: 1 });
+assert.deepStrictEqual(objectifsDe(141), OBJECTIFS);
 const allege = calculerTampons({ ...base, objectifs: objectifsDe(138), manches: ["frame:1", "concept:2", "zoom2:3", "frame:4", "frame:5"], victoiresKevina: 1 });
 assert.deepStrictEqual(allege.slice(0, 3).map((t) => t.valide), [true, true, true]);
 assert.strictEqual(allege[0].libelle, "Jouer à 3 mini-jeux différents");

@@ -14,7 +14,10 @@ Bouton « 🛂 Mon passeport » de `/kevina` (`custom_id: minijeux_participation
   4. participer à un jeu spécial ; validé d'office si aucun jeu spécial n'a eu de participant dans le mois, **une fois le mois fini** seulement (un jeu peut encore commencer).
   5. **quête du mois** : gagner un duel du jeu du mois, contre Kévina ou en 1v1 (une entente en 1v1 est acceptée, l'enjeu n'est qu'un tampon). `queteDuMois(seasonId)` fait tourner `QUETES_DU_MOIS` dans l'ordre (novembre 2026 = Frise, puis Punto, Quatre à la suite, Bang!, Potato, Petit Bac, Pendu en 1v1) ; seulement des duels où la victoire est nette (pas Blackjack ni Gobelet). Lit les champs `bot:<jeu>` et `pvp:<jeu>` du registre des duels.
 
-Objectifs allégés d'une saison (`OBJECTIFS_ALLEGES`, lus par `objectifsDe(seasonId)`, libellés compris) : novembre 2026, entamé à l'arrivée du passeport, demande 3 mini-jeux, 5 manches et 1 victoire contre Kévina (jeu spécial et quête du mois inchangés).
+Objectifs allégés d'une saison (`OBJECTIFS_ALLEGES`, lus par `objectifsDe(seasonId)`, libellés compris ; jeu spécial et quête du mois inchangés) :
+
+- novembre 2026, entamé à l'arrivée du passeport : 3 mini-jeux, 5 manches, 1 victoire contre Kévina ;
+- janvier 2027, entamé à la bascule de Kévina vers Alsace Commu (vers le 6), avec de nouveaux joueurs : 4 mini-jeux, 8 manches, 1 victoire contre Kévina.
 
 Registre : `jeux/services/passeport.js` (tests `passeport.test.js`). Le mois retenu est celui de l'action (`seasonIdForDate(now)`), pas celui de la manche : une manche de fin novembre jouée le 2 décembre compte pour décembre. Les écritures ne lèvent jamais (erreur journalisée) : un incident Redis ne casse pas le jeu appelant. **Rien de ce qui se joue dans le salon de test n'est compté** (passeport et récap hebdomadaire) : le point d'entrée `jeux/api/discord.js` note le salon de l'interaction pour tout son traitement, tâches de fond comprises (`jeux/salonInteraction.js`, `AsyncLocalStorage`), et toute écriture du registre est ignorée quand c'est `DISCORD_CHANNEL_JEUX_TEST`. Les jeux n'ont rien à vérifier eux-mêmes ; un nouveau jeu passe par les fonctions `noter*()` de `passeport.js`.
 
