@@ -363,10 +363,6 @@
       {
         "id": "chance-90",
         "texte": "Aujourd'hui, tout est possible. Même trouver une place libre en terrasse en plein été."
-      },
-      {
-        "id": "chance-91",
-        "texte": "Que dirais-tu de faire un peu de sport, ça ne ferait pas de mal non ?"
       }
     ],
     "amour": [
@@ -2193,6 +2189,10 @@
       {
         "id": "idees-90",
         "texte": "Note une idée folle que tu aimerais réaliser un jour. Puis fais le premier petit pas."
+      },
+      {
+        "id": "idees-91",
+        "texte": "Que dirais-tu de faire un peu de sport ? Ça ne ferait pas de mal, non ?"
       }
     ]
   },
@@ -2466,169 +2466,169 @@
     "strasbourg": [
       {
         "id": "zone-strasbourg-1",
-        "texte": "📍 Strasbourg, aujourd'hui, même la cathédrale va te faire un clin d'œil du haut de sa flèche."
+        "texte": "📍 Zone Strasbourg, aujourd'hui, même la cathédrale va te faire un clin d'œil du haut de sa flèche."
       },
       {
         "id": "zone-strasbourg-2",
-        "texte": "📍 Strasbourg, une balade en Petite France va te porter chance. Évite juste les touristes en sens inverse."
+        "texte": "📍 Zone Strasbourg, une balade en Petite France va te porter chance. Évite juste les touristes en sens inverse."
       },
       {
         "id": "zone-strasbourg-3",
-        "texte": "📍 Strasbourg, ton tram arrivera pile à l'heure, et une place assise t'attendra. Hopla, journée parfaite."
+        "texte": "📍 Zone Strasbourg, ton tram arrivera pile à l'heure, et une place assise t'attendra. Hopla, journée parfaite."
       }
     ],
     "colmar": [
       {
         "id": "zone-colmar-1",
-        "texte": "📍 Colmar, même la Petite Venise n'a pas ton charme aujourd'hui."
+        "texte": "📍 Zone Colmar, même la Petite Venise n'a pas ton charme aujourd'hui."
       },
       {
         "id": "zone-colmar-2",
-        "texte": "📍 Colmar, la statue de la Liberté à l'entrée de la ville te salue. Bartholdi serait fier de toi."
+        "texte": "📍 Zone Colmar, la statue de la Liberté à l'entrée de la ville te salue. Bartholdi serait fier de toi."
       },
       {
         "id": "zone-colmar-3",
-        "texte": "📍 Colmar, une balade sur les canaux te portera bonheur. Fais coucou aux colombages."
+        "texte": "📍 Zone Colmar, une balade sur les canaux te portera bonheur. Fais coucou aux colombages."
       }
     ],
     "mulhouse": [
       {
         "id": "zone-mulhouse-1",
-        "texte": "📍 Mulhouse, ta journée roulera aussi bien qu'une Bugatti de la Cité de l'automobile."
+        "texte": "📍 Zone Mulhouse, ta journée roulera aussi bien qu'une Bugatti de la Cité de l'automobile."
       },
       {
         "id": "zone-mulhouse-2",
-        "texte": "📍 Mulhouse, ton énergie est digne d'une locomotive de la Cité du train. Tchou-tchou, hopla !"
+        "texte": "📍 Zone Mulhouse, ton énergie est digne d'une locomotive de la Cité du train. Tchou-tchou, hopla !"
       },
       {
         "id": "zone-mulhouse-3",
-        "texte": "📍 Mulhouse, une bonne nouvelle va arriver plus vite que tu ne le crois. En train, sûrement."
+        "texte": "📍 Zone Mulhouse, une bonne nouvelle va arriver plus vite que tu ne le crois. En train, sûrement."
       }
     ],
     "haguenau": [
       {
         "id": "zone-haguenau-1",
-        "texte": "📍 Haguenau, une balade en forêt te fera le plus grand bien. Elle est grande, tu as de la place."
+        "texte": "📍 Zone Haguenau, une balade en forêt te fera le plus grand bien. Elle est grande, tu as de la place."
       },
       {
         "id": "zone-haguenau-2",
-        "texte": "📍 Haguenau, aujourd'hui, les arbres de la forêt chuchotent ton nom. Gentiment, promis."
+        "texte": "📍 Zone Haguenau, aujourd'hui, les arbres de la forêt chuchotent ton nom. Gentiment, promis."
       },
       {
         "id": "zone-haguenau-3",
-        "texte": "📍 Haguenau, ta journée sera aussi paisible qu'un dimanche matin sous les grands chênes."
+        "texte": "📍 Zone Haguenau, ta journée sera aussi paisible qu'un dimanche matin sous les grands chênes."
       }
     ],
     "selestat": [
       {
         "id": "zone-selestat-1",
-        "texte": "📍 Sélestat, berceau du sapin de Noël, ta journée va scintiller comme une guirlande."
+        "texte": "📍 Zone Sélestat, berceau du sapin de Noël, ta journée va scintiller comme une guirlande."
       },
       {
         "id": "zone-selestat-2",
-        "texte": "📍 Sélestat, ta sagesse du jour vaut tous les livres de la Bibliothèque humaniste."
+        "texte": "📍 Zone Sélestat, ta sagesse du jour vaut tous les livres de la Bibliothèque humaniste."
       },
       {
         "id": "zone-selestat-3",
-        "texte": "📍 Sélestat, une idée lumineuse va pousser en toi comme un sapin bien droit."
+        "texte": "📍 Zone Sélestat, une idée lumineuse va pousser en toi comme un sapin bien droit."
       }
     ],
     "saverne": [
       {
         "id": "zone-saverne-1",
-        "texte": "📍 Saverne, ta journée sera aussi fleurie que la roseraie. Prends le temps de sentir les roses."
+        "texte": "📍 Zone Saverne, ta journée sera aussi fleurie que la roseraie. Prends le temps de sentir les roses."
       },
       {
         "id": "zone-saverne-2",
-        "texte": "📍 Saverne, le château des Rohan te salue. Aujourd'hui, tu as droit à un traitement princier."
+        "texte": "📍 Zone Saverne, le château des Rohan te salue. Aujourd'hui, tu as droit à un traitement princier."
       },
       {
         "id": "zone-saverne-3",
-        "texte": "📍 Saverne, une belle surprise t'attend au détour d'une rue à colombages."
+        "texte": "📍 Zone Saverne, une belle surprise t'attend au détour d'une rue à colombages."
       }
     ],
     "molsheim": [
       {
         "id": "zone-molsheim-1",
-        "texte": "📍 Molsheim, ta journée va filer à toute allure, comme une Bugatti sur l'autoroute."
+        "texte": "📍 Zone Molsheim, ta journée va filer à toute allure, comme une Bugatti sur l'autoroute."
       },
       {
         "id": "zone-molsheim-2",
-        "texte": "📍 Molsheim, ta classe du jour est digne d'une voiture de collection. Lustrée et rutilante."
+        "texte": "📍 Zone Molsheim, ta classe du jour est digne d'une voiture de collection. Lustrée et rutilante."
       },
       {
         "id": "zone-molsheim-3",
-        "texte": "📍 Molsheim, une pause sur la route des vins te ferait du bien. Hopla, c'est juste à côté."
+        "texte": "📍 Zone Molsheim, une pause sur la route des vins te ferait du bien. Hopla, c'est juste à côté."
       }
     ],
     "wissembourg": [
       {
         "id": "zone-wissembourg-1",
-        "texte": "📍 Wissembourg, tout au nord de l'Alsace, ta bonne humeur va rayonner jusqu'en Allemagne."
+        "texte": "📍 Zone Wissembourg, tout au nord de l'Alsace, ta bonne humeur va rayonner jusqu'en Allemagne."
       },
       {
         "id": "zone-wissembourg-2",
-        "texte": "📍 Wissembourg, une balade au bord de la Lauter va t'inspirer une grande idée."
+        "texte": "📍 Zone Wissembourg, une balade au bord de la Lauter va t'inspirer une grande idée."
       },
       {
         "id": "zone-wissembourg-3",
-        "texte": "📍 Wissembourg, ta journée sera aussi charmante qu'une maison à colombages au bord de l'eau."
+        "texte": "📍 Zone Wissembourg, ta journée sera aussi charmante qu'une maison à colombages au bord de l'eau."
       }
     ],
     "ribeauville": [
       {
         "id": "zone-ribeauville-1",
-        "texte": "📍 Ribeauvillé, les trois châteaux veillent sur toi aujourd'hui. Triple protection, triple chance."
+        "texte": "📍 Zone Ribeauvillé, les trois châteaux veillent sur toi aujourd'hui. Triple protection, triple chance."
       },
       {
         "id": "zone-ribeauville-2",
-        "texte": "📍 Ribeauvillé, ta journée aura l'ambiance d'un Pfifferdaj : musique, joie et bonne humeur."
+        "texte": "📍 Zone Ribeauvillé, ta journée aura l'ambiance d'un Pfifferdaj : musique, joie et bonne humeur."
       },
       {
         "id": "zone-ribeauville-3",
-        "texte": "📍 Ribeauvillé, une balade dans les vignes te mettra le cœur en fête. Hopla !"
+        "texte": "📍 Zone Ribeauvillé, une balade dans les vignes te mettra le cœur en fête. Hopla !"
       }
     ],
     "thann": [
       {
         "id": "zone-thann-1",
-        "texte": "📍 Thann, la collégiale te fait signe. Aujourd'hui, ton élégance est presque gothique."
+        "texte": "📍 Zone Thann, la collégiale te fait signe. Aujourd'hui, ton élégance est presque gothique."
       },
       {
         "id": "zone-thann-2",
-        "texte": "📍 Thann, ta journée sera aussi ensoleillée qu'une vigne du Rangen."
+        "texte": "📍 Zone Thann, ta journée sera aussi ensoleillée qu'une vigne du Rangen."
       },
       {
         "id": "zone-thann-3",
-        "texte": "📍 Thann, une bonne nouvelle descend des Vosges jusqu'à toi. Elle arrive en fin de journée."
+        "texte": "📍 Zone Thann, une bonne nouvelle descend des Vosges jusqu'à toi. Elle arrive en fin de journée."
       }
     ],
     "guebwiller": [
       {
         "id": "zone-guebwiller-1",
-        "texte": "📍 Guebwiller, ta journée va grimper aussi haut que le Grand Ballon. La vue en vaudra la peine."
+        "texte": "📍 Zone Guebwiller, ta journée va grimper aussi haut que le Grand Ballon. La vue en vaudra la peine."
       },
       {
         "id": "zone-guebwiller-2",
-        "texte": "📍 Guebwiller, entre vignes et montagnes, ton moral est au sommet aujourd'hui."
+        "texte": "📍 Zone Guebwiller, entre vignes et montagnes, ton moral est au sommet aujourd'hui."
       },
       {
         "id": "zone-guebwiller-3",
-        "texte": "📍 Guebwiller, une randonnée improvisée va te remplir d'énergie. Prends ton rucksack."
+        "texte": "📍 Zone Guebwiller, une randonnée improvisée va te remplir d'énergie. Prends ton rucksack."
       }
     ],
     "altkirch": [
       {
         "id": "zone-altkirch-1",
-        "texte": "📍 Altkirch, aujourd'hui, le Sundgau tout entier te souhaite une belle journée."
+        "texte": "📍 Zone Altkirch, aujourd'hui, le Sundgau tout entier te souhaite une belle journée."
       },
       {
         "id": "zone-altkirch-2",
-        "texte": "📍 Altkirch, ta journée sera aussi dorée qu'une carpe frite bien croustillante."
+        "texte": "📍 Zone Altkirch, ta journée sera aussi dorée qu'une carpe frite bien croustillante."
       },
       {
         "id": "zone-altkirch-3",
-        "texte": "📍 Altkirch, la douceur des collines du Sundgau va adoucir tes petits soucis."
+        "texte": "📍 Zone Altkirch, la douceur des collines du Sundgau va adoucir tes petits soucis."
       }
     ]
   },

@@ -41,7 +41,7 @@ test("données : 90 messages par ambiance, identifiants uniques, textes courts",
     "boulot",
     "idees",
   ]);
-  for (const a of AMBIANCES) assert.equal(MESSAGES.generaux[a].length, 90, a);
+  for (const a of AMBIANCES) assert.ok(MESSAGES.generaux[a].length >= 90, a);
   assert.equal(Object.keys(MESSAGES.signes).length, 12);
   assert.equal(Object.keys(MESSAGES.zones).length, 12);
   assert.equal(Object.keys(MESSAGES.departements).length, 11);

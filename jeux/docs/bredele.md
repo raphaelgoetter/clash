@@ -28,7 +28,7 @@ Le jour de la bascule : `SERVEUR_AVANT_PREMIERE_ID = null`. Les commandes étant
 
 `jeux/data/bredele/messages.json`, chaque message `{ id, texte, majeur? }`, entier (jamais une phrase générale plus une touche personnelle) :
 
-- `generaux` : 6 ambiances de 90 messages (`chance`, `amour`, `avenir`, `absurde`, `boulot`, `idees` : sorties, plats à cuisiner ou à goûter, gages sur le serveur, choses à faire ; aucun commerce nommé, rien de saisonnier, gages sans ping ni contrainte gênante) ;
+- `generaux` : 6 ambiances d'au moins 90 messages (`chance`, `amour`, `avenir`, `absurde`, `boulot`, `idees` : sorties, plats à cuisiner ou à goûter, gages sur le serveur, choses à faire ; aucun commerce nommé, rien de saisonnier, gages sans ping ni contrainte gênante) ;
 - personnels : `signes` (12 signes, 5 chacun), `zones` (rôles « 📍zone … », 3 par zone), `departements` (rôles de département et « Venu d'ailleurs », 3 chacun).
 
 Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dans du français, façon Schnapsum), jamais une phrase entière en dialecte ni une traduction. « Schnoke » est masculin. `majeur: true` réserve un message aux joueurs ayant le rôle Majeur(e) (rôle absent = mineur).
