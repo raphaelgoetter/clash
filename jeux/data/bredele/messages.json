@@ -1,2785 +1,2793 @@
 {
- "generaux": {
-  "chance": [
-   {
-    "id": "chance-01",
-    "texte": "Hopla ! Aujourd'hui, la chance te colle aux basques comme un schnoke en plein mois d'août."
-   },
-   {
-    "id": "chance-02",
-    "texte": "Ramasse le premier bretzel que tu croises : il porte bonheur, gell ?"
-   },
-   {
-    "id": "chance-03",
-    "texte": "Un trèfle à quatre feuilles pousse en secret dans ton jardin, juste à côté du munster que tu as oublié dehors."
-   },
-   {
-    "id": "chance-04",
-    "texte": "La chance tourne aujourd'hui, et pour une fois, elle tourne dans ton sens comme une bonne choucroute dans la marmite."
-   },
-   {
-    "id": "chance-05",
-    "texte": "Une pièce dorée t'attend au fond d'une poche de manteau. Fouille avant de dire nix."
-   },
-   {
-    "id": "chance-06",
-    "texte": "Aujourd'hui, même le tram de Strossburi arrivera à l'heure rien que pour toi."
-   },
-   {
-    "id": "chance-07",
-    "texte": "Ton numéro porte-bonheur du jour : le nombre de bredele que tu oseras manger d'un coup."
-   },
-   {
-    "id": "chance-08",
-    "texte": "La dernière part de flammekueche sera pour toi. Ne pose pas de questions, mange."
-   },
-   {
-    "id": "chance-09",
-    "texte": "Hopla geiss ! Tout ce que tu touches aujourd'hui se transforme en kougelhopf doré."
-   },
-   {
-    "id": "chance-10",
-    "texte": "Une cigogne a fait trois tours au-dessus de ta maison ce matin. Chez nous, c'est un signe qui ne trompe pas."
-   },
-   {
-    "id": "chance-11",
-    "texte": "Tu trouveras une place de parking du premier coup. Profites-en, ça n'arrive qu'une fois par Christkindelsmärik."
-   },
-   {
-    "id": "chance-12",
-    "texte": "La chance frappe à ta porte. Ouvre vite, elle a les bras chargés de spritzbredele."
-   },
-   {
-    "id": "chance-13",
-    "texte": "Aujourd'hui, les feux passeront au vert à ton approche, comme si tout l'Elsass te déroulait le tapis."
-   },
-   {
-    "id": "chance-14",
-    "texte": "Ton parapluie restera au sec : les nuages ont décidé de pleuvoir sur le voisin."
-   },
-   {
-    "id": "chance-15",
-    "texte": "Un vieux ticket de loto oublié dans un rucksack pourrait bien te réserver une surprise."
-   },
-   {
-    "id": "chance-16",
-    "texte": "La boulangère te glissera un mannele en plus dans le sachet. Souris, c'est ton jour."
-   },
-   {
-    "id": "chance-17",
-    "texte": "Aujourd'hui, tes schlappe retrouveront enfin leur deuxième moitié sous le canapé."
-   },
-   {
-    "id": "chance-18",
-    "texte": "La chance t'accompagne comme un bon picon accompagne une bière.",
-    "majeur": true
-   },
-   {
-    "id": "chance-19",
-    "texte": "Tout ce que tu entreprends aujourd'hui lèvera mieux qu'une pâte à kougelhopf près du poêle."
-   },
-   {
-    "id": "chance-20",
-    "texte": "Une bonne nouvelle arrive, emballée dans du papier à bredele et nouée d'un ruban rouge."
-   },
-   {
-    "id": "chance-21",
-    "texte": "Le hasard a décidé de te chouchouter : prends-en de la graine, et un bretzel avec."
-   },
-   {
-    "id": "chance-22",
-    "texte": "Aujourd'hui, les quetsches tomberont de l'arbre directement dans ton panier."
-   },
-   {
-    "id": "chance-23",
-    "texte": "Tu vas gagner un pari stupide. Choisis-le bien, gell ?"
-   },
-   {
-    "id": "chance-24",
-    "texte": "Le vent tourne en ta faveur, et il sent bon le pain d'épices."
-   },
-   {
-    "id": "chance-25",
-    "texte": "La file d'attente avancera plus vite de ton côté, même au Christkindelsmärik un samedi."
-   },
-   {
-    "id": "chance-26",
-    "texte": "Ton porte-bonheur du jour : une knack. Ne demande pas pourquoi, garde-la près de toi."
-   },
-   {
-    "id": "chance-27",
-    "texte": "Aujourd'hui, tu retrouveras ebbes que tu croyais perdu depuis des mois."
-   },
-   {
-    "id": "chance-28",
-    "texte": "Une étoile filante passera au-dessus des colombages ce soir. Fais un vœu, de préférence gourmand."
-   },
-   {
-    "id": "chance-29",
-    "texte": "La chance te sourit avec toutes ses dents, comme une cigogne devant un étang plein de grenouilles."
-   },
-   {
-    "id": "chance-30",
-    "texte": "Ce que tu attends depuis longtemps arrive enfin, plus doré qu'une bierewecke à la sortie du four."
-   },
-   {
-    "id": "chance-31",
-    "texte": "Aujourd'hui, ton café sera à la température parfaite. Les petites victoires comptent aussi."
-   },
-   {
-    "id": "chance-32",
-    "texte": "Tu tireras la fève, même si ce n'est pas l'Épiphanie. Kévina ne t'explique pas, elle constate."
-   },
-   {
-    "id": "chance-33",
-    "texte": "Une rencontre au marché va te porter chance. Regarde bien autour du stand de munster."
-   },
-   {
-    "id": "chance-34",
-    "texte": "Le dé de la vie tombe sur six aujourd'hui. Hopla, relance avant qu'il change d'avis !"
-   },
-   {
-    "id": "chance-35",
-    "texte": "Ton crémant ne débordera pas à l'ouverture. Rare, très rare, profite.",
-    "majeur": true
-   },
-   {
-    "id": "chance-36",
-    "texte": "Ton voisin te rendra enfin l'outil qu'il t'a emprunté en 2019."
-   },
-   {
-    "id": "chance-37",
-    "texte": "Aujourd'hui, les grumbeere de ta poêle seront parfaitement dorées des deux côtés."
-   },
-   {
-    "id": "chance-38",
-    "texte": "Ta journée commence comme une tarte flambée bien réussie : fine, croustillante et sans accroc."
-   },
-   {
-    "id": "chance-39",
-    "texte": "La chance a mis ton nom sur sa liste, juste au-dessus de celui du Hans im Schnokeloch."
-   },
-   {
-    "id": "chance-40",
-    "texte": "Une bonne surprise se cache derrière la prochaine porte que tu pousseras. Peut-être celle d'une winstub."
-   },
-   {
-    "id": "chance-41",
-    "texte": "Le chat du voisin a croisé ton chemin de gauche à droite : chez nous, ça porte bonheur."
-   },
-   {
-    "id": "chance-42",
-    "texte": "Aujourd'hui, ta batterie de téléphone tiendra jusqu'au soir. Les miracles existent."
-   },
-   {
-    "id": "chance-43",
-    "texte": "Tu trouveras un billet plié dans un livre. Ce n'est pas une fortune, mais ça paie un bretzel."
-   },
-   {
-    "id": "chance-44",
-    "texte": "Même la météo alsacienne a décidé d'être de bonne humeur avec toi aujourd'hui."
-   },
-   {
-    "id": "chance-45",
-    "texte": "Un coup de pouce inattendu va tout débloquer. Dis merci, et ajoute un schmutz si tu es d'humeur."
-   },
-   {
-    "id": "chance-46",
-    "texte": "Aujourd'hui, tu choisiras la bonne file au supermarché du premier coup."
-   },
-   {
-    "id": "chance-47",
-    "texte": "Ta chance du jour est aussi solide qu'une poutre de colombage de 1600."
-   },
-   {
-    "id": "chance-48",
-    "texte": "Un inconnu te tiendra la porte, puis une deuxième, puis une troisième. C'est ta journée."
-   },
-   {
-    "id": "chance-49",
-    "texte": "Tes plantes reprendront des couleurs, comme les vignes au printemps sur la route des vins."
-   },
-   {
-    "id": "chance-50",
-    "texte": "La pluie s'arrêtera pile au moment où tu sortiras. Hopla, coïncidence ? Kévina ne croit pas."
-   },
-   {
-    "id": "chance-51",
-    "texte": "Tu vas trouver le dernier pot de confiture de mirabelle du rayon. Garde-le précieusement."
-   },
-   {
-    "id": "chance-52",
-    "texte": "Aujourd'hui, ton linge séchera en un temps record, même sans soleil."
-   },
-   {
-    "id": "chance-53",
-    "texte": "La chance te suit à la trace, et elle a apporté le rucksack plein de provisions."
-   },
-   {
-    "id": "chance-54",
-    "texte": "Tu retrouveras la clé que tu cherches dans la poche où tu avais déjà regardé deux fois."
-   },
-   {
-    "id": "chance-55",
-    "texte": "Un petit gain t'attend cette semaine. De quoi offrir une tournée de knacks à tes amis."
-   },
-   {
-    "id": "chance-56",
-    "texte": "Ton horoscope du jour tient en un mot : jo."
-   },
-   {
-    "id": "chance-57",
-    "texte": "Aujourd'hui, tes bredele ne brûleront pas, même ceux du fond du four."
-   },
-   {
-    "id": "chance-58",
-    "texte": "Une porte que tu croyais fermée va s'ouvrir toute seule. Entre avec un kougelhopf, c'est plus poli."
-   },
-   {
-    "id": "chance-59",
-    "texte": "Ta bonne étoile brille aussi fort que les illuminations de la Grand-Rue."
-   },
-   {
-    "id": "chance-60",
-    "texte": "Le hasard t'a réservé la meilleure table de la winstub, celle près de la fenêtre."
-   },
-   {
-    "id": "chance-61",
-    "texte": "Aujourd'hui, tu entendras ta chanson préférée à la radio, deux fois."
-   },
-   {
-    "id": "chance-62",
-    "texte": "Ta chance est comme le munster : on la sent arriver de loin."
-   },
-   {
-    "id": "chance-63",
-    "texte": "Tu gagneras à pierre-feuille-ciseaux, trois fois de suite. Utilise ce pouvoir avec sagesse."
-   },
-   {
-    "id": "chance-64",
-    "texte": "Le facteur t'apporte une bonne nouvelle. Ou un colis de bredele. Ou les deux."
-   },
-   {
-    "id": "chance-65",
-    "texte": "Aujourd'hui, tout se goupille comme les étages d'un baeckeoffe bien monté."
-   },
-   {
-    "id": "chance-66",
-    "texte": "Une vieille connaissance va donner de ses nouvelles, et elles sont excellentes."
-   },
-   {
-    "id": "chance-67",
-    "texte": "Ton porte-monnaie se sentira plus lourd ce soir. Ce n'est pas que la monnaie du marché."
-   },
-   {
-    "id": "chance-68",
-    "texte": "Ta journée sera plus douce qu'un streusel encore tiède."
-   },
-   {
-    "id": "chance-69",
-    "texte": "La chance a toqué deux fois. La troisième, elle entre sans prévenir, gell ?"
-   },
-   {
-    "id": "chance-70",
-    "texte": "Tu tomberas sur une promo inespérée. Achète deux bretzels, prends-en trois."
-   },
-   {
-    "id": "chance-71",
-    "texte": "Aujourd'hui, l'ascenseur t'attendra, portes ouvertes."
-   },
-   {
-    "id": "chance-72",
-    "texte": "Les astres et les cigognes sont alignés : c'est le moment de tenter ta chance."
-   },
-   {
-    "id": "chance-73",
-    "texte": "Tu vas recevoir un compliment sincère. Prends-le, ne réponds pas « nix, c'est rien »."
-   },
-   {
-    "id": "chance-74",
-    "texte": "Le dernier bus ne partira pas sans toi. Le chauffeur a vu ta tête, il attend."
-   },
-   {
-    "id": "chance-75",
-    "texte": "Aujourd'hui, même tes erreurs tourneront bien. C'est le pouvoir du kougelhopf."
-   },
-   {
-    "id": "chance-76",
-    "texte": "Une rentrée d'argent imprévue pourrait financer ton prochain festin de flammekueche."
-   },
-   {
-    "id": "chance-77",
-    "texte": "Ta chance du jour se mesure en mirabelles : tout un panier."
-   },
-   {
-    "id": "chance-78",
-    "texte": "Tu trouveras un banc libre au soleil, en plein centre de Strossburi."
-   },
-   {
-    "id": "chance-79",
-    "texte": "Tout ce que tu as semé commence à pousser. Bientôt, la récolte des grumbeere."
-   },
-   {
-    "id": "chance-80",
-    "texte": "Aujourd'hui, la photocopieuse fonctionnera du premier coup. Note la date."
-   },
-   {
-    "id": "chance-81",
-    "texte": "Une odeur de pain d'épices va te mettre de bonne humeur pour toute la journée."
-   },
-   {
-    "id": "chance-82",
-    "texte": "Le sort a tiré ton nom au tirage du jour. Le lot ? Une journée sans tracas."
-   },
-   {
-    "id": "chance-83",
-    "texte": "Tu feras le bon choix au bon moment, comme on choisit le bon bredele dans la boîte."
-   },
-   {
-    "id": "chance-84",
-    "texte": "Ta chance est aussi fidèle qu'une cigogne qui revient chaque printemps sur le même clocher."
-   },
-   {
-    "id": "chance-85",
-    "texte": "Aujourd'hui, ton jeu de cartes te donnera la main parfaite."
-   },
-   {
-    "id": "chance-86",
-    "texte": "Un projet qui traîne va enfin avancer, d'un coup, hopla."
-   },
-   {
-    "id": "chance-87",
-    "texte": "Ton verre de riesling sera parfaitement frais. Santé !",
-    "majeur": true
-   },
-   {
-    "id": "chance-88",
-    "texte": "Tu croiseras un sourire qui illuminera ta journée, quelque part entre deux colombages."
-   },
-   {
-    "id": "chance-89",
-    "texte": "Le destin t'a gardé une surprise au chaud, comme une dampfnüdle sous un torchon."
-   },
-   {
-    "id": "chance-90",
-    "texte": "Aujourd'hui, tout est possible. Même trouver une place libre en terrasse en plein été."
-   }
-  ],
-  "amour": [
-   {
-    "id": "amour-01",
-    "texte": "Un cœur en pain d'épices t'attend quelque part entre deux winstubs. Gell, tu ne vas pas le laisser refroidir ?"
-   },
-   {
-    "id": "amour-02",
-    "texte": "Quelqu'un pense à toi en ce moment, aussi fort qu'on pense au kougelhopf du dimanche."
-   },
-   {
-    "id": "amour-03",
-    "texte": "Un schmutz inattendu pourrait bien égayer ta journée. Tends la joue, on ne sait jamais."
-   },
-   {
-    "id": "amour-04",
-    "texte": "Ton cœur est comme une boîte à bredele : plein de bonnes choses, et tout le monde veut y piocher."
-   },
-   {
-    "id": "amour-05",
-    "texte": "Une personne de ton entourage rêve de partager une flammekueche avec toi. Fais le premier pas, hopla !"
-   },
-   {
-    "id": "amour-06",
-    "texte": "L'amour est dans l'air, et il sent la cannelle du Christkindelsmärik."
-   },
-   {
-    "id": "amour-07",
-    "texte": "Un regard croisé au marché pourrait tout changer. Ouvre l'œil près du stand de bretzels."
-   },
-   {
-    "id": "amour-08",
-    "texte": "Aujourd'hui, quelqu'un va craquer pour toi comme pour un spritzbredele tout juste sorti du four."
-   },
-   {
-    "id": "amour-09",
-    "texte": "Ton schätzele du moment n'attend qu'un signe. Un message, un sourire, un mannele : tout fonctionne."
-   },
-   {
-    "id": "amour-10",
-    "texte": "Les cigognes l'ont dit : un rapprochement se prépare. Et elles s'y connaissent en nids douillets."
-   },
-   {
-    "id": "amour-11",
-    "texte": "Une amitié de longue date pourrait prendre une jolie tournure. Ou juste devenir encore plus solide, et c'est déjà beau."
-   },
-   {
-    "id": "amour-12",
-    "texte": "Tu vas recevoir une déclaration. Peut-être d'amour, peut-être d'impôts. Croise les doigts pour la première."
-   },
-   {
-    "id": "amour-13",
-    "texte": "Ce soir, une conversation va durer plus longtemps que prévu, et personne ne s'en plaindra."
-   },
-   {
-    "id": "amour-14",
-    "texte": "Ton cœur fond plus vite qu'une raclette au munster. Assume, c'est mignon."
-   },
-   {
-    "id": "amour-15",
-    "texte": "Quelqu'un garde ton dernier message comme on garde le dernier bredele de la boîte : précieusement."
-   },
-   {
-    "id": "amour-16",
-    "texte": "Une étincelle va jaillir là où tu t'y attends le moins. Peut-être même au rayon choucroute."
-   },
-   {
-    "id": "amour-17",
-    "texte": "Aujourd'hui, ose dire ce que tu ressens. Au pire, tu offres un bretzel pour détendre l'atmosphère."
-   },
-   {
-    "id": "amour-18",
-    "texte": "Une personne admire ta façon de rire. Continue, c'est contagieux."
-   },
-   {
-    "id": "amour-19",
-    "texte": "L'amour, c'est comme une pâte à kougelhopf : il faut de la patience, mais ça finit toujours par lever."
-   },
-   {
-    "id": "amour-20",
-    "texte": "Un dîner aux chandelles se profile, et la chandelle sera posée sur un baeckeoffe.",
-    "majeur": true
-   },
-   {
-    "id": "amour-21",
-    "texte": "Ton charme opère aujourd'hui comme le parfum d'une winstub un soir d'hiver."
-   },
-   {
-    "id": "amour-22",
-    "texte": "Quelqu'un aimerait te proposer une balade sur la route des vins. Dis ayo!, sans hésiter."
-   },
-   {
-    "id": "amour-23",
-    "texte": "Une jolie surprise affective arrive, emballée dans du papier kraft et un ruban rouge."
-   },
-   {
-    "id": "amour-24",
-    "texte": "Ton cœur bat la mesure comme une fanfare de village un jour de fête."
-   },
-   {
-    "id": "amour-25",
-    "texte": "Le destin te prépare une rencontre aussi douce qu'une linzertorte."
-   },
-   {
-    "id": "amour-26",
-    "texte": "Aujourd'hui, tes amis te rappelleront à quel point tu comptes pour eux. Prépare les mouchoirs."
-   },
-   {
-    "id": "amour-27",
-    "texte": "Un ancien béguin va refaire surface. Prends le temps de voir si la pâte lève encore."
-   },
-   {
-    "id": "amour-28",
-    "texte": "Une personne aimerait te tenir la main pendant la balade au Christkindelsmärik."
-   },
-   {
-    "id": "amour-29",
-    "texte": "Ton sourire fera fondre au moins un cœur aujourd'hui, et peut-être un munster au passage."
-   },
-   {
-    "id": "amour-30",
-    "texte": "La personne à qui tu penses pense aussi à toi. Gell, c'est bien fait quand même ?"
-   },
-   {
-    "id": "amour-31",
-    "texte": "Un câlin bien placé va réparer bien des choses aujourd'hui."
-   },
-   {
-    "id": "amour-32",
-    "texte": "Quelqu'un rêve de partager une tarte flambée avec toi, moitié-moitié, sans se battre pour la dernière part."
-   },
-   {
-    "id": "amour-33",
-    "texte": "Ton cœur a besoin d'une pause douceur : un plaid, une tisane, et un message tendre."
-   },
-   {
-    "id": "amour-34",
-    "texte": "L'amour frappe à la porte. S'il vient avec des bredele, ouvre tout de suite."
-   },
-   {
-    "id": "amour-35",
-    "texte": "Aujourd'hui, une petite attention fera grand plaisir. Pense à quelqu'un qui le mérite."
-   },
-   {
-    "id": "amour-36",
-    "texte": "Une flamme se ravive, comme le four d'une winstub à l'heure du dîner."
-   },
-   {
-    "id": "amour-37",
-    "texte": "Tu vas recevoir un compliment qui va te faire rougir comme une quetsche bien mûre."
-   },
-   {
-    "id": "amour-38",
-    "texte": "Une personne timide n'ose pas te parler. Fais-lui un signe, hopla, la glace sera brisée."
-   },
-   {
-    "id": "amour-39",
-    "texte": "Le meilleur moment de ta journée sera une conversation sans écran."
-   },
-   {
-    "id": "amour-40",
-    "texte": "Un rendez-vous improvisé pourrait devenir ton plus beau souvenir de la semaine."
-   },
-   {
-    "id": "amour-41",
-    "texte": "Ton cœur et ton estomac sont d'accord sur un point : l'amour passe par une bonne choucroute."
-   },
-   {
-    "id": "amour-42",
-    "texte": "Quelqu'un a gardé une place pour toi, sur le banc comme dans son cœur."
-   },
-   {
-    "id": "amour-43",
-    "texte": "Aujourd'hui, une chanson te fera penser à une personne précise. Envoie-lui, nix à perdre."
-   },
-   {
-    "id": "amour-44",
-    "texte": "Ton charme a la même force tranquille qu'une cigogne sur son clocher."
-   },
-   {
-    "id": "amour-45",
-    "texte": "Une amitié nouvelle va naître autour d'un fou rire."
-   },
-   {
-    "id": "amour-46",
-    "texte": "Les astres conseillent de dire « je t'aime » au moins une fois aujourd'hui. Même à ton chat, ça compte."
-   },
-   {
-    "id": "amour-47",
-    "texte": "Un schmutz sur la joue ou un schmutz sur le front ? Les deux, c'est encore mieux."
-   },
-   {
-    "id": "amour-48",
-    "texte": "Ton cœur est aussi chaleureux qu'un poêle en faïence un soir de janvier."
-   },
-   {
-    "id": "amour-49",
-    "texte": "Une personne va te faire rire aux larmes. Garde-la près de toi."
-   },
-   {
-    "id": "amour-50",
-    "texte": "Aujourd'hui, les papillons dans ton ventre ont décidé d'organiser un bal."
-   },
-   {
-    "id": "amour-51",
-    "texte": "Quelqu'un voudrait goûter tes bredele. Et pas seulement pour les bredele, gell ?"
-   },
-   {
-    "id": "amour-52",
-    "texte": "Un tête-à-tête autour d'un verre de crémant pourrait faire pétiller la soirée.",
-    "majeur": true
-   },
-   {
-    "id": "amour-53",
-    "texte": "Ton cœur sait déjà ce qu'il veut. Écoute-le, il a meilleur goût que toi en kougelhopf."
-   },
-   {
-    "id": "amour-54",
-    "texte": "Un petit mot laissé à la bonne personne fera plus d'effet qu'un long discours."
-   },
-   {
-    "id": "amour-55",
-    "texte": "L'amour arrive à petits pas, comme une cigogne qui marche dans un pré."
-   },
-   {
-    "id": "amour-56",
-    "texte": "Aujourd'hui, quelqu'un va te défendre sans que tu le saches. C'est ça, l'affection."
-   },
-   {
-    "id": "amour-57",
-    "texte": "Ton prochain coup de cœur pourrait bien se cacher dans un vide-grenier de village."
-   },
-   {
-    "id": "amour-58",
-    "texte": "Une personne de ton entourage mérite un remerciement. Un bretzel et un merci, et sa journée est faite."
-   },
-   {
-    "id": "amour-59",
-    "texte": "Les étoiles prévoient une soirée tendre, avec des schlappe bien chaudes et une bonne compagnie."
-   },
-   {
-    "id": "amour-60",
-    "texte": "Un sourire échangé dans le tram te trottera dans la tête toute la journée."
-   },
-   {
-    "id": "amour-61",
-    "texte": "Ton cœur a la douceur d'un mannele et la solidité d'un bretzel. Belle combinaison."
-   },
-   {
-    "id": "amour-62",
-    "texte": "Une déclaration se prépare en coulisses. Patience, elle mijote comme un baeckeoffe."
-   },
-   {
-    "id": "amour-63",
-    "texte": "Aujourd'hui, plein de petites choses vont te prouver qu'on t'aime. Ouvre bien les yeux."
-   },
-   {
-    "id": "amour-64",
-    "texte": "Quelqu'un rêve d'une soirée film et bredele avec toi. Propose, la réponse sera jo."
-   },
-   {
-    "id": "amour-65",
-    "texte": "Un vieil ami va te rappeler un souvenir qui réchauffe le cœur."
-   },
-   {
-    "id": "amour-66",
-    "texte": "Ton aura romantique est au maximum. Même les cigognes se retournent sur ton passage."
-   },
-   {
-    "id": "amour-67",
-    "texte": "L'amour, c'est partager le dernier bredele. Aujourd'hui, tu vas comprendre pourquoi."
-   },
-   {
-    "id": "amour-68",
-    "texte": "Une étincelle pourrait naître autour d'une discussion sur la meilleure flammekueche de Strossburi."
-   },
-   {
-    "id": "amour-69",
-    "texte": "Quelqu'un apprécie ta compagnie bien plus que tu ne l'imagines."
-   },
-   {
-    "id": "amour-70",
-    "texte": "Aujourd'hui, prends soin de ton cœur comme d'une pâte à kougelhopf : au chaud et à l'abri des courants d'air."
-   },
-   {
-    "id": "amour-71",
-    "texte": "Un message inattendu va te faire sourire bêtement devant ton écran. Assume."
-   },
-   {
-    "id": "amour-72",
-    "texte": "Ton charme est comme le riesling : il gagne avec le temps.",
-    "majeur": true
-   },
-   {
-    "id": "amour-73",
-    "texte": "Une personne voudrait t'emmener voir les illuminations. Accepte, et prends des gants."
-   },
-   {
-    "id": "amour-74",
-    "texte": "Une main tendue aujourd'hui pourrait devenir une belle histoire demain."
-   },
-   {
-    "id": "amour-75",
-    "texte": "Ton cœur a gagné le gros lot : une affection sincère, sans date de péremption."
-   },
-   {
-    "id": "amour-76",
-    "texte": "Un fou rire partagé va rapprocher deux cœurs. Peut-être le tien."
-   },
-   {
-    "id": "amour-77",
-    "texte": "Aujourd'hui, quelqu'un va te trouver irrésistible. Ne change rien, hopla."
-   },
-   {
-    "id": "amour-78",
-    "texte": "La personne qui compte pour toi a besoin d'un câlin. Livraison express conseillée."
-   },
-   {
-    "id": "amour-79",
-    "texte": "Une rencontre au coin d'une ruelle à colombages pourrait faire battre ton cœur plus fort."
-   },
-   {
-    "id": "amour-80",
-    "texte": "Ton amour du jour se mesure en bredele : une boîte entière, sans en laisser une miette."
-   },
-   {
-    "id": "amour-81",
-    "texte": "Un geste tendre va effacer une petite dispute. Hopla, on passe à autre chose."
-   },
-   {
-    "id": "amour-82",
-    "texte": "Quelqu'un pense que tu es la meilleure chose qui lui soit arrivée cette année."
-   },
-   {
-    "id": "amour-83",
-    "texte": "Les cigognes livrent des bébés, Kévina livre des prédictions : ce soir, un moment de tendresse."
-   },
-   {
-    "id": "amour-84",
-    "texte": "Ton cœur a envie d'aventure. Une balade en amoureux au Mont Sainte-Odile, peut-être ?"
-   },
-   {
-    "id": "amour-85",
-    "texte": "Une déclaration d'amitié va te toucher en plein cœur."
-   },
-   {
-    "id": "amour-86",
-    "texte": "Aujourd'hui, partage ton dessert. C'est le plus beau geste d'amour qui soit."
-   },
-   {
-    "id": "amour-87",
-    "texte": "Quelqu'un garde un souvenir très tendre d'un moment passé avec toi."
-   },
-   {
-    "id": "amour-88",
-    "texte": "Ton sourire est le meilleur ingrédient de la journée, mieux que la cannelle dans les bredele."
-   },
-   {
-    "id": "amour-89",
-    "texte": "Une soirée en tête-à-tête dans une winstub se profile à l'horizon. Réserve vite.",
-    "majeur": true
-   },
-   {
-    "id": "amour-90",
-    "texte": "L'amour te tend les bras. Saute dedans, hopla geiss !"
-   }
-  ],
-  "avenir": [
-   {
-    "id": "avenir-01",
-    "texte": "D'ici dimanche, une nouvelle va débarquer, aussi dorée qu'un kougelhopf qui sort du four. Prépare le café."
-   },
-   {
-    "id": "avenir-02",
-    "texte": "Dans les jours qui viennent, une porte va s'ouvrir. Mets tes plus belles schlappe et franchis-la."
-   },
-   {
-    "id": "avenir-03",
-    "texte": "Un projet que tu as mis de côté va revenir sur le devant de la scène. Cette fois, c'est la bonne, gell ?"
-   },
-   {
-    "id": "avenir-04",
-    "texte": "Ton avenir sent bon la cannelle et le beurre frais. Kévina n'en dira pas plus."
-   },
-   {
-    "id": "avenir-05",
-    "texte": "Cette semaine, tu vas apprendre ebbes qui va te servir toute ta vie."
-   },
-   {
-    "id": "avenir-06",
-    "texte": "Un voyage se profile à l'horizon. Peut-être loin, peut-être juste jusqu'à la winstub d'à côté."
-   },
-   {
-    "id": "avenir-07",
-    "texte": "Dans un mois, tu repenseras à aujourd'hui en te disant « hopla, j'ai bien fait »."
-   },
-   {
-    "id": "avenir-08",
-    "texte": "Ton futur ressemble à une route des vins au printemps : sinueuse, mais magnifique."
-   },
-   {
-    "id": "avenir-09",
-    "texte": "Une décision importante t'attend. Prends-la le ventre plein, après une bonne choucroute."
-   },
-   {
-    "id": "avenir-10",
-    "texte": "Demain sera meilleur qu'aujourd'hui. Et après-demain, il y aura peut-être des bredele."
-   },
-   {
-    "id": "avenir-11",
-    "texte": "Un changement se prépare en douceur, comme une pâte qui lève dans un coin de la cuisine."
-   },
-   {
-    "id": "avenir-12",
-    "texte": "Les cigognes reviennent toujours au printemps. Toi aussi, tu vas retrouver ce qui t'a manqué."
-   },
-   {
-    "id": "avenir-13",
-    "texte": "Dans les semaines à venir, quelqu'un va te proposer une idée folle. Dis jo, tu ne le regretteras pas."
-   },
-   {
-    "id": "avenir-14",
-    "texte": "Ton avenir professionnel s'éclaire comme les vitraux de la cathédrale au soleil couchant."
-   },
-   {
-    "id": "avenir-15",
-    "texte": "Une rencontre de la semaine prochaine va marquer ton année. Garde les yeux ouverts."
-   },
-   {
-    "id": "avenir-16",
-    "texte": "Bientôt, tu vas maîtriser un nouveau talent. Peut-être enfin réussir les spritzbredele ?"
-   },
-   {
-    "id": "avenir-17",
-    "texte": "Ton futur est aussi prometteur qu'un baeckeoffe qui mijote depuis le matin."
-   },
-   {
-    "id": "avenir-18",
-    "texte": "D'ici la fin du mois, un vieux problème se réglera tout seul. Hopla, un souci de moins."
-   },
-   {
-    "id": "avenir-19",
-    "texte": "Un message important arrivera dans la semaine. Garde ton téléphone chargé."
-   },
-   {
-    "id": "avenir-20",
-    "texte": "Tu vas bientôt goûter à un plat qui va changer ta vie. On parie sur une flammekueche gratinée ?"
-   },
-   {
-    "id": "avenir-21",
-    "texte": "L'année qui vient te réserve une jolie surprise, emballée comme un cadeau du Christkindelsmärik."
-   },
-   {
-    "id": "avenir-22",
-    "texte": "Une opportunité va passer devant toi plus vite qu'un tram à Strossburi. Saute dedans."
-   },
-   {
-    "id": "avenir-23",
-    "texte": "Dans les jours qui viennent, la patience paiera. Le meilleur kougelhopf est celui qu'on attend."
-   },
-   {
-    "id": "avenir-24",
-    "texte": "Ton avenir proche contient au moins une grosse rigolade. Kévina l'a vu dans les miettes."
-   },
-   {
-    "id": "avenir-25",
-    "texte": "Bientôt, tu vas ranger ton grenier et y trouver un trésor oublié."
-   },
-   {
-    "id": "avenir-26",
-    "texte": "Une nouvelle passion va naître cette saison. Peut-être la randonnée dans les Vosges, peut-être le bredele."
-   },
-   {
-    "id": "avenir-27",
-    "texte": "Ce que tu prépares en secret va porter ses fruits. Des mirabelles, de préférence."
-   },
-   {
-    "id": "avenir-28",
-    "texte": "Dans un futur proche, tu vas dire « nix » à quelque chose, et ce sera la meilleure décision de ta semaine."
-   },
-   {
-    "id": "avenir-29",
-    "texte": "Ton destin a pris rendez-vous avec la chance. L'adresse ? Une terrasse au soleil."
-   },
-   {
-    "id": "avenir-30",
-    "texte": "La semaine prochaine sera plus légère qu'un nuage de crème sur une tarte flambée."
-   },
-   {
-    "id": "avenir-31",
-    "texte": "Un vieux rêve va revenir frapper à ta porte. Ouvre-lui, il a mûri depuis."
-   },
-   {
-    "id": "avenir-32",
-    "texte": "Bientôt, tu vas recevoir une invitation que tu n'attendais pas. Accepte, hopla !"
-   },
-   {
-    "id": "avenir-33",
-    "texte": "Ton avenir est écrit en lettres dorées sur un pain d'épices. Kévina en a croqué un bout, désolée."
-   },
-   {
-    "id": "avenir-34",
-    "texte": "Dans les jours à venir, une conversation va te donner une idée lumineuse."
-   },
-   {
-    "id": "avenir-35",
-    "texte": "Un déménagement, un nouveau job ou un nouveau canapé : quelque chose va bouger chez toi."
-   },
-   {
-    "id": "avenir-36",
-    "texte": "Ton futur proche ressemble à un dimanche matin : calme, doux et parfumé au café."
-   },
-   {
-    "id": "avenir-37",
-    "texte": "La roue tourne, et elle tourne vers un avenir plus croustillant qu'un bretzel frais."
-   },
-   {
-    "id": "avenir-38",
-    "texte": "Cette saison, tu vas tenir une bonne résolution. Une seule, mais tu vas la tenir."
-   },
-   {
-    "id": "avenir-39",
-    "texte": "Un ami va t'apporter une nouvelle qui va te réjouir pendant des jours."
-   },
-   {
-    "id": "avenir-40",
-    "texte": "Dans quelques semaines, tu riras de ce qui t'inquiète aujourd'hui."
-   },
-   {
-    "id": "avenir-41",
-    "texte": "Ton avenir se dessine comme un village à colombages : coloré, solide et plein de charme."
-   },
-   {
-    "id": "avenir-42",
-    "texte": "Bientôt, une dégustation va te révéler ton vin préféré. Le gewurztraminer, peut-être ?",
-    "majeur": true
-   },
-   {
-    "id": "avenir-43",
-    "texte": "La semaine qui vient sera productive. Tu vas cocher toute ta liste, même la ligne « faire des bredele »."
-   },
-   {
-    "id": "avenir-44",
-    "texte": "Une aventure t'attend au coin de la rue. Prends ton rucksack, on ne sait jamais."
-   },
-   {
-    "id": "avenir-45",
-    "texte": "Ton futur proche te réserve un fou rire mémorable, de ceux qui font mal aux joues."
-   },
-   {
-    "id": "avenir-46",
-    "texte": "Dans les mois à venir, tu vas découvrir un coin d'Alsace que tu ne connaissais pas."
-   },
-   {
-    "id": "avenir-47",
-    "texte": "Ton horizon s'éclaircit. Les nuages s'en vont, direction la Forêt-Noire."
-   },
-   {
-    "id": "avenir-48",
-    "texte": "Un projet commun va voir le jour. Vous serez plusieurs à le porter, et c'est tant mieux."
-   },
-   {
-    "id": "avenir-49",
-    "texte": "Bientôt, tu vas recevoir un conseil précieux. Écoute-le, même s'il vient de ta grand-mère."
-   },
-   {
-    "id": "avenir-50",
-    "texte": "Ton avenir sentimental, professionnel et culinaire s'annonce radieux. Surtout le culinaire."
-   },
-   {
-    "id": "avenir-51",
-    "texte": "Dans les jours qui viennent, quelqu'un va te remercier pour une chose que tu as oubliée."
-   },
-   {
-    "id": "avenir-52",
-    "texte": "Une période plus calme arrive. Profite-en pour faire des knepfle maison."
-   },
-   {
-    "id": "avenir-53",
-    "texte": "Ton futur ressemble à une boîte de bredele : chaque jour, une nouvelle surprise."
-   },
-   {
-    "id": "avenir-54",
-    "texte": "Avant la fin de l'année, tu vas réaliser une chose dont tu parleras encore dans dix ans. Bravo d'avance."
-   },
-   {
-    "id": "avenir-55",
-    "texte": "Une nouvelle habitude va s'installer, et elle va te faire du bien."
-   },
-   {
-    "id": "avenir-56",
-    "texte": "Le printemps prochain te réserve une belle éclosion, comme les cerisiers de la vallée de Villé."
-   },
-   {
-    "id": "avenir-57",
-    "texte": "Bientôt, tu vas recroiser une personne perdue de vue. Les retrouvailles seront joyeuses."
-   },
-   {
-    "id": "avenir-58",
-    "texte": "Ton avenir proche contient une odeur de pain chaud et une bonne nouvelle. Dans cet ordre."
-   },
-   {
-    "id": "avenir-59",
-    "texte": "La semaine prochaine, ose ce que tu repousses depuis trop longtemps. Hopla, c'est le moment."
-   },
-   {
-    "id": "avenir-60",
-    "texte": "Tes efforts vont bientôt payer, comme une vigne qui donne enfin ses premières grappes."
-   },
-   {
-    "id": "avenir-61",
-    "texte": "Un petit coup de pouce du destin arrive. Il porte un tablier et sent la choucroute."
-   },
-   {
-    "id": "avenir-62",
-    "texte": "Dans les jours à venir, tu vas trouver la solution à un casse-tête qui te résiste."
-   },
-   {
-    "id": "avenir-63",
-    "texte": "Ton futur proche est plus lumineux que la Grand-Rue un soir de décembre."
-   },
-   {
-    "id": "avenir-64",
-    "texte": "Une rentrée d'argent se profile. De quoi remplir ton rucksack de provisions."
-   },
-   {
-    "id": "avenir-65",
-    "texte": "Bientôt, tu vas tenir entre tes mains ebbes que tu attends depuis longtemps."
-   },
-   {
-    "id": "avenir-66",
-    "texte": "Le mois prochain sera celui des bonnes surprises. Note-le dans ton calendrier de l'Avent."
-   },
-   {
-    "id": "avenir-67",
-    "texte": "Ton avenir est solide comme une poutre de colombage et doux comme un mannele."
-   },
-   {
-    "id": "avenir-68",
-    "texte": "Dans quelques jours, une idée va germer sous ta douche. Garde un carnet à portée de main."
-   },
-   {
-    "id": "avenir-69",
-    "texte": "Une nouvelle amitié va naître dans un endroit inattendu. Une file d'attente, peut-être."
-   },
-   {
-    "id": "avenir-70",
-    "texte": "Tes prochaines vacances seront plus reposantes que prévu. Kévina y veille."
-   },
-   {
-    "id": "avenir-71",
-    "texte": "Ton futur proche te réserve une victoire, petite mais savoureuse comme un bredele à l'anis."
-   },
-   {
-    "id": "avenir-72",
-    "texte": "Bientôt, tu vas recevoir un colis. Ce n'est peut-être qu'une commande oubliée, mais quand même."
-   },
-   {
-    "id": "avenir-73",
-    "texte": "La semaine prochaine, une discussion va régler un malentendu. Ouf, gell ?"
-   },
-   {
-    "id": "avenir-74",
-    "texte": "Ton avenir a le goût d'une quetsche bien mûre : sucré, avec juste ce qu'il faut de caractère."
-   },
-   {
-    "id": "avenir-75",
-    "texte": "Dans un futur proche, tu vas enfin comprendre la règle du jeu que tout le monde semble connaître."
-   },
-   {
-    "id": "avenir-76",
-    "texte": "Une belle saison s'annonce. Sors tes chaussures de marche, les Vosges t'attendent."
-   },
-   {
-    "id": "avenir-77",
-    "texte": "Ton destin te prépare un festin. Réserve ta soirée, et ton estomac."
-   },
-   {
-    "id": "avenir-78",
-    "texte": "Bientôt, une personne va te demander conseil. Ta réponse va beaucoup compter."
-   },
-   {
-    "id": "avenir-79",
-    "texte": "Dans les jours à venir, un objet perdu va réapparaître comme par magie."
-   },
-   {
-    "id": "avenir-80",
-    "texte": "Ton futur proche contient un apéro improvisé qui va durer bien plus longtemps que prévu.",
-    "majeur": true
-   },
-   {
-    "id": "avenir-81",
-    "texte": "Une période créative arrive. Peins, écris, cuisine, ou invente une nouvelle recette de bredele."
-   },
-   {
-    "id": "avenir-82",
-    "texte": "Avant longtemps, tu vas dire « hopla » au bon moment et impressionner toute l'assemblée."
-   },
-   {
-    "id": "avenir-83",
-    "texte": "Ton avenir a la forme d'un bretzel : il fait des boucles, mais il finit toujours par se rejoindre."
-   },
-   {
-    "id": "avenir-84",
-    "texte": "Un rendez-vous important va bien se passer. Respire, tout ira bien."
-   },
-   {
-    "id": "avenir-85",
-    "texte": "Dans les semaines à venir, tu vas faire une découverte qui va te passionner."
-   },
-   {
-    "id": "avenir-86",
-    "texte": "Ton futur proche sera aussi réconfortant qu'une soupe chaude après le marché de Noël."
-   },
-   {
-    "id": "avenir-87",
-    "texte": "Bientôt, un vieux projet va renaître de ses cendres, comme une flammekueche réchauffée, mais en mieux."
-   },
-   {
-    "id": "avenir-88",
-    "texte": "La chance va te donner rendez-vous au moment où tu t'y attends le moins."
-   },
-   {
-    "id": "avenir-89",
-    "texte": "Ton avenir est plein de bredele, de rires et de belles rencontres. Kévina valide."
-   },
-   {
-    "id": "avenir-90",
-    "texte": "Demain est un nouveau jour, et Kévina a vu qu'il commence bien. Hopla !"
-   }
-  ],
-  "absurde": [
-   {
-    "id": "absurde-01",
-    "texte": "Une cigogne va te juger du haut d'un colombage. Fais comme si de rien n'était, et surtout nix panique."
-   },
-   {
-    "id": "absurde-02",
-    "texte": "Aujourd'hui, ne regarde jamais une knack droit dans les yeux. Elle le prendrait mal."
-   },
-   {
-    "id": "absurde-03",
-    "texte": "Un kougelhopf a été aperçu en train de rouler seul dans la Petite France. S'il frappe chez toi, ne lui ouvre pas."
-   },
-   {
-    "id": "absurde-04",
-    "texte": "Tes schlappe complotent contre toi. Garde-les à l'œil cette nuit."
-   },
-   {
-    "id": "absurde-05",
-    "texte": "Le munster du frigo a pris conscience de lui-même. Négocie, gell ?"
-   },
-   {
-    "id": "absurde-06",
-    "texte": "Un schnoke va te raconter sa vie ce soir. Écoute-le, il n'a personne d'autre."
-   },
-   {
-    "id": "absurde-07",
-    "texte": "Aujourd'hui, chaque fois que tu diras « hopla », un bretzel quelque part fera un nœud de plus."
-   },
-   {
-    "id": "absurde-08",
-    "texte": "Ne mets pas tes chaussettes à l'envers aujourd'hui. Les cigognes le sauraient."
-   },
-   {
-    "id": "absurde-09",
-    "texte": "Un mannele va te faire un clin d'œil depuis la vitrine de la boulangerie. Réponds poliment."
-   },
-   {
-    "id": "absurde-10",
-    "texte": "La choucroute de ce midi contient un message secret. Mange lentement pour le déchiffrer."
-   },
-   {
-    "id": "absurde-11",
-    "texte": "Aujourd'hui, ton parapluie va s'ouvrir tout seul pour saluer un nuage qu'il connaît."
-   },
-   {
-    "id": "absurde-12",
-    "texte": "Un pigeon de la place Kléber veut te confier tous ses secrets. Prépare des miettes et du temps."
-   },
-   {
-    "id": "absurde-13",
-    "texte": "Si tu croises un bredele en forme d'étoile, fais un vœu. S'il est en forme de sapin, cours."
-   },
-   {
-    "id": "absurde-14",
-    "texte": "Ton grille-pain a des ambitions artistiques. Laisse-le s'exprimer, une tartine à la fois."
-   },
-   {
-    "id": "absurde-15",
-    "texte": "Le Hans im Schnokeloch te fait dire bonjour. Il ne sait toujours pas ce qu'il veut, mais il pense à toi."
-   },
-   {
-    "id": "absurde-16",
-    "texte": "Aujourd'hui, ne compte pas les cigognes. Elles détestent ça."
-   },
-   {
-    "id": "absurde-17",
-    "texte": "Un escargot va te dépasser sur le trottoir. Ne le prends pas personnellement."
-   },
-   {
-    "id": "absurde-18",
-    "texte": "Ta flammekueche a un plan. Personne ne connaît ce plan. Mange-la avant qu'elle passe à l'action."
-   },
-   {
-    "id": "absurde-19",
-    "texte": "Les nains de jardin du voisin se réunissent à minuit. L'ordre du jour : toi."
-   },
-   {
-    "id": "absurde-20",
-    "texte": "Une chaussette disparue depuis 2017 va réapparaître. Elle a beaucoup voyagé et elle a des choses à raconter."
-   },
-   {
-    "id": "absurde-21",
-    "texte": "Aujourd'hui, ton reflet dans la vitrine va te faire un signe de la main. Rends-le-lui, c'est plus poli."
-   },
-   {
-    "id": "absurde-22",
-    "texte": "L'horloge astronomique de la cathédrale a avancé d'une seconde juste pour toi. Tu ne le sauras jamais."
-   },
-   {
-    "id": "absurde-23",
-    "texte": "Ne parle pas de spätzle devant un tas de knepfle. La rivalité est encore vive."
-   },
-   {
-    "id": "absurde-24",
-    "texte": "Une cigogne a volé ton idée géniale. Elle va la couver jusqu'au printemps."
-   },
-   {
-    "id": "absurde-25",
-    "texte": "Aujourd'hui, ton café a décidé de ne pas te réveiller. Il fait grève par solidarité avec le thé."
-   },
-   {
-    "id": "absurde-26",
-    "texte": "Un bretzel est rentré avec toi jusqu'à la maison. Tu peux le garder, mais c'est toi qui le sors le soir."
-   },
-   {
-    "id": "absurde-27",
-    "texte": "La météo annonce des averses de bredele en fin de journée. Prends un saladier en guise de parapluie."
-   },
-   {
-    "id": "absurde-28",
-    "texte": "Ton frigo fait des bruits bizarres parce qu'il apprend l'alsacien. Encourage-le, il dit déjà « jo »."
-   },
-   {
-    "id": "absurde-29",
-    "texte": "Aujourd'hui, ne tourne pas le dos à une quetsche. On ne sait jamais avec les quetsches."
-   },
-   {
-    "id": "absurde-30",
-    "texte": "Une plante verte de ton entourage est jalouse de ton succès. Arrose-la deux fois, par diplomatie."
-   },
-   {
-    "id": "absurde-31",
-    "texte": "Ton ombre a pris un jour de congé. Si tu la croises en terrasse, ne la dérange pas."
-   },
-   {
-    "id": "absurde-32",
-    "texte": "Ton nom figure au concours du plus beau pull moche du Christkindelsmärik. Personne ne sait qui l'a inscrit, mais tu vas gagner."
-   },
-   {
-    "id": "absurde-33",
-    "texte": "Une putzlumpe oubliée sous l'évier rêve de devenir drapeau. Laisse-la rêver."
-   },
-   {
-    "id": "absurde-34",
-    "texte": "Aujourd'hui, les escaliers compteront une marche de plus. C'est leur petite blague."
-   },
-   {
-    "id": "absurde-35",
-    "texte": "Un poisson de l'Ill t'a fait coucou depuis un pont. Il raconte partout que vous êtes amis."
-   },
-   {
-    "id": "absurde-36",
-    "texte": "Ton stylo préféré a fugué. Il va bien, il a juste besoin d'air."
-   },
-   {
-    "id": "absurde-37",
-    "texte": "Si une cigogne te demande l'heure, réponds « hopla ». Elle comprendra."
-   },
-   {
-    "id": "absurde-38",
-    "texte": "Aujourd'hui, ton téléphone va corriger tous tes « bonjour » en « bredele ». Assume."
-   },
-   {
-    "id": "absurde-39",
-    "texte": "Un baeckeoffe a refusé de sortir du four. Il dit qu'il y est bien et qu'il n'a rien à prouver."
-   },
-   {
-    "id": "absurde-40",
-    "texte": "Ta brosse à dents a des doutes existentiels. Rassure-la avant de te coucher."
-   },
-   {
-    "id": "absurde-41",
-    "texte": "Une colonie de schnokes a voté : tu es leur personne préférée. Désolée, c'est irrévocable."
-   },
-   {
-    "id": "absurde-42",
-    "texte": "Aujourd'hui, ne dis pas « wurscht » trop fort. Une saucisse pourrait se sentir visée."
-   },
-   {
-    "id": "absurde-43",
-    "texte": "Ton voisin du dessus fait des claquettes en schlappe. Il s'entraîne pour un spectacle secret."
-   },
-   {
-    "id": "absurde-44",
-    "texte": "La lune ressemblera ce soir à un bredele croqué. Ne cherche pas qui l'a mangé."
-   },
-   {
-    "id": "absurde-45",
-    "texte": "Une chaise de ta cuisine boude. Assieds-toi sur une autre, par respect."
-   },
-   {
-    "id": "absurde-46",
-    "texte": "Ton porte-clés a des amis à toi qu'il ne t'a jamais présentés."
-   },
-   {
-    "id": "absurde-47",
-    "texte": "Aujourd'hui, la Petite France est un peu plus petite. Personne ne sait pourquoi. Enquête."
-   },
-   {
-    "id": "absurde-48",
-    "texte": "Un sapin de Noël a oublié qu'on n'était plus en décembre. Ne lui dis rien, il est heureux."
-   },
-   {
-    "id": "absurde-49",
-    "texte": "Ton tire-bouchon prépare son évasion. Range-le dans un tiroir fermé à clé.",
-    "majeur": true
-   },
-   {
-    "id": "absurde-50",
-    "texte": "Une cigogne t'a envoyé une demande d'ami. Accepte, elle poste surtout des photos de nids."
-   },
-   {
-    "id": "absurde-51",
-    "texte": "Aujourd'hui, ta tartine tombera du côté du beurre, mais elle s'excusera."
-   },
-   {
-    "id": "absurde-52",
-    "texte": "Un kougelhopf a pris des cours de yoga. Il est enfin aligné, du centre jusqu'au bord."
-   },
-   {
-    "id": "absurde-53",
-    "texte": "Les pavés de la rue connaissent ton pas. Aujourd'hui, ils te trouvent d'humeur dansante."
-   },
-   {
-    "id": "absurde-54",
-    "texte": "Ton réveil a fait un rêve étrange cette nuit. Il en parlera à 7 heures précises."
-   },
-   {
-    "id": "absurde-55",
-    "texte": "Ne mets jamais un spritzbredele et un schwowebredele dans la même boîte. Ils se disputent."
-   },
-   {
-    "id": "absurde-56",
-    "texte": "Aujourd'hui, ta chaussure gauche aura une meilleure journée que ta chaussure droite."
-   },
-   {
-    "id": "absurde-57",
-    "texte": "Le picon de mamie a des pouvoirs. Personne n'ose vérifier lesquels.",
-    "majeur": true
-   },
-   {
-    "id": "absurde-58",
-    "texte": "Une feuille morte va te suivre sur trois rues. C'est sa façon de dire merci pour l'automne."
-   },
-   {
-    "id": "absurde-59",
-    "texte": "Ton bonnet porte bonheur, mais seulement s'il est un peu de travers."
-   },
-   {
-    "id": "absurde-60",
-    "texte": "Aujourd'hui, une poule du marché te regardera avec insistance. Elle connaît ton secret."
-   },
-   {
-    "id": "absurde-61",
-    "texte": "Une cuillère a disparu de ton tiroir. Elle vit désormais une belle vie dans une winstub."
-   },
-   {
-    "id": "absurde-62",
-    "texte": "Les cigognes ont désigné ta cheminée comme lieu de réunion annuel. Prévois du café."
-   },
-   {
-    "id": "absurde-63",
-    "texte": "Aujourd'hui, ton chat te regardera comme s'il connaissait la recette secrète du kougelhopf. Il la connaît."
-   },
-   {
-    "id": "absurde-64",
-    "texte": "Une boîte de bredele vide traîne dans ta cuisine. Ce n'est pas toi, c'est forcément le chat."
-   },
-   {
-    "id": "absurde-65",
-    "texte": "Ton GPS va te proposer un détour par toutes les winstubs du secteur. Fais-lui confiance."
-   },
-   {
-    "id": "absurde-66",
-    "texte": "Un nuage en forme de bretzel passera au-dessus de chez toi. Salue-le."
-   },
-   {
-    "id": "absurde-67",
-    "texte": "Aujourd'hui, la tranche de munster refusera de quitter le plateau. Respecte sa décision."
-   },
-   {
-    "id": "absurde-68",
-    "texte": "Ta plante grasse a lu ton journal intime. Elle ne dira rien, elle est discrète."
-   },
-   {
-    "id": "absurde-69",
-    "texte": "Un ver de terre de ton jardin a gagné un concours de danse. Félicite-le."
-   },
-   {
-    "id": "absurde-70",
-    "texte": "Aujourd'hui, ton miroir va te dire que tu es la personne la plus classe du Bas-Rhin. Et du Haut-Rhin, en option."
-   },
-   {
-    "id": "absurde-71",
-    "texte": "Le dernier bredele de la boîte a une famille. Réfléchis bien avant de le croquer."
-   },
-   {
-    "id": "absurde-72",
-    "texte": "Une mouette s'est perdue à Strossburi. Elle te prendra pour un phare. Brille."
-   },
-   {
-    "id": "absurde-73",
-    "texte": "Ton calendrier a sauté un jour sans prévenir. Fais comme si de rien n'était, personne n'a remarqué."
-   },
-   {
-    "id": "absurde-74",
-    "texte": "Aujourd'hui, les cloches de l'église sonneront en rythme avec ta chanson préférée. Coïncidence ? Nix."
-   },
-   {
-    "id": "absurde-75",
-    "texte": "Un nain de jardin te fait les gros yeux depuis la fenêtre d'en face. Tu sais ce que tu as fait."
-   },
-   {
-    "id": "absurde-76",
-    "texte": "Ta casserole fait la tête depuis que tu as acheté une poêle neuve. Offre-lui une choucroute."
-   },
-   {
-    "id": "absurde-77",
-    "texte": "Aujourd'hui, tes lacets vont se faire un nœud d'amitié. Ne les sépare pas."
-   },
-   {
-    "id": "absurde-78",
-    "texte": "Une cigogne a mis ton nom dans son nid. Tu fais officiellement partie de la famille."
-   },
-   {
-    "id": "absurde-79",
-    "texte": "Le pain d'épices te regarde de travers. Il sait que tu as préféré les bredele."
-   },
-   {
-    "id": "absurde-80",
-    "texte": "Aujourd'hui, ton ascenseur va jouer de l'accordéon. Danse un peu, ça le motive."
-   },
-   {
-    "id": "absurde-81",
-    "texte": "Une gerbe de choucroute va pousser dans ton jardin. N'arrose pas, elle se débrouille."
-   },
-   {
-    "id": "absurde-82",
-    "texte": "Ton téléphone a pris rendez-vous chez le psy. Il dit que tu le regardes trop."
-   },
-   {
-    "id": "absurde-83",
-    "texte": "Aujourd'hui, une grumbeere va tenter de s'échapper de ta poêle. Rattrape-la avec dignité."
-   },
-   {
-    "id": "absurde-84",
-    "texte": "Les bretzels sont des huit qui ont abandonné. Pense à eux aujourd'hui."
-   },
-   {
-    "id": "absurde-85",
-    "texte": "Un écureuil des Vosges a enterré tes clés dans le jardin. Il pense bien faire."
-   },
-   {
-    "id": "absurde-86",
-    "texte": "Ta lampe de chevet a peur du noir. Laisse-la allumée, par gentillesse."
-   },
-   {
-    "id": "absurde-87",
-    "texte": "Aujourd'hui, ton ventre gargouillera en alsacien. Seuls les vrais comprendront."
-   },
-   {
-    "id": "absurde-88",
-    "texte": "Une cigogne t'a déposé un colis par erreur. Ce n'est pas un bébé, c'est une knack. Garde-la."
-   },
-   {
-    "id": "absurde-89",
-    "texte": "Ton coussin préféré a un rival secret : le plaid. Ne prends pas parti."
-   },
-   {
-    "id": "absurde-90",
-    "texte": "Aujourd'hui, l'univers entier dit hopla. Toi aussi, réponds hopla geiss !"
-   }
-  ],
-  "boulot": [
-   {
-    "id": "boulot-01",
-    "texte": "Hopla, au boulot ! Aujourd'hui, ta liste de tâches va fondre plus vite qu'un munster au soleil."
-   },
-   {
-    "id": "boulot-02",
-    "texte": "Ta prochaine réunion sera courte. Si elle dure, imagine que la table est couverte de bredele."
-   },
-   {
-    "id": "boulot-03",
-    "texte": "Un dossier qui traîne depuis des semaines va se boucler d'un coup. Hopla, au suivant !"
-   },
-   {
-    "id": "boulot-04",
-    "texte": "Aujourd'hui, ta concentration sera aussi solide qu'une poutre de colombage."
-   },
-   {
-    "id": "boulot-05",
-    "texte": "Un collègue va enfin rapporter les bredele promis depuis Noël. Ne lui fais pas de reproches, mange."
-   },
-   {
-    "id": "boulot-06",
-    "texte": "Ton chef, ta prof ou ta mamie va reconnaître ton travail aujourd'hui. Peut-être les trois."
-   },
-   {
-    "id": "boulot-07",
-    "texte": "Le café de la machine sera buvable aujourd'hui. C'est le signe d'une très grande journée."
-   },
-   {
-    "id": "boulot-08",
-    "texte": "Une idée brillante va te venir pendant la pause. Garde un bout de papier près du bretzel."
-   },
-   {
-    "id": "boulot-09",
-    "texte": "Aujourd'hui, tes mails resteront polis et tes réponses arriveront vite. Profite, c'est rare."
-   },
-   {
-    "id": "boulot-10",
-    "texte": "Le projet sur lequel tu bosses va lever comme un kougelhopf bien nourri."
-   },
-   {
-    "id": "boulot-11",
-    "texte": "Ta productivité du jour se mesure en flammekueches : une fournée entière."
-   },
-   {
-    "id": "boulot-12",
-    "texte": "La photocopieuse t'aime bien aujourd'hui. N'en abuse pas, elle est rancunière."
-   },
-   {
-    "id": "boulot-13",
-    "texte": "Un client, un prof ou un voisin va te remercier pour un travail bien fait."
-   },
-   {
-    "id": "boulot-14",
-    "texte": "Ta pause déjeuner sera plus savoureuse que prévu. Choucroute, peut-être ?"
-   },
-   {
-    "id": "boulot-15",
-    "texte": "Aujourd'hui, ne dis pas « nix » trop vite à une proposition. Elle cache peut-être une bonne opportunité."
-   },
-   {
-    "id": "boulot-16",
-    "texte": "Ton ordinateur va démarrer du premier coup, sans mise à jour surprise. Allume un cierge."
-   },
-   {
-    "id": "boulot-17",
-    "texte": "Une deadline va être repoussée. Ne crie pas victoire trop fort, gell ?"
-   },
-   {
-    "id": "boulot-18",
-    "texte": "Ton bureau a besoin d'un rangement. Tu y trouveras au moins trois stylos et un vieux bredele."
-   },
-   {
-    "id": "boulot-19",
-    "texte": "Aujourd'hui, tu vas résoudre un problème que tout le monde croyait insoluble. Hopla geiss !"
-   },
-   {
-    "id": "boulot-20",
-    "texte": "Ta réunion du jour pourrait être remplacée par un mail. Bonne nouvelle : elle va être annulée."
-   },
-   {
-    "id": "boulot-21",
-    "texte": "Un nouveau projet va arriver sur ta table. Il sent bon le défi et un peu la choucroute."
-   },
-   {
-    "id": "boulot-22",
-    "texte": "Ta to-do list va rétrécir comme un pull en laine lavé à 90 degrés."
-   },
-   {
-    "id": "boulot-23",
-    "texte": "Aujourd'hui, ton travail sera aussi soigné qu'une vitrine de pâtisserie à Noël."
-   },
-   {
-    "id": "boulot-24",
-    "texte": "Un contrôle, un entretien ou un rendez-vous important va bien se passer. Respire."
-   },
-   {
-    "id": "boulot-25",
-    "texte": "Le téléphone sonnera moins que d'habitude aujourd'hui. Les astres te laissent bosser tranquille."
-   },
-   {
-    "id": "boulot-26",
-    "texte": "Ton talent caché va enfin se faire remarquer. Peut-être ton art de plier les bretzels ?"
-   },
-   {
-    "id": "boulot-27",
-    "texte": "Aujourd'hui, la pause café sera le lieu de la meilleure idée de la semaine."
-   },
-   {
-    "id": "boulot-28",
-    "texte": "Un collègue ou un camarade va te donner un coup de main inattendu. Rends-le-lui en bredele."
-   },
-   {
-    "id": "boulot-29",
-    "texte": "Ton boulot du jour sera plus léger qu'une meringue. Pas de quoi en faire un baeckeoffe."
-   },
-   {
-    "id": "boulot-30",
-    "texte": "Une formation, un cours ou un tuto va te débloquer ebbes d'important."
-   },
-   {
-    "id": "boulot-31",
-    "texte": "Aujourd'hui, ton imprimante n'aura pas de bourrage papier. C'est une prophétie, pas une promesse."
-   },
-   {
-    "id": "boulot-32",
-    "texte": "Le vendredi arrive plus vite que prévu. Tiens bon, la winstub t'attend."
-   },
-   {
-    "id": "boulot-33",
-    "texte": "Ta motivation est au top. Profites-en avant qu'elle parte en pause cigarette."
-   },
-   {
-    "id": "boulot-34",
-    "texte": "Un vieux mail oublié va contenir une bonne surprise. Fouille dans tes archives."
-   },
-   {
-    "id": "boulot-35",
-    "texte": "Aujourd'hui, tes collègues seront de bonne humeur. Quelqu'un a dû rapporter un kougelhopf."
-   },
-   {
-    "id": "boulot-36",
-    "texte": "Ton prochain entretien, examen ou rendez-vous tombera sur la question que tu connais par cœur."
-   },
-   {
-    "id": "boulot-37",
-    "texte": "Une augmentation, une bonne note ou un compliment est dans l'air. Croise les doigts."
-   },
-   {
-    "id": "boulot-38",
-    "texte": "Ton espace de travail va devenir plus agréable. Une plante, peut-être ? Ou un bretzel en déco."
-   },
-   {
-    "id": "boulot-39",
-    "texte": "Aujourd'hui, ne laisse personne te voler ton idée. Note-la, signe-la, mets un bredele dessus."
-   },
-   {
-    "id": "boulot-40",
-    "texte": "Le lundi sera doux cette semaine. Kévina a négocié avec le calendrier."
-   },
-   {
-    "id": "boulot-41",
-    "texte": "Un projet d'équipe va avancer comme une fanfare : un peu bruyant, mais dans le même sens."
-   },
-   {
-    "id": "boulot-42",
-    "texte": "Ta pause sera bien méritée. Prends le temps d'un vrai café, pas d'un café avalé debout."
-   },
-   {
-    "id": "boulot-43",
-    "texte": "Aujourd'hui, ton télétravail sera efficace. Ton chat ne marchera pas sur le clavier."
-   },
-   {
-    "id": "boulot-44",
-    "texte": "Une erreur que tu craignais va passer inaperçue. Ouf, gell ?"
-   },
-   {
-    "id": "boulot-45",
-    "texte": "Ta créativité déborde aujourd'hui comme une pâte à kougelhopf trop généreuse."
-   },
-   {
-    "id": "boulot-46",
-    "texte": "Le trajet du matin sera fluide. Pas de bouchon, pas de retard, pas de schnoke dans la voiture."
-   },
-   {
-    "id": "boulot-47",
-    "texte": "Une tâche ennuyeuse deviendra presque amusante. Mets de la musique et un bredele à côté."
-   },
-   {
-    "id": "boulot-48",
-    "texte": "Aujourd'hui, quelqu'un va écouter vraiment ce que tu dis en réunion. Note la date."
-   },
-   {
-    "id": "boulot-49",
-    "texte": "Ton boulot ressemble à une route des vins : quelques virages, mais une belle vue à l'arrivée."
-   },
-   {
-    "id": "boulot-50",
-    "texte": "Un dossier compliqué va se démêler comme un bretzel qu'on déroule avec patience."
-   },
-   {
-    "id": "boulot-51",
-    "texte": "Ta semaine de travail finira en beauté. Prévois un apéro pour fêter ça.",
-    "majeur": true
-   },
-   {
-    "id": "boulot-52",
-    "texte": "Aujourd'hui, ta mémoire sera infaillible. Profites-en pour retrouver tous tes mots de passe."
-   },
-   {
-    "id": "boulot-53",
-    "texte": "Un nouveau collègue ou camarade va devenir un allié précieux."
-   },
-   {
-    "id": "boulot-54",
-    "texte": "Le chef est de bonne humeur aujourd'hui. Il a dû manger un bon munster ce midi."
-   },
-   {
-    "id": "boulot-55",
-    "texte": "Ta liste de courses de bureau : un stylo, un carnet, et une boîte de bredele pour l'équipe."
-   },
-   {
-    "id": "boulot-56",
-    "texte": "Aujourd'hui, tes devoirs ou tes dossiers seront bouclés avant l'heure. Hopla, temps libre !"
-   },
-   {
-    "id": "boulot-57",
-    "texte": "Une réunion va se terminer avec cinq minutes d'avance. Utilise-les bien : un bredele, au moins."
-   },
-   {
-    "id": "boulot-58",
-    "texte": "Ton travail sera remarqué par la bonne personne au bon moment."
-   },
-   {
-    "id": "boulot-59",
-    "texte": "Aujourd'hui, ne réponds pas « wurscht » à ton chef. Même si tu le penses très fort."
-   },
-   {
-    "id": "boulot-60",
-    "texte": "Un problème technique va se régler en éteignant et en rallumant. Comme d'habitude."
-   },
-   {
-    "id": "boulot-61",
-    "texte": "Ta journée de boulot passera aussi vite qu'une balade au Christkindelsmärik."
-   },
-   {
-    "id": "boulot-62",
-    "texte": "Un projet personnel mérite ton attention ce soir. Le boulot peut attendre demain."
-   },
-   {
-    "id": "boulot-63",
-    "texte": "Aujourd'hui, ta présentation sera claire, drôle et sans bug de projecteur."
-   },
-   {
-    "id": "boulot-64",
-    "texte": "Une bonne nouvelle professionnelle arrive par courrier. Ou par pigeon, selon ta boîte."
-   },
-   {
-    "id": "boulot-65",
-    "texte": "Ton efficacité du jour impressionnerait même une cigogne qui construit son nid."
-   },
-   {
-    "id": "boulot-66",
-    "texte": "Le stagiaire, le nouveau ou le petit dernier va te surprendre en bien."
-   },
-   {
-    "id": "boulot-67",
-    "texte": "Aujourd'hui, la cantine servira ton plat préféré. Ou au moins quelque chose avec des grumbeere."
-   },
-   {
-    "id": "boulot-68",
-    "texte": "Ta boîte mail va descendre sous la barre des cent messages non lus. Exploit historique."
-   },
-   {
-    "id": "boulot-69",
-    "texte": "Un appel important va bien se passer. Souris en parlant, ça s'entend."
-   },
-   {
-    "id": "boulot-70",
-    "texte": "Aujourd'hui, garde ton énergie pour ce qui compte. Le reste, c'est wurscht."
-   },
-   {
-    "id": "boulot-71",
-    "texte": "Une tâche que tu repousses va prendre dix minutes. Fais-la, hopla, et n'en parle plus."
-   },
-   {
-    "id": "boulot-72",
-    "texte": "Ton week-end commence dans ta tête dès midi. Ton corps suivra à l'heure prévue."
-   },
-   {
-    "id": "boulot-73",
-    "texte": "Une collaboration inattendue va donner de beaux résultats."
-   },
-   {
-    "id": "boulot-74",
-    "texte": "Aujourd'hui, ton travail sera rangé, classé et étiqueté. Kévina est fière de toi."
-   },
-   {
-    "id": "boulot-75",
-    "texte": "Le prochain pot de départ ou d'anniversaire aura un kougelhopf maison. Ne le rate pas."
-   },
-   {
-    "id": "boulot-76",
-    "texte": "Ton projet va passer une étape importante cette semaine. Prépare les bretzels pour fêter ça."
-   },
-   {
-    "id": "boulot-77",
-    "texte": "Aujourd'hui, tes outils fonctionneront tous. Le stylo écrit, l'agrafeuse agrafe, la vie est belle."
-   },
-   {
-    "id": "boulot-78",
-    "texte": "Une remarque désagréable glissera sur toi comme l'eau sur une plume de cigogne."
-   },
-   {
-    "id": "boulot-79",
-    "texte": "Ton sens de l'organisation va sauver une situation délicate. Héroïque, sans cape."
-   },
-   {
-    "id": "boulot-80",
-    "texte": "Aujourd'hui, l'open space sera calme. Quelqu'un a confisqué l'enceinte Bluetooth."
-   },
-   {
-    "id": "boulot-81",
-    "texte": "Un collègue va te demander conseil. Ta réponse va lui sauver la journée."
-   },
-   {
-    "id": "boulot-82",
-    "texte": "Ta fin de journée sera plus douce qu'un spritzbredele trempé dans un chocolat chaud."
-   },
-   {
-    "id": "boulot-83",
-    "texte": "Aujourd'hui, ton boulot avancera tranquillement, comme un tracteur sur la route des vins."
-   },
-   {
-    "id": "boulot-84",
-    "texte": "Un projet que tu croyais enterré va revenir à la vie. Cette fois, avec un budget."
-   },
-   {
-    "id": "boulot-85",
-    "texte": "Ton énergie du matin va tenir jusqu'au soir. Une première depuis longtemps."
-   },
-   {
-    "id": "boulot-86",
-    "texte": "Aujourd'hui, ton travail sera admiré comme une cathédrale de grès rose : avec respect et un peu de vertige."
-   },
-   {
-    "id": "boulot-87",
-    "texte": "Une pause bien placée va t'éviter un coup de fatigue. Hopla, va prendre l'air."
-   },
-   {
-    "id": "boulot-88",
-    "texte": "La réunion de demain sera annulée. Kévina ne peut pas le prouver, mais elle le sent."
-   },
-   {
-    "id": "boulot-89",
-    "texte": "Ton dernier mail de la journée partira sans faute d'orthographe. Relis quand même, gell ?"
-   },
-   {
-    "id": "boulot-90",
-    "texte": "Aujourd'hui, tu bosses comme une cigogne : avec élégance, sur une seule patte s'il le faut."
-   }
-  ],
-  "idees": [
-   {
-    "id": "idees-01",
-    "texte": "Aujourd'hui, marche au moins vingt minutes dehors. Les bredele, ça se mérite."
-   },
-   {
-    "id": "idees-02",
-    "texte": "Programme une balade dans les vignes ce week-end. Le paysage vaut toutes les cartes postales."
-   },
-   {
-    "id": "idees-03",
-    "texte": "Monte au Mont Sainte-Odile, ou au moins sur la plus haute colline du coin. La vue te remerciera."
-   },
-   {
-    "id": "idees-04",
-    "texte": "Va flâner dans la Petite France sans regarder ton téléphone. Juste les colombages et toi."
-   },
-   {
-    "id": "idees-05",
-    "texte": "Visite un château fort des Vosges que tu ne connais pas encore. Il y en a assez pour toute une vie."
-   },
-   {
-    "id": "idees-06",
-    "texte": "Fais un tour au marché ce week-end et achète un produit que tu n'as jamais goûté."
-   },
-   {
-    "id": "idees-07",
-    "texte": "Propose une sortie IRL sur le serveur. Même un café à trois, c'est déjà une aventure."
-   },
-   {
-    "id": "idees-08",
-    "texte": "Va voir une expo, n'importe laquelle. Tu en ressortiras avec au moins une idée nouvelle."
-   },
-   {
-    "id": "idees-09",
-    "texte": "Sors le vélo pour une petite virée le long d'un canal. Hopla, en selle !"
-   },
-   {
-    "id": "idees-10",
-    "texte": "Passe une heure dans une librairie sans but précis. Un livre va te choisir."
-   },
-   {
-    "id": "idees-11",
-    "texte": "Aujourd'hui, prends un chemin différent pour rentrer. Tu découvriras peut-être une rue inconnue."
-   },
-   {
-    "id": "idees-12",
-    "texte": "Organise une soirée jeux de société. La personne qui perd apporte les bredele la prochaine fois."
-   },
-   {
-    "id": "idees-13",
-    "texte": "Va au cinéma voir un film dont tu ne sais rien. Surprise totale garantie."
-   },
-   {
-    "id": "idees-14",
-    "texte": "Fais une rando dans les Vosges ce mois-ci. Laisse les schlappe à la maison, prends de bonnes chaussures."
-   },
-   {
-    "id": "idees-15",
-    "texte": "Visite un musée de ta ville que tu n'as jamais pris le temps de voir. Il t'attend depuis des années."
-   },
-   {
-    "id": "idees-16",
-    "texte": "Va voir les cigognes de près. Elles font semblant de ne pas te remarquer, mais elles t'observent."
-   },
-   {
-    "id": "idees-17",
-    "texte": "Prends un TER vers une ville d'Alsace que tu connais mal. Une journée suffit pour l'adopter."
-   },
-   {
-    "id": "idees-18",
-    "texte": "Inscris-toi à un atelier : poterie, cuisine, danse… Kévina parie sur un talent caché."
-   },
-   {
-    "id": "idees-19",
-    "texte": "Va écouter un concert, même gratuit, même dans un bar. La musique en vrai, ça n'a pas de prix."
-   },
-   {
-    "id": "idees-20",
-    "texte": "Traverse le Rhin pour une balade de l'autre côté. Le pont des Deux Rives t'attend."
-   },
-   {
-    "id": "idees-21",
-    "texte": "Fais un pique-nique dès qu'un rayon de soleil pointe. Une nappe, du pain, du fromage : hopla !"
-   },
-   {
-    "id": "idees-22",
-    "texte": "Retourne dans un endroit de ton enfance. Les souvenirs vont remonter comme une odeur de bredele."
-   },
-   {
-    "id": "idees-23",
-    "texte": "Va courir ou nager ce soir. Ton corps te dira merci, demain peut-être."
-   },
-   {
-    "id": "idees-24",
-    "texte": "Admire un coucher de soleil depuis un point haut. Bonus si c'est au milieu des vignes."
-   },
-   {
-    "id": "idees-25",
-    "texte": "Propose une balade à quelqu'un que tu n'as pas vu depuis longtemps."
-   },
-   {
-    "id": "idees-26",
-    "texte": "Ce soir, cuisine une flammekueche maison. La pâte fine, c'est tout un art."
-   },
-   {
-    "id": "idees-27",
-    "texte": "Tente un baeckeoffe ce week-end. Trois viandes, des pommes de terre et beaucoup de patience."
-   },
-   {
-    "id": "idees-28",
-    "texte": "Fais des spätzle toi-même. Ça colle un peu, ça déborde beaucoup, mais c'est délicieux."
-   },
-   {
-    "id": "idees-29",
-    "texte": "Va manger dans une winstub que tu ne connais pas. Choisis le plat au nom le plus imprononçable."
-   },
-   {
-    "id": "idees-30",
-    "texte": "Achète un vrai bretzel chez le boulanger et mange-le encore tiède. Rien de plus simple, rien de meilleur."
-   },
-   {
-    "id": "idees-31",
-    "texte": "Prépare un kougelhopf. S'il rate, appelle-le « création » et mange-le quand même."
-   },
-   {
-    "id": "idees-32",
-    "texte": "Cuisine une choucroute garnie pour plusieurs personnes. C'est encore meilleur réchauffé, gell ?"
-   },
-   {
-    "id": "idees-33",
-    "texte": "Goûte un munster bien coulant avec du cumin. Ouvre la fenêtre, mais goûte."
-   },
-   {
-    "id": "idees-34",
-    "texte": "Teste une recette de grand-mère. Demande-la à quelqu'un qui en a une."
-   },
-   {
-    "id": "idees-35",
-    "texte": "Fais une tarte aux quetsches. Hors saison, celles du congélateur comptent aussi."
-   },
-   {
-    "id": "idees-36",
-    "texte": "À ton prochain resto, commande une tarte flambée gratinée. Le fromage fondu répare tout."
-   },
-   {
-    "id": "idees-37",
-    "texte": "Prépare des knepfle pour accompagner ton plat du soir. Simple, efficace, alsacien."
-   },
-   {
-    "id": "idees-38",
-    "texte": "Offre-toi un pain d'épices artisanal. Le vrai, celui qui sent la cannelle à trois mètres."
-   },
-   {
-    "id": "idees-39",
-    "texte": "Essaie un restaurant d'une cuisine que tu n'as jamais goûtée. Ton palais mérite des vacances."
-   },
-   {
-    "id": "idees-40",
-    "texte": "Fais des bredele, même en plein été. Personne ne t'en voudra, et ton entourage te remerciera."
-   },
-   {
-    "id": "idees-41",
-    "texte": "Prépare un chocolat chaud maison avec une pointe de cannelle. Plaid obligatoire."
-   },
-   {
-    "id": "idees-42",
-    "texte": "Ce midi, mange quelque chose de vert. Le chou de la choucroute ne compte qu'à moitié."
-   },
-   {
-    "id": "idees-43",
-    "texte": "Cuisine une soupe avec les légumes qui traînent au fond du frigo. Zéro gâchis, plein de saveur."
-   },
-   {
-    "id": "idees-44",
-    "texte": "Organise une raclette ou une fondue entre amis. Le fromage rassemble mieux que n'importe quel discours."
-   },
-   {
-    "id": "idees-45",
-    "texte": "Achète un produit local au marché : miel, fromage, confiture. Les producteurs du coin te remercient."
-   },
-   {
-    "id": "idees-46",
-    "texte": "Goûte un vin d'Alsace que tu ne connais pas : sylvaner, auxerrois, pinot noir… Avec modération, gell ?",
-    "majeur": true
-   },
-   {
-    "id": "idees-47",
-    "texte": "Fais une dégustation de bières d'une brasserie alsacienne. Avec modération, et en bonne compagnie.",
-    "majeur": true
-   },
-   {
-    "id": "idees-48",
-    "texte": "Prépare un vin chaud maison pour une soirée entre amis. La cannelle fait tout le travail.",
-    "majeur": true
-   },
-   {
-    "id": "idees-49",
-    "texte": "Fais des crêpes ce soir, juste parce que tu peux."
-   },
-   {
-    "id": "idees-50",
-    "texte": "Tente une tarte de Linz. De la confiture de framboise sous un treillis de pâte, c'est presque de l'architecture."
-   },
-   {
-    "id": "idees-51",
-    "texte": "Mange une tarte au fromage alsacienne. Légère comme un nuage, haute comme une ambition."
-   },
-   {
-    "id": "idees-52",
-    "texte": "Invite quelqu'un à dîner et cuisine ton meilleur plat. Le partage, c'est la recette secrète."
-   },
-   {
-    "id": "idees-53",
-    "texte": "Gage du jour : souhaite une bonne journée à tout le monde dans le salon général."
-   },
-   {
-    "id": "idees-54",
-    "texte": "Gage du jour : partage ta meilleure adresse (resto, balade, boutique) sur le serveur."
-   },
-   {
-    "id": "idees-55",
-    "texte": "Gage du jour : poste une photo de ton plat du jour sur le serveur. Même si ce sont des pâtes."
-   },
-   {
-    "id": "idees-56",
-    "texte": "Gage du jour : écris un message sur le serveur avec au moins trois mots alsaciens."
-   },
-   {
-    "id": "idees-57",
-    "texte": "Gage du jour : complimente sincèrement un membre du serveur."
-   },
-   {
-    "id": "idees-58",
-    "texte": "Gage du jour : raconte sur le serveur ta pire catastrophe en cuisine."
-   },
-   {
-    "id": "idees-59",
-    "texte": "Gage du jour : partage la musique que tu écoutes en ce moment."
-   },
-   {
-    "id": "idees-60",
-    "texte": "Gage du jour : souhaite la bienvenue au dernier membre arrivé sur le serveur."
-   },
-   {
-    "id": "idees-61",
-    "texte": "Gage du jour : poste la photo d'un coin d'Alsace que tu aimes."
-   },
-   {
-    "id": "idees-62",
-    "texte": "Gage du jour : réponds à une question restée sans réponse sur le serveur."
-   },
-   {
-    "id": "idees-63",
-    "texte": "Gage du jour : lance un sujet de discussion dans le salon général."
-   },
-   {
-    "id": "idees-64",
-    "texte": "Gage du jour : écris un message entier sans la lettre « e ». Bon courage, gell ?"
-   },
-   {
-    "id": "idees-65",
-    "texte": "Gage du jour : partage un mot ou une expression de ton coin, et explique-le."
-   },
-   {
-    "id": "idees-66",
-    "texte": "Gage du jour : recommande un film, une série ou un livre sur le serveur."
-   },
-   {
-    "id": "idees-67",
-    "texte": "Gage du jour : poste une photo de la vue depuis ta fenêtre."
-   },
-   {
-    "id": "idees-68",
-    "texte": "Gage du jour : raconte sur le serveur ton souvenir alsacien préféré."
-   },
-   {
-    "id": "idees-69",
-    "texte": "Gage du jour : place le mot « schnoke » dans une phrase sur le serveur. Gentiment."
-   },
-   {
-    "id": "idees-70",
-    "texte": "Gage du jour : partage une recette de famille sur le serveur."
-   },
-   {
-    "id": "idees-71",
-    "texte": "Gage du jour : demande au serveur quel est son bredele préféré, et défends le tien."
-   },
-   {
-    "id": "idees-72",
-    "texte": "Gage du jour : participe à un événement IRL du serveur ce mois-ci. Hopla, on se voit en vrai !"
-   },
-   {
-    "id": "idees-73",
-    "texte": "Appelle quelqu'un que tu aimes, sans raison particulière. Juste pour dire hopla."
-   },
-   {
-    "id": "idees-74",
-    "texte": "Range un tiroir. Un seul. Tu y trouveras sûrement un trésor oublié."
-   },
-   {
-    "id": "idees-75",
-    "texte": "Note trois choses qui t'ont fait plaisir cette semaine. Même petites, même bêtes."
-   },
-   {
-    "id": "idees-76",
-    "texte": "Couche-toi tôt ce soir. Ton toi de demain te dira merci."
-   },
-   {
-    "id": "idees-77",
-    "texte": "Apprends dix mots d'alsacien cette semaine. Commence par « schmutz », c'est un bon début."
-   },
-   {
-    "id": "idees-78",
-    "texte": "Offre un petit cadeau sans occasion : un bredele, une fleur, un mot gentil."
-   },
-   {
-    "id": "idees-79",
-    "texte": "Désinstalle une appli qui te fait perdre du temps. Juste une semaine, pour voir."
-   },
-   {
-    "id": "idees-80",
-    "texte": "Ce soir, lis un chapitre d'un livre au lieu de faire défiler ton téléphone."
-   },
-   {
-    "id": "idees-81",
-    "texte": "Donne les vêtements que tu ne portes plus. Ta penderie respirera enfin."
-   },
-   {
-    "id": "idees-82",
-    "texte": "Rends un service à un voisin. Une bonne action par jour, c'est un bredele pour l'âme."
-   },
-   {
-    "id": "idees-83",
-    "texte": "Écris une carte postale à quelqu'un. Une vraie, avec un timbre."
-   },
-   {
-    "id": "idees-84",
-    "texte": "Prends dix minutes pour ne rien faire. Pas de téléphone, pas de télé, juste tes pensées."
-   },
-   {
-    "id": "idees-85",
-    "texte": "Apprends un truc nouveau avec un tuto : un nœud, un tour de cartes, une recette."
-   },
-   {
-    "id": "idees-86",
-    "texte": "Planifie ton prochain week-end dès maintenant. Une idée par jour, et dimanche tout est prêt."
-   },
-   {
-    "id": "idees-87",
-    "texte": "Arrose tes plantes. Ou adopte-en une, si tu n'en as pas encore."
-   },
-   {
-    "id": "idees-88",
-    "texte": "Trie tes photos et imprime ta préférée. Elle mérite mieux qu'un dossier oublié."
-   },
-   {
-    "id": "idees-89",
-    "texte": "Remercie une personne qui t'a rendu service récemment. Ça ne coûte rien et ça fait chaud au cœur."
-   },
-   {
-    "id": "idees-90",
-    "texte": "Note une idée folle que tu aimerais réaliser un jour. Puis fais le premier petit pas."
-   }
-  ]
- },
- "signes": {
-  "belier": [
-   {
-    "id": "signe-belier-1",
-    "texte": "♈ Bélier, tu fonces tête baissée aujourd'hui. Vise la boulangerie, pas le mur, gell ?"
-   },
-   {
-    "id": "signe-belier-2",
-    "texte": "♈ Bélier, ton énergie du jour suffirait à faire tourner toute la grande roue de la place Kléber."
-   },
-   {
-    "id": "signe-belier-3",
-    "texte": "♈ Bélier, tu seras la première personne à dire « hopla » ce matin, et tout le monde suivra."
-   },
-   {
-    "id": "signe-belier-4",
-    "texte": "♈ Bélier, une petite bataille t'attend. Arme-toi d'un bretzel et de ton plus beau sourire."
-   },
-   {
-    "id": "signe-belier-5",
-    "texte": "♈ Bélier, aujourd'hui, ta patience durera exactement le temps de cuisson d'une tarte flambée."
-   }
-  ],
-  "taureau": [
-   {
-    "id": "signe-taureau-1",
-    "texte": "♉ Taureau, ton estomac a raison aujourd'hui : écoute-le, il réclame une choucroute."
-   },
-   {
-    "id": "signe-taureau-2",
-    "texte": "♉ Taureau, rien ne pourra te faire bouger de ton canapé ce soir. Pas même une cigogne en détresse."
-   },
-   {
-    "id": "signe-taureau-3",
-    "texte": "♉ Taureau, ton obstination va enfin payer. Comme une pâte à kougelhopf qui lève à son rythme."
-   },
-   {
-    "id": "signe-taureau-4",
-    "texte": "♉ Taureau, les astres conseillent un baeckeoffe et une sieste. Dans cet ordre."
-   },
-   {
-    "id": "signe-taureau-5",
-    "texte": "♉ Taureau, ta douceur fera fondre les cœurs aujourd'hui, et le munster au passage."
-   }
-  ],
-  "gemeaux": [
-   {
-    "id": "signe-gemeaux-1",
-    "texte": "♊ Gémeaux, tu vas changer d'avis trois fois avant midi. Comme le Hans im Schnokeloch, mais en plus drôle."
-   },
-   {
-    "id": "signe-gemeaux-2",
-    "texte": "♊ Gémeaux, ta langue sera bien pendue aujourd'hui. Parfait pour raconter ta vie à la winstub."
-   },
-   {
-    "id": "signe-gemeaux-3",
-    "texte": "♊ Gémeaux, une moitié de toi veut des bredele, l'autre aussi. Pour une fois, tout le monde est d'accord."
-   },
-   {
-    "id": "signe-gemeaux-4",
-    "texte": "♊ Gémeaux, ta curiosité va te mener vers une découverte savoureuse. Peut-être un nouveau stand au marché."
-   },
-   {
-    "id": "signe-gemeaux-5",
-    "texte": "♊ Gémeaux, aujourd'hui, tu as le pouvoir de convaincre deux fois plus de monde. Utilise-le pour obtenir deux parts de kougelhopf."
-   }
-  ],
-  "cancer": [
-   {
-    "id": "signe-cancer-1",
-    "texte": "♋ Cancer, ton cocon t'appelle : un plaid, une tisane et une boîte de bredele. Hopla, au chaud."
-   },
-   {
-    "id": "signe-cancer-2",
-    "texte": "♋ Cancer, ta famille va te faire une surprise. Prépare un kougelhopf, au cas où."
-   },
-   {
-    "id": "signe-cancer-3",
-    "texte": "♋ Cancer, ton intuition est en pleine forme. Si elle te dit « choucroute », ne discute pas."
-   },
-   {
-    "id": "signe-cancer-4",
-    "texte": "♋ Cancer, ta sensibilité est ta force aujourd'hui. Et ton sens du goût aussi, gell ?"
-   },
-   {
-    "id": "signe-cancer-5",
-    "texte": "♋ Cancer, quelqu'un a besoin de ta douceur. Livre-la avec un mannele, effet garanti."
-   }
-  ],
-  "lion": [
-   {
-    "id": "signe-lion-1",
-    "texte": "♌ Lion, ta crinière fera des jaloux jusqu'au Christkindelsmärik."
-   },
-   {
-    "id": "signe-lion-2",
-    "texte": "♌ Lion, aujourd'hui, toute la winstub n'aura d'yeux que pour toi. Commande la plus grosse flammekueche."
-   },
-   {
-    "id": "signe-lion-3",
-    "texte": "♌ Lion, ton charisme rayonne comme les illuminations de la Grand-Rue."
-   },
-   {
-    "id": "signe-lion-4",
-    "texte": "♌ Lion, les applaudissements t'attendent. Même pour avoir réussi à plier un bretzel."
-   },
-   {
-    "id": "signe-lion-5",
-    "texte": "♌ Lion, ta générosité sera remarquée. Offre une tournée de bredele, ton trône t'attend."
-   }
-  ],
-  "vierge": [
-   {
-    "id": "signe-vierge-1",
-    "texte": "♍ Vierge, ta boîte à bredele est rangée par forme et par couleur. Kévina approuve."
-   },
-   {
-    "id": "signe-vierge-2",
-    "texte": "♍ Vierge, ton sens du détail va sauver la journée. Même les colombages seront alignés."
-   },
-   {
-    "id": "signe-vierge-3",
-    "texte": "♍ Vierge, aujourd'hui, ta liste de choses à faire sera cochée en entier. Hopla, perfection."
-   },
-   {
-    "id": "signe-vierge-4",
-    "texte": "♍ Vierge, accorde-toi une pause. Même un kougelhopf parfait a besoin de repos."
-   },
-   {
-    "id": "signe-vierge-5",
-    "texte": "♍ Vierge, une petite imperfection va te faire rire au lieu de t'agacer. Progrès historique."
-   }
-  ],
-  "balance": [
-   {
-    "id": "signe-balance-1",
-    "texte": "♎ Balance, choisir entre spritzbredele et schwowebredele sera ton plus grand dilemme du jour."
-   },
-   {
-    "id": "signe-balance-2",
-    "texte": "♎ Balance, ton sens de la justice va régler un conflit autour de la dernière part de tarte flambée."
-   },
-   {
-    "id": "signe-balance-3",
-    "texte": "♎ Balance, ton charme est en équilibre parfait aujourd'hui. Les cigognes elles-mêmes sont jalouses."
-   },
-   {
-    "id": "signe-balance-4",
-    "texte": "♎ Balance, une décision t'attend. Pèse le pour, le contre, et le nombre de bredele en jeu."
-   },
-   {
-    "id": "signe-balance-5",
-    "texte": "♎ Balance, l'harmonie règne autour de toi. Profite-en pour réunir tout le monde autour d'une choucroute."
-   }
-  ],
-  "scorpion": [
-   {
-    "id": "signe-scorpion-1",
-    "texte": "♏ Scorpion, ton mystère intrigue tout le monde aujourd'hui. Garde ta recette secrète de bredele pour toi."
-   },
-   {
-    "id": "signe-scorpion-2",
-    "texte": "♏ Scorpion, ta répartie sera piquante. Utilise-la avec modération, gell ?"
-   },
-   {
-    "id": "signe-scorpion-3",
-    "texte": "♏ Scorpion, une passion nouvelle va naître. Peut-être pour le munster, peut-être pour quelqu'un."
-   },
-   {
-    "id": "signe-scorpion-4",
-    "texte": "♏ Scorpion, ton intuition voit clair dans le jeu des autres. Même dans celui du Hans im Schnokeloch."
-   },
-   {
-    "id": "signe-scorpion-5",
-    "texte": "♏ Scorpion, aujourd'hui, ta détermination ferait reculer une cigogne en colère."
-   }
-  ],
-  "sagittaire": [
-   {
-    "id": "signe-sagittaire-1",
-    "texte": "♐ Sagittaire, l'appel de l'aventure est fort. La route des vins t'attend, rucksack sur le dos."
-   },
-   {
-    "id": "signe-sagittaire-2",
-    "texte": "♐ Sagittaire, ton optimisme est contagieux. Toute la winstub va finir par chanter."
-   },
-   {
-    "id": "signe-sagittaire-3",
-    "texte": "♐ Sagittaire, une escapade dans les Vosges te ferait le plus grand bien. Hopla, en route !"
-   },
-   {
-    "id": "signe-sagittaire-4",
-    "texte": "♐ Sagittaire, tu vises juste aujourd'hui. Même au lancer de bretzel."
-   },
-   {
-    "id": "signe-sagittaire-5",
-    "texte": "♐ Sagittaire, ta liberté n'a pas de prix. Sauf peut-être celui d'une bonne flammekueche."
-   }
-  ],
-  "capricorne": [
-   {
-    "id": "signe-capricorne-1",
-    "texte": "♑ Capricorne, ton ambition grimpe plus haut que la flèche de la cathédrale."
-   },
-   {
-    "id": "signe-capricorne-2",
-    "texte": "♑ Capricorne, ton sérieux impressionne, mais un bredele de temps en temps ne fait pas de mal."
-   },
-   {
-    "id": "signe-capricorne-3",
-    "texte": "♑ Capricorne, tes efforts vont payer. Lentement mais sûrement, comme un baeckeoffe au four."
-   },
-   {
-    "id": "signe-capricorne-4",
-    "texte": "♑ Capricorne, aujourd'hui, autorise-toi une folie. Une deuxième part de kougelhopf, par exemple."
-   },
-   {
-    "id": "signe-capricorne-5",
-    "texte": "♑ Capricorne, ta persévérance te mènera au sommet. Commence par celui du Mont Sainte-Odile."
-   }
-  ],
-  "verseau": [
-   {
-    "id": "signe-verseau-1",
-    "texte": "♒ Verseau, ton idée farfelue du jour est en fait géniale. Note-la avant qu'elle s'envole."
-   },
-   {
-    "id": "signe-verseau-2",
-    "texte": "♒ Verseau, tu vas inventer une nouvelle recette de bredele. Personne ne comprendra, tout le monde en reprendra."
-   },
-   {
-    "id": "signe-verseau-3",
-    "texte": "♒ Verseau, ton originalité fait du bien autour de toi. Même les cigognes s'en inspirent."
-   },
-   {
-    "id": "signe-verseau-4",
-    "texte": "♒ Verseau, aujourd'hui, ose sortir des sentiers battus. Prends la petite rue à colombages, pas la grande avenue."
-   },
-   {
-    "id": "signe-verseau-5",
-    "texte": "♒ Verseau, ton humour décalé fera rire toute la tablée. Hopla, le spectacle commence."
-   }
-  ],
-  "poisson": [
-   {
-    "id": "signe-poisson-1",
-    "texte": "♓ Poissons, tu nages en plein rêve aujourd'hui. Attention à ne pas tomber dans l'Ill."
-   },
-   {
-    "id": "signe-poisson-2",
-    "texte": "♓ Poissons, ta sensibilité artistique va s'exprimer. Peut-être en décorant des bredele."
-   },
-   {
-    "id": "signe-poisson-3",
-    "texte": "♓ Poissons, ton intuition te guide vers la bonne personne au bon moment. Fais-lui confiance."
-   },
-   {
-    "id": "signe-poisson-4",
-    "texte": "♓ Poissons, une rêverie au bord de l'eau te fera le plus grand bien. Les quais de Strossburi t'attendent."
-   },
-   {
-    "id": "signe-poisson-5",
-    "texte": "♓ Poissons, ta gentillesse va être récompensée. Peut-être par une part de kougelhopf."
-   }
-  ]
- },
- "zones": {
-  "strasbourg": [
-   {
-    "id": "zone-strasbourg-1",
-    "texte": "📍 Strasbourg, aujourd'hui, même la cathédrale va te faire un clin d'œil du haut de sa flèche."
-   },
-   {
-    "id": "zone-strasbourg-2",
-    "texte": "📍 Strasbourg, une balade en Petite France va te porter chance. Évite juste les touristes en sens inverse."
-   },
-   {
-    "id": "zone-strasbourg-3",
-    "texte": "📍 Strasbourg, ton tram arrivera pile à l'heure, et une place assise t'attendra. Hopla, journée parfaite."
-   }
-  ],
-  "colmar": [
-   {
-    "id": "zone-colmar-1",
-    "texte": "📍 Colmar, même la Petite Venise n'a pas ton charme aujourd'hui."
-   },
-   {
-    "id": "zone-colmar-2",
-    "texte": "📍 Colmar, la statue de la Liberté à l'entrée de la ville te salue. Bartholdi serait fier de toi."
-   },
-   {
-    "id": "zone-colmar-3",
-    "texte": "📍 Colmar, une balade sur les canaux te portera bonheur. Fais coucou aux colombages."
-   }
-  ],
-  "mulhouse": [
-   {
-    "id": "zone-mulhouse-1",
-    "texte": "📍 Mulhouse, ta journée roulera aussi bien qu'une Bugatti de la Cité de l'automobile."
-   },
-   {
-    "id": "zone-mulhouse-2",
-    "texte": "📍 Mulhouse, ton énergie est digne d'une locomotive de la Cité du train. Tchou-tchou, hopla !"
-   },
-   {
-    "id": "zone-mulhouse-3",
-    "texte": "📍 Mulhouse, une bonne nouvelle va arriver plus vite que tu ne le crois. En train, sûrement."
-   }
-  ],
-  "haguenau": [
-   {
-    "id": "zone-haguenau-1",
-    "texte": "📍 Haguenau, une balade en forêt te fera le plus grand bien. Elle est grande, tu as de la place."
-   },
-   {
-    "id": "zone-haguenau-2",
-    "texte": "📍 Haguenau, aujourd'hui, les arbres de la forêt chuchotent ton nom. Gentiment, promis."
-   },
-   {
-    "id": "zone-haguenau-3",
-    "texte": "📍 Haguenau, ta journée sera aussi paisible qu'un dimanche matin sous les grands chênes."
-   }
-  ],
-  "selestat": [
-   {
-    "id": "zone-selestat-1",
-    "texte": "📍 Sélestat, berceau du sapin de Noël, ta journée va scintiller comme une guirlande."
-   },
-   {
-    "id": "zone-selestat-2",
-    "texte": "📍 Sélestat, ta sagesse du jour vaut tous les livres de la Bibliothèque humaniste."
-   },
-   {
-    "id": "zone-selestat-3",
-    "texte": "📍 Sélestat, une idée lumineuse va pousser en toi comme un sapin bien droit."
-   }
-  ],
-  "saverne": [
-   {
-    "id": "zone-saverne-1",
-    "texte": "📍 Saverne, ta journée sera aussi fleurie que la roseraie. Prends le temps de sentir les roses."
-   },
-   {
-    "id": "zone-saverne-2",
-    "texte": "📍 Saverne, le château des Rohan te salue. Aujourd'hui, tu as droit à un traitement princier."
-   },
-   {
-    "id": "zone-saverne-3",
-    "texte": "📍 Saverne, une belle surprise t'attend au détour d'une rue à colombages."
-   }
-  ],
-  "molsheim": [
-   {
-    "id": "zone-molsheim-1",
-    "texte": "📍 Molsheim, ta journée va filer à toute allure, comme une Bugatti sur l'autoroute."
-   },
-   {
-    "id": "zone-molsheim-2",
-    "texte": "📍 Molsheim, ta classe du jour est digne d'une voiture de collection. Lustrée et rutilante."
-   },
-   {
-    "id": "zone-molsheim-3",
-    "texte": "📍 Molsheim, une pause sur la route des vins te ferait du bien. Hopla, c'est juste à côté."
-   }
-  ],
-  "wissembourg": [
-   {
-    "id": "zone-wissembourg-1",
-    "texte": "📍 Wissembourg, tout au nord de l'Alsace, ta bonne humeur va rayonner jusqu'en Allemagne."
-   },
-   {
-    "id": "zone-wissembourg-2",
-    "texte": "📍 Wissembourg, une balade au bord de la Lauter va t'inspirer une grande idée."
-   },
-   {
-    "id": "zone-wissembourg-3",
-    "texte": "📍 Wissembourg, ta journée sera aussi charmante qu'une maison à colombages au bord de l'eau."
-   }
-  ],
-  "ribeauville": [
-   {
-    "id": "zone-ribeauville-1",
-    "texte": "📍 Ribeauvillé, les trois châteaux veillent sur toi aujourd'hui. Triple protection, triple chance."
-   },
-   {
-    "id": "zone-ribeauville-2",
-    "texte": "📍 Ribeauvillé, ta journée aura l'ambiance d'un Pfifferdaj : musique, joie et bonne humeur."
-   },
-   {
-    "id": "zone-ribeauville-3",
-    "texte": "📍 Ribeauvillé, une balade dans les vignes te mettra le cœur en fête. Hopla !"
-   }
-  ],
-  "thann": [
-   {
-    "id": "zone-thann-1",
-    "texte": "📍 Thann, la collégiale te fait signe. Aujourd'hui, ton élégance est presque gothique."
-   },
-   {
-    "id": "zone-thann-2",
-    "texte": "📍 Thann, ta journée sera aussi ensoleillée qu'une vigne du Rangen."
-   },
-   {
-    "id": "zone-thann-3",
-    "texte": "📍 Thann, une bonne nouvelle descend des Vosges jusqu'à toi. Elle arrive en fin de journée."
-   }
-  ],
-  "guebwiller": [
-   {
-    "id": "zone-guebwiller-1",
-    "texte": "📍 Guebwiller, ta journée va grimper aussi haut que le Grand Ballon. La vue en vaudra la peine."
-   },
-   {
-    "id": "zone-guebwiller-2",
-    "texte": "📍 Guebwiller, entre vignes et montagnes, ton moral est au sommet aujourd'hui."
-   },
-   {
-    "id": "zone-guebwiller-3",
-    "texte": "📍 Guebwiller, une randonnée improvisée va te remplir d'énergie. Prends ton rucksack."
-   }
-  ],
-  "altkirch": [
-   {
-    "id": "zone-altkirch-1",
-    "texte": "📍 Altkirch, aujourd'hui, le Sundgau tout entier te souhaite une belle journée."
-   },
-   {
-    "id": "zone-altkirch-2",
-    "texte": "📍 Altkirch, ta journée sera aussi dorée qu'une carpe frite bien croustillante."
-   },
-   {
-    "id": "zone-altkirch-3",
-    "texte": "📍 Altkirch, la douceur des collines du Sundgau va adoucir tes petits soucis."
-   }
-  ]
- },
- "departements": {
-  "bas-rhin": [
-   {
-    "id": "dep-bas-rhin-1",
-    "texte": "🥨 Bas-Rhin, ton bretzel du jour sera parfait : croustillant dehors, moelleux dedans. Comme toi."
-   },
-   {
-    "id": "dep-bas-rhin-2",
-    "texte": "🥨 Bas-Rhin, aujourd'hui, même les cigognes du Haut-Rhin viendront te rendre visite."
-   },
-   {
-    "id": "dep-bas-rhin-3",
-    "texte": "🥨 Bas-Rhin, ta journée sera aussi chaleureuse qu'une winstub un soir d'hiver."
-   }
-  ],
-  "haut-rhin": [
-   {
-    "id": "dep-haut-rhin-1",
-    "texte": "🥂 Haut-Rhin, ta journée pétillera comme un crémant bien frais.",
-    "majeur": true
-   },
-   {
-    "id": "dep-haut-rhin-2",
-    "texte": "🥂 Haut-Rhin, aujourd'hui, le soleil a décidé de briller un peu plus fort au-dessus de chez toi."
-   },
-   {
-    "id": "dep-haut-rhin-3",
-    "texte": "🥂 Haut-Rhin, ta bonne humeur va traverser la frontière du Bas-Rhin sans passeport."
-   }
-  ],
-  "moselle": [
-   {
-    "id": "dep-moselle-1",
-    "texte": "⛏️ Moselle, ta journée sera sucrée comme une tarte aux mirabelles."
-   },
-   {
-    "id": "dep-moselle-2",
-    "texte": "⛏️ Moselle, aujourd'hui, ton énergie est aussi solide que l'acier lorrain."
-   },
-   {
-    "id": "dep-moselle-3",
-    "texte": "⛏️ Moselle, une balade à Metz te réserve une belle surprise. Lève les yeux vers la cathédrale."
-   }
-  ],
-  "meurthe-et-moselle": [
-   {
-    "id": "dep-meurthe-et-moselle-1",
-    "texte": "🌍 Meurthe-et-Moselle, ta journée sera aussi élégante que la place Stanislas."
-   },
-   {
-    "id": "dep-meurthe-et-moselle-2",
-    "texte": "🌍 Meurthe-et-Moselle, une douceur t'attend aujourd'hui. Une bergamote, peut-être ?"
-   },
-   {
-    "id": "dep-meurthe-et-moselle-3",
-    "texte": "🌍 Meurthe-et-Moselle, ta bonne étoile brille au-dessus de Nancy. Et un peu au-dessus de toi."
-   }
-  ],
-  "meuse": [
-   {
-    "id": "dep-meuse-1",
-    "texte": "🌍 Meuse, ta journée sera aussi douce qu'une madeleine de Commercy."
-   },
-   {
-    "id": "dep-meuse-2",
-    "texte": "🌍 Meuse, aujourd'hui, une petite dragée de Verdun te portera bonheur."
-   },
-   {
-    "id": "dep-meuse-3",
-    "texte": "🌍 Meuse, une balade au calme va recharger tes batteries. Hopla, au grand air."
-   }
-  ],
-  "vosges": [
-   {
-    "id": "dep-vosges-1",
-    "texte": "🌲 Vosges, une balade autour d'un lac va te remettre les idées en place."
-   },
-   {
-    "id": "dep-vosges-2",
-    "texte": "🌲 Vosges, aujourd'hui, ta journée sentira bon les sapins et la tarte aux myrtilles."
-   },
-   {
-    "id": "dep-vosges-3",
-    "texte": "🌲 Vosges, ton moral grimpe aussi haut qu'un ballon des Vosges. La vue sera magnifique."
-   }
-  ],
-  "haute-marne": [
-   {
-    "id": "dep-haute-marne-1",
-    "texte": "🌍 Haute-Marne, ta journée aura la sérénité des remparts de Langres au coucher du soleil."
-   },
-   {
-    "id": "dep-haute-marne-2",
-    "texte": "🌍 Haute-Marne, aujourd'hui, une belle découverte t'attend tout près de chez toi."
-   },
-   {
-    "id": "dep-haute-marne-3",
-    "texte": "🌍 Haute-Marne, ta bonne humeur va rayonner sur tout le plateau de Langres."
-   }
-  ],
-  "marne": [
-   {
-    "id": "dep-marne-1",
-    "texte": "🌍 Marne, ta journée pétillera comme une coupe de champagne.",
-    "majeur": true
-   },
-   {
-    "id": "dep-marne-2",
-    "texte": "🌍 Marne, aujourd'hui, ton sourire illumine plus que la cathédrale de Reims."
-   },
-   {
-    "id": "dep-marne-3",
-    "texte": "🌍 Marne, un biscuit rose de Reims va adoucir ta journée. Trempe-le, c'est la tradition."
-   }
-  ],
-  "aube": [
-   {
-    "id": "dep-aube-1",
-    "texte": "🌍 Aube, ta journée sera aussi colorée que les maisons à pans de bois de Troyes."
-   },
-   {
-    "id": "dep-aube-2",
-    "texte": "🌍 Aube, une bonne affaire t'attend aujourd'hui. Les magasins d'usine n'ont qu'à bien se tenir."
-   },
-   {
-    "id": "dep-aube-3",
-    "texte": "🌍 Aube, une balade au bord d'un grand lac va te ressourcer."
-   }
-  ],
-  "ardennes": [
-   {
-    "id": "dep-ardennes-1",
-    "texte": "🌍 Ardennes, ta journée sera poétique, comme un vers de Rimbaud."
-   },
-   {
-    "id": "dep-ardennes-2",
-    "texte": "🌍 Ardennes, aujourd'hui, un sanglier te fait dire bonjour depuis la forêt."
-   },
-   {
-    "id": "dep-ardennes-3",
-    "texte": "🌍 Ardennes, ta journée aura le charme de la place Ducale de Charleville."
-   }
-  ],
-  "venu-d-ailleurs": [
-   {
-    "id": "dep-venu-d-ailleurs-1",
-    "texte": "👽 Venu d'ailleurs, tu dis déjà « hopla » sans t'en rendre compte. C'est bon signe."
-   },
-   {
-    "id": "dep-venu-d-ailleurs-2",
-    "texte": "👽 Venu d'ailleurs, aujourd'hui, tu vas enfin faire la différence entre un bredele et un bretzel."
-   },
-   {
-    "id": "dep-venu-d-ailleurs-3",
-    "texte": "👽 Venu d'ailleurs, l'Alsace t'adopte un peu plus chaque jour. Bientôt, la choucroute au petit-déjeuner."
-   }
-  ]
- }
+  "generaux": {
+    "chance": [
+      {
+        "id": "chance-01",
+        "texte": "Hopla ! Aujourd'hui, la chance te colle aux basques comme un schnoke en plein mois d'août."
+      },
+      {
+        "id": "chance-02",
+        "texte": "Ramasse le premier bretzel que tu croises : il porte bonheur, gell ?"
+      },
+      {
+        "id": "chance-03",
+        "texte": "Un trèfle à quatre feuilles pousse en secret dans ton jardin, juste à côté du munster que tu as oublié dehors."
+      },
+      {
+        "id": "chance-04",
+        "texte": "La chance tourne aujourd'hui, et pour une fois, elle tourne dans ton sens comme une bonne choucroute dans la marmite."
+      },
+      {
+        "id": "chance-05",
+        "texte": "Une pièce dorée t'attend au fond d'une poche de manteau. Fouille avant de dire nix."
+      },
+      {
+        "id": "chance-06",
+        "texte": "Aujourd'hui, même le tram de Strossburi arrivera à l'heure rien que pour toi."
+      },
+      {
+        "id": "chance-07",
+        "texte": "Ton numéro porte-bonheur du jour : le nombre de bredele que tu oseras manger d'un coup."
+      },
+      {
+        "id": "chance-08",
+        "texte": "La dernière part de flammekueche sera pour toi. Ne pose pas de questions, mange."
+      },
+      {
+        "id": "chance-09",
+        "texte": "Hopla geiss ! Tout ce que tu touches aujourd'hui se transforme en kougelhopf doré."
+      },
+      {
+        "id": "chance-10",
+        "texte": "Une cigogne a fait trois tours au-dessus de ta maison ce matin. Chez nous, c'est un signe qui ne trompe pas."
+      },
+      {
+        "id": "chance-11",
+        "texte": "Tu trouveras une place de parking du premier coup. Profites-en, ça n'arrive qu'une fois par Christkindelsmärik."
+      },
+      {
+        "id": "chance-12",
+        "texte": "La chance frappe à ta porte. Ouvre vite, elle a les bras chargés de spritzbredele."
+      },
+      {
+        "id": "chance-13",
+        "texte": "Aujourd'hui, les feux passeront au vert à ton approche, comme si tout l'Elsass te déroulait le tapis."
+      },
+      {
+        "id": "chance-14",
+        "texte": "Ton parapluie restera au sec : les nuages ont décidé de pleuvoir sur le voisin."
+      },
+      {
+        "id": "chance-15",
+        "texte": "Un vieux ticket de loto oublié dans un rucksack pourrait bien te réserver une surprise."
+      },
+      {
+        "id": "chance-16",
+        "texte": "La boulangère te glissera un mannele en plus dans le sachet. Souris, c'est ton jour."
+      },
+      {
+        "id": "chance-17",
+        "texte": "Aujourd'hui, tes schlappe retrouveront enfin leur deuxième moitié sous le canapé."
+      },
+      {
+        "id": "chance-18",
+        "texte": "La chance t'accompagne comme un bon picon accompagne une bière.",
+        "majeur": true
+      },
+      {
+        "id": "chance-19",
+        "texte": "Tout ce que tu entreprends aujourd'hui lèvera mieux qu'une pâte à kougelhopf près du poêle."
+      },
+      {
+        "id": "chance-20",
+        "texte": "Une bonne nouvelle arrive, emballée dans du papier à bredele et nouée d'un ruban rouge."
+      },
+      {
+        "id": "chance-21",
+        "texte": "Le hasard a décidé de te chouchouter : prends-en de la graine, et un bretzel avec."
+      },
+      {
+        "id": "chance-22",
+        "texte": "Aujourd'hui, les quetsches tomberont de l'arbre directement dans ton panier."
+      },
+      {
+        "id": "chance-23",
+        "texte": "Tu vas gagner un pari stupide. Choisis-le bien, gell ?"
+      },
+      {
+        "id": "chance-24",
+        "texte": "Le vent tourne en ta faveur, et il sent bon le pain d'épices."
+      },
+      {
+        "id": "chance-25",
+        "texte": "La file d'attente avancera plus vite de ton côté, même au Christkindelsmärik un samedi."
+      },
+      {
+        "id": "chance-26",
+        "texte": "Ton porte-bonheur du jour : une knack. Ne demande pas pourquoi, garde-la près de toi."
+      },
+      {
+        "id": "chance-27",
+        "texte": "Aujourd'hui, tu retrouveras ebbes que tu croyais perdu depuis des mois."
+      },
+      {
+        "id": "chance-28",
+        "texte": "Une étoile filante passera au-dessus des colombages ce soir. Fais un vœu, de préférence gourmand."
+      },
+      {
+        "id": "chance-29",
+        "texte": "La chance te sourit avec toutes ses dents, comme une cigogne devant un étang plein de grenouilles."
+      },
+      {
+        "id": "chance-30",
+        "texte": "Ce que tu attends depuis longtemps arrive enfin, plus doré qu'une bierewecke à la sortie du four."
+      },
+      {
+        "id": "chance-31",
+        "texte": "Aujourd'hui, ton café sera à la température parfaite. Les petites victoires comptent aussi."
+      },
+      {
+        "id": "chance-32",
+        "texte": "Tu tireras la fève, même si ce n'est pas l'Épiphanie. Kévina ne t'explique pas, elle constate."
+      },
+      {
+        "id": "chance-33",
+        "texte": "Une rencontre au marché va te porter chance. Regarde bien autour du stand de munster."
+      },
+      {
+        "id": "chance-34",
+        "texte": "Le dé de la vie tombe sur six aujourd'hui. Hopla, relance avant qu'il change d'avis !"
+      },
+      {
+        "id": "chance-35",
+        "texte": "Ton crémant ne débordera pas à l'ouverture. Rare, très rare, profite.",
+        "majeur": true
+      },
+      {
+        "id": "chance-36",
+        "texte": "Ton voisin te rendra enfin l'outil qu'il t'a emprunté en 2019."
+      },
+      {
+        "id": "chance-37",
+        "texte": "Aujourd'hui, les grumbeere de ta poêle seront parfaitement dorées des deux côtés."
+      },
+      {
+        "id": "chance-38",
+        "texte": "Ta journée commence comme une tarte flambée bien réussie : fine, croustillante et sans accroc."
+      },
+      {
+        "id": "chance-39",
+        "texte": "La chance a mis ton nom sur sa liste, juste au-dessus de celui du Hans im Schnokeloch."
+      },
+      {
+        "id": "chance-40",
+        "texte": "Une bonne surprise se cache derrière la prochaine porte que tu pousseras. Peut-être celle d'une winstub."
+      },
+      {
+        "id": "chance-41",
+        "texte": "Le chat du voisin a croisé ton chemin de gauche à droite : chez nous, ça porte bonheur."
+      },
+      {
+        "id": "chance-42",
+        "texte": "Aujourd'hui, ta batterie de téléphone tiendra jusqu'au soir. Les miracles existent."
+      },
+      {
+        "id": "chance-43",
+        "texte": "Tu trouveras un billet plié dans un livre. Ce n'est pas une fortune, mais ça paie un bretzel."
+      },
+      {
+        "id": "chance-44",
+        "texte": "Même la météo alsacienne a décidé d'être de bonne humeur avec toi aujourd'hui."
+      },
+      {
+        "id": "chance-45",
+        "texte": "Un coup de pouce inattendu va tout débloquer. Dis merci, et ajoute un schmutz si tu es d'humeur."
+      },
+      {
+        "id": "chance-46",
+        "texte": "Aujourd'hui, tu choisiras la bonne file au supermarché du premier coup."
+      },
+      {
+        "id": "chance-47",
+        "texte": "Ta chance du jour est aussi solide qu'une poutre de colombage de 1600."
+      },
+      {
+        "id": "chance-48",
+        "texte": "Un inconnu te tiendra la porte, puis une deuxième, puis une troisième. C'est ta journée."
+      },
+      {
+        "id": "chance-49",
+        "texte": "Tes plantes reprendront des couleurs, comme les vignes au printemps sur la route des vins."
+      },
+      {
+        "id": "chance-50",
+        "texte": "La pluie s'arrêtera pile au moment où tu sortiras. Hopla, coïncidence ? Kévina ne croit pas."
+      },
+      {
+        "id": "chance-51",
+        "texte": "Tu vas trouver le dernier pot de confiture de mirabelle du rayon. Garde-le précieusement."
+      },
+      {
+        "id": "chance-52",
+        "texte": "Aujourd'hui, ton linge séchera en un temps record, même sans soleil."
+      },
+      {
+        "id": "chance-53",
+        "texte": "La chance te suit à la trace, et elle a apporté le rucksack plein de provisions."
+      },
+      {
+        "id": "chance-54",
+        "texte": "Tu retrouveras la clé que tu cherches dans la poche où tu avais déjà regardé deux fois."
+      },
+      {
+        "id": "chance-55",
+        "texte": "Un petit gain t'attend cette semaine. De quoi offrir une tournée de knacks à tes amis."
+      },
+      {
+        "id": "chance-56",
+        "texte": "Ton horoscope du jour tient en un mot : jo."
+      },
+      {
+        "id": "chance-57",
+        "texte": "Aujourd'hui, tes bredele ne brûleront pas, même ceux du fond du four."
+      },
+      {
+        "id": "chance-58",
+        "texte": "Une porte que tu croyais fermée va s'ouvrir toute seule. Entre avec un kougelhopf, c'est plus poli."
+      },
+      {
+        "id": "chance-59",
+        "texte": "Ta bonne étoile brille aussi fort que les illuminations de la Grand-Rue."
+      },
+      {
+        "id": "chance-60",
+        "texte": "Le hasard t'a réservé la meilleure table de la winstub, celle près de la fenêtre."
+      },
+      {
+        "id": "chance-61",
+        "texte": "Aujourd'hui, tu entendras ta chanson préférée à la radio, deux fois."
+      },
+      {
+        "id": "chance-62",
+        "texte": "Ta chance est comme le munster : on la sent arriver de loin."
+      },
+      {
+        "id": "chance-63",
+        "texte": "Tu gagneras à pierre-feuille-ciseaux, trois fois de suite. Utilise ce pouvoir avec sagesse."
+      },
+      {
+        "id": "chance-64",
+        "texte": "Le facteur t'apporte une bonne nouvelle. Ou un colis de bredele. Ou les deux."
+      },
+      {
+        "id": "chance-65",
+        "texte": "Aujourd'hui, tout se goupille comme les étages d'un baeckeoffe bien monté."
+      },
+      {
+        "id": "chance-66",
+        "texte": "Une vieille connaissance va donner de ses nouvelles, et elles sont excellentes."
+      },
+      {
+        "id": "chance-67",
+        "texte": "Ton porte-monnaie se sentira plus lourd ce soir. Ce n'est pas que la monnaie du marché."
+      },
+      {
+        "id": "chance-68",
+        "texte": "Ta journée sera plus douce qu'un streusel encore tiède."
+      },
+      {
+        "id": "chance-69",
+        "texte": "La chance a toqué deux fois. La troisième, elle entre sans prévenir, gell ?"
+      },
+      {
+        "id": "chance-70",
+        "texte": "Tu tomberas sur une promo inespérée. Achète deux bretzels, prends-en trois."
+      },
+      {
+        "id": "chance-71",
+        "texte": "Aujourd'hui, l'ascenseur t'attendra, portes ouvertes."
+      },
+      {
+        "id": "chance-72",
+        "texte": "Les astres et les cigognes sont alignés : c'est le moment de tenter ta chance."
+      },
+      {
+        "id": "chance-73",
+        "texte": "Tu vas recevoir un compliment sincère. Prends-le, ne réponds pas « nix, c'est rien »."
+      },
+      {
+        "id": "chance-74",
+        "texte": "Le dernier bus ne partira pas sans toi. Le chauffeur a vu ta tête, il attend."
+      },
+      {
+        "id": "chance-75",
+        "texte": "Aujourd'hui, même tes erreurs tourneront bien. C'est le pouvoir du kougelhopf."
+      },
+      {
+        "id": "chance-76",
+        "texte": "Une rentrée d'argent imprévue pourrait financer ton prochain festin de flammekueche."
+      },
+      {
+        "id": "chance-77",
+        "texte": "Ta chance du jour se mesure en mirabelles : tout un panier."
+      },
+      {
+        "id": "chance-78",
+        "texte": "Tu trouveras un banc libre au soleil, en plein centre de Strossburi."
+      },
+      {
+        "id": "chance-79",
+        "texte": "Tout ce que tu as semé commence à pousser. Bientôt, la récolte des grumbeere."
+      },
+      {
+        "id": "chance-80",
+        "texte": "Aujourd'hui, la photocopieuse fonctionnera du premier coup. Note la date."
+      },
+      {
+        "id": "chance-81",
+        "texte": "Une odeur de pain d'épices va te mettre de bonne humeur pour toute la journée."
+      },
+      {
+        "id": "chance-82",
+        "texte": "Le sort a tiré ton nom au tirage du jour. Le lot ? Une journée sans tracas."
+      },
+      {
+        "id": "chance-83",
+        "texte": "Tu feras le bon choix au bon moment, comme on choisit le bon bredele dans la boîte."
+      },
+      {
+        "id": "chance-84",
+        "texte": "Ta chance est aussi fidèle qu'une cigogne qui revient chaque printemps sur le même clocher."
+      },
+      {
+        "id": "chance-85",
+        "texte": "Aujourd'hui, ton jeu de cartes te donnera la main parfaite."
+      },
+      {
+        "id": "chance-86",
+        "texte": "Un projet qui traîne va enfin avancer, d'un coup, hopla."
+      },
+      {
+        "id": "chance-87",
+        "texte": "Ton verre de riesling sera parfaitement frais. Santé !",
+        "majeur": true
+      },
+      {
+        "id": "chance-88",
+        "texte": "Tu croiseras un sourire qui illuminera ta journée, quelque part entre deux colombages."
+      },
+      {
+        "id": "chance-89",
+        "texte": "Le destin t'a gardé une surprise au chaud, comme une dampfnüdle sous un torchon."
+      },
+      {
+        "id": "chance-90",
+        "texte": "Aujourd'hui, tout est possible. Même trouver une place libre en terrasse en plein été."
+      },
+      {
+        "id": "chance-91",
+        "texte": "Que dirais-tu de faire un peu de sport, ça ne ferait pas de mal non ?"
+      }
+    ],
+    "amour": [
+      {
+        "id": "amour-01",
+        "texte": "Un cœur en pain d'épices t'attend quelque part entre deux winstubs. Gell, tu ne vas pas le laisser refroidir ?"
+      },
+      {
+        "id": "amour-02",
+        "texte": "Quelqu'un pense à toi en ce moment, aussi fort qu'on pense au kougelhopf du dimanche."
+      },
+      {
+        "id": "amour-03",
+        "texte": "Un schmutz inattendu pourrait bien égayer ta journée. Tends la joue, on ne sait jamais."
+      },
+      {
+        "id": "amour-04",
+        "texte": "Ton cœur est comme une boîte à bredele : plein de bonnes choses, et tout le monde veut y piocher."
+      },
+      {
+        "id": "amour-05",
+        "texte": "Une personne de ton entourage rêve de partager une flammekueche avec toi. Fais le premier pas, hopla !"
+      },
+      {
+        "id": "amour-06",
+        "texte": "L'amour est dans l'air, et il sent la cannelle du Christkindelsmärik."
+      },
+      {
+        "id": "amour-07",
+        "texte": "Un regard croisé au marché pourrait tout changer. Ouvre l'œil près du stand de bretzels."
+      },
+      {
+        "id": "amour-08",
+        "texte": "Aujourd'hui, quelqu'un va craquer pour toi comme pour un spritzbredele tout juste sorti du four."
+      },
+      {
+        "id": "amour-09",
+        "texte": "Ton schätzele du moment n'attend qu'un signe. Un message, un sourire, un mannele : tout fonctionne."
+      },
+      {
+        "id": "amour-10",
+        "texte": "Les cigognes l'ont dit : un rapprochement se prépare. Et elles s'y connaissent en nids douillets."
+      },
+      {
+        "id": "amour-11",
+        "texte": "Une amitié de longue date pourrait prendre une jolie tournure. Ou juste devenir encore plus solide, et c'est déjà beau."
+      },
+      {
+        "id": "amour-12",
+        "texte": "Tu vas recevoir une déclaration. Peut-être d'amour, peut-être d'impôts. Croise les doigts pour la première."
+      },
+      {
+        "id": "amour-13",
+        "texte": "Ce soir, une conversation va durer plus longtemps que prévu, et personne ne s'en plaindra."
+      },
+      {
+        "id": "amour-14",
+        "texte": "Ton cœur fond plus vite qu'une raclette au munster. Assume, c'est mignon."
+      },
+      {
+        "id": "amour-15",
+        "texte": "Quelqu'un garde ton dernier message comme on garde le dernier bredele de la boîte : précieusement."
+      },
+      {
+        "id": "amour-16",
+        "texte": "Une étincelle va jaillir là où tu t'y attends le moins. Peut-être même au rayon choucroute."
+      },
+      {
+        "id": "amour-17",
+        "texte": "Aujourd'hui, ose dire ce que tu ressens. Au pire, tu offres un bretzel pour détendre l'atmosphère."
+      },
+      {
+        "id": "amour-18",
+        "texte": "Une personne admire ta façon de rire. Continue, c'est contagieux."
+      },
+      {
+        "id": "amour-19",
+        "texte": "L'amour, c'est comme une pâte à kougelhopf : il faut de la patience, mais ça finit toujours par lever."
+      },
+      {
+        "id": "amour-20",
+        "texte": "Un dîner aux chandelles se profile, et la chandelle sera posée sur un baeckeoffe.",
+        "majeur": true
+      },
+      {
+        "id": "amour-21",
+        "texte": "Ton charme opère aujourd'hui comme le parfum d'une winstub un soir d'hiver."
+      },
+      {
+        "id": "amour-22",
+        "texte": "Quelqu'un aimerait te proposer une balade sur la route des vins. Dis ayo!, sans hésiter."
+      },
+      {
+        "id": "amour-23",
+        "texte": "Une jolie surprise affective arrive, emballée dans du papier kraft et un ruban rouge."
+      },
+      {
+        "id": "amour-24",
+        "texte": "Ton cœur bat la mesure comme une fanfare de village un jour de fête."
+      },
+      {
+        "id": "amour-25",
+        "texte": "Le destin te prépare une rencontre aussi douce qu'une linzertorte."
+      },
+      {
+        "id": "amour-26",
+        "texte": "Aujourd'hui, tes amis te rappelleront à quel point tu comptes pour eux. Prépare les mouchoirs."
+      },
+      {
+        "id": "amour-27",
+        "texte": "Un ancien béguin va refaire surface. Prends le temps de voir si la pâte lève encore."
+      },
+      {
+        "id": "amour-28",
+        "texte": "Une personne aimerait te tenir la main pendant la balade au Christkindelsmärik."
+      },
+      {
+        "id": "amour-29",
+        "texte": "Ton sourire fera fondre au moins un cœur aujourd'hui, et peut-être un munster au passage."
+      },
+      {
+        "id": "amour-30",
+        "texte": "La personne à qui tu penses pense aussi à toi. Gell, c'est bien fait quand même ?"
+      },
+      {
+        "id": "amour-31",
+        "texte": "Un câlin bien placé va réparer bien des choses aujourd'hui."
+      },
+      {
+        "id": "amour-32",
+        "texte": "Quelqu'un rêve de partager une tarte flambée avec toi, moitié-moitié, sans se battre pour la dernière part."
+      },
+      {
+        "id": "amour-33",
+        "texte": "Ton cœur a besoin d'une pause douceur : un plaid, une tisane, et un message tendre."
+      },
+      {
+        "id": "amour-34",
+        "texte": "L'amour frappe à la porte. S'il vient avec des bredele, ouvre tout de suite."
+      },
+      {
+        "id": "amour-35",
+        "texte": "Aujourd'hui, une petite attention fera grand plaisir. Pense à quelqu'un qui le mérite."
+      },
+      {
+        "id": "amour-36",
+        "texte": "Une flamme se ravive, comme le four d'une winstub à l'heure du dîner."
+      },
+      {
+        "id": "amour-37",
+        "texte": "Tu vas recevoir un compliment qui va te faire rougir comme une quetsche bien mûre."
+      },
+      {
+        "id": "amour-38",
+        "texte": "Une personne timide n'ose pas te parler. Fais-lui un signe, hopla, la glace sera brisée."
+      },
+      {
+        "id": "amour-39",
+        "texte": "Le meilleur moment de ta journée sera une conversation sans écran."
+      },
+      {
+        "id": "amour-40",
+        "texte": "Un rendez-vous improvisé pourrait devenir ton plus beau souvenir de la semaine."
+      },
+      {
+        "id": "amour-41",
+        "texte": "Ton cœur et ton estomac sont d'accord sur un point : l'amour passe par une bonne choucroute."
+      },
+      {
+        "id": "amour-42",
+        "texte": "Quelqu'un a gardé une place pour toi, sur le banc comme dans son cœur."
+      },
+      {
+        "id": "amour-43",
+        "texte": "Aujourd'hui, une chanson te fera penser à une personne précise. Envoie-lui, nix à perdre."
+      },
+      {
+        "id": "amour-44",
+        "texte": "Ton charme a la même force tranquille qu'une cigogne sur son clocher."
+      },
+      {
+        "id": "amour-45",
+        "texte": "Une amitié nouvelle va naître autour d'un fou rire."
+      },
+      {
+        "id": "amour-46",
+        "texte": "Les astres conseillent de dire « je t'aime » au moins une fois aujourd'hui. Même à ton chat, ça compte."
+      },
+      {
+        "id": "amour-47",
+        "texte": "Un schmutz sur la joue ou un schmutz sur le front ? Les deux, c'est encore mieux."
+      },
+      {
+        "id": "amour-48",
+        "texte": "Ton cœur est aussi chaleureux qu'un poêle en faïence un soir de janvier."
+      },
+      {
+        "id": "amour-49",
+        "texte": "Une personne va te faire rire aux larmes. Garde-la près de toi."
+      },
+      {
+        "id": "amour-50",
+        "texte": "Aujourd'hui, les papillons dans ton ventre ont décidé d'organiser un bal."
+      },
+      {
+        "id": "amour-51",
+        "texte": "Quelqu'un voudrait goûter tes bredele. Et pas seulement pour les bredele, gell ?"
+      },
+      {
+        "id": "amour-52",
+        "texte": "Un tête-à-tête autour d'un verre de crémant pourrait faire pétiller la soirée.",
+        "majeur": true
+      },
+      {
+        "id": "amour-53",
+        "texte": "Ton cœur sait déjà ce qu'il veut. Écoute-le, il a meilleur goût que toi en kougelhopf."
+      },
+      {
+        "id": "amour-54",
+        "texte": "Un petit mot laissé à la bonne personne fera plus d'effet qu'un long discours."
+      },
+      {
+        "id": "amour-55",
+        "texte": "L'amour arrive à petits pas, comme une cigogne qui marche dans un pré."
+      },
+      {
+        "id": "amour-56",
+        "texte": "Aujourd'hui, quelqu'un va te défendre sans que tu le saches. C'est ça, l'affection."
+      },
+      {
+        "id": "amour-57",
+        "texte": "Ton prochain coup de cœur pourrait bien se cacher dans un vide-grenier de village."
+      },
+      {
+        "id": "amour-58",
+        "texte": "Une personne de ton entourage mérite un remerciement. Un bretzel et un merci, et sa journée est faite."
+      },
+      {
+        "id": "amour-59",
+        "texte": "Les étoiles prévoient une soirée tendre, avec des schlappe bien chaudes et une bonne compagnie."
+      },
+      {
+        "id": "amour-60",
+        "texte": "Un sourire échangé dans le tram te trottera dans la tête toute la journée."
+      },
+      {
+        "id": "amour-61",
+        "texte": "Ton cœur a la douceur d'un mannele et la solidité d'un bretzel. Belle combinaison."
+      },
+      {
+        "id": "amour-62",
+        "texte": "Une déclaration se prépare en coulisses. Patience, elle mijote comme un baeckeoffe."
+      },
+      {
+        "id": "amour-63",
+        "texte": "Aujourd'hui, plein de petites choses vont te prouver qu'on t'aime. Ouvre bien les yeux."
+      },
+      {
+        "id": "amour-64",
+        "texte": "Quelqu'un rêve d'une soirée film et bredele avec toi. Propose, la réponse sera jo."
+      },
+      {
+        "id": "amour-65",
+        "texte": "Un vieil ami va te rappeler un souvenir qui réchauffe le cœur."
+      },
+      {
+        "id": "amour-66",
+        "texte": "Ton aura romantique est au maximum. Même les cigognes se retournent sur ton passage."
+      },
+      {
+        "id": "amour-67",
+        "texte": "L'amour, c'est partager le dernier bredele. Aujourd'hui, tu vas comprendre pourquoi."
+      },
+      {
+        "id": "amour-68",
+        "texte": "Une étincelle pourrait naître autour d'une discussion sur la meilleure flammekueche de Strossburi."
+      },
+      {
+        "id": "amour-69",
+        "texte": "Quelqu'un apprécie ta compagnie bien plus que tu ne l'imagines."
+      },
+      {
+        "id": "amour-70",
+        "texte": "Aujourd'hui, prends soin de ton cœur comme d'une pâte à kougelhopf : au chaud et à l'abri des courants d'air."
+      },
+      {
+        "id": "amour-71",
+        "texte": "Un message inattendu va te faire sourire bêtement devant ton écran. Assume."
+      },
+      {
+        "id": "amour-72",
+        "texte": "Ton charme est comme le riesling : il gagne avec le temps.",
+        "majeur": true
+      },
+      {
+        "id": "amour-73",
+        "texte": "Une personne voudrait t'emmener voir les illuminations. Accepte, et prends des gants."
+      },
+      {
+        "id": "amour-74",
+        "texte": "Une main tendue aujourd'hui pourrait devenir une belle histoire demain."
+      },
+      {
+        "id": "amour-75",
+        "texte": "Ton cœur a gagné le gros lot : une affection sincère, sans date de péremption."
+      },
+      {
+        "id": "amour-76",
+        "texte": "Un fou rire partagé va rapprocher deux cœurs. Peut-être le tien."
+      },
+      {
+        "id": "amour-77",
+        "texte": "Aujourd'hui, quelqu'un va te trouver irrésistible. Ne change rien, hopla."
+      },
+      {
+        "id": "amour-78",
+        "texte": "La personne qui compte pour toi a besoin d'un câlin. Livraison express conseillée."
+      },
+      {
+        "id": "amour-79",
+        "texte": "Une rencontre au coin d'une ruelle à colombages pourrait faire battre ton cœur plus fort."
+      },
+      {
+        "id": "amour-80",
+        "texte": "Ton amour du jour se mesure en bredele : une boîte entière, sans en laisser une miette."
+      },
+      {
+        "id": "amour-81",
+        "texte": "Un geste tendre va effacer une petite dispute. Hopla, on passe à autre chose."
+      },
+      {
+        "id": "amour-82",
+        "texte": "Quelqu'un pense que tu es la meilleure chose qui lui soit arrivée cette année."
+      },
+      {
+        "id": "amour-83",
+        "texte": "Les cigognes livrent des bébés, Kévina livre des prédictions : ce soir, un moment de tendresse."
+      },
+      {
+        "id": "amour-84",
+        "texte": "Ton cœur a envie d'aventure. Une balade en amoureux au Mont Sainte-Odile, peut-être ?"
+      },
+      {
+        "id": "amour-85",
+        "texte": "Une déclaration d'amitié va te toucher en plein cœur."
+      },
+      {
+        "id": "amour-86",
+        "texte": "Aujourd'hui, partage ton dessert. C'est le plus beau geste d'amour qui soit."
+      },
+      {
+        "id": "amour-87",
+        "texte": "Quelqu'un garde un souvenir très tendre d'un moment passé avec toi."
+      },
+      {
+        "id": "amour-88",
+        "texte": "Ton sourire est le meilleur ingrédient de la journée, mieux que la cannelle dans les bredele."
+      },
+      {
+        "id": "amour-89",
+        "texte": "Une soirée en tête-à-tête dans une winstub se profile à l'horizon. Réserve vite.",
+        "majeur": true
+      },
+      {
+        "id": "amour-90",
+        "texte": "L'amour te tend les bras. Saute dedans, hopla geiss !"
+      },
+      {
+        "id": "amour-91",
+        "texte": "Bientôt une surprise amoureuse, comme une touche de Maggi dans la salade !"
+      }
+    ],
+    "avenir": [
+      {
+        "id": "avenir-01",
+        "texte": "D'ici dimanche, une nouvelle va débarquer, aussi dorée qu'un kougelhopf qui sort du four. Prépare le café."
+      },
+      {
+        "id": "avenir-02",
+        "texte": "Dans les jours qui viennent, une porte va s'ouvrir. Mets tes plus belles schlappe et franchis-la."
+      },
+      {
+        "id": "avenir-03",
+        "texte": "Un projet que tu as mis de côté va revenir sur le devant de la scène. Cette fois, c'est la bonne, gell ?"
+      },
+      {
+        "id": "avenir-04",
+        "texte": "Ton avenir sent bon la cannelle et le beurre frais. Kévina n'en dira pas plus."
+      },
+      {
+        "id": "avenir-05",
+        "texte": "Cette semaine, tu vas apprendre ebbes qui va te servir toute ta vie."
+      },
+      {
+        "id": "avenir-06",
+        "texte": "Un voyage se profile à l'horizon. Peut-être loin, peut-être juste jusqu'à la winstub d'à côté."
+      },
+      {
+        "id": "avenir-07",
+        "texte": "Dans un mois, tu repenseras à aujourd'hui en te disant « hopla, j'ai bien fait »."
+      },
+      {
+        "id": "avenir-08",
+        "texte": "Ton futur ressemble à une route des vins au printemps : sinueuse, mais magnifique."
+      },
+      {
+        "id": "avenir-09",
+        "texte": "Une décision importante t'attend. Prends-la le ventre plein, après une bonne choucroute."
+      },
+      {
+        "id": "avenir-10",
+        "texte": "Demain sera meilleur qu'aujourd'hui. Et après-demain, il y aura peut-être des bredele."
+      },
+      {
+        "id": "avenir-11",
+        "texte": "Un changement se prépare en douceur, comme une pâte qui lève dans un coin de la cuisine."
+      },
+      {
+        "id": "avenir-12",
+        "texte": "Les cigognes reviennent toujours au printemps. Toi aussi, tu vas retrouver ce qui t'a manqué."
+      },
+      {
+        "id": "avenir-13",
+        "texte": "Dans les semaines à venir, quelqu'un va te proposer une idée folle. Dis jo, tu ne le regretteras pas."
+      },
+      {
+        "id": "avenir-14",
+        "texte": "Ton avenir professionnel s'éclaire comme les vitraux de la cathédrale au soleil couchant."
+      },
+      {
+        "id": "avenir-15",
+        "texte": "Une rencontre de la semaine prochaine va marquer ton année. Garde les yeux ouverts."
+      },
+      {
+        "id": "avenir-16",
+        "texte": "Bientôt, tu vas maîtriser un nouveau talent. Peut-être enfin réussir les spritzbredele ?"
+      },
+      {
+        "id": "avenir-17",
+        "texte": "Ton futur est aussi prometteur qu'un baeckeoffe qui mijote depuis le matin."
+      },
+      {
+        "id": "avenir-18",
+        "texte": "D'ici la fin du mois, un vieux problème se réglera tout seul. Hopla, un souci de moins."
+      },
+      {
+        "id": "avenir-19",
+        "texte": "Un message important arrivera dans la semaine. Garde ton téléphone chargé."
+      },
+      {
+        "id": "avenir-20",
+        "texte": "Tu vas bientôt goûter à un plat qui va changer ta vie. On parie sur une flammekueche gratinée ?"
+      },
+      {
+        "id": "avenir-21",
+        "texte": "L'année qui vient te réserve une jolie surprise, emballée comme un cadeau du Christkindelsmärik."
+      },
+      {
+        "id": "avenir-22",
+        "texte": "Une opportunité va passer devant toi plus vite qu'un tram à Strossburi. Saute dedans."
+      },
+      {
+        "id": "avenir-23",
+        "texte": "Dans les jours qui viennent, la patience paiera. Le meilleur kougelhopf est celui qu'on attend."
+      },
+      {
+        "id": "avenir-24",
+        "texte": "Ton avenir proche contient au moins une grosse rigolade. Kévina l'a vu dans les miettes."
+      },
+      {
+        "id": "avenir-25",
+        "texte": "Bientôt, tu vas ranger ton grenier et y trouver un trésor oublié."
+      },
+      {
+        "id": "avenir-26",
+        "texte": "Une nouvelle passion va naître cette saison. Peut-être la randonnée dans les Vosges, peut-être le bredele."
+      },
+      {
+        "id": "avenir-27",
+        "texte": "Ce que tu prépares en secret va porter ses fruits. Des mirabelles, de préférence."
+      },
+      {
+        "id": "avenir-28",
+        "texte": "Dans un futur proche, tu vas dire « nix » à quelque chose, et ce sera la meilleure décision de ta semaine."
+      },
+      {
+        "id": "avenir-29",
+        "texte": "Ton destin a pris rendez-vous avec la chance. L'adresse ? Une terrasse au soleil."
+      },
+      {
+        "id": "avenir-30",
+        "texte": "La semaine prochaine sera plus légère qu'un nuage de crème sur une tarte flambée."
+      },
+      {
+        "id": "avenir-31",
+        "texte": "Un vieux rêve va revenir frapper à ta porte. Ouvre-lui, il a mûri depuis."
+      },
+      {
+        "id": "avenir-32",
+        "texte": "Bientôt, tu vas recevoir une invitation que tu n'attendais pas. Accepte, hopla !"
+      },
+      {
+        "id": "avenir-33",
+        "texte": "Ton avenir est écrit en lettres dorées sur un pain d'épices. Kévina en a croqué un bout, désolée."
+      },
+      {
+        "id": "avenir-34",
+        "texte": "Dans les jours à venir, une conversation va te donner une idée lumineuse."
+      },
+      {
+        "id": "avenir-35",
+        "texte": "Un déménagement, un nouveau job ou un nouveau canapé : quelque chose va bouger chez toi."
+      },
+      {
+        "id": "avenir-36",
+        "texte": "Ton futur proche ressemble à un dimanche matin : calme, doux et parfumé au café."
+      },
+      {
+        "id": "avenir-37",
+        "texte": "La roue tourne, et elle tourne vers un avenir plus croustillant qu'un bretzel frais."
+      },
+      {
+        "id": "avenir-38",
+        "texte": "Cette saison, tu vas tenir une bonne résolution. Une seule, mais tu vas la tenir."
+      },
+      {
+        "id": "avenir-39",
+        "texte": "Un ami va t'apporter une nouvelle qui va te réjouir pendant des jours."
+      },
+      {
+        "id": "avenir-40",
+        "texte": "Dans quelques semaines, tu riras de ce qui t'inquiète aujourd'hui."
+      },
+      {
+        "id": "avenir-41",
+        "texte": "Ton avenir se dessine comme un village à colombages : coloré, solide et plein de charme."
+      },
+      {
+        "id": "avenir-42",
+        "texte": "Bientôt, une dégustation va te révéler ton vin préféré. Le gewurztraminer, peut-être ?",
+        "majeur": true
+      },
+      {
+        "id": "avenir-43",
+        "texte": "La semaine qui vient sera productive. Tu vas cocher toute ta liste, même la ligne « faire des bredele »."
+      },
+      {
+        "id": "avenir-44",
+        "texte": "Une aventure t'attend au coin de la rue. Prends ton rucksack, on ne sait jamais."
+      },
+      {
+        "id": "avenir-45",
+        "texte": "Ton futur proche te réserve un fou rire mémorable, de ceux qui font mal aux joues."
+      },
+      {
+        "id": "avenir-46",
+        "texte": "Dans les mois à venir, tu vas découvrir un coin d'Alsace que tu ne connaissais pas."
+      },
+      {
+        "id": "avenir-47",
+        "texte": "Ton horizon s'éclaircit. Les nuages s'en vont, direction la Forêt-Noire."
+      },
+      {
+        "id": "avenir-48",
+        "texte": "Un projet commun va voir le jour. Vous serez plusieurs à le porter, et c'est tant mieux."
+      },
+      {
+        "id": "avenir-49",
+        "texte": "Bientôt, tu vas recevoir un conseil précieux. Écoute-le, même s'il vient de ta grand-mère."
+      },
+      {
+        "id": "avenir-50",
+        "texte": "Ton avenir sentimental, professionnel et culinaire s'annonce radieux. Surtout le culinaire."
+      },
+      {
+        "id": "avenir-51",
+        "texte": "Dans les jours qui viennent, quelqu'un va te remercier pour une chose que tu as oubliée."
+      },
+      {
+        "id": "avenir-52",
+        "texte": "Une période plus calme arrive. Profite-en pour faire des knepfle maison."
+      },
+      {
+        "id": "avenir-53",
+        "texte": "Ton futur ressemble à une boîte de bredele : chaque jour, une nouvelle surprise."
+      },
+      {
+        "id": "avenir-54",
+        "texte": "Avant la fin de l'année, tu vas réaliser une chose dont tu parleras encore dans dix ans. Bravo d'avance."
+      },
+      {
+        "id": "avenir-55",
+        "texte": "Une nouvelle habitude va s'installer, et elle va te faire du bien."
+      },
+      {
+        "id": "avenir-56",
+        "texte": "Le printemps prochain te réserve une belle éclosion, comme les cerisiers de la vallée de Villé."
+      },
+      {
+        "id": "avenir-57",
+        "texte": "Bientôt, tu vas recroiser une personne perdue de vue. Les retrouvailles seront joyeuses."
+      },
+      {
+        "id": "avenir-58",
+        "texte": "Ton avenir proche contient une odeur de pain chaud et une bonne nouvelle. Dans cet ordre."
+      },
+      {
+        "id": "avenir-59",
+        "texte": "La semaine prochaine, ose ce que tu repousses depuis trop longtemps. Hopla, c'est le moment."
+      },
+      {
+        "id": "avenir-60",
+        "texte": "Tes efforts vont bientôt payer, comme une vigne qui donne enfin ses premières grappes."
+      },
+      {
+        "id": "avenir-61",
+        "texte": "Un petit coup de pouce du destin arrive. Il porte un tablier et sent la choucroute."
+      },
+      {
+        "id": "avenir-62",
+        "texte": "Dans les jours à venir, tu vas trouver la solution à un casse-tête qui te résiste."
+      },
+      {
+        "id": "avenir-63",
+        "texte": "Ton futur proche est plus lumineux que la Grand-Rue un soir de décembre."
+      },
+      {
+        "id": "avenir-64",
+        "texte": "Une rentrée d'argent se profile. De quoi remplir ton rucksack de provisions."
+      },
+      {
+        "id": "avenir-65",
+        "texte": "Bientôt, tu vas tenir entre tes mains ebbes que tu attends depuis longtemps."
+      },
+      {
+        "id": "avenir-66",
+        "texte": "Le mois prochain sera celui des bonnes surprises. Note-le dans ton calendrier de l'Avent."
+      },
+      {
+        "id": "avenir-67",
+        "texte": "Ton avenir est solide comme une poutre de colombage et doux comme un mannele."
+      },
+      {
+        "id": "avenir-68",
+        "texte": "Dans quelques jours, une idée va germer sous ta douche. Garde un carnet à portée de main."
+      },
+      {
+        "id": "avenir-69",
+        "texte": "Une nouvelle amitié va naître dans un endroit inattendu. Une file d'attente, peut-être."
+      },
+      {
+        "id": "avenir-70",
+        "texte": "Tes prochaines vacances seront plus reposantes que prévu. Kévina y veille."
+      },
+      {
+        "id": "avenir-71",
+        "texte": "Ton futur proche te réserve une victoire, petite mais savoureuse comme un bredele à l'anis."
+      },
+      {
+        "id": "avenir-72",
+        "texte": "Bientôt, tu vas recevoir un colis. Ce n'est peut-être qu'une commande oubliée, mais quand même."
+      },
+      {
+        "id": "avenir-73",
+        "texte": "La semaine prochaine, une discussion va régler un malentendu. Ouf, gell ?"
+      },
+      {
+        "id": "avenir-74",
+        "texte": "Ton avenir a le goût d'une quetsche bien mûre : sucré, avec juste ce qu'il faut de caractère."
+      },
+      {
+        "id": "avenir-75",
+        "texte": "Dans un futur proche, tu vas enfin comprendre la règle du jeu que tout le monde semble connaître."
+      },
+      {
+        "id": "avenir-76",
+        "texte": "Une belle saison s'annonce. Sors tes chaussures de marche, les Vosges t'attendent."
+      },
+      {
+        "id": "avenir-77",
+        "texte": "Ton destin te prépare un festin. Réserve ta soirée, et ton estomac."
+      },
+      {
+        "id": "avenir-78",
+        "texte": "Bientôt, une personne va te demander conseil. Ta réponse va beaucoup compter."
+      },
+      {
+        "id": "avenir-79",
+        "texte": "Dans les jours à venir, un objet perdu va réapparaître comme par magie."
+      },
+      {
+        "id": "avenir-80",
+        "texte": "Ton futur proche contient un apéro improvisé qui va durer bien plus longtemps que prévu.",
+        "majeur": true
+      },
+      {
+        "id": "avenir-81",
+        "texte": "Une période créative arrive. Peins, écris, cuisine, ou invente une nouvelle recette de bredele."
+      },
+      {
+        "id": "avenir-82",
+        "texte": "Avant longtemps, tu vas dire « hopla » au bon moment et impressionner toute l'assemblée."
+      },
+      {
+        "id": "avenir-83",
+        "texte": "Ton avenir a la forme d'un bretzel : il fait des boucles, mais il finit toujours par se rejoindre."
+      },
+      {
+        "id": "avenir-84",
+        "texte": "Un rendez-vous important va bien se passer. Respire, tout ira bien."
+      },
+      {
+        "id": "avenir-85",
+        "texte": "Dans les semaines à venir, tu vas faire une découverte qui va te passionner."
+      },
+      {
+        "id": "avenir-86",
+        "texte": "Ton futur proche sera aussi réconfortant qu'une soupe chaude après le marché de Noël."
+      },
+      {
+        "id": "avenir-87",
+        "texte": "Bientôt, un vieux projet va renaître de ses cendres, comme une flammekueche réchauffée, mais en mieux."
+      },
+      {
+        "id": "avenir-88",
+        "texte": "La chance va te donner rendez-vous au moment où tu t'y attends le moins."
+      },
+      {
+        "id": "avenir-89",
+        "texte": "Ton avenir est plein de bredele, de rires et de belles rencontres. Kévina valide."
+      },
+      {
+        "id": "avenir-90",
+        "texte": "Demain est un nouveau jour, et Kévina a vu qu'il commence bien. Hopla !"
+      }
+    ],
+    "absurde": [
+      {
+        "id": "absurde-01",
+        "texte": "Une cigogne va te juger du haut d'un colombage. Fais comme si de rien n'était, et surtout nix panique."
+      },
+      {
+        "id": "absurde-02",
+        "texte": "Aujourd'hui, ne regarde jamais une knack droit dans les yeux. Elle le prendrait mal."
+      },
+      {
+        "id": "absurde-03",
+        "texte": "Un kougelhopf a été aperçu en train de rouler seul dans la Petite France. S'il frappe chez toi, ne lui ouvre pas."
+      },
+      {
+        "id": "absurde-04",
+        "texte": "Tes schlappe complotent contre toi. Garde-les à l'œil cette nuit."
+      },
+      {
+        "id": "absurde-05",
+        "texte": "Le munster du frigo a pris conscience de lui-même. Négocie, gell ?"
+      },
+      {
+        "id": "absurde-06",
+        "texte": "Un schnoke va te raconter sa vie ce soir. Écoute-le, il n'a personne d'autre."
+      },
+      {
+        "id": "absurde-07",
+        "texte": "Aujourd'hui, chaque fois que tu diras « hopla », un bretzel quelque part fera un nœud de plus."
+      },
+      {
+        "id": "absurde-08",
+        "texte": "Ne mets pas tes chaussettes à l'envers aujourd'hui. Les cigognes le sauraient."
+      },
+      {
+        "id": "absurde-09",
+        "texte": "Un mannele va te faire un clin d'œil depuis la vitrine de la boulangerie. Réponds poliment."
+      },
+      {
+        "id": "absurde-10",
+        "texte": "La choucroute de ce midi contient un message secret. Mange lentement pour le déchiffrer."
+      },
+      {
+        "id": "absurde-11",
+        "texte": "Aujourd'hui, ton parapluie va s'ouvrir tout seul pour saluer un nuage qu'il connaît."
+      },
+      {
+        "id": "absurde-12",
+        "texte": "Un pigeon de la place Kléber veut te confier tous ses secrets. Prépare des miettes et du temps."
+      },
+      {
+        "id": "absurde-13",
+        "texte": "Si tu croises un bredele en forme d'étoile, fais un vœu. S'il est en forme de sapin, cours."
+      },
+      {
+        "id": "absurde-14",
+        "texte": "Ton grille-pain a des ambitions artistiques. Laisse-le s'exprimer, une tartine à la fois."
+      },
+      {
+        "id": "absurde-15",
+        "texte": "Le Hans im Schnokeloch te fait dire bonjour. Il ne sait toujours pas ce qu'il veut, mais il pense à toi."
+      },
+      {
+        "id": "absurde-16",
+        "texte": "Aujourd'hui, ne compte pas les cigognes. Elles détestent ça."
+      },
+      {
+        "id": "absurde-17",
+        "texte": "Un escargot va te dépasser sur le trottoir. Ne le prends pas personnellement."
+      },
+      {
+        "id": "absurde-18",
+        "texte": "Ta flammekueche a un plan. Personne ne connaît ce plan. Mange-la avant qu'elle passe à l'action."
+      },
+      {
+        "id": "absurde-19",
+        "texte": "Les nains de jardin du voisin se réunissent à minuit. L'ordre du jour : toi."
+      },
+      {
+        "id": "absurde-20",
+        "texte": "Une chaussette disparue depuis 2017 va réapparaître. Elle a beaucoup voyagé et elle a des choses à raconter."
+      },
+      {
+        "id": "absurde-21",
+        "texte": "Aujourd'hui, ton reflet dans la vitrine va te faire un signe de la main. Rends-le-lui, c'est plus poli."
+      },
+      {
+        "id": "absurde-22",
+        "texte": "L'horloge astronomique de la cathédrale a avancé d'une seconde juste pour toi. Tu ne le sauras jamais."
+      },
+      {
+        "id": "absurde-23",
+        "texte": "Ne parle pas de spätzle devant un tas de knepfle. La rivalité est encore vive."
+      },
+      {
+        "id": "absurde-24",
+        "texte": "Une cigogne a volé ton idée géniale. Elle va la couver jusqu'au printemps."
+      },
+      {
+        "id": "absurde-25",
+        "texte": "Aujourd'hui, ton café a décidé de ne pas te réveiller. Il fait grève par solidarité avec le thé."
+      },
+      {
+        "id": "absurde-26",
+        "texte": "Un bretzel est rentré avec toi jusqu'à la maison. Tu peux le garder, mais c'est toi qui le sors le soir."
+      },
+      {
+        "id": "absurde-27",
+        "texte": "La météo annonce des averses de bredele en fin de journée. Prends un saladier en guise de parapluie."
+      },
+      {
+        "id": "absurde-28",
+        "texte": "Ton frigo fait des bruits bizarres parce qu'il apprend l'alsacien. Encourage-le, il dit déjà « jo »."
+      },
+      {
+        "id": "absurde-29",
+        "texte": "Aujourd'hui, ne tourne pas le dos à une quetsche. On ne sait jamais avec les quetsches."
+      },
+      {
+        "id": "absurde-30",
+        "texte": "Une plante verte de ton entourage est jalouse de ton succès. Arrose-la deux fois, par diplomatie."
+      },
+      {
+        "id": "absurde-31",
+        "texte": "Ton ombre a pris un jour de congé. Si tu la croises en terrasse, ne la dérange pas."
+      },
+      {
+        "id": "absurde-32",
+        "texte": "Ton nom figure au concours du plus beau pull moche du Christkindelsmärik. Personne ne sait qui l'a inscrit, mais tu vas gagner."
+      },
+      {
+        "id": "absurde-33",
+        "texte": "Une putzlumpe oubliée sous l'évier rêve de devenir drapeau. Laisse-la rêver."
+      },
+      {
+        "id": "absurde-34",
+        "texte": "Aujourd'hui, les escaliers compteront une marche de plus. C'est leur petite blague."
+      },
+      {
+        "id": "absurde-35",
+        "texte": "Un poisson de l'Ill t'a fait coucou depuis un pont. Il raconte partout que vous êtes amis."
+      },
+      {
+        "id": "absurde-36",
+        "texte": "Ton stylo préféré a fugué. Il va bien, il a juste besoin d'air."
+      },
+      {
+        "id": "absurde-37",
+        "texte": "Si une cigogne te demande l'heure, réponds « hopla ». Elle comprendra."
+      },
+      {
+        "id": "absurde-38",
+        "texte": "Aujourd'hui, ton téléphone va corriger tous tes « bonjour » en « bredele ». Assume."
+      },
+      {
+        "id": "absurde-39",
+        "texte": "Un baeckeoffe a refusé de sortir du four. Il dit qu'il y est bien et qu'il n'a rien à prouver."
+      },
+      {
+        "id": "absurde-40",
+        "texte": "Ta brosse à dents a des doutes existentiels. Rassure-la avant de te coucher."
+      },
+      {
+        "id": "absurde-41",
+        "texte": "Une colonie de schnokes a voté : tu es leur personne préférée. Désolée, c'est irrévocable."
+      },
+      {
+        "id": "absurde-42",
+        "texte": "Aujourd'hui, ne dis pas « wurscht » trop fort. Une saucisse pourrait se sentir visée."
+      },
+      {
+        "id": "absurde-43",
+        "texte": "Ton voisin du dessus fait des claquettes en schlappe. Il s'entraîne pour un spectacle secret."
+      },
+      {
+        "id": "absurde-44",
+        "texte": "La lune ressemblera ce soir à un bredele croqué. Ne cherche pas qui l'a mangé."
+      },
+      {
+        "id": "absurde-45",
+        "texte": "Une chaise de ta cuisine boude. Assieds-toi sur une autre, par respect."
+      },
+      {
+        "id": "absurde-46",
+        "texte": "Ton porte-clés a des amis à toi qu'il ne t'a jamais présentés."
+      },
+      {
+        "id": "absurde-47",
+        "texte": "Aujourd'hui, la Petite France est un peu plus petite. Personne ne sait pourquoi. Enquête."
+      },
+      {
+        "id": "absurde-48",
+        "texte": "Un sapin de Noël a oublié qu'on n'était plus en décembre. Ne lui dis rien, il est heureux."
+      },
+      {
+        "id": "absurde-49",
+        "texte": "Ton tire-bouchon prépare son évasion. Range-le dans un tiroir fermé à clé.",
+        "majeur": true
+      },
+      {
+        "id": "absurde-50",
+        "texte": "Une cigogne t'a envoyé une demande d'ami. Accepte, elle poste surtout des photos de nids."
+      },
+      {
+        "id": "absurde-51",
+        "texte": "Aujourd'hui, ta tartine tombera du côté du beurre, mais elle s'excusera."
+      },
+      {
+        "id": "absurde-52",
+        "texte": "Un kougelhopf a pris des cours de yoga. Il est enfin aligné, du centre jusqu'au bord."
+      },
+      {
+        "id": "absurde-53",
+        "texte": "Les pavés de la rue connaissent ton pas. Aujourd'hui, ils te trouvent d'humeur dansante."
+      },
+      {
+        "id": "absurde-54",
+        "texte": "Ton réveil a fait un rêve étrange cette nuit. Il en parlera à 7 heures précises."
+      },
+      {
+        "id": "absurde-55",
+        "texte": "Ne mets jamais un spritzbredele et un schwowebredele dans la même boîte. Ils se disputent."
+      },
+      {
+        "id": "absurde-56",
+        "texte": "Aujourd'hui, ta chaussure gauche aura une meilleure journée que ta chaussure droite."
+      },
+      {
+        "id": "absurde-57",
+        "texte": "Le picon de mamie a des pouvoirs. Personne n'ose vérifier lesquels.",
+        "majeur": true
+      },
+      {
+        "id": "absurde-58",
+        "texte": "Une feuille morte va te suivre sur trois rues. C'est sa façon de dire merci pour l'automne."
+      },
+      {
+        "id": "absurde-59",
+        "texte": "Ton bonnet porte bonheur, mais seulement s'il est un peu de travers."
+      },
+      {
+        "id": "absurde-60",
+        "texte": "Aujourd'hui, une poule du marché te regardera avec insistance. Elle connaît ton secret."
+      },
+      {
+        "id": "absurde-61",
+        "texte": "Une cuillère a disparu de ton tiroir. Elle vit désormais une belle vie dans une winstub."
+      },
+      {
+        "id": "absurde-62",
+        "texte": "Les cigognes ont désigné ta cheminée comme lieu de réunion annuel. Prévois du café."
+      },
+      {
+        "id": "absurde-63",
+        "texte": "Aujourd'hui, ton chat te regardera comme s'il connaissait la recette secrète du kougelhopf. Il la connaît."
+      },
+      {
+        "id": "absurde-64",
+        "texte": "Une boîte de bredele vide traîne dans ta cuisine. Ce n'est pas toi, c'est forcément le chat."
+      },
+      {
+        "id": "absurde-65",
+        "texte": "Ton GPS va te proposer un détour par toutes les winstubs du secteur. Fais-lui confiance."
+      },
+      {
+        "id": "absurde-66",
+        "texte": "Un nuage en forme de bretzel passera au-dessus de chez toi. Salue-le."
+      },
+      {
+        "id": "absurde-67",
+        "texte": "Aujourd'hui, la tranche de munster refusera de quitter le plateau. Respecte sa décision."
+      },
+      {
+        "id": "absurde-68",
+        "texte": "Ta plante grasse a lu ton journal intime. Elle ne dira rien, elle est discrète."
+      },
+      {
+        "id": "absurde-69",
+        "texte": "Un ver de terre de ton jardin a gagné un concours de danse. Félicite-le."
+      },
+      {
+        "id": "absurde-70",
+        "texte": "Aujourd'hui, ton miroir va te dire que tu es la personne la plus classe du Bas-Rhin. Et du Haut-Rhin, en option."
+      },
+      {
+        "id": "absurde-71",
+        "texte": "Le dernier bredele de la boîte a une famille. Réfléchis bien avant de le croquer."
+      },
+      {
+        "id": "absurde-72",
+        "texte": "Une mouette s'est perdue à Strossburi. Elle te prendra pour un phare. Brille."
+      },
+      {
+        "id": "absurde-73",
+        "texte": "Ton calendrier a sauté un jour sans prévenir. Fais comme si de rien n'était, personne n'a remarqué."
+      },
+      {
+        "id": "absurde-74",
+        "texte": "Aujourd'hui, les cloches de l'église sonneront en rythme avec ta chanson préférée. Coïncidence ? Nix."
+      },
+      {
+        "id": "absurde-75",
+        "texte": "Un nain de jardin te fait les gros yeux depuis la fenêtre d'en face. Tu sais ce que tu as fait."
+      },
+      {
+        "id": "absurde-76",
+        "texte": "Ta casserole fait la tête depuis que tu as acheté une poêle neuve. Offre-lui une choucroute."
+      },
+      {
+        "id": "absurde-77",
+        "texte": "Aujourd'hui, tes lacets vont se faire un nœud d'amitié. Ne les sépare pas."
+      },
+      {
+        "id": "absurde-78",
+        "texte": "Une cigogne a mis ton nom dans son nid. Tu fais officiellement partie de la famille."
+      },
+      {
+        "id": "absurde-79",
+        "texte": "Le pain d'épices te regarde de travers. Il sait que tu as préféré les bredele."
+      },
+      {
+        "id": "absurde-80",
+        "texte": "Aujourd'hui, ton ascenseur va jouer de l'accordéon. Danse un peu, ça le motive."
+      },
+      {
+        "id": "absurde-81",
+        "texte": "Une gerbe de choucroute va pousser dans ton jardin. N'arrose pas, elle se débrouille."
+      },
+      {
+        "id": "absurde-82",
+        "texte": "Ton téléphone a pris rendez-vous chez le psy. Il dit que tu le regardes trop."
+      },
+      {
+        "id": "absurde-83",
+        "texte": "Aujourd'hui, une grumbeere va tenter de s'échapper de ta poêle. Rattrape-la avec dignité."
+      },
+      {
+        "id": "absurde-84",
+        "texte": "Les bretzels sont des huit qui ont abandonné. Pense à eux aujourd'hui."
+      },
+      {
+        "id": "absurde-85",
+        "texte": "Un écureuil des Vosges a enterré tes clés dans le jardin. Il pense bien faire."
+      },
+      {
+        "id": "absurde-86",
+        "texte": "Ta lampe de chevet a peur du noir. Laisse-la allumée, par gentillesse."
+      },
+      {
+        "id": "absurde-87",
+        "texte": "Aujourd'hui, ton ventre gargouillera en alsacien. Seuls les vrais comprendront."
+      },
+      {
+        "id": "absurde-88",
+        "texte": "Une cigogne t'a déposé un colis par erreur. Ce n'est pas un bébé, c'est une knack. Garde-la."
+      },
+      {
+        "id": "absurde-89",
+        "texte": "Ton coussin préféré a un rival secret : le plaid. Ne prends pas parti."
+      },
+      {
+        "id": "absurde-90",
+        "texte": "Aujourd'hui, l'univers entier dit hopla. Toi aussi, réponds hopla geiss !"
+      }
+    ],
+    "boulot": [
+      {
+        "id": "boulot-01",
+        "texte": "Hopla, au boulot ! Aujourd'hui, ta liste de tâches va fondre plus vite qu'un munster au soleil."
+      },
+      {
+        "id": "boulot-02",
+        "texte": "Ta prochaine réunion sera courte. Si elle dure, imagine que la table est couverte de bredele."
+      },
+      {
+        "id": "boulot-03",
+        "texte": "Un dossier qui traîne depuis des semaines va se boucler d'un coup. Hopla, au suivant !"
+      },
+      {
+        "id": "boulot-04",
+        "texte": "Aujourd'hui, ta concentration sera aussi solide qu'une poutre de colombage."
+      },
+      {
+        "id": "boulot-05",
+        "texte": "Un collègue va enfin rapporter les bredele promis depuis Noël. Ne lui fais pas de reproches, mange."
+      },
+      {
+        "id": "boulot-06",
+        "texte": "Ton chef, ta prof ou ta mamie va reconnaître ton travail aujourd'hui. Peut-être les trois."
+      },
+      {
+        "id": "boulot-07",
+        "texte": "Le café de la machine sera buvable aujourd'hui. C'est le signe d'une très grande journée."
+      },
+      {
+        "id": "boulot-08",
+        "texte": "Une idée brillante va te venir pendant la pause. Garde un bout de papier près du bretzel."
+      },
+      {
+        "id": "boulot-09",
+        "texte": "Aujourd'hui, tes mails resteront polis et tes réponses arriveront vite. Profite, c'est rare."
+      },
+      {
+        "id": "boulot-10",
+        "texte": "Le projet sur lequel tu bosses va lever comme un kougelhopf bien nourri."
+      },
+      {
+        "id": "boulot-11",
+        "texte": "Ta productivité du jour se mesure en flammekueches : une fournée entière."
+      },
+      {
+        "id": "boulot-12",
+        "texte": "La photocopieuse t'aime bien aujourd'hui. N'en abuse pas, elle est rancunière."
+      },
+      {
+        "id": "boulot-13",
+        "texte": "Un client, un prof ou un voisin va te remercier pour un travail bien fait."
+      },
+      {
+        "id": "boulot-14",
+        "texte": "Ta pause déjeuner sera plus savoureuse que prévu. Choucroute, peut-être ?"
+      },
+      {
+        "id": "boulot-15",
+        "texte": "Aujourd'hui, ne dis pas « nix » trop vite à une proposition. Elle cache peut-être une bonne opportunité."
+      },
+      {
+        "id": "boulot-16",
+        "texte": "Ton ordinateur va démarrer du premier coup, sans mise à jour surprise. Allume un cierge."
+      },
+      {
+        "id": "boulot-17",
+        "texte": "Une deadline va être repoussée. Ne crie pas victoire trop fort, gell ?"
+      },
+      {
+        "id": "boulot-18",
+        "texte": "Ton bureau a besoin d'un rangement. Tu y trouveras au moins trois stylos et un vieux bredele."
+      },
+      {
+        "id": "boulot-19",
+        "texte": "Aujourd'hui, tu vas résoudre un problème que tout le monde croyait insoluble. Hopla geiss !"
+      },
+      {
+        "id": "boulot-20",
+        "texte": "Ta réunion du jour pourrait être remplacée par un mail. Bonne nouvelle : elle va être annulée."
+      },
+      {
+        "id": "boulot-21",
+        "texte": "Un nouveau projet va arriver sur ta table. Il sent bon le défi et un peu la choucroute."
+      },
+      {
+        "id": "boulot-22",
+        "texte": "Ta to-do list va rétrécir comme un pull en laine lavé à 90 degrés."
+      },
+      {
+        "id": "boulot-23",
+        "texte": "Aujourd'hui, ton travail sera aussi soigné qu'une vitrine de pâtisserie à Noël."
+      },
+      {
+        "id": "boulot-24",
+        "texte": "Un contrôle, un entretien ou un rendez-vous important va bien se passer. Respire."
+      },
+      {
+        "id": "boulot-25",
+        "texte": "Le téléphone sonnera moins que d'habitude aujourd'hui. Les astres te laissent bosser tranquille."
+      },
+      {
+        "id": "boulot-26",
+        "texte": "Ton talent caché va enfin se faire remarquer. Peut-être ton art de plier les bretzels ?"
+      },
+      {
+        "id": "boulot-27",
+        "texte": "Aujourd'hui, la pause café sera le lieu de la meilleure idée de la semaine."
+      },
+      {
+        "id": "boulot-28",
+        "texte": "Un collègue ou un camarade va te donner un coup de main inattendu. Rends-le-lui en bredele."
+      },
+      {
+        "id": "boulot-29",
+        "texte": "Ton boulot du jour sera plus léger qu'une meringue. Pas de quoi en faire un baeckeoffe."
+      },
+      {
+        "id": "boulot-30",
+        "texte": "Une formation, un cours ou un tuto va te débloquer ebbes d'important."
+      },
+      {
+        "id": "boulot-31",
+        "texte": "Aujourd'hui, ton imprimante n'aura pas de bourrage papier. C'est une prophétie, pas une promesse."
+      },
+      {
+        "id": "boulot-32",
+        "texte": "Le vendredi arrive plus vite que prévu. Tiens bon, la winstub t'attend."
+      },
+      {
+        "id": "boulot-33",
+        "texte": "Ta motivation est au top. Profites-en avant qu'elle parte en pause cigarette."
+      },
+      {
+        "id": "boulot-34",
+        "texte": "Un vieux mail oublié va contenir une bonne surprise. Fouille dans tes archives."
+      },
+      {
+        "id": "boulot-35",
+        "texte": "Aujourd'hui, tes collègues seront de bonne humeur. Quelqu'un a dû rapporter un kougelhopf."
+      },
+      {
+        "id": "boulot-36",
+        "texte": "Ton prochain entretien, examen ou rendez-vous tombera sur la question que tu connais par cœur."
+      },
+      {
+        "id": "boulot-37",
+        "texte": "Une augmentation, une bonne note ou un compliment est dans l'air. Croise les doigts."
+      },
+      {
+        "id": "boulot-38",
+        "texte": "Ton espace de travail va devenir plus agréable. Une plante, peut-être ? Ou un bretzel en déco."
+      },
+      {
+        "id": "boulot-39",
+        "texte": "Aujourd'hui, ne laisse personne te voler ton idée. Note-la, signe-la, mets un bredele dessus."
+      },
+      {
+        "id": "boulot-40",
+        "texte": "Le lundi sera doux cette semaine. Kévina a négocié avec le calendrier."
+      },
+      {
+        "id": "boulot-41",
+        "texte": "Un projet d'équipe va avancer comme une fanfare : un peu bruyant, mais dans le même sens."
+      },
+      {
+        "id": "boulot-42",
+        "texte": "Ta pause sera bien méritée. Prends le temps d'un vrai café, pas d'un café avalé debout."
+      },
+      {
+        "id": "boulot-43",
+        "texte": "Aujourd'hui, ton télétravail sera efficace. Ton chat ne marchera pas sur le clavier."
+      },
+      {
+        "id": "boulot-44",
+        "texte": "Une erreur que tu craignais va passer inaperçue. Ouf, gell ?"
+      },
+      {
+        "id": "boulot-45",
+        "texte": "Ta créativité déborde aujourd'hui comme une pâte à kougelhopf trop généreuse."
+      },
+      {
+        "id": "boulot-46",
+        "texte": "Le trajet du matin sera fluide. Pas de bouchon, pas de retard, pas de schnoke dans la voiture."
+      },
+      {
+        "id": "boulot-47",
+        "texte": "Une tâche ennuyeuse deviendra presque amusante. Mets de la musique et un bredele à côté."
+      },
+      {
+        "id": "boulot-48",
+        "texte": "Aujourd'hui, quelqu'un va écouter vraiment ce que tu dis en réunion. Note la date."
+      },
+      {
+        "id": "boulot-49",
+        "texte": "Ton boulot ressemble à une route des vins : quelques virages, mais une belle vue à l'arrivée."
+      },
+      {
+        "id": "boulot-50",
+        "texte": "Un dossier compliqué va se démêler comme un bretzel qu'on déroule avec patience."
+      },
+      {
+        "id": "boulot-51",
+        "texte": "Ta semaine de travail finira en beauté. Prévois un apéro pour fêter ça.",
+        "majeur": true
+      },
+      {
+        "id": "boulot-52",
+        "texte": "Aujourd'hui, ta mémoire sera infaillible. Profites-en pour retrouver tous tes mots de passe."
+      },
+      {
+        "id": "boulot-53",
+        "texte": "Un nouveau collègue ou camarade va devenir un allié précieux."
+      },
+      {
+        "id": "boulot-54",
+        "texte": "Le chef est de bonne humeur aujourd'hui. Il a dû manger un bon munster ce midi."
+      },
+      {
+        "id": "boulot-55",
+        "texte": "Ta liste de courses de bureau : un stylo, un carnet, et une boîte de bredele pour l'équipe."
+      },
+      {
+        "id": "boulot-56",
+        "texte": "Aujourd'hui, tes devoirs ou tes dossiers seront bouclés avant l'heure. Hopla, temps libre !"
+      },
+      {
+        "id": "boulot-57",
+        "texte": "Une réunion va se terminer avec cinq minutes d'avance. Utilise-les bien : un bredele, au moins."
+      },
+      {
+        "id": "boulot-58",
+        "texte": "Ton travail sera remarqué par la bonne personne au bon moment."
+      },
+      {
+        "id": "boulot-59",
+        "texte": "Aujourd'hui, ne réponds pas « wurscht » à ton chef. Même si tu le penses très fort."
+      },
+      {
+        "id": "boulot-60",
+        "texte": "Un problème technique va se régler en éteignant et en rallumant. Comme d'habitude."
+      },
+      {
+        "id": "boulot-61",
+        "texte": "Ta journée de boulot passera aussi vite qu'une balade au Christkindelsmärik."
+      },
+      {
+        "id": "boulot-62",
+        "texte": "Un projet personnel mérite ton attention ce soir. Le boulot peut attendre demain."
+      },
+      {
+        "id": "boulot-63",
+        "texte": "Aujourd'hui, ta présentation sera claire, drôle et sans bug de projecteur."
+      },
+      {
+        "id": "boulot-64",
+        "texte": "Une bonne nouvelle professionnelle arrive par courrier. Ou par pigeon, selon ta boîte."
+      },
+      {
+        "id": "boulot-65",
+        "texte": "Ton efficacité du jour impressionnerait même une cigogne qui construit son nid."
+      },
+      {
+        "id": "boulot-66",
+        "texte": "Le stagiaire, le nouveau ou le petit dernier va te surprendre en bien."
+      },
+      {
+        "id": "boulot-67",
+        "texte": "Aujourd'hui, la cantine servira ton plat préféré. Ou au moins quelque chose avec des grumbeere."
+      },
+      {
+        "id": "boulot-68",
+        "texte": "Ta boîte mail va descendre sous la barre des cent messages non lus. Exploit historique."
+      },
+      {
+        "id": "boulot-69",
+        "texte": "Un appel important va bien se passer. Souris en parlant, ça s'entend."
+      },
+      {
+        "id": "boulot-70",
+        "texte": "Aujourd'hui, garde ton énergie pour ce qui compte. Le reste, c'est wurscht."
+      },
+      {
+        "id": "boulot-71",
+        "texte": "Une tâche que tu repousses va prendre dix minutes. Fais-la, hopla, et n'en parle plus."
+      },
+      {
+        "id": "boulot-72",
+        "texte": "Ton week-end commence dans ta tête dès midi. Ton corps suivra à l'heure prévue."
+      },
+      {
+        "id": "boulot-73",
+        "texte": "Une collaboration inattendue va donner de beaux résultats."
+      },
+      {
+        "id": "boulot-74",
+        "texte": "Aujourd'hui, ton travail sera rangé, classé et étiqueté. Kévina est fière de toi."
+      },
+      {
+        "id": "boulot-75",
+        "texte": "Le prochain pot de départ ou d'anniversaire aura un kougelhopf maison. Ne le rate pas."
+      },
+      {
+        "id": "boulot-76",
+        "texte": "Ton projet va passer une étape importante cette semaine. Prépare les bretzels pour fêter ça."
+      },
+      {
+        "id": "boulot-77",
+        "texte": "Aujourd'hui, tes outils fonctionneront tous. Le stylo écrit, l'agrafeuse agrafe, la vie est belle."
+      },
+      {
+        "id": "boulot-78",
+        "texte": "Une remarque désagréable glissera sur toi comme l'eau sur une plume de cigogne."
+      },
+      {
+        "id": "boulot-79",
+        "texte": "Ton sens de l'organisation va sauver une situation délicate. Héroïque, sans cape."
+      },
+      {
+        "id": "boulot-80",
+        "texte": "Aujourd'hui, l'open space sera calme. Quelqu'un a confisqué l'enceinte Bluetooth."
+      },
+      {
+        "id": "boulot-81",
+        "texte": "Un collègue va te demander conseil. Ta réponse va lui sauver la journée."
+      },
+      {
+        "id": "boulot-82",
+        "texte": "Ta fin de journée sera plus douce qu'un spritzbredele trempé dans un chocolat chaud."
+      },
+      {
+        "id": "boulot-83",
+        "texte": "Aujourd'hui, ton boulot avancera tranquillement, comme un tracteur sur la route des vins."
+      },
+      {
+        "id": "boulot-84",
+        "texte": "Un projet que tu croyais enterré va revenir à la vie. Cette fois, avec un budget."
+      },
+      {
+        "id": "boulot-85",
+        "texte": "Ton énergie du matin va tenir jusqu'au soir. Une première depuis longtemps."
+      },
+      {
+        "id": "boulot-86",
+        "texte": "Aujourd'hui, ton travail sera admiré comme une cathédrale de grès rose : avec respect et un peu de vertige."
+      },
+      {
+        "id": "boulot-87",
+        "texte": "Une pause bien placée va t'éviter un coup de fatigue. Hopla, va prendre l'air."
+      },
+      {
+        "id": "boulot-88",
+        "texte": "La réunion de demain sera annulée. Kévina ne peut pas le prouver, mais elle le sent."
+      },
+      {
+        "id": "boulot-89",
+        "texte": "Ton dernier mail de la journée partira sans faute d'orthographe. Relis quand même, gell ?"
+      },
+      {
+        "id": "boulot-90",
+        "texte": "Aujourd'hui, tu bosses comme une cigogne : avec élégance, sur une seule patte s'il le faut."
+      }
+    ],
+    "idees": [
+      {
+        "id": "idees-01",
+        "texte": "Aujourd'hui, marche au moins vingt minutes dehors. Les bredele, ça se mérite."
+      },
+      {
+        "id": "idees-02",
+        "texte": "Programme une balade dans les vignes ce week-end. Le paysage vaut toutes les cartes postales."
+      },
+      {
+        "id": "idees-03",
+        "texte": "Monte au Mont Sainte-Odile, ou au moins sur la plus haute colline du coin. La vue te remerciera."
+      },
+      {
+        "id": "idees-04",
+        "texte": "Va flâner dans la Petite France sans regarder ton téléphone. Juste les colombages et toi."
+      },
+      {
+        "id": "idees-05",
+        "texte": "Visite un château fort des Vosges que tu ne connais pas encore. Il y en a assez pour toute une vie."
+      },
+      {
+        "id": "idees-06",
+        "texte": "Fais un tour au marché ce week-end et achète un produit que tu n'as jamais goûté."
+      },
+      {
+        "id": "idees-07",
+        "texte": "Propose une sortie IRL sur le serveur. Même un café à trois, c'est déjà une aventure."
+      },
+      {
+        "id": "idees-08",
+        "texte": "Va voir une expo, n'importe laquelle. Tu en ressortiras avec au moins une idée nouvelle."
+      },
+      {
+        "id": "idees-09",
+        "texte": "Sors le vélo pour une petite virée le long d'un canal. Hopla, en selle !"
+      },
+      {
+        "id": "idees-10",
+        "texte": "Passe une heure dans une librairie sans but précis. Un livre va te choisir."
+      },
+      {
+        "id": "idees-11",
+        "texte": "Aujourd'hui, prends un chemin différent pour rentrer. Tu découvriras peut-être une rue inconnue."
+      },
+      {
+        "id": "idees-12",
+        "texte": "Organise une soirée jeux de société. La personne qui perd apporte les bredele la prochaine fois."
+      },
+      {
+        "id": "idees-13",
+        "texte": "Va au cinéma voir un film dont tu ne sais rien. Surprise totale garantie."
+      },
+      {
+        "id": "idees-14",
+        "texte": "Fais une rando dans les Vosges ce mois-ci. Laisse les schlappe à la maison, prends de bonnes chaussures."
+      },
+      {
+        "id": "idees-15",
+        "texte": "Visite un musée de ta ville que tu n'as jamais pris le temps de voir. Il t'attend depuis des années."
+      },
+      {
+        "id": "idees-16",
+        "texte": "Va voir les cigognes de près. Elles font semblant de ne pas te remarquer, mais elles t'observent."
+      },
+      {
+        "id": "idees-17",
+        "texte": "Prends un TER vers une ville d'Alsace que tu connais mal. Une journée suffit pour l'adopter."
+      },
+      {
+        "id": "idees-18",
+        "texte": "Inscris-toi à un atelier : poterie, cuisine, danse… Kévina parie sur un talent caché."
+      },
+      {
+        "id": "idees-19",
+        "texte": "Va écouter un concert, même gratuit, même dans un bar. La musique en vrai, ça n'a pas de prix."
+      },
+      {
+        "id": "idees-20",
+        "texte": "Traverse le Rhin pour une balade de l'autre côté. Le pont des Deux Rives t'attend."
+      },
+      {
+        "id": "idees-21",
+        "texte": "Fais un pique-nique dès qu'un rayon de soleil pointe. Une nappe, du pain, du fromage : hopla !"
+      },
+      {
+        "id": "idees-22",
+        "texte": "Retourne dans un endroit de ton enfance. Les souvenirs vont remonter comme une odeur de bredele."
+      },
+      {
+        "id": "idees-23",
+        "texte": "Va courir ou nager ce soir. Ton corps te dira merci, demain peut-être."
+      },
+      {
+        "id": "idees-24",
+        "texte": "Admire un coucher de soleil depuis un point haut. Bonus si c'est au milieu des vignes."
+      },
+      {
+        "id": "idees-25",
+        "texte": "Propose une balade à quelqu'un que tu n'as pas vu depuis longtemps."
+      },
+      {
+        "id": "idees-26",
+        "texte": "Ce soir, cuisine une flammekueche maison. La pâte fine, c'est tout un art."
+      },
+      {
+        "id": "idees-27",
+        "texte": "Tente un baeckeoffe ce week-end. Trois viandes, des pommes de terre et beaucoup de patience."
+      },
+      {
+        "id": "idees-28",
+        "texte": "Fais des spätzle toi-même. Ça colle un peu, ça déborde beaucoup, mais c'est délicieux."
+      },
+      {
+        "id": "idees-29",
+        "texte": "Va manger dans une winstub que tu ne connais pas. Choisis le plat au nom le plus imprononçable."
+      },
+      {
+        "id": "idees-30",
+        "texte": "Achète un vrai bretzel chez le boulanger et mange-le encore tiède. Rien de plus simple, rien de meilleur."
+      },
+      {
+        "id": "idees-31",
+        "texte": "Prépare un kougelhopf. S'il rate, appelle-le « création » et mange-le quand même."
+      },
+      {
+        "id": "idees-32",
+        "texte": "Cuisine une choucroute garnie pour plusieurs personnes. C'est encore meilleur réchauffé, gell ?"
+      },
+      {
+        "id": "idees-33",
+        "texte": "Goûte un munster bien coulant avec du cumin. Ouvre la fenêtre, mais goûte."
+      },
+      {
+        "id": "idees-34",
+        "texte": "Teste une recette de grand-mère. Demande-la à quelqu'un qui en a une."
+      },
+      {
+        "id": "idees-35",
+        "texte": "Fais une tarte aux quetsches. Hors saison, celles du congélateur comptent aussi."
+      },
+      {
+        "id": "idees-36",
+        "texte": "À ton prochain resto, commande une tarte flambée gratinée. Le fromage fondu répare tout."
+      },
+      {
+        "id": "idees-37",
+        "texte": "Prépare des knepfle pour accompagner ton plat du soir. Simple, efficace, alsacien."
+      },
+      {
+        "id": "idees-38",
+        "texte": "Offre-toi un pain d'épices artisanal. Le vrai, celui qui sent la cannelle à trois mètres."
+      },
+      {
+        "id": "idees-39",
+        "texte": "Essaie un restaurant d'une cuisine que tu n'as jamais goûtée. Ton palais mérite des vacances."
+      },
+      {
+        "id": "idees-40",
+        "texte": "Fais des bredele, même en plein été. Personne ne t'en voudra, et ton entourage te remerciera."
+      },
+      {
+        "id": "idees-41",
+        "texte": "Prépare un chocolat chaud maison avec une pointe de cannelle. Plaid obligatoire."
+      },
+      {
+        "id": "idees-42",
+        "texte": "Ce midi, mange quelque chose de vert. Le chou de la choucroute ne compte qu'à moitié."
+      },
+      {
+        "id": "idees-43",
+        "texte": "Cuisine une soupe avec les légumes qui traînent au fond du frigo. Zéro gâchis, plein de saveur."
+      },
+      {
+        "id": "idees-44",
+        "texte": "Organise une raclette ou une fondue entre amis. Le fromage rassemble mieux que n'importe quel discours."
+      },
+      {
+        "id": "idees-45",
+        "texte": "Achète un produit local au marché : miel, fromage, confiture. Les producteurs du coin te remercient."
+      },
+      {
+        "id": "idees-46",
+        "texte": "Goûte un vin d'Alsace que tu ne connais pas : sylvaner, auxerrois, pinot noir… Avec modération, gell ?",
+        "majeur": true
+      },
+      {
+        "id": "idees-47",
+        "texte": "Fais une dégustation de bières d'une brasserie alsacienne. Avec modération, et en bonne compagnie.",
+        "majeur": true
+      },
+      {
+        "id": "idees-48",
+        "texte": "Prépare un vin chaud maison pour une soirée entre amis. La cannelle fait tout le travail.",
+        "majeur": true
+      },
+      {
+        "id": "idees-49",
+        "texte": "Fais des crêpes ce soir, juste parce que tu peux."
+      },
+      {
+        "id": "idees-50",
+        "texte": "Tente une tarte de Linz. De la confiture de framboise sous un treillis de pâte, c'est presque de l'architecture."
+      },
+      {
+        "id": "idees-51",
+        "texte": "Mange une tarte au fromage alsacienne. Légère comme un nuage, haute comme une ambition."
+      },
+      {
+        "id": "idees-52",
+        "texte": "Invite quelqu'un à dîner et cuisine ton meilleur plat. Le partage, c'est la recette secrète."
+      },
+      {
+        "id": "idees-53",
+        "texte": "Gage du jour : souhaite une bonne journée à tout le monde dans le salon général."
+      },
+      {
+        "id": "idees-54",
+        "texte": "Gage du jour : partage ta meilleure adresse (resto, balade, boutique) sur le serveur."
+      },
+      {
+        "id": "idees-55",
+        "texte": "Gage du jour : poste une photo de ton plat du jour sur le serveur. Même si ce sont des pâtes."
+      },
+      {
+        "id": "idees-56",
+        "texte": "Gage du jour : écris un message sur le serveur avec au moins trois mots alsaciens."
+      },
+      {
+        "id": "idees-57",
+        "texte": "Gage du jour : complimente sincèrement un membre du serveur."
+      },
+      {
+        "id": "idees-58",
+        "texte": "Gage du jour : raconte sur le serveur ta pire catastrophe en cuisine."
+      },
+      {
+        "id": "idees-59",
+        "texte": "Gage du jour : partage la musique que tu écoutes en ce moment."
+      },
+      {
+        "id": "idees-60",
+        "texte": "Gage du jour : souhaite la bienvenue au dernier membre arrivé sur le serveur."
+      },
+      {
+        "id": "idees-61",
+        "texte": "Gage du jour : poste la photo d'un coin d'Alsace que tu aimes."
+      },
+      {
+        "id": "idees-62",
+        "texte": "Gage du jour : réponds à une question restée sans réponse sur le serveur."
+      },
+      {
+        "id": "idees-63",
+        "texte": "Gage du jour : lance un sujet de discussion dans le salon général."
+      },
+      {
+        "id": "idees-64",
+        "texte": "Gage du jour : écris un message entier sans la lettre « e ». Bon courage, gell ?"
+      },
+      {
+        "id": "idees-65",
+        "texte": "Gage du jour : partage un mot ou une expression de ton coin, et explique-le."
+      },
+      {
+        "id": "idees-66",
+        "texte": "Gage du jour : recommande un film, une série ou un livre sur le serveur."
+      },
+      {
+        "id": "idees-67",
+        "texte": "Gage du jour : poste une photo de la vue depuis ta fenêtre."
+      },
+      {
+        "id": "idees-68",
+        "texte": "Gage du jour : raconte sur le serveur ton souvenir alsacien préféré."
+      },
+      {
+        "id": "idees-69",
+        "texte": "Gage du jour : place le mot « schnoke » dans une phrase sur le serveur. Gentiment."
+      },
+      {
+        "id": "idees-70",
+        "texte": "Gage du jour : partage une recette de famille sur le serveur."
+      },
+      {
+        "id": "idees-71",
+        "texte": "Gage du jour : demande au serveur quel est son bredele préféré, et défends le tien."
+      },
+      {
+        "id": "idees-72",
+        "texte": "Gage du jour : participe à un événement IRL du serveur ce mois-ci. Hopla, on se voit en vrai !"
+      },
+      {
+        "id": "idees-73",
+        "texte": "Appelle quelqu'un que tu aimes, sans raison particulière. Juste pour dire hopla."
+      },
+      {
+        "id": "idees-74",
+        "texte": "Range un tiroir. Un seul. Tu y trouveras sûrement un trésor oublié."
+      },
+      {
+        "id": "idees-75",
+        "texte": "Note trois choses qui t'ont fait plaisir cette semaine. Même petites, même bêtes."
+      },
+      {
+        "id": "idees-76",
+        "texte": "Couche-toi tôt ce soir. Ton toi de demain te dira merci."
+      },
+      {
+        "id": "idees-77",
+        "texte": "Apprends dix mots d'alsacien cette semaine. Commence par « schmutz », c'est un bon début."
+      },
+      {
+        "id": "idees-78",
+        "texte": "Offre un petit cadeau sans occasion : un bredele, une fleur, un mot gentil."
+      },
+      {
+        "id": "idees-79",
+        "texte": "Désinstalle une appli qui te fait perdre du temps. Juste une semaine, pour voir."
+      },
+      {
+        "id": "idees-80",
+        "texte": "Ce soir, lis un chapitre d'un livre au lieu de faire défiler ton téléphone."
+      },
+      {
+        "id": "idees-81",
+        "texte": "Donne les vêtements que tu ne portes plus. Ta penderie respirera enfin."
+      },
+      {
+        "id": "idees-82",
+        "texte": "Rends un service à un voisin. Une bonne action par jour, c'est un bredele pour l'âme."
+      },
+      {
+        "id": "idees-83",
+        "texte": "Écris une carte postale à quelqu'un. Une vraie, avec un timbre."
+      },
+      {
+        "id": "idees-84",
+        "texte": "Prends dix minutes pour ne rien faire. Pas de téléphone, pas de télé, juste tes pensées."
+      },
+      {
+        "id": "idees-85",
+        "texte": "Apprends un truc nouveau avec un tuto : un nœud, un tour de cartes, une recette."
+      },
+      {
+        "id": "idees-86",
+        "texte": "Planifie ton prochain week-end dès maintenant. Une idée par jour, et dimanche tout est prêt."
+      },
+      {
+        "id": "idees-87",
+        "texte": "Arrose tes plantes. Ou adopte-en une, si tu n'en as pas encore."
+      },
+      {
+        "id": "idees-88",
+        "texte": "Trie tes photos et imprime ta préférée. Elle mérite mieux qu'un dossier oublié."
+      },
+      {
+        "id": "idees-89",
+        "texte": "Remercie une personne qui t'a rendu service récemment. Ça ne coûte rien et ça fait chaud au cœur."
+      },
+      {
+        "id": "idees-90",
+        "texte": "Note une idée folle que tu aimerais réaliser un jour. Puis fais le premier petit pas."
+      }
+    ]
+  },
+  "signes": {
+    "belier": [
+      {
+        "id": "signe-belier-1",
+        "texte": "♈ Bélier, tu fonces tête baissée aujourd'hui. Vise la boulangerie, pas le mur, gell ?"
+      },
+      {
+        "id": "signe-belier-2",
+        "texte": "♈ Bélier, ton énergie du jour suffirait à faire tourner toute la grande roue de la place Kléber."
+      },
+      {
+        "id": "signe-belier-3",
+        "texte": "♈ Bélier, tu seras la première personne à dire « hopla » ce matin, et tout le monde suivra."
+      },
+      {
+        "id": "signe-belier-4",
+        "texte": "♈ Bélier, une petite bataille t'attend. Arme-toi d'un bretzel et de ton plus beau sourire."
+      },
+      {
+        "id": "signe-belier-5",
+        "texte": "♈ Bélier, aujourd'hui, ta patience durera exactement le temps de cuisson d'une tarte flambée."
+      }
+    ],
+    "taureau": [
+      {
+        "id": "signe-taureau-1",
+        "texte": "♉ Taureau, ton estomac a raison aujourd'hui : écoute-le, il réclame une choucroute."
+      },
+      {
+        "id": "signe-taureau-2",
+        "texte": "♉ Taureau, rien ne pourra te faire bouger de ton canapé ce soir. Pas même une cigogne en détresse."
+      },
+      {
+        "id": "signe-taureau-3",
+        "texte": "♉ Taureau, ton obstination va enfin payer. Comme une pâte à kougelhopf qui lève à son rythme."
+      },
+      {
+        "id": "signe-taureau-4",
+        "texte": "♉ Taureau, les astres conseillent un baeckeoffe et une sieste. Dans cet ordre."
+      },
+      {
+        "id": "signe-taureau-5",
+        "texte": "♉ Taureau, ta douceur fera fondre les cœurs aujourd'hui, et le munster au passage."
+      }
+    ],
+    "gemeaux": [
+      {
+        "id": "signe-gemeaux-1",
+        "texte": "♊ Gémeaux, tu vas changer d'avis trois fois avant midi. Comme le Hans im Schnokeloch, mais en plus drôle."
+      },
+      {
+        "id": "signe-gemeaux-2",
+        "texte": "♊ Gémeaux, ta langue sera bien pendue aujourd'hui. Parfait pour raconter ta vie à la winstub."
+      },
+      {
+        "id": "signe-gemeaux-3",
+        "texte": "♊ Gémeaux, une moitié de toi veut des bredele, l'autre aussi. Pour une fois, tout le monde est d'accord."
+      },
+      {
+        "id": "signe-gemeaux-4",
+        "texte": "♊ Gémeaux, ta curiosité va te mener vers une découverte savoureuse. Peut-être un nouveau stand au marché."
+      },
+      {
+        "id": "signe-gemeaux-5",
+        "texte": "♊ Gémeaux, aujourd'hui, tu as le pouvoir de convaincre deux fois plus de monde. Utilise-le pour obtenir deux parts de kougelhopf."
+      }
+    ],
+    "cancer": [
+      {
+        "id": "signe-cancer-1",
+        "texte": "♋ Cancer, ton cocon t'appelle : un plaid, une tisane et une boîte de bredele. Hopla, au chaud."
+      },
+      {
+        "id": "signe-cancer-2",
+        "texte": "♋ Cancer, ta famille va te faire une surprise. Prépare un kougelhopf, au cas où."
+      },
+      {
+        "id": "signe-cancer-3",
+        "texte": "♋ Cancer, ton intuition est en pleine forme. Si elle te dit « choucroute », ne discute pas."
+      },
+      {
+        "id": "signe-cancer-4",
+        "texte": "♋ Cancer, ta sensibilité est ta force aujourd'hui. Et ton sens du goût aussi, gell ?"
+      },
+      {
+        "id": "signe-cancer-5",
+        "texte": "♋ Cancer, quelqu'un a besoin de ta douceur. Livre-la avec un mannele, effet garanti."
+      }
+    ],
+    "lion": [
+      {
+        "id": "signe-lion-1",
+        "texte": "♌ Lion, ta crinière fera des jaloux jusqu'au Christkindelsmärik."
+      },
+      {
+        "id": "signe-lion-2",
+        "texte": "♌ Lion, aujourd'hui, toute la winstub n'aura d'yeux que pour toi. Commande la plus grosse flammekueche."
+      },
+      {
+        "id": "signe-lion-3",
+        "texte": "♌ Lion, ton charisme rayonne comme les illuminations de la Grand-Rue."
+      },
+      {
+        "id": "signe-lion-4",
+        "texte": "♌ Lion, les applaudissements t'attendent. Même pour avoir réussi à plier un bretzel."
+      },
+      {
+        "id": "signe-lion-5",
+        "texte": "♌ Lion, ta générosité sera remarquée. Offre une tournée de bredele, ton trône t'attend."
+      }
+    ],
+    "vierge": [
+      {
+        "id": "signe-vierge-1",
+        "texte": "♍ Vierge, ta boîte à bredele est rangée par forme et par couleur. Kévina approuve."
+      },
+      {
+        "id": "signe-vierge-2",
+        "texte": "♍ Vierge, ton sens du détail va sauver la journée. Même les colombages seront alignés."
+      },
+      {
+        "id": "signe-vierge-3",
+        "texte": "♍ Vierge, aujourd'hui, ta liste de choses à faire sera cochée en entier. Hopla, perfection."
+      },
+      {
+        "id": "signe-vierge-4",
+        "texte": "♍ Vierge, accorde-toi une pause. Même un kougelhopf parfait a besoin de repos."
+      },
+      {
+        "id": "signe-vierge-5",
+        "texte": "♍ Vierge, une petite imperfection va te faire rire au lieu de t'agacer. Progrès historique."
+      }
+    ],
+    "balance": [
+      {
+        "id": "signe-balance-1",
+        "texte": "♎ Balance, choisir entre spritzbredele et schwowebredele sera ton plus grand dilemme du jour."
+      },
+      {
+        "id": "signe-balance-2",
+        "texte": "♎ Balance, ton sens de la justice va régler un conflit autour de la dernière part de tarte flambée."
+      },
+      {
+        "id": "signe-balance-3",
+        "texte": "♎ Balance, ton charme est en équilibre parfait aujourd'hui. Les cigognes elles-mêmes sont jalouses."
+      },
+      {
+        "id": "signe-balance-4",
+        "texte": "♎ Balance, une décision t'attend. Pèse le pour, le contre, et le nombre de bredele en jeu."
+      },
+      {
+        "id": "signe-balance-5",
+        "texte": "♎ Balance, l'harmonie règne autour de toi. Profite-en pour réunir tout le monde autour d'une choucroute."
+      }
+    ],
+    "scorpion": [
+      {
+        "id": "signe-scorpion-1",
+        "texte": "♏ Scorpion, ton mystère intrigue tout le monde aujourd'hui. Garde ta recette secrète de bredele pour toi."
+      },
+      {
+        "id": "signe-scorpion-2",
+        "texte": "♏ Scorpion, ta répartie sera piquante. Utilise-la avec modération, gell ?"
+      },
+      {
+        "id": "signe-scorpion-3",
+        "texte": "♏ Scorpion, une passion nouvelle va naître. Peut-être pour le munster, peut-être pour quelqu'un."
+      },
+      {
+        "id": "signe-scorpion-4",
+        "texte": "♏ Scorpion, ton intuition voit clair dans le jeu des autres. Même dans celui du Hans im Schnokeloch."
+      },
+      {
+        "id": "signe-scorpion-5",
+        "texte": "♏ Scorpion, aujourd'hui, ta détermination ferait reculer une cigogne en colère."
+      }
+    ],
+    "sagittaire": [
+      {
+        "id": "signe-sagittaire-1",
+        "texte": "♐ Sagittaire, l'appel de l'aventure est fort. La route des vins t'attend, rucksack sur le dos."
+      },
+      {
+        "id": "signe-sagittaire-2",
+        "texte": "♐ Sagittaire, ton optimisme est contagieux. Toute la winstub va finir par chanter."
+      },
+      {
+        "id": "signe-sagittaire-3",
+        "texte": "♐ Sagittaire, une escapade dans les Vosges te ferait le plus grand bien. Hopla, en route !"
+      },
+      {
+        "id": "signe-sagittaire-4",
+        "texte": "♐ Sagittaire, tu vises juste aujourd'hui. Même au lancer de bretzel."
+      },
+      {
+        "id": "signe-sagittaire-5",
+        "texte": "♐ Sagittaire, ta liberté n'a pas de prix. Sauf peut-être celui d'une bonne flammekueche."
+      }
+    ],
+    "capricorne": [
+      {
+        "id": "signe-capricorne-1",
+        "texte": "♑ Capricorne, ton ambition grimpe plus haut que la flèche de la cathédrale."
+      },
+      {
+        "id": "signe-capricorne-2",
+        "texte": "♑ Capricorne, ton sérieux impressionne, mais un bredele de temps en temps ne fait pas de mal."
+      },
+      {
+        "id": "signe-capricorne-3",
+        "texte": "♑ Capricorne, tes efforts vont payer. Lentement mais sûrement, comme un baeckeoffe au four."
+      },
+      {
+        "id": "signe-capricorne-4",
+        "texte": "♑ Capricorne, aujourd'hui, autorise-toi une folie. Une deuxième part de kougelhopf, par exemple."
+      },
+      {
+        "id": "signe-capricorne-5",
+        "texte": "♑ Capricorne, ta persévérance te mènera au sommet. Commence par celui du Mont Sainte-Odile."
+      }
+    ],
+    "verseau": [
+      {
+        "id": "signe-verseau-1",
+        "texte": "♒ Verseau, ton idée farfelue du jour est en fait géniale. Note-la avant qu'elle s'envole."
+      },
+      {
+        "id": "signe-verseau-2",
+        "texte": "♒ Verseau, tu vas inventer une nouvelle recette de bredele. Personne ne comprendra, tout le monde en reprendra."
+      },
+      {
+        "id": "signe-verseau-3",
+        "texte": "♒ Verseau, ton originalité fait du bien autour de toi. Même les cigognes s'en inspirent."
+      },
+      {
+        "id": "signe-verseau-4",
+        "texte": "♒ Verseau, aujourd'hui, ose sortir des sentiers battus. Prends la petite rue à colombages, pas la grande avenue."
+      },
+      {
+        "id": "signe-verseau-5",
+        "texte": "♒ Verseau, ton humour décalé fera rire toute la tablée. Hopla, le spectacle commence."
+      }
+    ],
+    "poisson": [
+      {
+        "id": "signe-poisson-1",
+        "texte": "♓ Poissons, tu nages en plein rêve aujourd'hui. Attention à ne pas tomber dans l'Ill."
+      },
+      {
+        "id": "signe-poisson-2",
+        "texte": "♓ Poissons, ta sensibilité artistique va s'exprimer. Peut-être en décorant des bredele."
+      },
+      {
+        "id": "signe-poisson-3",
+        "texte": "♓ Poissons, ton intuition te guide vers la bonne personne au bon moment. Fais-lui confiance."
+      },
+      {
+        "id": "signe-poisson-4",
+        "texte": "♓ Poissons, une rêverie au bord de l'eau te fera le plus grand bien. Les quais de Strossburi t'attendent."
+      },
+      {
+        "id": "signe-poisson-5",
+        "texte": "♓ Poissons, ta gentillesse va être récompensée. Peut-être par une part de kougelhopf."
+      }
+    ]
+  },
+  "zones": {
+    "strasbourg": [
+      {
+        "id": "zone-strasbourg-1",
+        "texte": "📍 Strasbourg, aujourd'hui, même la cathédrale va te faire un clin d'œil du haut de sa flèche."
+      },
+      {
+        "id": "zone-strasbourg-2",
+        "texte": "📍 Strasbourg, une balade en Petite France va te porter chance. Évite juste les touristes en sens inverse."
+      },
+      {
+        "id": "zone-strasbourg-3",
+        "texte": "📍 Strasbourg, ton tram arrivera pile à l'heure, et une place assise t'attendra. Hopla, journée parfaite."
+      }
+    ],
+    "colmar": [
+      {
+        "id": "zone-colmar-1",
+        "texte": "📍 Colmar, même la Petite Venise n'a pas ton charme aujourd'hui."
+      },
+      {
+        "id": "zone-colmar-2",
+        "texte": "📍 Colmar, la statue de la Liberté à l'entrée de la ville te salue. Bartholdi serait fier de toi."
+      },
+      {
+        "id": "zone-colmar-3",
+        "texte": "📍 Colmar, une balade sur les canaux te portera bonheur. Fais coucou aux colombages."
+      }
+    ],
+    "mulhouse": [
+      {
+        "id": "zone-mulhouse-1",
+        "texte": "📍 Mulhouse, ta journée roulera aussi bien qu'une Bugatti de la Cité de l'automobile."
+      },
+      {
+        "id": "zone-mulhouse-2",
+        "texte": "📍 Mulhouse, ton énergie est digne d'une locomotive de la Cité du train. Tchou-tchou, hopla !"
+      },
+      {
+        "id": "zone-mulhouse-3",
+        "texte": "📍 Mulhouse, une bonne nouvelle va arriver plus vite que tu ne le crois. En train, sûrement."
+      }
+    ],
+    "haguenau": [
+      {
+        "id": "zone-haguenau-1",
+        "texte": "📍 Haguenau, une balade en forêt te fera le plus grand bien. Elle est grande, tu as de la place."
+      },
+      {
+        "id": "zone-haguenau-2",
+        "texte": "📍 Haguenau, aujourd'hui, les arbres de la forêt chuchotent ton nom. Gentiment, promis."
+      },
+      {
+        "id": "zone-haguenau-3",
+        "texte": "📍 Haguenau, ta journée sera aussi paisible qu'un dimanche matin sous les grands chênes."
+      }
+    ],
+    "selestat": [
+      {
+        "id": "zone-selestat-1",
+        "texte": "📍 Sélestat, berceau du sapin de Noël, ta journée va scintiller comme une guirlande."
+      },
+      {
+        "id": "zone-selestat-2",
+        "texte": "📍 Sélestat, ta sagesse du jour vaut tous les livres de la Bibliothèque humaniste."
+      },
+      {
+        "id": "zone-selestat-3",
+        "texte": "📍 Sélestat, une idée lumineuse va pousser en toi comme un sapin bien droit."
+      }
+    ],
+    "saverne": [
+      {
+        "id": "zone-saverne-1",
+        "texte": "📍 Saverne, ta journée sera aussi fleurie que la roseraie. Prends le temps de sentir les roses."
+      },
+      {
+        "id": "zone-saverne-2",
+        "texte": "📍 Saverne, le château des Rohan te salue. Aujourd'hui, tu as droit à un traitement princier."
+      },
+      {
+        "id": "zone-saverne-3",
+        "texte": "📍 Saverne, une belle surprise t'attend au détour d'une rue à colombages."
+      }
+    ],
+    "molsheim": [
+      {
+        "id": "zone-molsheim-1",
+        "texte": "📍 Molsheim, ta journée va filer à toute allure, comme une Bugatti sur l'autoroute."
+      },
+      {
+        "id": "zone-molsheim-2",
+        "texte": "📍 Molsheim, ta classe du jour est digne d'une voiture de collection. Lustrée et rutilante."
+      },
+      {
+        "id": "zone-molsheim-3",
+        "texte": "📍 Molsheim, une pause sur la route des vins te ferait du bien. Hopla, c'est juste à côté."
+      }
+    ],
+    "wissembourg": [
+      {
+        "id": "zone-wissembourg-1",
+        "texte": "📍 Wissembourg, tout au nord de l'Alsace, ta bonne humeur va rayonner jusqu'en Allemagne."
+      },
+      {
+        "id": "zone-wissembourg-2",
+        "texte": "📍 Wissembourg, une balade au bord de la Lauter va t'inspirer une grande idée."
+      },
+      {
+        "id": "zone-wissembourg-3",
+        "texte": "📍 Wissembourg, ta journée sera aussi charmante qu'une maison à colombages au bord de l'eau."
+      }
+    ],
+    "ribeauville": [
+      {
+        "id": "zone-ribeauville-1",
+        "texte": "📍 Ribeauvillé, les trois châteaux veillent sur toi aujourd'hui. Triple protection, triple chance."
+      },
+      {
+        "id": "zone-ribeauville-2",
+        "texte": "📍 Ribeauvillé, ta journée aura l'ambiance d'un Pfifferdaj : musique, joie et bonne humeur."
+      },
+      {
+        "id": "zone-ribeauville-3",
+        "texte": "📍 Ribeauvillé, une balade dans les vignes te mettra le cœur en fête. Hopla !"
+      }
+    ],
+    "thann": [
+      {
+        "id": "zone-thann-1",
+        "texte": "📍 Thann, la collégiale te fait signe. Aujourd'hui, ton élégance est presque gothique."
+      },
+      {
+        "id": "zone-thann-2",
+        "texte": "📍 Thann, ta journée sera aussi ensoleillée qu'une vigne du Rangen."
+      },
+      {
+        "id": "zone-thann-3",
+        "texte": "📍 Thann, une bonne nouvelle descend des Vosges jusqu'à toi. Elle arrive en fin de journée."
+      }
+    ],
+    "guebwiller": [
+      {
+        "id": "zone-guebwiller-1",
+        "texte": "📍 Guebwiller, ta journée va grimper aussi haut que le Grand Ballon. La vue en vaudra la peine."
+      },
+      {
+        "id": "zone-guebwiller-2",
+        "texte": "📍 Guebwiller, entre vignes et montagnes, ton moral est au sommet aujourd'hui."
+      },
+      {
+        "id": "zone-guebwiller-3",
+        "texte": "📍 Guebwiller, une randonnée improvisée va te remplir d'énergie. Prends ton rucksack."
+      }
+    ],
+    "altkirch": [
+      {
+        "id": "zone-altkirch-1",
+        "texte": "📍 Altkirch, aujourd'hui, le Sundgau tout entier te souhaite une belle journée."
+      },
+      {
+        "id": "zone-altkirch-2",
+        "texte": "📍 Altkirch, ta journée sera aussi dorée qu'une carpe frite bien croustillante."
+      },
+      {
+        "id": "zone-altkirch-3",
+        "texte": "📍 Altkirch, la douceur des collines du Sundgau va adoucir tes petits soucis."
+      }
+    ]
+  },
+  "departements": {
+    "bas-rhin": [
+      {
+        "id": "dep-bas-rhin-1",
+        "texte": "🥨 Bas-Rhin, ton bretzel du jour sera parfait : croustillant dehors, moelleux dedans. Comme toi."
+      },
+      {
+        "id": "dep-bas-rhin-2",
+        "texte": "🥨 Bas-Rhin, aujourd'hui, même les cigognes du Haut-Rhin viendront te rendre visite."
+      },
+      {
+        "id": "dep-bas-rhin-3",
+        "texte": "🥨 Bas-Rhin, ta journée sera aussi chaleureuse qu'une winstub un soir d'hiver."
+      }
+    ],
+    "haut-rhin": [
+      {
+        "id": "dep-haut-rhin-1",
+        "texte": "🥂 Haut-Rhin, ta journée pétillera comme un crémant bien frais.",
+        "majeur": true
+      },
+      {
+        "id": "dep-haut-rhin-2",
+        "texte": "🥂 Haut-Rhin, aujourd'hui, le soleil a décidé de briller un peu plus fort au-dessus de chez toi."
+      },
+      {
+        "id": "dep-haut-rhin-3",
+        "texte": "🥂 Haut-Rhin, ta bonne humeur va traverser la frontière du Bas-Rhin sans passeport."
+      }
+    ],
+    "moselle": [
+      {
+        "id": "dep-moselle-1",
+        "texte": "⛏️ Moselle, ta journée sera sucrée comme une tarte aux mirabelles."
+      },
+      {
+        "id": "dep-moselle-2",
+        "texte": "⛏️ Moselle, aujourd'hui, ton énergie est aussi solide que l'acier lorrain."
+      },
+      {
+        "id": "dep-moselle-3",
+        "texte": "⛏️ Moselle, une balade à Metz te réserve une belle surprise. Lève les yeux vers la cathédrale."
+      }
+    ],
+    "meurthe-et-moselle": [
+      {
+        "id": "dep-meurthe-et-moselle-1",
+        "texte": "🌍 Meurthe-et-Moselle, ta journée sera aussi élégante que la place Stanislas."
+      },
+      {
+        "id": "dep-meurthe-et-moselle-2",
+        "texte": "🌍 Meurthe-et-Moselle, une douceur t'attend aujourd'hui. Une bergamote, peut-être ?"
+      },
+      {
+        "id": "dep-meurthe-et-moselle-3",
+        "texte": "🌍 Meurthe-et-Moselle, ta bonne étoile brille au-dessus de Nancy. Et un peu au-dessus de toi."
+      }
+    ],
+    "meuse": [
+      {
+        "id": "dep-meuse-1",
+        "texte": "🌍 Meuse, ta journée sera aussi douce qu'une madeleine de Commercy."
+      },
+      {
+        "id": "dep-meuse-2",
+        "texte": "🌍 Meuse, aujourd'hui, une petite dragée de Verdun te portera bonheur."
+      },
+      {
+        "id": "dep-meuse-3",
+        "texte": "🌍 Meuse, une balade au calme va recharger tes batteries. Hopla, au grand air."
+      }
+    ],
+    "vosges": [
+      {
+        "id": "dep-vosges-1",
+        "texte": "🌲 Vosges, une balade autour d'un lac va te remettre les idées en place."
+      },
+      {
+        "id": "dep-vosges-2",
+        "texte": "🌲 Vosges, aujourd'hui, ta journée sentira bon les sapins et la tarte aux myrtilles."
+      },
+      {
+        "id": "dep-vosges-3",
+        "texte": "🌲 Vosges, ton moral grimpe aussi haut qu'un ballon des Vosges. La vue sera magnifique."
+      }
+    ],
+    "haute-marne": [
+      {
+        "id": "dep-haute-marne-1",
+        "texte": "🌍 Haute-Marne, ta journée aura la sérénité des remparts de Langres au coucher du soleil."
+      },
+      {
+        "id": "dep-haute-marne-2",
+        "texte": "🌍 Haute-Marne, aujourd'hui, une belle découverte t'attend tout près de chez toi."
+      },
+      {
+        "id": "dep-haute-marne-3",
+        "texte": "🌍 Haute-Marne, ta bonne humeur va rayonner sur tout le plateau de Langres."
+      }
+    ],
+    "marne": [
+      {
+        "id": "dep-marne-1",
+        "texte": "🌍 Marne, ta journée pétillera comme une coupe de champagne.",
+        "majeur": true
+      },
+      {
+        "id": "dep-marne-2",
+        "texte": "🌍 Marne, aujourd'hui, ton sourire illumine plus que la cathédrale de Reims."
+      },
+      {
+        "id": "dep-marne-3",
+        "texte": "🌍 Marne, un biscuit rose de Reims va adoucir ta journée. Trempe-le, c'est la tradition."
+      }
+    ],
+    "aube": [
+      {
+        "id": "dep-aube-1",
+        "texte": "🌍 Aube, ta journée sera aussi colorée que les maisons à pans de bois de Troyes."
+      },
+      {
+        "id": "dep-aube-2",
+        "texte": "🌍 Aube, une bonne affaire t'attend aujourd'hui. Les magasins d'usine n'ont qu'à bien se tenir."
+      },
+      {
+        "id": "dep-aube-3",
+        "texte": "🌍 Aube, une balade au bord d'un grand lac va te ressourcer."
+      }
+    ],
+    "ardennes": [
+      {
+        "id": "dep-ardennes-1",
+        "texte": "🌍 Ardennes, ta journée sera poétique, comme un vers de Rimbaud."
+      },
+      {
+        "id": "dep-ardennes-2",
+        "texte": "🌍 Ardennes, aujourd'hui, un sanglier te fait dire bonjour depuis la forêt."
+      },
+      {
+        "id": "dep-ardennes-3",
+        "texte": "🌍 Ardennes, ta journée aura le charme de la place Ducale de Charleville."
+      }
+    ],
+    "venu-d-ailleurs": [
+      {
+        "id": "dep-venu-d-ailleurs-1",
+        "texte": "👽 Venu d'ailleurs, tu dis déjà « hopla » sans t'en rendre compte. C'est bon signe."
+      },
+      {
+        "id": "dep-venu-d-ailleurs-2",
+        "texte": "👽 Venu d'ailleurs, aujourd'hui, tu vas enfin faire la différence entre un bredele et un bretzel."
+      },
+      {
+        "id": "dep-venu-d-ailleurs-3",
+        "texte": "👽 Venu d'ailleurs, l'Alsace t'adopte un peu plus chaque jour. Bientôt, la choucroute au petit-déjeuner."
+      }
+    ]
+  }
 }
