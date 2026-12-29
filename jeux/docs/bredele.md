@@ -31,8 +31,8 @@ Le jour de la bascule : `SERVEUR_AVANT_PREMIERE_ID = null`. Les commandes étant
 - La boîte commune contient `TAILLE_BOITE` (400) bredele, indépendants des textes (le tirage des messages ne change pas). Chaque ouverture en retire un ; un seul, à un rang secret tiré au sort à chaque remplissage (`rangTicket()`), porte le Ticket d'Or. Seul le nombre restant est affiché, jamais de numéro de bredele.
 - Retrait par `INCR` (atomique : un seul joueur tombe sur le rang du ticket), seulement après la réservation du bredele du jour (un double clic ne retire rien). `resultatPioche()` (pur) : rang du ticket, ou dernier bredele de la boîte (rang secret perdu), = Ticket d'Or.
 - Ticket d'Or : la prédiction devient « ## 🎫 <@joueur> a trouvé le Ticket d'Or des Fortune Bredele ! », la citation, puis « -# La boîte est de nouveau pleine : 400 bredele. ». La boîte repart à 400 avec un nouveau rang secret, et le gagnant entre dans l'historique (nom affiché : surnom du serveur, sinon nom global).
-- Rôle « 🎫 Ticket d'Or » : cité par l'annonce et les Règles, attribué à la main (Kévina n'a pas « Gérer les rôles »).
-- Annonce dans `SALON_ANNONCE_BREDELE_ID` de `jeux/serveur.js` (« 🍻・général » d'Alsace Commu ; `null` : pas d'annonce) : « # 🎫 Ticket d'Or ! », le gagnant (« reçoit le rôle 🎫 Ticket d'Or ») et le salon de `/bredele`, sans notification, avec l'image du ticket en pièce jointe (`ticket-or.png`, `jeux/services/bredeleImage.js` : nom, numéro dans l'historique, date ; 1 000 × 560, chargé seulement à la découverte). Un échec de l'annonce est seulement loggé.
+- Rôle du gagnant : `ROLE_BREDELE_OR_ID` de `jeux/serveur.js` (« Le bredele d'or » d'Alsace Commu ; `null` : nommé en texte, `ROLE_BREDELE_OR`, et rien n'est attribué), cité par l'annonce et les Règles (mention sans notification). Un seul détenteur : au Ticket d'Or, `transfererRoleBredeleOr()` le retire au gagnant précédent (avant-dernier de l'historique, `precedent` du bredele du jour) et le donne au nouveau, sur le serveur de l'interaction, avant l'annonce. Kévina doit avoir « Gérer les rôles » et un rôle placé au-dessus de celui-ci ; un refus est seulement loggé (attribution à la main en secours), un membre parti (404) est ignoré. Un détenteur ajouté à la main hors historique n'est pas retiré.
+- Annonce dans `SALON_ANNONCE_BREDELE_ID` de `jeux/serveur.js` (« 🍻・général » d'Alsace Commu ; `null` : pas d'annonce) : « # 🎫 Ticket d'Or ! », le gagnant (« reçoit le rôle » et la mention du rôle) et le salon de `/bredele`, sans notification, avec l'image du ticket en pièce jointe (`ticket-or.png`, `jeux/services/bredeleImage.js` : nom, numéro dans l'historique, date ; 1 000 × 560, chargé seulement à la découverte). Un échec de l'annonce est seulement loggé.
 - Délai attendu : (400 + 1) / 2 ≈ 200 ouvertures en moyenne, 400 au plus (10 jours en moyenne, 20 au plus à 20 joueurs par jour).
 - Aperçu local de l'image, sans rien poster : `node --env-file=.env jeux/outils/bredele/apercuTicketOr.mjs [sortie.png] [nom]`.
 
@@ -67,7 +67,7 @@ Ton : expressions qui sonnent alsacien (mots ou morceaux d'alsacien glissés dan
 - `bredele:boite:ticket` : rang secret du Ticket d'Or (1 à 400), créé au premier retrait s'il manque.
 - `bredele:or` : LIST des gagnants (JSON `{ discordId, nom, jour }`), du premier au dernier ; le numéro d'un ticket est sa position.
 
-Le bredele du jour garde `reste` et `ticketOr` (plus `numero`, `nom`, `jour` avec le Ticket d'Or).
+Le bredele du jour garde `reste` et `ticketOr` (plus `numero`, `nom`, `jour`, `precedent` avec le Ticket d'Or).
 
 Ces clés ne dépendent pas du serveur : un membre des deux serveurs n'ouvre qu'un bredele par jour. À garder hors de la purge des clés des jeux à la bascule.
 

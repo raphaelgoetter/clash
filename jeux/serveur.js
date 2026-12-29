@@ -24,6 +24,12 @@ export const SALON_BREDELE_ID = "681264407342350379";
 // (« 🍻・général » d'Alsace Commu) ; null : pas d'annonce.
 export const SALON_ANNONCE_BREDELE_ID = "783659127023992872";
 
+// Rôle du gagnant du Ticket d'Or (« Le bredele d'or » d'Alsace Commu),
+// attribué à la main, cité par l'annonce et les Règles ; null : nommé en
+// texte (ROLE_BREDELE_OR).
+export const ROLE_BREDELE_OR_ID = "1587251552089809159";
+export const ROLE_BREDELE_OR = "Bredele d'Or";
+
 // Avant-première de Fortune Bredele (Alsace Commu), avant la bascule de
 // Kévina : sur ce serveur, seul /bredele répond ; sur les autres, /bredele
 // est refusée, sauf dans le salon de test. null le jour de la bascule.

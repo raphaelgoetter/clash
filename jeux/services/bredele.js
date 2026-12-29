@@ -232,7 +232,8 @@ export async function lireBredeleDuJour(discordId, { now = Date.now() } = {}) {
  * quelle, jamais de Ticket d'Or). Renvoie { deja: true, bredele } si le
  * joueur l'a déjà ouvert aujourd'hui, sinon { bredele } ({ id, texte,
  * choix, reste, ticketOr } ; avec le Ticket d'Or, aussi { numero, nom,
- * jour } : rang dans l'historique, `nom` affiché du joueur, jour de Paris).
+ * jour, precedent } : rang dans l'historique, `nom` affiché du joueur, jour
+ * de Paris, discordId du gagnant précédent ou null).
  */
 export async function ouvrirBredele(
   discordId,
@@ -297,6 +298,14 @@ export async function ouvrirBredele(
         JSON.stringify({ discordId, nom, jour }),
       ),
     );
+    // Gagnant précédent : il rend le rôle du Ticket d'Or
+    const [precedent] = await redis.lrange(
+      CLE_TICKETS_OR,
+      bredele.numero - 2,
+      bredele.numero - 2,
+    );
+    bredele.precedent =
+      bredele.numero > 1 && precedent ? JSON.parse(precedent).discordId : null;
   }
   await redis.set(cleJour(jour, discordId), JSON.stringify(bredele), {
     ex: TTL_JOUR,

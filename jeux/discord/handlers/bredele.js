@@ -3,15 +3,21 @@
 // bredele (message public, seul le lanceur clique), le choix remplace la
 // boîte par la prédiction et le compte des bredele restant dans la boîte
 // commune. Une fois par jour et par joueur, sauf dans le salon de test.
-// Ticket d'Or : la prédiction l'annonce, et une annonce illustrée part dans
-// le salon général (SALON_ANNONCE_BREDELE_ID). Bouton Règles : règles et
+// Ticket d'Or : la prédiction l'annonce, une annonce illustrée part dans
+// le salon général (SALON_ANNONCE_BREDELE_ID) et le rôle du gagnant
+// (ROLE_BREDELE_OR_ID) passe du gagnant précédent au nouveau. Bouton Règles : règles et
 // gagnants du Ticket d'Or, en éphémère. Règles : jeux/docs/bredele.md.
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { getGuildRoles } from "@clash/commun/discordRoles.js";
 import { estSalonTest } from "../../salonInteraction.js";
-import { SALON_ANNONCE_BREDELE_ID, SALON_BREDELE_ID } from "../../serveur.js";
+import {
+  ROLE_BREDELE_OR,
+  ROLE_BREDELE_OR_ID,
+  SALON_ANNONCE_BREDELE_ID,
+  SALON_BREDELE_ID,
+} from "../../serveur.js";
 import {
   NB_CHOIX,
   TAILLE_BOITE,
@@ -38,6 +44,11 @@ const nomJoueur = (body) => {
 };
 
 // ── Messages (purs) ────────────────────────────────────────────
+
+// Rôle du gagnant : mention (sans notification, SANS_MENTION) ou nom
+const ROLE_GAGNANT = ROLE_BREDELE_OR_ID
+  ? `<@&${ROLE_BREDELE_OR_ID}>`
+  : ROLE_BREDELE_OR;
 
 // Bouton Règles (ouvert à tous, réponse éphémère)
 const LIGNE_REGLES = {
@@ -96,7 +107,7 @@ export function messageAnnonceTicketOr(discordId) {
   return {
     content: [
       "# 🎫 Ticket d'Or !",
-      `<@${discordId}> a trouvé le Ticket d'Or des Fortune Bredele et reçoit le rôle 🎫 Ticket d'Or !`,
+      `<@${discordId}> a trouvé le Ticket d'Or des Fortune Bredele et reçoit le rôle ${ROLE_GAGNANT} !`,
       `La boîte est de nouveau pleine : ${TAILLE_BOITE} bredele à ouvrir avec \`/bredele\`${ou}.`,
     ].join("\n"),
     allowed_mentions: SANS_MENTION,
@@ -117,7 +128,7 @@ export function messageRegles(reste, tickets) {
       "## 📖 Fortune Bredele",
       `- \`/bredele\`${ou} : choisis un bredele parmi 3 et découvre ta prédiction (un par jour).`,
       `- La boîte contient ${TAILLE_BOITE} bredele, partagés par tous les joueurs. L'un d'eux cache le Ticket d'Or.`,
-      "- Qui trouve le Ticket d'Or est annoncé à tout le serveur et reçoit le rôle 🎫 Ticket d'Or, puis la boîte se remplit de nouveau.",
+      `- Qui trouve le Ticket d'Or est annoncé à tout le serveur et garde le rôle ${ROLE_GAGNANT} jusqu'au prochain Ticket d'Or, puis la boîte se remplit de nouveau.`,
       `-# Il reste ${reste} bredele dans la boîte.`,
       "## 🎫 Tickets d'Or",
       derniers.length
@@ -149,6 +160,46 @@ async function appelWebhook(url, method, payload) {
 }
 
 const original = (webhookUrl) => `${webhookUrl}/messages/@original`;
+
+/**
+ * Rôle du Ticket d'Or : retiré au gagnant précédent, donné au nouveau
+ * (Kévina : « Gérer les rôles », rôle au-dessus de ROLE_BREDELE_OR_ID).
+ * Un échec est seulement loggé (attribution à la main en secours).
+ */
+export async function transfererRoleBredeleOr(guildId, nouveauId, precedentId) {
+  const token = process.env.DISCORD_TOKEN;
+  if (!token || !guildId || !ROLE_BREDELE_OR_ID) return;
+  const appel = async (discordId, method) => {
+    try {
+      const res = await fetchDiscord(
+        `https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/roles/${ROLE_BREDELE_OR_ID}`,
+        {
+          method,
+          headers: {
+            Authorization: `Bot ${token}`,
+            "X-Audit-Log-Reason": encodeURIComponent(
+              "Ticket d'Or des Fortune Bredele",
+            ),
+          },
+        },
+      );
+      // 404 : membre parti du serveur
+      if (!res.ok && res.status !== 404)
+        console.error(
+          `[Bredele] Rôle du Ticket d'Or : ${method} refusé (${res.status}) :`,
+          (await res.text()).slice(0, 300),
+        );
+    } catch (err) {
+      console.error(
+        `[Bredele] Rôle du Ticket d'Or : échec ${method}:`,
+        err.message,
+      );
+    }
+  };
+  if (precedentId && precedentId !== nouveauId)
+    await appel(precedentId, "DELETE");
+  await appel(nouveauId, "PUT");
+}
 
 // Annonce du Ticket d'Or dans le salon général, avec l'image du ticket
 // (module d'image chargé seulement ici : la route reste légère).
@@ -251,7 +302,14 @@ export async function handleBredeleChoix(webhookUrl, body) {
       "PATCH",
       messagePrediction(discordId, bredele),
     );
-    if (bredele.ticketOr) await annoncerTicketOr(discordId, bredele);
+    if (bredele.ticketOr) {
+      await transfererRoleBredeleOr(
+        body.guild_id,
+        discordId,
+        bredele.precedent,
+      );
+      await annoncerTicketOr(discordId, bredele);
+    }
   } catch (err) {
     console.error("[Bredele] Échec choix:", err.message);
   }

@@ -23,9 +23,18 @@ import {
   messagePrediction,
   messageRegles,
   messageAnnonceTicketOr,
+  transfererRoleBredeleOr,
 } from "../discord/handlers/bredele.js";
 import { buildTicketSvg, dateLongue } from "./bredeleImage.js";
-import { SALON_BREDELE_ID } from "../serveur.js";
+import {
+  ROLE_BREDELE_OR,
+  ROLE_BREDELE_OR_ID,
+  SALON_BREDELE_ID,
+} from "../serveur.js";
+
+const roleGagnant = ROLE_BREDELE_OR_ID
+  ? `<@&${ROLE_BREDELE_OR_ID}>`
+  : ROLE_BREDELE_OR;
 
 // Générateur pseudo-aléatoire reproductible
 function rngDe(graine) {
@@ -291,12 +300,16 @@ test("Ticket d'Or : prédiction, annonce et règles avec les gagnants, sans noti
     annonce.content,
     /^# 🎫 Ticket d'Or !\n<@123> a trouvé le Ticket d'Or/,
   );
-  assert.match(annonce.content, /reçoit le rôle 🎫 Ticket d'Or !/);
+  assert.ok(annonce.content.includes(`reçoit le rôle ${roleGagnant} !`));
   assert.deepEqual(annonce.allowed_mentions, { parse: [] });
 
   const vide = messageRegles(TAILLE_BOITE, []);
   assert.match(vide.content, /Aucun Ticket d'Or trouvé/);
-  assert.match(vide.content, /reçoit le rôle 🎫 Ticket d'Or/);
+  assert.ok(
+    vide.content.includes(
+      `garde le rôle ${roleGagnant} jusqu'au prochain Ticket d'Or`,
+    ),
+  );
   assert.ok(
     !/chance|amour|joker/i.test(vide.content),
     "le rôle des 3 bredele reste secret",
@@ -431,6 +444,12 @@ if (Redis.isFake) {
     assert.equal(bredele.numero, avant + 1);
     assert.equal(bredele.nom, `Joueur ${k}`);
     assert.equal(bredele.jour, "2027-01-12");
+    // Gagnant précédent : l'avant-dernier de l'historique, ou personne
+    const historique = await lireTicketsOr();
+    assert.equal(
+      bredele.precedent,
+      historique.length > 1 ? historique.at(-2).discordId : null,
+    );
     // Gardé pour la journée (double clic) et dans l'historique
     assert.deepEqual(await lireBredeleDuJour(`boite-${k}`, { now }), bredele);
     assert.deepEqual((await lireTicketsOr()).at(-1), {
@@ -605,3 +624,43 @@ if (Redis.isFake) {
     }
   });
 }
+
+test("rôle du Ticket d'Or : retiré au gagnant précédent, donné au nouveau, échec sans blocage", async () => {
+  if (!ROLE_BREDELE_OR_ID) return;
+  const vraiFetch = globalThis.fetch;
+  const tokenAvant = process.env.DISCORD_TOKEN;
+  process.env.DISCORD_TOKEN = "jeton";
+  const appels = [];
+  let statut = 204;
+  globalThis.fetch = async (url, opts = {}) => {
+    appels.push({ url: String(url), method: opts.method });
+    return new Response(statut === 204 ? null : "{}", { status: statut });
+  };
+  const erreurAvant = console.error;
+  console.error = () => {};
+  try {
+    const role = (id) =>
+      `https://discord.com/api/v10/guilds/g/members/${id}/roles/${ROLE_BREDELE_OR_ID}`;
+    await transfererRoleBredeleOr("g", "nouveau", "ancien");
+    assert.deepEqual(appels, [
+      { url: role("ancien"), method: "DELETE" },
+      { url: role("nouveau"), method: "PUT" },
+    ]);
+    // Premier ticket, ou même gagnant : rien à retirer
+    appels.length = 0;
+    await transfererRoleBredeleOr("g", "nouveau", null);
+    await transfererRoleBredeleOr("g", "nouveau", "nouveau");
+    assert.deepEqual(
+      appels.map((a) => a.method),
+      ["PUT", "PUT"],
+    );
+    // Droits manquants : loggé, jamais d'exception
+    statut = 403;
+    await transfererRoleBredeleOr("g", "nouveau", "ancien");
+  } finally {
+    globalThis.fetch = vraiFetch;
+    console.error = erreurAvant;
+    if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;
+    else process.env.DISCORD_TOKEN = tokenAvant;
+  }
+});
