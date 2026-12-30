@@ -10,9 +10,12 @@
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
 import { nomSaison } from "../../services/saison.js";
-import { trouverManchePrecedente, lireResultatArchive } from "../../services/manchePrecedente.js";
+import { trouverManchePrecedente, lireResultatArchive, lireTrouveurs } from "../../services/manchePrecedente.js";
 
 export const SUFFIXE_MANCHE_PRECEDENTE = "_precedente";
+
+// Pseudos cités avant « et X autres ».
+export const MAX_TROUVEURS_CITES = 20;
 
 /** Bouton à ajouter aux composants du post de la manche. */
 export function boutonManchePrecedente(jeu) {
@@ -23,6 +26,20 @@ export function boutonManchePrecedente(jeu) {
 export function ligneResultat(resultat) {
   const score = Number(resultat?.score) || 0;
   return score > 0 ? `✅ Tu avais trouvé (${score} pt${score > 1 ? "s" : ""}).` : "Tu n'avais pas trouvé.";
+}
+
+/**
+ * Ligne des joueurs ayant trouvé (déjà triés), `trouve` = verbe à
+ * l'imparfait sans le sujet (« avait trouvé »). Pure.
+ */
+export function ligneTrouveurs(trouveurs, trouve = "avait trouvé") {
+  const n = trouveurs.length;
+  if (n === 0) return `👥 Personne n'${trouve}.`;
+  const cites = trouveurs.slice(0, MAX_TROUVEURS_CITES).map((t) => t.pseudo);
+  const reste = n - cites.length;
+  const liste = reste > 0 ? `${cites.join(", ")} et ${reste} autre${reste > 1 ? "s" : ""}` : cites.join(", ");
+  const verbe = n > 1 ? trouve.replace(/^avait/, "avaient") : trouve;
+  return `👥 ${n} joueur${n > 1 ? "s" : ""} ${verbe} : ${liste}.`;
 }
 
 /** Embed éphémère. Pure. */
@@ -54,16 +71,33 @@ export function decrireParReponse({ prefixe, reponse, image = null }) {
 /**
  * Crée le handler du bouton d'un jeu.
  * `decrire({ seasonId, gameId, seasonManche }, discordId)` → `{ lignes, image? }`
- * ou null si la manche est introuvable dans le catalogue.
+ * ou null si la manche est introuvable dans le catalogue. Les joueurs ayant
+ * trouvé sont ajoutés en dernière ligne (`trouve` : voir ligneTrouveurs ;
+ * `parScore` : par score décroissant plutôt que du plus rapide au plus lent).
  */
-export function creerHandlerManchePrecedente({ prefixe, nom, couleur, readState, decrire }) {
+export function creerHandlerManchePrecedente({ prefixe, nom, couleur, readState, decrire, trouve, parScore = false }) {
   return async function handleManchePrecedente(webhookUrl, discordId) {
     let payload;
     try {
       const precedente = await trouverManchePrecedente(prefixe, await readState());
-      const detail = precedente ? await decrire(precedente, discordId) : null;
+      const [detail, trouveurs] = precedente
+        ? await Promise.all([
+            decrire(precedente, discordId),
+            lireTrouveurs(prefixe, precedente.seasonId, precedente.gameId, { parScore }),
+          ])
+        : [null, []];
       payload = detail
-        ? { embeds: [construireEmbedManchePrecedente({ nom, couleur, ...precedente, ...detail })] }
+        ? {
+            embeds: [
+              construireEmbedManchePrecedente({
+                nom,
+                couleur,
+                ...precedente,
+                ...detail,
+                lignes: [...detail.lignes, ligneTrouveurs(trouveurs, trouve)],
+              }),
+            ],
+          }
         : { content: "Pas encore de manche précédente." };
     } catch (err) {
       console.error(`[${nom}] Échec manche précédente:`, err.message);

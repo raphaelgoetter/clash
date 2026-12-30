@@ -672,4 +672,6 @@ export const handleManchePrecedente = creerHandlerManchePrecedente({
   couleur: PELEMELE_COLOR,
   readState,
   decrire: decrireManchePrecedente,
+  trouve: "avait trouvé au moins un nom",
+  parScore: true,
 });

@@ -79,6 +79,32 @@ export async function trouverManchePrecedente(prefixe, state) {
   return null;
 }
 
+/**
+ * Joueurs ayant trouvé une manche (score > 0 dans `<préfixe>:archived:<id>`),
+ * du plus rapide au plus lent, ou par score décroissant (`parScore`, puis
+ * du plus rapide au plus lent). Un seul HGETALL : le hash ne couvre qu'un mois.
+ * @returns {Promise<Array<{ pseudo: string, score: number, solvedAt: string|null }>>}
+ */
+export async function lireTrouveurs(prefixe, seasonId, gameId, { parScore = false } = {}) {
+  const archives = pairsToObject((await getRedis().hgetall(`${prefixe}:archived:${seasonId}`)) || []);
+  const debut = `${gameId}:`;
+  return Object.entries(archives)
+    .filter(([champ]) => champ.startsWith(debut))
+    .map(([champ, brut]) => ({ discordId: champ.slice(debut.length), resultat: fromJson(brut) }))
+    .filter(({ resultat }) => Number(resultat?.score) > 0)
+    .map(({ discordId, resultat }) => ({
+      pseudo: resultat.pseudo || discordId,
+      score: Number(resultat.score),
+      solvedAt: resultat.solvedAt ?? null,
+    }))
+    .sort((a, b) => (parScore ? b.score - a.score : 0) || instant(a) - instant(b));
+}
+
+// Heure de réponse en ms, une heure inconnue en dernier.
+function instant({ solvedAt }) {
+  return Date.parse(solvedAt) || Number.MAX_SAFE_INTEGER;
+}
+
 /** Résultat archivé d'un joueur sur une manche (`<préfixe>:archived:<id>`), ou null. */
 export async function lireResultatArchive(prefixe, seasonId, gameId, discordId) {
   return fromJson(await getRedis().hget(`${prefixe}:archived:${seasonId}`, `${gameId}:${discordId}`));

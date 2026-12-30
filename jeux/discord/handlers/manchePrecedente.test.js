@@ -5,8 +5,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
-import { choisirManchePrecedente, trouverManchePrecedente } from "../../services/manchePrecedente.js";
-import { boutonManchePrecedente, ligneResultat } from "./manchePrecedente.js";
+import { choisirManchePrecedente, trouverManchePrecedente, lireTrouveurs } from "../../services/manchePrecedente.js";
+import { boutonManchePrecedente, ligneResultat, ligneTrouveurs } from "./manchePrecedente.js";
 import { handleManchePrecedente as peleMelePrecedente } from "./pelemele.js";
 import { handleManchePrecedente as triviaPrecedente } from "./trivia.js";
 
@@ -63,6 +63,48 @@ test("bouton et ligne de résultat", () => {
   assert.equal(ligneResultat(null), "Tu n'avais pas trouvé.");
 });
 
+test("ligneTrouveurs : 20 pseudos cités puis « et X autres »", () => {
+  const joueurs = (n) => Array.from({ length: n }, (_, i) => ({ pseudo: `j${i + 1}` }));
+  assert.equal(ligneTrouveurs([]), "👥 Personne n'avait trouvé.");
+  assert.equal(ligneTrouveurs(joueurs(1)), "👥 1 joueur avait trouvé : j1.");
+  assert.equal(ligneTrouveurs(joueurs(2), "avait trouvé au moins un nom"), "👥 2 joueurs avaient trouvé au moins un nom : j1, j2.");
+  const vingt = ligneTrouveurs(joueurs(20));
+  assert.match(vingt, /^👥 20 joueurs avaient trouvé : j1, .*, j20\.$/);
+  assert.doesNotMatch(vingt, /autre/);
+  assert.match(ligneTrouveurs(joueurs(21)), /, j20 et 1 autre\.$/);
+  assert.match(ligneTrouveurs(joueurs(25)), /, j20 et 5 autres\.$/);
+});
+
+test("lireTrouveurs : manche demandée, score > 0, du plus rapide au plus lent", async () => {
+  await redis.hset("testtrouv:archived:600", {
+    "g1:1": JSON.stringify({ gameId: "g1", pseudo: "Lent", score: 2, solvedAt: "2026-12-02T20:00:00Z" }),
+    "g1:2": JSON.stringify({ gameId: "g1", pseudo: "Rapide", score: 8, solvedAt: "2026-12-02T18:00:00Z" }),
+    "g1:3": JSON.stringify({ gameId: "g1", pseudo: "Raté", score: 0, solvedAt: "2026-12-02T17:00:00Z" }),
+    "g10:4": JSON.stringify({ gameId: "g10", pseudo: "Autre manche", score: 5, solvedAt: "2026-12-09T18:00:00Z" }),
+  });
+  assert.deepEqual(
+    (await lireTrouveurs("testtrouv", 600, "g1")).map((t) => t.pseudo),
+    ["Rapide", "Lent"],
+  );
+  assert.deepEqual(
+    (await lireTrouveurs("testtrouv", 600, "g1", { parScore: true })).map((t) => t.pseudo),
+    ["Rapide", "Lent"],
+  );
+  await redis.hset("testtrouv:archived:600", {
+    "g1:5": JSON.stringify({ gameId: "g1", pseudo: "Fort", score: 9, solvedAt: "2026-12-02T23:00:00Z" }),
+    "g1:6": JSON.stringify({ gameId: "g1", pseudo: "Sans heure", score: 2 }),
+  });
+  assert.deepEqual(
+    (await lireTrouveurs("testtrouv", 600, "g1", { parScore: true })).map((t) => t.pseudo),
+    ["Fort", "Rapide", "Lent", "Sans heure"],
+  );
+  assert.deepEqual(
+    (await lireTrouveurs("testtrouv", 600, "g1")).map((t) => t.pseudo),
+    ["Rapide", "Lent", "Fort", "Sans heure"],
+  );
+  assert.deepEqual(await lireTrouveurs("testtrouv", 601, "g1"), []);
+});
+
 test("Pêle-mêle : solutions de la manche précédente, ✅ sur les noms trouvés", async () => {
   await redis.set("pelemele:state", JSON.stringify({ gameId: "51", seasonId: 300, theme: "capitales" }));
   await redis.hset("pelemele:season:300:manche_numbers", { 50: "1", 51: "2" });
@@ -71,7 +113,7 @@ test("Pêle-mêle : solutions de la manche précédente, ✅ sur les noms trouv�
     JSON.stringify({ gameId: "50", seasonId: 300, theme: "fruitslegumes", listVersion: 2, letters: [..."KIWIPOREAX"] }),
   );
   await redis.hset("pelemele:archived:300", {
-    "50:111": JSON.stringify({ gameId: "50", seasonId: 300, reponse: "KIWI", score: 1 }),
+    "50:111": JSON.stringify({ gameId: "50", seasonId: 300, reponse: "KIWI", pseudo: "Alice", score: 1 }),
   });
 
   const { embeds } = await reponseEphemere(peleMelePrecedente, "111");
@@ -81,6 +123,7 @@ test("Pêle-mêle : solutions de la manche précédente, ✅ sur les noms trouv�
   assert.match(description, /✅ \*\*Kiwi\*\*/);
   assert.match(description, /Poire/);
   assert.match(description, /✅ 1\/\d+ fruit ou légume trouvé \(1 pt\)\./);
+  assert.match(description, /👥 1 joueur avait trouvé au moins un nom : Alice\.$/);
 
   const autre = await reponseEphemere(peleMelePrecedente, "222");
   assert.match(autre.embeds[0].description, /Tu n'avais rien trouvé\./);
@@ -105,4 +148,5 @@ test("Trivia : bonne réponse avec sa lettre et résultat du joueur", async () =
   const description = embeds[0].description;
   assert.match(description, /Réponse : \*\*B\. /);
   assert.match(description, /✅ Tu avais trouvé \(1 pt\)\./);
+  assert.match(description, /👥 1 joueur avait trouvé : 111\.$/);
 });
