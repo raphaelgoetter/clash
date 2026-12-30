@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Redis } from "@upstash/redis";
 import { classerCle, classerCles, purgerJeux } from "./purgeJeux.js";
 
-test("classerCle : TrustRoyale, quotas, Bredele et mots validés du Bac gardés ; jeux effacés ; inconnues signalées", () => {
+test("classerCle : TrustRoyale, quotas, Bredele (et son tampon du passeport) et mots validés du Bac gardés ; jeux effacés ; inconnues signalées", () => {
   for (const cle of [
     "predictions:session",
     "dedup:warexploit",
@@ -12,11 +12,14 @@ test("classerCle : TrustRoyale, quotas, Bredele et mots validés du Bac gardés 
     "bredele:vus:123",
     "bredele:jour:2027-01-06:123",
     "bacduel:ajouts",
+    "passeport:140:123:bredele",
   ])
     assert.equal(classerCle(cle), "garder", cle);
   for (const cle of [
     "pokedex:state",
     "passeport:140:123",
+    "passeport:140:123:manches",
+    "passeport:140:bredele:x",
     "tresor:derniere_ile",
     "bacduel:contestations",
     "bacduel:records",

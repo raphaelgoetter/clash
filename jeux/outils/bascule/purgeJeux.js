@@ -32,6 +32,10 @@ export const PREFIXES_GARDES = new Set([
 export const CLES_GARDEES = new Set([
   "bacduel:ajouts", // mots du Petit Bac acceptés à la main
 ]);
+// Motifs de clés gardées dans un préfixe effacé : tampon Fortune Bredele du
+// passeport (bredele ouverts sur Alsace Commu avant la bascule ; /bredele
+// n'est pas ouvert ailleurs).
+export const MOTIFS_GARDES = [/^passeport:\d+:[^:]+:bredele$/];
 
 // Préfixes des jeux, actuels et supprimés (anciennes clés restées en base).
 export const PREFIXES_JEUX = new Set([
@@ -104,6 +108,7 @@ const prefixeDe = (cle) => cle.split(":")[0];
 /** Pure : « garder », « effacer » ou « inconnue ». */
 export function classerCle(cle) {
   if (CLES_GARDEES.has(cle)) return "garder";
+  if (MOTIFS_GARDES.some((motif) => motif.test(cle))) return "garder";
   const prefixe = prefixeDe(cle);
   if (PREFIXES_GARDES.has(prefixe)) return "garder";
   if (PREFIXES_JEUX.has(prefixe)) return "effacer";

@@ -30,6 +30,7 @@
 import { readFileSync } from "node:fs";
 import { Redis } from "@upstash/redis";
 import { jourParis } from "@clash/commun/quotasCommandes.js";
+import { noterBredele } from "./passeport.js";
 
 export const MESSAGES = JSON.parse(
   readFileSync(
@@ -287,6 +288,8 @@ export async function ouvrirBredele(
   p.sadd(cleSortis(jour), message.id);
   p.expire(cleSortis(jour), TTL_JOUR);
   await p.exec();
+  // Passeport : tampon Fortune Bredele (n'écrit rien avant sa saison)
+  await noterBredele(discordId, jour, new Date(now));
 
   // Boîte : seulement après la réservation (un double clic ne retire rien)
   Object.assign(bredele, await piocherDansLaBoite(redis, rng));

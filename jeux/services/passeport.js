@@ -25,19 +25,25 @@ import { PREMIERE_SAISON_SERVEUR } from "../serveur.js";
 const TTL_SECONDES = 120 * 24 * 3600;
 
 // Tampons du mois.
-export const OBJECTIFS = { jeux: 5, manches: 12, kevina: 2 };
+export const OBJECTIFS = { jeux: 5, manches: 12, kevina: 2, bredele: 10 };
+// Tampon Fortune Bredele : à partir de la bascule vers Alsace Commu
+// (/bredele n'est pas ouvert sur La Resistance) ; avant, pas de tampon.
+export const PREMIERE_SAISON_BREDELE = 140;
 // Objectifs allégés d'une saison (jeu spécial et quête du mois inchangés).
 const OBJECTIFS_ALLEGES = {
   // Novembre 2026 : entamé quand le passeport est arrivé
   138: { jeux: 3, manches: 5, kevina: 1 },
   // Janvier 2027 : bascule de Kévina vers Alsace Commu vers le 6, nouveaux
   // joueurs et mois entamé
-  140: { jeux: 4, manches: 8, kevina: 1 },
+  140: { jeux: 4, manches: 8, kevina: 1, bredele: 6 },
 };
 
-/** Pure : objectifs des tampons de la saison `seasonId`. */
+/** Pure : objectifs des tampons de la saison `seasonId` (`bredele` null :
+ * pas de tampon Fortune Bredele). */
 export function objectifsDe(seasonId) {
-  return { ...OBJECTIFS, ...OBJECTIFS_ALLEGES[seasonId] };
+  const objectifs = { ...OBJECTIFS, ...OBJECTIFS_ALLEGES[seasonId] };
+  if (seasonId < PREMIERE_SAISON_BREDELE) objectifs.bredele = null;
+  return objectifs;
 }
 
 // Quête du mois (5e tampon) : gagner un duel du jeu du mois, contre Kévina
@@ -63,6 +69,10 @@ export function queteDuMois(seasonId, premiere = PREMIERE_SAISON_SERVEUR) {
 const cleManches = (seasonId, discordId) => `passeport:${seasonId}:${discordId}:manches`;
 const cleDuels = (seasonId, discordId) => `passeport:${seasonId}:${discordId}:duels`;
 const cleSpeciauxJoueur = (seasonId, discordId) => `passeport:${seasonId}:${discordId}:speciaux`;
+// Jours (AAAA-MM-JJ, heure de Paris) où le joueur a ouvert son bredele.
+// Gardée par la purge de la bascule (purgeJeux.js) : bredele ouverts sur
+// Alsace Commu avant la bascule.
+const cleBredele = (seasonId, discordId) => `passeport:${seasonId}:${discordId}:bredele`;
 // Jeux spéciaux ayant eu au moins un participant dans le mois.
 const cleSpeciauxMois = (seasonId) => `passeport:${seasonId}:speciaux`;
 // Joueurs ayant au moins une entrée dans le mois (qualifiés du Boss).
@@ -215,13 +225,28 @@ export async function noterJeuSpecial(discordId, jeu, now = new Date()) {
   });
 }
 
+/** Bredele du jour ouvert (Fortune Bredele, `jour` = AAAA-MM-JJ de Paris).
+ * Idempotent : un jour compte une fois. Rien avant PREMIERE_SAISON_BREDELE.
+ * N'inscrit pas au registre des joueurs du mois ni à celui de la semaine
+ * (un passeport complet a forcément des manches). */
+export async function noterBredele(discordId, jour, now = new Date()) {
+  if (!discordId || !jour) return;
+  const seasonId = seasonIdForDate(now);
+  if (!objectifsDe(seasonId).bredele) return;
+  await sansErreur("noterBredele", async () => {
+    const cle = cleBredele(seasonId, discordId);
+    const [ajout] = await getRedis().pipeline().sadd(cle, jour).expire(cle, TTL_SECONDES).exec();
+    if (Number(ajout) > 0) await verifierComplet(seasonId, discordId, now);
+  });
+}
+
 /** Pure : tampons d'un registre. `moisTermine` : sans jeu spécial dans le
  * mois, le tampon « jeu spécial » n'est validé d'office qu'une fois le mois
  * fini (un jeu peut encore commencer). */
-export function calculerTampons({ objectifs = OBJECTIFS, manches, victoiresKevina, victoiresQuete, quete, speciauxJoueur, speciauxMois, moisTermine }) {
+export function calculerTampons({ objectifs = OBJECTIFS, manches, victoiresKevina, victoiresQuete, quete, speciauxJoueur, speciauxMois, moisTermine, bredele = 0 }) {
   const jeux = new Set(manches.map((m) => m.split(":")[0]));
   const aucunSpecial = speciauxMois.length === 0;
-  return [
+  const tampons = [
     {
       cle: "jeux",
       libelle: `Jouer à ${objectifs.jeux} mini-jeux différents`,
@@ -258,14 +283,24 @@ export function calculerTampons({ objectifs = OBJECTIFS, manches, victoiresKevin
       valide: victoiresQuete > 0,
     },
   ];
+  // 6e tampon, seulement à partir de PREMIERE_SAISON_BREDELE
+  if (objectifs.bredele)
+    tampons.push({
+      cle: "bredele",
+      libelle: `Ouvrir ${objectifs.bredele} Fortune Bredele (/bredele)`,
+      valeur: bredele,
+      objectif: objectifs.bredele,
+      valide: bredele >= objectifs.bredele,
+    });
+  return tampons;
 }
 
 /** Registre et tampons d'un joueur pour la saison `seasonId` (par défaut
  * celle de `now`). */
 export async function lirePasseport(discordId, { now = new Date(), seasonId = seasonIdForDate(now) } = {}) {
   const quete = queteDuMois(seasonId);
-  // Un seul aller-retour (pipeline) pour les 6 lectures.
-  const [manches, victoires, queteBot, quetePvp, speciauxJoueur, speciauxMois] = await getRedis()
+  // Un seul aller-retour (pipeline) pour les 7 lectures.
+  const [manches, victoires, queteBot, quetePvp, speciauxJoueur, speciauxMois, bredele] = await getRedis()
     .pipeline()
     .smembers(cleManches(seasonId, discordId))
     .hget(cleDuels(seasonId, discordId), "bot")
@@ -273,6 +308,7 @@ export async function lirePasseport(discordId, { now = new Date(), seasonId = se
     .hget(cleDuels(seasonId, discordId), `pvp:${quete.jeu}`)
     .smembers(cleSpeciauxJoueur(seasonId, discordId))
     .smembers(cleSpeciauxMois(seasonId))
+    .scard(cleBredele(seasonId, discordId))
     .exec();
   const tampons = calculerTampons({
     objectifs: objectifsDe(seasonId),
@@ -283,6 +319,7 @@ export async function lirePasseport(discordId, { now = new Date(), seasonId = se
     speciauxJoueur: speciauxJoueur ?? [],
     speciauxMois: speciauxMois ?? [],
     moisTermine: seasonIdForDate(now) > seasonId,
+    bredele: Number(bredele) || 0,
   });
   return { seasonId, quete, tampons, complet: tampons.every((t) => t.valide) };
 }

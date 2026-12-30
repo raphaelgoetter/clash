@@ -18,7 +18,7 @@ Kévina garde cette forme ; la liste ci-dessous est fermée.
 | Duels à la demande | 9 | Blackjack Duel, Gobelet Duel, Bang!, Quatre à la suite, Punto, Frise, Potato, Petit Bac, Pendu |
 | Jeux spéciaux sur 7 jours | 5 | Meow, Mario Flams, Pont du Troll, Le Coffre, Carte au trésor |
 | Jeu quotidien | 1 | Pokédex |
-| Passeport mensuel | 1 | 5 tampons, Boss de fin de saison |
+| Passeport mensuel | 1 | 6 tampons (5 avant janvier 2027), Boss de fin de saison |
 
 - **Un nouveau jeu en remplace un existant du même type** (sauf exception décidée explicitement) : le remplacé passe dans « Jeux supprimés », ses résultats restent dans l'historique. Pour un mini-jeu hebdomadaire : `REMPLACEMENTS` de `jeux/services/refonte.js` (modèle : Sékoidon remplace le Trivia en janvier 2027).
 - Tout jeu d'un type suit le fonctionnement commun de ce type (sections « fonctionnement commun » ci-dessous) : mêmes verrous de ping, même structure de messages, même convention de scripts et de crons ; une section de jeu ne décrit que ses écarts justifiés.
@@ -134,7 +134,7 @@ Tamagotchi, Boss Raid, l'ancien Bang! (sans rapport avec le duel Bang!), le Quiz
 
 `node --env-file=.env jeux/outils/bascule/purgeRedis.mjs` (aperçu, n'efface rien ; `--ecrire` pour effacer) efface les clés Redis des jeux sans toucher à TrustRoyale, qui partage la base (classement : `jeux/outils/bascule/purgeJeux.js`, tests `purgeJeux.test.js`). Chaque clé est classée par son préfixe :
 
-- **gardée** : préfixes de TrustRoyale, compteurs `quota:` (partagés par les deux bots), `bredele:` (anti-répétition, boîte et gagnants du Ticket d'Or de Fortune Bredele) et `bacduel:ajouts` (mots du Petit Bac validés à la main) ;
+- **gardée** : préfixes de TrustRoyale, compteurs `quota:` (partagés par les deux bots), `bredele:` (anti-répétition, boîte et gagnants du Ticket d'Or de Fortune Bredele), le tampon Fortune Bredele du passeport (`passeport:<seasonId>:<discordId>:bredele`, motif de `MOTIFS_GARDES` : bredele ouverts sur Alsace Commu avant la bascule) et `bacduel:ajouts` (mots du Petit Bac validés à la main) ;
 - **effacée** : préfixe d'un jeu, actuel ou supprimé (`PREFIXES_JEUX`) ;
 - **inconnue** : jamais effacée, listée pour vérification.
 

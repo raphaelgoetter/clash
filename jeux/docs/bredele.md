@@ -14,6 +14,8 @@ Un bouton « 📖 Règles » (`bredele_regles`, ouvert à tous) est sous la boî
 
 **Une fois par jour** (jour de Paris, `jourParis()`) : relancer `/bredele` après ouverture supprime la réponse publique et envoie un rappel éphémère (`TEXTE_DEJA_OUVERT`). Un double clic n'ouvre qu'un bredele (réservation `SET NX`). Le bredele choisi détermine l'ambiance (voir « Tirage ») ; rien ne l'annonce aux joueurs, qui le découvrent en jouant.
 
+**Passeport** : chaque bredele ouvert (hors salon de test) compte pour le 6e tampon du passeport mensuel, « Ouvrir 10 Fortune Bredele » (6 en janvier 2027), à partir de janvier 2027 (`noterBredele()`, voir `jeux/docs/passeport-boss.md`).
+
 Aucun rôle requis (pas même le rôle des jeux). Bloc `duels` de la phase d'ouverture : ouvert dès la phase 1.
 
 **Salon** : `SALON_BREDELE_ID` de `jeux/serveur.js` (« 🤖・commandes-bot » d'Alsace Commu ; `null` = tous les salons). Ailleurs, `/bredele` reçoit un refus éphémère qui nomme le salon (`salonBredelePermis()`, avant toute réponse différée). Le salon de test est toujours permis.
