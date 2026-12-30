@@ -112,3 +112,44 @@ export function buildUserPingFields(userIds) {
     allowed_mentions: { parse: [], users: ids },
   };
 }
+
+/**
+ * Rôle de récompense passé d'un groupe de membres à un autre (gagnants d'un
+ * jeu) : retiré d'abord aux anciens détenteurs qui ne le gardent pas, puis
+ * donné aux nouveaux, sur le serveur `guildId`. Le bot doit avoir « Gérer
+ * les rôles » et un rôle placé au-dessus de `roleId`. Seuls les vrais
+ * identifiants Discord comptent (pas de PNJ). Un refus est seulement loggé
+ * (attribution à la main en secours), un membre parti (404) est ignoré :
+ * jamais d'exception.
+ */
+export async function transfererRole(
+  guildId,
+  roleId,
+  { retirer = [], ajouter = [], raison = "", journal = "[Rôles]" } = {},
+) {
+  const token = process.env.DISCORD_TOKEN;
+  if (!token || !guildId || !roleId) return;
+  const valides = (ids) => [...new Set((ids ?? []).map(String))].filter((id) => /^\d{17,20}$/.test(id));
+  const nouveaux = valides(ajouter);
+  const anciens = valides(retirer).filter((id) => !nouveaux.includes(id));
+  const appel = async (discordId, method) => {
+    try {
+      const res = await fetchDiscord(
+        `https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/roles/${roleId}`,
+        {
+          method,
+          headers: {
+            Authorization: `Bot ${token}`,
+            ...(raison ? { "X-Audit-Log-Reason": encodeURIComponent(raison) } : {}),
+          },
+        },
+      );
+      if (!res.ok && res.status !== 404)
+        console.error(`${journal} ${method} refusé (${res.status}) :`, (await res.text()).slice(0, 300));
+    } catch (err) {
+      console.error(`${journal} échec ${method}:`, err.message);
+    }
+  };
+  for (const id of anciens) await appel(id, "DELETE");
+  for (const id of nouveaux) await appel(id, "PUT");
+}

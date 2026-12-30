@@ -557,6 +557,7 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 - `buildRanking()` : pièces décroissantes, puis coffres trouvés à la révélation ; ex aequo au-delà (`rangExAequo()`). Affichage : « 3. Gérard (42 pièces, 5/6 coffres) ».
 - ⚠️ **Scores secrets** jusqu'à la révélation (les Règles le disent : « dévoilé à la révélation ») : ni classement dans les messages, ni position dans la carte privée, ni score dans `/kevina` (seulement « Pions posés : n/6 »). Sinon un joueur verrait quels pions sont justes.
 - Simulation (100 parties par île, `simuler.mjs`, bonus ×3, sur 120 pièces au maximum, écarts d'un lieu à l'autre inférieurs à 1 pièce, 2 pour le joueur qui corrige à chaque indice sur Knacksheim) : pions toujours posés et corrigés à chaque indice 45 pièces, logicien qui attend d'être sûr 35, joueur moyen 29, joueur qui passe un jour sur deux 24 ; Kévina pèse environ un tiers des points. Le joueur moyen trouve Kévina à l'indice 11 (environ 42 %), 12 (45 à 50 %) ou plus tard.
+- **Rôle des vainqueurs** : `ROLE_TRESOR_ID` de `jeux/serveur.js` (« Chasseur de trésor » d'Alsace Commu ; `null` : nommé en texte, `ROLE_TRESOR`, rien n'est attribué), cité dans la ligne des vainqueurs de la révélation et dans les Règles (mention sans notification : les messages de la Carte au trésor portent `allowed_mentions: { parse: [] }`, seul le rôle des jeux est notifié avec le ping). À la révélation publique seulement (jamais en test ni en `--dry-run`), après la publication, `transfererRole()` (`@clash/commun/discordRoles.js`) le retire aux vainqueurs de la partie précédente (`winnerIds` de la dernière archive) qui ne gagnent pas de nouveau, puis le donne à tous les vainqueurs ex aequo, sur `DISCORD_GUILD_ID`. Personne n'a marqué : le rôle est seulement retiré. Kévina doit avoir « Gérer les rôles » et un rôle placé au-dessus de celui-ci ; un refus est seulement loggé (attribution à la main en secours), un membre parti (404) est ignoré. Un détenteur ajouté à la main n'est pas retiré.
 - Score de manche (champ `points` de l'archive) compté dans les stats de `/kevina` (`miniJeuxStats.js`). `/kevina` : « a joué » = au moins un pion posé, nombre de chasseurs, pions posés.
 
 ### Interface (Carte au trésor)
@@ -587,7 +588,7 @@ Jeu spécial de 7 jours (`duree_jours`) : Kévina et 5 pirates ont enterré chac
 
 ### Manches (Carte au trésor)
 
-`archiveManche({ ranking, winners, maxPoints, resolvedAt, ile, solution })` archive chaque partie terminée dans `tresor:manches` (numéro via `INCR tresor:manche_seq`), **uniquement en publication publique**.
+`archiveManche({ ranking, winners, winnerIds, maxPoints, resolvedAt, ile, solution })` (`winnerIds` : identifiants Discord des vainqueurs, pour retirer leur rôle à la partie suivante) archive chaque partie terminée dans `tresor:manches` (numéro via `INCR tresor:manche_seq`), **uniquement en publication publique**.
 
 ### Stockage Redis (`tresor:*`)
 

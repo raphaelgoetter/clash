@@ -30,6 +30,13 @@ export const SALON_ANNONCE_BREDELE_ID = "783659127023992872";
 export const ROLE_BREDELE_OR_ID = "1587251552089809159";
 export const ROLE_BREDELE_OR = "Bredele d'Or";
 
+// Rôle des vainqueurs de la Carte au trésor (« Chasseur de trésor »
+// d'Alsace Commu), donné par Kévina à la révélation publique et retiré aux
+// vainqueurs de la partie précédente ; null : nommé en texte
+// (ROLE_TRESOR), rien n'est attribué.
+export const ROLE_TRESOR_ID = "1584130150579306618";
+export const ROLE_TRESOR = "Chasseur de trésor";
+
 // Avant-première de Fortune Bredele (Alsace Commu), avant la bascule de
 // Kévina : sur ce serveur, seul /bredele répond ; sur les autres, /bredele
 // est refusée, sauf dans le salon de test. null le jour de la bascule.

@@ -21,8 +21,10 @@ import {
   readPartie,
   listPions,
   listManches,
+  archiveManche,
   resetTresor,
 } from "./tresor.js";
+import { ROLE_TRESOR_ID } from "../serveur.js";
 import { decodePions, calquePions, calqueCoffres } from "./tresorImage.js";
 import { postTresor, composantsCarte, majBrouillon, lireBrouillon, footerIndice, handleIndices, handleLonguevue, boutonLonguevue, texteErreur } from "../discord/handlers/tresor.js";
 
@@ -263,8 +265,8 @@ if (Redis.isFake) {
       assert.equal(posts.length, 16, "annonce, 14 indices, révélation");
       for (const p of posts) {
         assert.equal(p.body.content, undefined);
-        assert.equal(p.body.allowed_mentions, undefined);
-        assert.ok(!JSON.stringify(p.body).includes("<@"), "aucune mention");
+        assert.deepEqual(p.body.allowed_mentions, { parse: [] }, "aucune notification");
+        assert.ok(!JSON.stringify(p.body).replaceAll(`<@&${ROLE_TRESOR_ID}>`, "").includes("<@"), "aucune autre mention");
         assert.equal(p.body.flags, 1 << 15, "Components V2");
       }
       assert.ok(appels.every((a) => !a.url.includes("/roles")), "aucune lecture des rôles");
@@ -296,6 +298,60 @@ if (Redis.isFake) {
       globalThis.fetch = vraiFetch;
       if (tokenAvant === undefined) delete process.env.DISCORD_TOKEN;
       else process.env.DISCORD_TOKEN = tokenAvant;
+      await resetTresor({ clearManches: true });
+    }
+  });
+}
+
+if (Redis.isFake) {
+  test("révélation publique : rôle retiré aux vainqueurs précédents, donné aux vainqueurs ex aequo (faux Redis)", async () => {
+    if (!ROLE_TRESOR_ID) return;
+    await resetTresor({ clearManches: true });
+    const vraiFetch = globalThis.fetch;
+    const envAvant = { DISCORD_TOKEN: process.env.DISCORD_TOKEN, DISCORD_GUILD_ID: process.env.DISCORD_GUILD_ID };
+    process.env.DISCORD_TOKEN = "test";
+    process.env.DISCORD_GUILD_ID = "guild-test";
+    const appels = [];
+    globalThis.fetch = async (url, opts = {}) => {
+      appels.push({ url: String(url), method: opts.method ?? "GET", body: opts.body ? JSON.parse(opts.body) : null });
+      return new Response(JSON.stringify({ id: "m1" }), { status: 200 });
+    };
+    const ANCIEN = "100000000000000001";
+    const GARDE = "100000000000000002";
+    const NOUVEAU = "100000000000000003";
+    const role = (id) => `https://discord.com/api/v10/guilds/guild-test/members/${id}/roles/${ROLE_TRESOR_ID}`;
+    try {
+      // Partie précédente : deux vainqueurs, dont un qui gagne de nouveau
+      await archiveManche({ winners: ["Ancien", "Garde"], winnerIds: [ANCIEN, GARDE], maxPoints: 40, ranking: [] });
+      const publier = () => postTresor("salon-public", { force: true, noPing: true, isPublic: true });
+      await publier(); // annonce
+      await publier(); // indice 1
+      const partie = await readPartie();
+      for (const id of [GARDE, NOUVEAU]) {
+        for (const [p, c] of partie.solution.entries()) await placerPion(id, p, c, { ile: partie.ile, username: id, pnj: true });
+      }
+      for (let i = 0; i < 14; i++) await publier(); // indices 2 à 14, révélation
+      assert.ok((await readState()).termine);
+      const roles = appels.filter((a) => a.url.includes("/roles/")).map((a) => [a.method, a.url]);
+      assert.deepEqual(
+        [...roles].sort(),
+        [
+          ["DELETE", role(ANCIEN)],
+          ["PUT", role(GARDE)],
+          ["PUT", role(NOUVEAU)],
+        ].sort(),
+      );
+      assert.ok(roles.findIndex(([m]) => m === "DELETE") < roles.findIndex(([m]) => m === "PUT"), "retrait avant l'ajout");
+      assert.deepEqual([...(await listManches())[0].winnerIds].sort(), [GARDE, NOUVEAU]);
+      const fin = appels.filter((a) => a.method === "POST").at(-1).body;
+      assert.ok(JSON.stringify(fin).includes(`rôle <@&${ROLE_TRESOR_ID}>`));
+      assert.deepEqual(fin.allowed_mentions, { parse: [] }, "rôle cité sans notification");
+    } finally {
+      globalThis.fetch = vraiFetch;
+      for (const [cle, valeur] of Object.entries(envAvant)) {
+        if (valeur === undefined) delete process.env[cle];
+        else process.env[cle] = valeur;
+      }
       await resetTresor({ clearManches: true });
     }
   });

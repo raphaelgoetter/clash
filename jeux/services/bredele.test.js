@@ -641,22 +641,22 @@ test("rôle du Ticket d'Or : retiré au gagnant précédent, donné au nouveau, 
   try {
     const role = (id) =>
       `https://discord.com/api/v10/guilds/g/members/${id}/roles/${ROLE_BREDELE_OR_ID}`;
-    await transfererRoleBredeleOr("g", "nouveau", "ancien");
+    await transfererRoleBredeleOr("g", "222222222222222222", "111111111111111111");
     assert.deepEqual(appels, [
-      { url: role("ancien"), method: "DELETE" },
-      { url: role("nouveau"), method: "PUT" },
+      { url: role("111111111111111111"), method: "DELETE" },
+      { url: role("222222222222222222"), method: "PUT" },
     ]);
     // Premier ticket, ou même gagnant : rien à retirer
     appels.length = 0;
-    await transfererRoleBredeleOr("g", "nouveau", null);
-    await transfererRoleBredeleOr("g", "nouveau", "nouveau");
+    await transfererRoleBredeleOr("g", "222222222222222222", null);
+    await transfererRoleBredeleOr("g", "222222222222222222", "222222222222222222");
     assert.deepEqual(
       appels.map((a) => a.method),
       ["PUT", "PUT"],
     );
     // Droits manquants : loggé, jamais d'exception
     statut = 403;
-    await transfererRoleBredeleOr("g", "nouveau", "ancien");
+    await transfererRoleBredeleOr("g", "222222222222222222", "111111111111111111");
   } finally {
     globalThis.fetch = vraiFetch;
     console.error = erreurAvant;

@@ -10,7 +10,7 @@
 // ============================================================
 
 import { fetchDiscord } from "@clash/commun/discordFetch.js";
-import { getGuildRoles } from "@clash/commun/discordRoles.js";
+import { getGuildRoles, transfererRole } from "@clash/commun/discordRoles.js";
 import { estSalonTest } from "../../salonInteraction.js";
 import {
   ROLE_BREDELE_OR,
@@ -167,38 +167,12 @@ const original = (webhookUrl) => `${webhookUrl}/messages/@original`;
  * Un échec est seulement loggé (attribution à la main en secours).
  */
 export async function transfererRoleBredeleOr(guildId, nouveauId, precedentId) {
-  const token = process.env.DISCORD_TOKEN;
-  if (!token || !guildId || !ROLE_BREDELE_OR_ID) return;
-  const appel = async (discordId, method) => {
-    try {
-      const res = await fetchDiscord(
-        `https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/roles/${ROLE_BREDELE_OR_ID}`,
-        {
-          method,
-          headers: {
-            Authorization: `Bot ${token}`,
-            "X-Audit-Log-Reason": encodeURIComponent(
-              "Ticket d'Or des Fortune Bredele",
-            ),
-          },
-        },
-      );
-      // 404 : membre parti du serveur
-      if (!res.ok && res.status !== 404)
-        console.error(
-          `[Bredele] Rôle du Ticket d'Or : ${method} refusé (${res.status}) :`,
-          (await res.text()).slice(0, 300),
-        );
-    } catch (err) {
-      console.error(
-        `[Bredele] Rôle du Ticket d'Or : échec ${method}:`,
-        err.message,
-      );
-    }
-  };
-  if (precedentId && precedentId !== nouveauId)
-    await appel(precedentId, "DELETE");
-  await appel(nouveauId, "PUT");
+  await transfererRole(guildId, ROLE_BREDELE_OR_ID, {
+    retirer: precedentId ? [precedentId] : [],
+    ajouter: [nouveauId],
+    raison: "Ticket d'Or des Fortune Bredele",
+    journal: "[Bredele] Rôle du Ticket d'Or :",
+  });
 }
 
 // Annonce du Ticket d'Or dans le salon général, avec l'image du ticket

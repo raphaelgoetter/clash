@@ -54,6 +54,8 @@ import { rangExAequo } from "@clash/commun/classement.js";
 import { versV2 as versV2Commun } from "../composantsV2.js";
 import { URL_JEUX } from "../../services/urlJeux.js";
 import { heureCron } from "../../services/horairesCrons.js";
+import { transfererRole } from "@clash/commun/discordRoles.js";
+import { ROLE_TRESOR, ROLE_TRESOR_ID } from "../../serveur.js";
 
 const TRESOR_COLOR = 0xd9a441;
 // À incrémenter après remplacement du fond de la carte (cache Discord)
@@ -68,6 +70,8 @@ const equipage = ({ pirates, ordreAffichage }) => ordreAffichage.map((i) => `${p
 // PNJ du salon de test : pseudo stocké, aucun appel Discord
 const nomAffiche = (discordId, fallback) =>
   estPnj(discordId) ? Promise.resolve(fallback ?? "PNJ") : resolveDisplayName(discordId, fallback);
+// Rôle des vainqueurs : mention (sans notification, voir versV2) ou nom
+const ROLE_VAINQUEURS = ROLE_TRESOR_ID ? `<@&${ROLE_TRESOR_ID}>` : ROLE_TRESOR;
 const valeurKevina = (bonus) => (bonus === 2 ? "double" : bonus === 3 ? "triple" : `${bonus} fois plus`);
 
 // ── URLs d'images ─────────────────────────────────────────────────
@@ -145,7 +149,7 @@ async function lignesFinales(ranking, manches) {
     const usernames = await readUsernames();
     const vainqueurs = ranking.filter((r) => memeRang(r, ranking[0]));
     const noms = await Promise.all(vainqueurs.map((r) => nomAffiche(r.discordId, usernames[r.discordId])));
-    lignes.push("", `🏆 Vainqueur${noms.length > 1 ? "s" : ""} (${pieces(max)}) : ${noms.join(", ")}`);
+    lignes.push("", `🏆 Vainqueur${noms.length > 1 ? "s" : ""} (${pieces(max)}, rôle ${ROLE_VAINQUEURS}) : ${noms.join(", ")}`);
   }
   if (manches.length) {
     lignes.push(
@@ -212,8 +216,13 @@ async function discordFetch(chemin, options = {}) {
   });
 }
 
-// Messages en Components V2 (galerie plus grande qu'une image d'embed)
-export const versV2 = (embeds, components = [], roleId = null) => versV2Commun(embeds, components, roleId, TRESOR_COLOR);
+// Messages en Components V2 (galerie plus grande qu'une image d'embed).
+// Sans ping, aucune mention ne notifie (rôle des vainqueurs cité à la
+// révélation) ; avec ping, seul le rôle des jeux est notifié.
+export const versV2 = (embeds, components = [], roleId = null) => {
+  const message = versV2Commun(embeds, components, roleId, TRESOR_COLOR);
+  return { allowed_mentions: { parse: [] }, ...message };
+};
 
 async function publishAndWriteState(channelId, previousState, { phase, jour, partieId, ile, embeds, components, ping, termine = false }) {
   if (previousState?.messageId && previousState?.channelId) {
@@ -330,6 +339,7 @@ export async function postTresor(
     const manches = await listManches({ limit: 10 });
     const embeds = [await buildFinEmbed(partie, ranking, manches, pionsParJoueur, { partieId: state.partieId, v })];
     if (dryRun) return { dryRun: true, final: true, embeds };
+    let winnerIds = null;
     if (isPublic) {
       const usernames = await readUsernames();
       const resolu = await Promise.all(
@@ -341,10 +351,13 @@ export async function postTresor(
         })),
       );
       const max = ranking[0]?.points ?? 0;
+      const vainqueurs = max > 0 ? resolu.filter((r) => memeRang(r, ranking[0])) : [];
+      winnerIds = vainqueurs.map((r) => r.discordId);
       await archiveManche({
         resolvedAt: new Date().toISOString(),
         ranking: resolu,
-        winners: max > 0 ? resolu.filter((r) => memeRang(r, ranking[0])).map((r) => r.username) : [],
+        winners: vainqueurs.map((r) => r.username),
+        winnerIds,
         maxPoints: max,
         ile: partie.ile,
         solution: partie.solution,
@@ -360,6 +373,17 @@ export async function postTresor(
       ping,
       termine: true,
     });
+    // Rôle des vainqueurs (salon public seulement) : retiré à ceux de la
+    // partie précédente (manches[0], lue avant l'archivage), donné aux
+    // nouveaux. Personne n'a marqué : le rôle est seulement retiré.
+    if (winnerIds) {
+      await transfererRole(process.env.DISCORD_GUILD_ID, ROLE_TRESOR_ID, {
+        retirer: manches[0]?.winnerIds ?? [],
+        ajouter: winnerIds,
+        raison: "Vainqueur de la Carte au trésor",
+        journal: "[Trésor] Rôle des vainqueurs :",
+      });
+    }
     return { ...out, final: true };
   }
 
@@ -651,6 +675,7 @@ function buildReglesEmbed(config, ile) {
       `- 🔭 *Vérifier* (dans Ma carte) : Kévina signale les pions qui contredisent un indice. Une fois par indice, la première offerte, puis ${config.longuevue_prix} 🪙.`,
       `- À chaque nouvel indice et à la révélation, chaque pion bien placé rapporte 1 🪙 (${config.bonus_kevina} pour Kévina), dévoilé à la révélation.`,
       `- Pions bloqués le Jour ${config.duree_jours} à minuit, révélation le lendemain matin.`,
+      `- Les vainqueurs reçoivent le rôle ${ROLE_VAINQUEURS} jusqu'à la partie suivante.`,
       "",
       "*À côté* : case voisine par un côté. *Au bord* : ligne 1 ou 6, colonne A ou F.",
     ].join("\n"),
