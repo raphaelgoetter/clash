@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // pokedexStatus.js
 // État courant du Pokédex sans Discord : jour et événements, gagnant
-// éventuel, élu du tirage au sort, top 3 détaillé par rareté, joueurs du
-// jour, joueurs d'hier pas encore revenus et retardataires.
+// éventuel, élu du tirage au sort, top 3 détaillé par rareté, skins reçus
+// ce jour, joueurs du jour, joueurs d'hier pas encore revenus et
+// retardataires.
 //
 // Usage :
 //   node jeux/scripts/pokedexStatus.js           — partie publique
@@ -10,8 +11,8 @@
 
 import "../env.js";
 
-import { loadPokedex, readState, lireJoueursActifs, lireInactivites, estPnj } from "../services/pokedex.js";
-import { bilan, classement, RARETES, INFO_RARETE, NB_A_COLLECTIONNER } from "../services/pokedexRules.js";
+import { loadPokedex, readState, lireJoueursActifs, lireInactivites, lireEvenements, estPnj } from "../services/pokedex.js";
+import { bilan, classement, RARETES, INFO_RARETE, NB_A_COLLECTIONNER, SKINS, INFO_SKIN } from "../services/pokedexRules.js";
 import { nomsEvenementsDuJour } from "../discord/handlers/pokedex.js";
 
 const espace = process.argv.includes("--test") ? "test" : "public";
@@ -55,6 +56,14 @@ const liste = (noms) => (noms.length ? noms.join(", ") : "aucun");
       }).join(" · ");
     console.log(`\nTop ${top.length} :`);
     for (const [i, r] of top.entries()) console.log(`${i + 1}. ${r.username} : ${r.total}/${NB_A_COLLECTIONNER} ${detail(r)}`);
+
+    // Skins reçus ce jour (événements du récap, toutes sources), les Dorés
+    // d'abord ; ligne toujours affichée, « aucun » sinon
+    const skins = (await lireEvenements(espace, jour))
+      .filter((e) => e.type === "skin" && INFO_SKIN[e.skin])
+      .sort((a, b) => SKINS.indexOf(b.skin) - SKINS.indexOf(a.skin) || String(a.username).localeCompare(String(b.username), "fr"))
+      .map((e) => `${e.username} (${INFO_SKIN[e.skin].emoji} ${INFO_SKIN[e.skin].nom} ${index.nom(e.id)})`);
+    console.log(`\nSkins reçus ce jour (${skins.length}) : ${liste(skins)}`);
 
     // Joueurs ayant capturé aujourd'hui
     const duJour = joueurs.filter(({ joueur }) => joueur.j === jour).map(({ nom }) => nom);
