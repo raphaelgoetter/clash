@@ -519,7 +519,8 @@ export async function mettreEnPause(espace = "public") {
 }
 
 // Victoire : fin de partie écrite dans l'état, boutons retirés du message
-// du jour, annonce publique avec le classement final (sans ping)
+// du jour, annonce publique avec le récap du jour et le classement final
+// (sans ping)
 export async function annoncerVictoire(espace, discordId, joueur) {
   const { index } = await loadPokedex();
   const state = await readState(espace);
@@ -531,13 +532,18 @@ export async function annoncerVictoire(espace, discordId, joueur) {
   } catch (err) {
     console.warn("[Pokédex] Échec retrait des boutons du message du jour:", err.message);
   }
-  const top = lignesTop(await classementActifs(espace), CLASSEMENT_FINAL_MAX);
+  const ranking = await classementActifs(espace);
+  const top = lignesTop(ranking, CLASSEMENT_FINAL_MAX);
+  // Récap du jour de la victoire : le cron ne publie plus le lendemain
+  const pseudosTop = new Set(ranking.slice(0, CLASSEMENT_FINAL_MAX).map((r) => r.username));
+  const recap = lignesRecap(await lireEvenements(espace, state.jour), index, pseudosTop);
   const embeds = [
     {
       title: "🏆 Pokédex complet !",
       description: [
         `**${termine.username}** réunit les ${NB_A_COLLECTIONNER} Pokémon au jour ${state.jour} et reçoit **${index.nom(ID_SPECIAL)}** ! La partie est terminée.`,
         "",
+        ...(recap.length ? ["**📊 Aujourd'hui**", ...recap, ""] : []),
         "**Classement final**",
         ...top,
       ].join("\n"),

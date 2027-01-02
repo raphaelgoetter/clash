@@ -60,6 +60,7 @@ import {
   handleCommande,
   buildGalerie,
   ligneTirage,
+  annoncerVictoire,
 } from "../discord/handlers/pokedex.js";
 import { sousCommandePokemon } from "../discord/routes/jeuxSpeciaux.js";
 import { buildCartesSvg, buildGalerieSvg, encodeGalerie, decodeGalerie } from "./pokedexImage.js";
@@ -760,6 +761,27 @@ if (Redis.isFake) {
     const evenements = await lireEvenements("test", 3);
     assert.equal(evenements.filter((e) => e.type === "legendaire").length, 2);
     assert.equal((await actionTransformer("test", "u1", "Sacha", 3, "legendaire")).statut, "interdit");
+    await resetPokedex("test");
+  });
+
+  test("annonce de victoire : récap du jour avant le classement final (faux Redis)", async () => {
+    await resetPokedex("test");
+    await writeState("test", { jour: 3, channelId: "c", messageId: "m", publishedAt: "2026-12-10T07:18:00.000Z", marche: [150], termine: null, embeds: [{ title: "T", description: "D" }] });
+    const { Redis: R } = await import("@upstash/redis");
+    const j = nouveauJoueur("Sacha");
+    for (let n = 1; n <= 149; n++) j.c[n - 1] = 1;
+    j.c[143] = 2; // Artikodin ×2
+    await new R({ url: "x", token: "x" }).set("pokedex:test:joueur:u1", JSON.stringify(j));
+    const r = await actionEchanger("test", "u1", "Sacha", 3, [150], 150);
+    assert.ok(r.victoire);
+    await avecDiscord(async (appels) => {
+      assert.ok(await annoncerVictoire("test", "u1", r.joueur));
+      const texte = JSON.stringify(appels.find((a) => a.method === "POST").body);
+      assert.ok(texte.includes("📊 Aujourd'hui"));
+      assert.ok(texte.includes("🟡 Nouveaux légendaires : Sacha (Mewtwo)"));
+      assert.ok(texte.indexOf("📊 Aujourd'hui") < texte.indexOf("Classement final"), "récap avant le classement");
+    });
+    assert.equal((await readState("test")).termine.username, "Sacha");
     await resetPokedex("test");
   });
 
