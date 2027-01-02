@@ -349,8 +349,8 @@ function objectifCollectif(joueurs, config) {
   return ` (+${pluriel(acquis, "capture")} demain, +${prochain.captures} à ${prochain.seuil})`;
 }
 
-// Pied du message du jour : collectionneurs (« 17/20 » face au prochain
-// palier collectif), légendaires seulement s'il y en a eu, objectif collectif
+// Pied du message du jour : collectionneurs, légendaires et skins seulement
+// s'il y en a eu, objectif collectif
 // Heure du reset journalier arrondie aux 10 minutes (cron 8h10 → « 8h10 »,
 // 9h10 l'été). Pure.
 export const heureReset = (now = Date.now()) => {
@@ -361,8 +361,7 @@ export const heureReset = (now = Date.now()) => {
 
 // `trouvailles` : { legendaires, skins } du jour (trouvaillesDuJour())
 export const footerJour = (joueurs, { legendaires = 0, skins = 0 } = {}, config = {}, now = Date.now()) => {
-  const prochain = prochainPalierCollectif(joueurs, config);
-  const compte = prochain ? `${joueurs}/${prochain.seuil} collectionneur${joueurs > 1 ? "s" : ""}` : pluriel(joueurs, "collectionneur");
+  const compte = pluriel(joueurs, "collectionneur");
   const parties = [compte];
   if (legendaires) parties.push(`${pluriel(legendaires, "légendaire")} attrapé${legendaires > 1 ? "s" : ""}`);
   if (skins) parties.push(`${pluriel(skins, "skin")} trouvé${skins > 1 ? "s" : ""}`);

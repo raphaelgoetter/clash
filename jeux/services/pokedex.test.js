@@ -74,9 +74,9 @@ test("pied du jour : légendaires seulement s'il y en a, objectif collectif, heu
   assert.equal(footerJour(19, { skins: 1 }, {}, hiver).text, `🎒 19 collectionneurs et 1 skin trouvé aujourd'hui${r}`);
   assert.equal(footerJour(19, { legendaires: 1, skins: 2 }, {}, hiver).text, `🎒 19 collectionneurs, 1 légendaire attrapé et 2 skins trouvés aujourd'hui${r}`);
   const config = { bonus_collectif: [{ seuil: 20, captures: 1 }, { seuil: 30, captures: 2 }] };
-  assert.equal(footerJour(17, {}, config, hiver).text, `🎒 17/20 collectionneurs aujourd'hui (+1 capture demain à 20)${r}`);
-  assert.equal(footerJour(17, { legendaires: 2 }, config, hiver).text, `🎒 17/20 collectionneurs et 2 légendaires attrapés aujourd'hui (+1 capture demain à 20)${r}`);
-  assert.equal(footerJour(23, {}, config, hiver).text, `🎒 23/30 collectionneurs aujourd'hui (+1 capture demain, +2 à 30)${r}`);
+  assert.equal(footerJour(17, {}, config, hiver).text, `🎒 17 collectionneurs aujourd'hui (+1 capture demain à 20)${r}`);
+  assert.equal(footerJour(17, { legendaires: 2 }, config, hiver).text, `🎒 17 collectionneurs et 2 légendaires attrapés aujourd'hui (+1 capture demain à 20)${r}`);
+  assert.equal(footerJour(23, {}, config, hiver).text, `🎒 23 collectionneurs aujourd'hui (+1 capture demain, +2 à 30)${r}`);
   assert.equal(footerJour(31, {}, config, hiver).text, `🎒 31 collectionneurs aujourd'hui (+2 captures demain)${r}`);
   assert.equal(heureReset(hiver), "8h10");
   assert.equal(heureReset(Date.UTC(2026, 6, 3)), "9h10");
@@ -634,7 +634,7 @@ if (Redis.isFake) {
       assert.equal(await majCompteur("test", state), false, "rattrapage dans les 30 s : attend");
       assert.ok(await majCompteur("test", state, { limiter: false }), "capture : édite sans attendre");
       const patchs = appels.filter((a) => a.method === "PATCH");
-      assert.ok(JSON.stringify(patchs.at(-1).body).includes("2/20 collectionneurs"));
+      assert.ok(JSON.stringify(patchs.at(-1).body).includes("2 collectionneurs"));
       assert.equal(await majCompteur("test", state, { limiter: false }), false, "pied déjà à jour : pas de PATCH");
     });
     await resetPokedex("test");
@@ -818,9 +818,9 @@ if (Redis.isFake) {
       assert.ok(texte.includes("🏆 Classement général"));
       // 5 PNJ la veille : sous le premier palier, pas de bonus
       assert.deepEqual((await readState("test")).collectif, { joueurs: 5, captures: 0 });
-      assert.ok(texte.includes("0/20 collectionneur aujourd'hui (+1 capture demain à 20)"), "objectif dans le pied");
+      assert.ok(texte.includes("0 collectionneur aujourd'hui (+1 capture demain à 20)"), "objectif dans le pied");
       const patchs = appels.filter((a) => a.method === "PATCH");
-      assert.ok(JSON.stringify(patchs.at(-1).body).includes("5/20 collectionneurs"), "compteur des PNJ");
+      assert.ok(JSON.stringify(patchs.at(-1).body).includes("5 collectionneurs"), "compteur des PNJ");
       assert.ok(texte.includes("Marché du jour"));
       const state = await readState("test");
       assert.equal(state.jour, 2);
